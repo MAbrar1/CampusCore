@@ -30,6 +30,7 @@ Offline-first, multi-tenant school operating system, Pakistan-first. Source of t
 |---|---|---|---|
 | Baseline import (v9.0.0 kit) | done | baseline | all gates VERIFIED, see TOOLCHAIN_REPORT |
 | FND-01 Toolchain and repo health | done | FND-01 | `docs/engineering/TOOLCHAIN_REPORT.md` |
+| FND-05 Continuous integration | written, not yet run | FND-05 | `.github/workflows/ci.yml`; YAML parses (VERIFIED); jobs run only once pushed to GitHub (B-1) |
 | FND-02 Tokens into Flutter theme | next | | |
 | FND-03 … HRD-06, MON-07, MON-08, DAT-07, FAM-23…25 | todo | | |
 
@@ -46,3 +47,4 @@ Catalogue: 0 / 566 features done.
 
 ## 8. Session log
 - 2026-12-10: Imported v9 kit locally, ran every gate (all pass), wrote FND-01 report and this file.
+- 2026-12-10: Wrote FND-05 CI workflow (actions pinned by SHA, drift check, Flutter matrix). Not run yet: needs the repo on GitHub.

@@ -1,0 +1,140 @@
+# CampusCore continuous integration (FND-05).
+# Every gate from the Makefile runs on each push and pull request.
+# Third-party actions are pinned by commit SHA; the comment gives the tag.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: go (vet, race tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .tool-versions
+          cache-dependency-path: server/go.mod
+      - name: vet
+        working-directory: server
+        run: go vet ./...
+      - name: test
+        working-directory: server
+        run: go test ./... -race
+
+  db:
+    name: db (PostgreSQL invariants)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: schema tests
+        run: database/tests/run.sh
+
+  design:
+    name: design and catalogue (with generated-file drift check)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: python packages
+        run: pip install uharfbuzz fonttools
+      - name: brand font cache
+        # tools/brand_lib.py reads the Nastaliq font from a fixed path (finding F-1 in STATUS.md).
+        run: |
+          sudo mkdir -p /home/claude/fontcache && sudo chown "$USER" /home/claude/fontcache
+          cd /home/claude/fontcache && npm init -y >/dev/null && npm i --silent @fontsource/noto-nastaliq-urdu
+      - name: tokens, icons, brand
+        run: |
+          python3 tools/build_tokens.py
+          python3 tools/build_icons.py
+          python3 tools/build_brand.py
+      - name: catalogue
+        run: |
+          python3 tools/validate_crosscheck.py
+          python3 tools/validate_catalogue.py
+          python3 tools/build_catalogue_docs.py
+      - name: generated files must not drift
+        run: |
+          find . -name __pycache__ -prune -exec rm -rf {} +
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Generated files differ from the committed versions. Regenerate and commit them:"
+            git status --porcelain
+            git --no-pager diff --stat
+            exit 1
+          fi
+
+  idcard:
+    name: idcard (Node engine tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: test
+        working-directory: packages/id_card_engine
+        run: npm test
+
+  flutter:
+    name: flutter (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - packages/domain
+          - packages/ui_kit
+          - packages/l10n
+          - packages/sync_client
+          - apps/campuscore
+          - apps/super_admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.50.0"
+          cache: true
+      - name: pub get
+        working-directory: ${{ matrix.package }}
+        run: flutter pub get
+      - name: analyze
+        working-directory: ${{ matrix.package }}
+        run: flutter analyze --fatal-infos
+      - name: test
+        working-directory: ${{ matrix.package }}
+        run: |
+          if [ -d test ]; then flutter test; else echo "no tests in ${{ matrix.package }}"; fi
