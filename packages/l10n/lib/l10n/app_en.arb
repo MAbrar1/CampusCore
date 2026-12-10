@@ -1,0 +1,49 @@
+{
+  "@@locale": "en",
+  "appTitle": "CampusCore",
+  "identitySetupTitle": "Set up your school identity",
+  "identitySetupBody": "Your school name, logo and colours are set by your administrator. Nothing is pre-filled.",
+  "offlineStatus": "Offline",
+  "syncPending": "Changes waiting to sync",
+  "syncedStatus": "Synced",
+  "reviewNeeded": "Review needed",
+  "syncNow": "Sync now",
+  "navHome": "Home",
+  "navFees": "Fees",
+  "navAttendance": "Attendance",
+  "navMessages": "Messages",
+  "navStudents": "Students",
+  "navSettings": "Settings",
+  "actionSave": "Save",
+  "actionCancel": "Cancel",
+  "actionRetry": "Try again",
+  "actionConfirm": "Confirm",
+  "actionExport": "Export",
+  "emptyTitle": "Nothing here yet",
+  "errorTitle": "Something went wrong",
+  "deniedTitle": "You do not have access",
+  "deniedBody": "Ask your administrator for the {role} role.",
+  "@deniedBody": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "feeDue": "Fee due",
+  "feeCollect": "Collect and print",
+  "feeReversalHint": "Corrections are made by reversal, never by editing.",
+  "attendancePresent": "Present",
+  "attendanceAbsent": "Absent",
+  "attendanceLate": "Late",
+  "attendanceExcused": "Excused",
+  "trialEndsIn": "Trial ends in {days, plural, =0{today} =1{1 day} other{{days} days}}",
+  "@trialEndsIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "lockedNotice": "This school is locked. You can still export your data."
+}

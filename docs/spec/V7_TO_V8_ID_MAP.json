@@ -1,0 +1,66 @@
+{
+ "renumbered": {
+  "E+03": "E-33",
+  "H+01": "H-19",
+  "J+01": "J-17",
+  "S+04": "S-21",
+  "T+01": "T-18",
+  "AB+01": "AB-10",
+  "AB+03": "AB-11",
+  "C+04": "C-33",
+  "AB+04": "AB-12",
+  "AB+05": "AB-13"
+ },
+ "added": {
+  "U-10": "Leaving and character certificates register",
+  "N-09": "Immunisation and health-screening campaigns",
+  "N-10": "Lost-and-found register",
+  "G-21": "Campus display boards",
+  "DW-17": "Power-loss safe shutdown and session recovery",
+  "W-11": "Outage backfill mode",
+  "AB-14": "Step-up verification for high-risk actions",
+  "E-34": "Behaviour, merit and discipline ledger",
+  "S-22": "Redacted support diagnostics bundle",
+  "S-23": "Release notes and what-changed notices",
+  "L-10": "Transport fare zones and distance slabs",
+  "IC-24": "Portrait and alternate card formats"
+ },
+ "name_changes": {
+  "N-07": {
+   "from": "Field-trip manager Be ready for any inspection",
+   "to": "Field-trip manager"
+  },
+  "CU-01": {
+   "from": "Monthly cost statement per tenant and branch, with cost per active student",
+   "to": "Monthly cost statement"
+  },
+  "CU-02": {
+   "from": "Cost attribution engine: labels, metering and allocation rules",
+   "to": "Cost attribution engine"
+  },
+  "CU-03": {
+   "from": "Cloud billing connectors: Google Cloud first, adapters and manual entry for others",
+   "to": "Cloud billing connectors"
+  },
+  "CU-04": {
+   "from": "Provider cost feeds: SMS, voice, WhatsApp, AI, OCR, payment fees",
+   "to": "Provider cost feeds"
+  },
+  "CU-05": {
+   "from": "Budgets, caps and alerts per tenant and branch",
+   "to": "Budgets, caps and alerts"
+  },
+  "CU-08": {
+   "from": "Showback and pass-through modes with invoices (ties to SA-12)",
+   "to": "Showback and pass-through invoices"
+  },
+  "CU-09": {
+   "from": "Super Admin margin and unallocated-cost view",
+   "to": "Margin and unallocated-cost view"
+  },
+  "CU-10": {
+   "from": "Cost exports as CSV and PDF with watermark",
+   "to": "Watermarked cost exports"
+  }
+ }
+}

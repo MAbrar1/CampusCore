@@ -1,0 +1,150 @@
+openapi: 3.1.0
+info:
+  title: CampusCore API
+  version: 9.0.0
+  description: >-
+    Contract baseline. Operational routes are not implemented by the starter API.
+    Tenant scope and authorization are derived server-side from authenticated claims.
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      security: []
+      summary: Process health
+      responses:
+        '200': { description: Process is running }
+  /readyz:
+    get:
+      security: []
+      summary: Dependency readiness
+      responses:
+        '200': { description: All required adapters are ready }
+        '503': { description: One or more required adapters are not ready }
+  /v1/devices/register:
+    post:
+      summary: Register a device to an existing tenant membership
+      responses:
+        '201': { description: Device registered and policy snapshot issued }
+        '401': { description: Authentication required }
+        '403': { description: Tenant or device registration not permitted }
+  /v1/sync/push:
+    post:
+      summary: Submit durable offline operations
+      description: At-least-once transport; operation_id and payload hash are idempotency keys.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPushRequest' }
+      responses:
+        '200':
+          description: Per-operation outcomes; mixed outcomes are possible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPushResponse' }
+        '401': { description: Authentication or device lease invalid }
+        '403': { description: Tenant, branch, role or entitlement denied }
+  /v1/sync/pull:
+    post:
+      summary: Pull canonical changes from a tenant stream
+      responses:
+        '200': { description: Snapshot or ordered event range }
+        '409': { description: Cursor is invalid or requires full snapshot }
+  /v1/platform/tenants/{tenantId}/trial:
+    get:
+      summary: Read trial and current entitlement summary
+      description: Super Admin only; School Admin receives a scoped billing/plan view through tenant routes.
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Trial state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrialSummary' }
+        '403': { description: Platform operator permission required }
+    patch:
+      summary: Change trial state
+      description: Super Admin only. Every mutating action requires reason and idempotency key.
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, reason, idempotencyKey]
+              properties:
+                action: { enum: [start, extend, pause, resume, end, revoke, restore, convert, schedule_purge, cancel_purge, purge] }
+                days: { type: integer, minimum: 1, maximum: 60 }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+                idempotencyKey: { type: string, minLength: 16, maxLength: 128 }
+      responses:
+        '200': { description: Trial state changed and event recorded }
+        '403': { description: Platform operator permission required }
+        '409': { description: Invalid transition or stale version }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    TrialState: { enum: [invited, active, expiring, paused, grace, locked, revoked, converted, purge_scheduled, purged] }
+    TrialSummary:
+      type: object
+      required: [state, endsAt, graceDays, version]
+      properties:
+        state: { $ref: '#/components/schemas/TrialState' }
+        endsAt: { type: string, format: date-time }
+        graceDays: { type: integer, minimum: 0, maximum: 7 }
+        daysLeft: { type: integer }
+        version: { type: integer }
+    SyncPushRequest:
+      type: object
+      required: [tenantId, deviceId, operations]
+      properties:
+        tenantId: { type: string, format: uuid }
+        deviceId: { type: string, format: uuid }
+        operations:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/SyncOperation' }
+    SyncOperation:
+      type: object
+      required: [operationId, branchId, actorId, entityType, entityId, operationType, baseRevision, schemaVersion, payloadHash, payload]
+      properties:
+        operationId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        actorId: { type: string, format: uuid }
+        entityType: { type: string, minLength: 1, maxLength: 100 }
+        entityId: { type: string, minLength: 1, maxLength: 100 }
+        operationType: { enum: [create, update, append, tombstone] }
+        baseRevision: { type: integer, minimum: 0 }
+        schemaVersion: { type: integer, minimum: 1 }
+        payloadHash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        payload: { type: object, additionalProperties: true }
+    SyncPushResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [operationId, disposition]
+            properties:
+              operationId: { type: string, format: uuid }
+              disposition: { enum: [ACCEPTED, DUPLICATE, REJECTED, CONFLICT, RETRY] }
+              commitIndex: { type: integer, minimum: 0 }
+              revision: { type: integer, minimum: 0 }
+              errorCode: { type: string }
+              receipt: { type: string, description: Signed opaque receipt; no token claims in URL or logs. }

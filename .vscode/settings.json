@@ -1,0 +1,9 @@
+{
+  "editor.formatOnSave": true,
+  "editor.rulers": [100],
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "dart.lineLength": 100,
+  "go.formatTool": "gofmt",
+  "go.lintOnSave": "package"
+}

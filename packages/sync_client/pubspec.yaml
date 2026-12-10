@@ -1,0 +1,9 @@
+name: campuscore_sync_client
+description: Offline outbox/inbox and sync protocol adapter contracts.
+publish_to: none
+version: 9.0.0+1
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+dependencies:
+  campuscore_domain:
+    path: ../domain

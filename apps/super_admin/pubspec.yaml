@@ -1,0 +1,17 @@
+name: campuscore_super_admin
+description: Separate privileged CampusCore platform operations console.
+publish_to: none
+version: 9.0.0+1
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  campuscore_ui_kit:
+    path: ../../packages/ui_kit
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

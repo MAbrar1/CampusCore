@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 2,
+  "version": 1,
+  "tenantIdentityRequired": true,
+  "brandBindings": {
+    "primary": "tenant.brand.primary",
+    "accent": "tenant.brand.accent",
+    "logo": "tenant.identity.logo",
+    "schoolName": "tenant.identity.name"
+  },
+  "page": {
+    "size": "A4",
+    "dpi": 300,
+    "bleedMm": 3,
+    "safeMarginMm": 3
+  },
+  "fonts": {
+    "latin": "Inter",
+    "urdu": "Noto Nastaliq Urdu",
+    "fallbacks": [
+      "Noto Naskh Arabic",
+      "Noto Sans Arabic",
+      "system-ui"
+    ]
+  },
+  "canvas": {
+    "units": "mm",
+    "showTrim": true,
+    "showBleed": true,
+    "showSafeArea": true,
+    "snapGridMm": 0.5
+  },
+  "qr": {
+    "credentialProfile": "CC8-sealed-aead-ed25519-v1",
+    "minimumSizeMm": 18,
+    "claims": "opaque-tenant-scoped-credential-reference",
+    "plaintextPii": false
+  },
+  "print": {
+    "targetDpi": 300,
+    "scalePercent": 100,
+    "embedFonts": true,
+    "includeCropMarksOnSheets": true,
+    "preflightRequired": true
+  },
+  "approval": {
+    "draftVersioning": true,
+    "publishRequiresPermission": true,
+    "auditChangeReason": true
+  },
+  "templateId": "cc8-staff-classic-landscape",
+  "subjectType": "staff",
+  "card": {
+    "widthMm": 85.6,
+    "heightMm": 53.98,
+    "orientation": "landscape",
+    "safeMarginMm": 3,
+    "bleedMm": 3
+  },
+  "fields": [
+    {
+      "key": "school_logo",
+      "side": "front",
+      "xMm": 4,
+      "yMm": 3.5,
+      "widthMm": 9,
+      "heightMm": 9,
+      "fontSizePt": 7,
+      "alignment": "left",
+      "binding": "tenant.identity.logo",
+      "tenantScoped": true
+    },
+    {
+      "key": "school_name",
+      "side": "front",
+      "xMm": 15,
+      "yMm": 3.5,
+      "widthMm": 66,
+      "heightMm": 5.2,
+      "fontSizePt": 8.5,
+      "alignment": "left",
+      "binding": "tenant.identity.name",
+      "tenantScoped": true
+    },
+    {
+      "key": "photo",
+      "side": "front",
+      "xMm": 4,
+      "yMm": 17,
+      "widthMm": 22,
+      "heightMm": 28,
+      "fontSizePt": 7,
+      "alignment": "left",
+      "binding": "subject.photo",
+      "tenantScoped": true
+    },
+    {
+      "key": "full_name",
+      "side": "front",
+      "xMm": 30,
+      "yMm": 17,
+      "widthMm": 52,
+      "heightMm": 6,
+      "fontSizePt": 11,
+      "alignment": "left",
+      "binding": "subject.full_name",
+      "tenantScoped": true
+    },
+    {
+      "key": "employee_number",
+      "side": "front",
+      "xMm": 30,
+      "yMm": 24,
+      "widthMm": 52,
+      "heightMm": 4,
+      "fontSizePt": 7.5,
+      "alignment": "left",
+      "binding": "subject.employee_number",
+      "tenantScoped": true
+    },
+    {
+      "key": "role",
+      "side": "front",
+      "xMm": 30,
+      "yMm": 30,
+      "widthMm": 48,
+      "heightMm": 4,
+      "fontSizePt": 7,
+      "alignment": "left",
+      "binding": "subject.role",
+      "tenantScoped": true
+    },
+    {
+      "key": "valid_until",
+      "side": "front",
+      "xMm": 30,
+      "yMm": 37,
+      "widthMm": 30,
+      "heightMm": 4,
+      "fontSizePt": 6.5,
+      "alignment": "left",
+      "binding": "subject.valid_until",
+      "tenantScoped": true
+    },
+    {
+      "key": "qr",
+      "side": "front",
+      "xMm": 63,
+      "yMm": 32.5,
+      "widthMm": 18,
+      "heightMm": 18,
+      "fontSizePt": 6,
+      "alignment": "center",
+      "binding": "credential.opaque",
+      "tenantScoped": true
+    },
+    {
+      "key": "school_name",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 4,
+      "widthMm": 77,
+      "heightMm": 5,
+      "fontSizePt": 8,
+      "alignment": "left",
+      "binding": "tenant.identity.name",
+      "tenantScoped": true
+    },
+    {
+      "key": "credential_reference",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 13,
+      "widthMm": 77,
+      "heightMm": 4,
+      "fontSizePt": 6,
+      "alignment": "left",
+      "binding": "subject.credential_reference",
+      "tenantScoped": true
+    },
+    {
+      "key": "verification_instructions",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 19,
+      "widthMm": 77,
+      "heightMm": 10,
+      "fontSizePt": 6,
+      "alignment": "left",
+      "binding": "subject.verification_instructions",
+      "tenantScoped": true
+    },
+    {
+      "key": "issue_date",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 34,
+      "widthMm": 30,
+      "heightMm": 4,
+      "fontSizePt": 6,
+      "alignment": "left",
+      "binding": "subject.issue_date",
+      "tenantScoped": true
+    },
+    {
+      "key": "signature_label",
+      "side": "back",
+      "xMm": 38,
+      "yMm": 34,
+      "widthMm": 43,
+      "heightMm": 4,
+      "fontSizePt": 6,
+      "alignment": "right",
+      "binding": "subject.signature_label",
+      "tenantScoped": true
+    }
+  ]
+}

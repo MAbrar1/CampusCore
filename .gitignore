@@ -1,0 +1,45 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+private_keys/
+
+# Local workspaces, databases and backups
+.local/
+.localdata/
+Workspaces/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.backup
+*.bak
+backups/
+exports/
+
+# Runtime and build output
+.build/
+.fvm/
+.dart_tool/
+.packages
+.pub-cache/
+build/
+coverage/
+node_modules/
+dist/
+.next/
+.astro/
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+.vscode/*.local.json

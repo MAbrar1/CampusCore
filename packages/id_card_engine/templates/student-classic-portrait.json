@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 2,
+  "version": 1,
+  "tenantIdentityRequired": true,
+  "brandBindings": {
+    "primary": "tenant.brand.primary",
+    "accent": "tenant.brand.accent",
+    "logo": "tenant.identity.logo",
+    "schoolName": "tenant.identity.name"
+  },
+  "page": {
+    "size": "A4",
+    "dpi": 300,
+    "bleedMm": 3,
+    "safeMarginMm": 3
+  },
+  "fonts": {
+    "latin": "Inter",
+    "urdu": "Noto Nastaliq Urdu",
+    "fallbacks": [
+      "Noto Naskh Arabic",
+      "Noto Sans Arabic",
+      "system-ui"
+    ]
+  },
+  "canvas": {
+    "units": "mm",
+    "showTrim": true,
+    "showBleed": true,
+    "showSafeArea": true,
+    "snapGridMm": 0.5
+  },
+  "qr": {
+    "credentialProfile": "CC8-sealed-aead-ed25519-v1",
+    "minimumSizeMm": 18,
+    "claims": "opaque-tenant-scoped-credential-reference",
+    "plaintextPii": false
+  },
+  "print": {
+    "targetDpi": 300,
+    "scalePercent": 100,
+    "embedFonts": true,
+    "includeCropMarksOnSheets": true,
+    "preflightRequired": true
+  },
+  "approval": {
+    "draftVersioning": true,
+    "publishRequiresPermission": true,
+    "auditChangeReason": true
+  },
+  "templateId": "cc8-student-classic-portrait",
+  "subjectType": "student",
+  "card": {
+    "widthMm": 53.98,
+    "heightMm": 85.6,
+    "orientation": "portrait",
+    "safeMarginMm": 3,
+    "bleedMm": 3
+  },
+  "fields": [
+    {
+      "key": "school_logo",
+      "side": "front",
+      "xMm": 20,
+      "yMm": 4,
+      "widthMm": 14,
+      "heightMm": 14,
+      "fontSizePt": 7,
+      "alignment": "center",
+      "binding": "tenant.identity.logo",
+      "tenantScoped": true
+    },
+    {
+      "key": "school_name",
+      "side": "front",
+      "xMm": 4,
+      "yMm": 19,
+      "widthMm": 46,
+      "heightMm": 6,
+      "fontSizePt": 8.5,
+      "alignment": "center",
+      "binding": "tenant.identity.name",
+      "tenantScoped": true
+    },
+    {
+      "key": "photo",
+      "side": "front",
+      "xMm": 12,
+      "yMm": 28,
+      "widthMm": 30,
+      "heightMm": 36,
+      "fontSizePt": 7,
+      "alignment": "center",
+      "binding": "subject.photo",
+      "tenantScoped": true
+    },
+    {
+      "key": "full_name",
+      "side": "front",
+      "xMm": 4,
+      "yMm": 66,
+      "widthMm": 46,
+      "heightMm": 6,
+      "fontSizePt": 11,
+      "alignment": "center",
+      "binding": "subject.full_name",
+      "tenantScoped": true
+    },
+    {
+      "key": "admission_number",
+      "side": "front",
+      "xMm": 4,
+      "yMm": 73,
+      "widthMm": 46,
+      "heightMm": 4,
+      "fontSizePt": 7.5,
+      "alignment": "center",
+      "binding": "subject.admission_number",
+      "tenantScoped": true
+    },
+    {
+      "key": "class",
+      "side": "front",
+      "xMm": 4,
+      "yMm": 78,
+      "widthMm": 46,
+      "heightMm": 4,
+      "fontSizePt": 7,
+      "alignment": "center",
+      "binding": "subject.class",
+      "tenantScoped": true
+    },
+    {
+      "key": "school_name",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 4,
+      "widthMm": 46,
+      "heightMm": 5,
+      "fontSizePt": 8,
+      "alignment": "center",
+      "binding": "tenant.identity.name",
+      "tenantScoped": true
+    },
+    {
+      "key": "qr",
+      "side": "back",
+      "xMm": 18,
+      "yMm": 14,
+      "widthMm": 18,
+      "heightMm": 18,
+      "fontSizePt": 6,
+      "alignment": "center",
+      "binding": "credential.opaque",
+      "tenantScoped": true
+    },
+    {
+      "key": "credential_reference",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 36,
+      "widthMm": 46,
+      "heightMm": 4,
+      "fontSizePt": 6,
+      "alignment": "center",
+      "binding": "subject.credential_reference",
+      "tenantScoped": true
+    },
+    {
+      "key": "verification_instructions",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 42,
+      "widthMm": 46,
+      "heightMm": 14,
+      "fontSizePt": 6,
+      "alignment": "center",
+      "binding": "subject.verification_instructions",
+      "tenantScoped": true
+    },
+    {
+      "key": "valid_until",
+      "side": "back",
+      "xMm": 4,
+      "yMm": 60,
+      "widthMm": 46,
+      "heightMm": 4,
+      "fontSizePt": 6.5,
+      "alignment": "center",
+      "binding": "subject.valid_until",
+      "tenantScoped": true
+    }
+  ]
+}

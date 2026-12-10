@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.invalid/campuscore/id-card-template-2.json",
+  "title": "CampusCore v9 tenant-scoped ID card template (schema 2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "templateId",
+    "version",
+    "subjectType",
+    "tenantIdentityRequired",
+    "brandBindings",
+    "page",
+    "card",
+    "fields",
+    "qr",
+    "print"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "templateId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "subjectType": {
+      "enum": [
+        "student",
+        "staff"
+      ]
+    },
+    "tenantIdentityRequired": {
+      "const": true
+    },
+    "brandBindings": {
+      "type": "object",
+      "required": [
+        "primary",
+        "accent",
+        "logo",
+        "schoolName"
+      ],
+      "properties": {
+        "primary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "logo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "size",
+        "dpi",
+        "bleedMm",
+        "safeMarginMm"
+      ],
+      "properties": {
+        "size": {
+          "enum": [
+            "A4",
+            "Letter",
+            "custom"
+          ]
+        },
+        "dpi": {
+          "const": 300
+        },
+        "bleedMm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "safeMarginMm": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 10
+        }
+      },
+      "additionalProperties": false
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "widthMm",
+        "heightMm",
+        "orientation",
+        "safeMarginMm",
+        "bleedMm"
+      ],
+      "properties": {
+        "widthMm": {
+          "enum": [
+            85.6,
+            53.98
+          ]
+        },
+        "heightMm": {
+          "enum": [
+            85.6,
+            53.98
+          ]
+        },
+        "orientation": {
+          "enum": [
+            "landscape",
+            "portrait"
+          ]
+        },
+        "safeMarginMm": {
+          "const": 3
+        },
+        "bleedMm": {
+          "const": 3
+        }
+      },
+      "additionalProperties": false
+    },
+    "fonts": {
+      "type": "object"
+    },
+    "canvas": {
+      "type": "object"
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "side",
+          "xMm",
+          "yMm",
+          "widthMm",
+          "heightMm",
+          "fontSizePt",
+          "alignment",
+          "binding",
+          "tenantScoped"
+        ],
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school_logo",
+                  "school_name",
+                  "photo",
+                  "full_name",
+                  "admission_number",
+                  "employee_number",
+                  "class",
+                  "section",
+                  "role",
+                  "valid_until",
+                  "qr",
+                  "credential_reference",
+                  "verification_instructions",
+                  "issue_date",
+                  "signature_label"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^custom_[a-z0-9_]{1,24}$"
+              }
+            ]
+          },
+          "side": {
+            "enum": [
+              "front",
+              "back"
+            ]
+          },
+          "xMm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "yMm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "widthMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "heightMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fontSizePt": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 36
+          },
+          "alignment": {
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ]
+          },
+          "binding": {
+            "type": "string",
+            "pattern": "^(tenant\\.identity\\.(name|logo)|subject\\.[a-z_]+|credential\\.opaque|custom\\.[a-z0-9_]{1,24})$"
+          },
+          "tenantScoped": {
+            "const": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "qr": {
+      "type": "object",
+      "required": [
+        "credentialProfile",
+        "minimumSizeMm",
+        "plaintextPii"
+      ],
+      "properties": {
+        "credentialProfile": {
+          "const": "CC8-sealed-aead-ed25519-v1"
+        },
+        "minimumSizeMm": {
+          "type": "number",
+          "minimum": 18
+        },
+        "claims": {
+          "type": "string"
+        },
+        "plaintextPii": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "print": {
+      "type": "object",
+      "required": [
+        "targetDpi",
+        "preflightRequired"
+      ],
+      "properties": {
+        "targetDpi": {
+          "const": 300
+        },
+        "scalePercent": {
+          "const": 100
+        },
+        "embedFonts": {
+          "type": "boolean"
+        },
+        "includeCropMarksOnSheets": {
+          "type": "boolean"
+        },
+        "preflightRequired": {
+          "const": true
+        }
+      }
+    },
+    "approval": {
+      "type": "object"
+    }
+  }
+}
