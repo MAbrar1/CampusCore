@@ -2,7 +2,7 @@ import 'package:campuscore_app/features/sync/late_entries_screen.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRepository implements LateEntriesRepository {
@@ -47,7 +47,7 @@ Future<void> _pump(WidgetTester tester, LateEntriesRepository repository) async 
   await tester.pumpWidget(MaterialApp(
     theme: CampusCoreTheme.light(),
     locale: const Locale('en'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: LateEntriesScreen(repository: repository)),
   ));

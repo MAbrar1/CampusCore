@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../fees/print/receipt_document.dart';
 import '../fees/print/receipt_printer.dart';

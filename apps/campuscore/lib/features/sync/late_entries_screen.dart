@@ -1,7 +1,7 @@
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reads the late-entry evidence from the local outbox (SYN-07, W-11).
 ///

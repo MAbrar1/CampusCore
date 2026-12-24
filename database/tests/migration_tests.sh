@@ -15,15 +15,15 @@ cleanup() { psql -X -q -d "${PGDATABASE:-postgres}" -c "DROP DATABASE IF EXISTS 
 trap cleanup EXIT
 
 # 1. First run applies everything.
-if "$runner" "$db" "$here/platform" "$here/tenant" >/dev/null 2>&1; then report "first run applies all migrations" 0; else report "first run applies all migrations" 1; fi
+if bash "$runner" "$db" "$here/platform" "$here/tenant" >/dev/null 2>&1; then report "first run applies all migrations" 0; else report "first run applies all migrations" 1; fi
 
 # 2. Second run is a no-op (idempotent).
-second="$("$runner" "$db" "$here/platform" "$here/tenant" 2>&1)" && rc=0 || rc=$?
+second="$(bash "$runner" "$db" "$here/platform" "$here/tenant" 2>&1)" && rc=0 || rc=$?
 if [ "$rc" = 0 ] && echo "$second" | grep -q "0 applied"; then report "second run is idempotent" 0; else report "second run is idempotent" 1; fi
 
 # 3. A changed migration aborts with exit 2 and nothing new is applied.
 psql -X -q -d "$db" -c "UPDATE public.cc_schema_migrations SET checksum = 'deadbeef' WHERE filename = 'platform/001_platform_core.sql'" >/dev/null
-mismatch="$("$runner" "$db" "$here/platform" "$here/tenant" 2>&1)" && rc=0 || rc=$?
+mismatch="$(bash "$runner" "$db" "$here/platform" "$here/tenant" 2>&1)" && rc=0 || rc=$?
 if [ "$rc" = 2 ] && echo "$mismatch" | grep -q "CHECKSUM MISMATCH"; then report "checksum mismatch aborts" 0; else report "checksum mismatch aborts" 1; fi
 
 # 4. The run recorded every migration file exactly once.

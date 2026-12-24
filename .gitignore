@@ -42,6 +42,8 @@ dist/
 *.tmp
 *.swp
 *.exe
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db
 .vscode/*.local.json

@@ -1,7 +1,7 @@
 import 'package:campuscore_super_admin/features/invites/invite_repository.dart';
 import 'package:campuscore_super_admin/features/invites/invites_screen.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _now = DateTime.utc(2026, 12, 11, 9);

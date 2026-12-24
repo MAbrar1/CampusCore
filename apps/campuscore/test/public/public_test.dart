@@ -1,7 +1,7 @@
 import 'package:campuscore_app/features/public/public_models.dart';
 import 'package:campuscore_app/features/public/public_repository.dart';
 import 'package:campuscore_app/features/public/public_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _pageId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

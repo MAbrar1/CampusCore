@@ -14,7 +14,7 @@ import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _brand = TenantBrandVersion(

@@ -5,4 +5,20 @@
 /// regenerate, then run `flutter test` to prove key parity.
 library;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+
+import 'gen/app_localizations.dart';
+
 export 'gen/app_localizations.dart';
+
+/// App strings plus the Material, Cupertino and widget localization delegates
+/// from the current Flutter Material and Cupertino libraries.
+const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
+  AppLocalizations.delegate,
+  GlobalMaterialLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+];

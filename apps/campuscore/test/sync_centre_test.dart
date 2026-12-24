@@ -4,7 +4,7 @@ import 'package:campuscore_app/features/sync/sync_centre_models.dart';
 import 'package:campuscore_app/features/sync/sync_centre_screen.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final DateTime _now = DateTime.utc(2026, 12, 11, 10);
@@ -39,7 +39,7 @@ class FakeSyncRepository implements SyncCentreRepository {
 Widget harness(SyncCentreRepository repository) => MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: CampusCoreTheme.light(),
       home: Scaffold(

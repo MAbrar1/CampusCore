@@ -1,5 +1,5 @@
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'idstudio_canvas.dart';
@@ -576,7 +576,7 @@ class _IdStudioScreenState extends State<IdStudioScreen> {
                 const SizedBox(height: CampusCoreSpacing.x2),
                 DropdownButtonFormField<String>(
                   key: const Key('idstudio-subject-dropdown'),
-                  value: _template.subjectType,
+                  initialValue: _template.subjectType,
                   decoration: const InputDecoration(labelText: 'Card subject'),
                   items: const [
                     DropdownMenuItem(value: 'student', child: Text('Student')),
@@ -755,7 +755,7 @@ class _IdStudioScreenState extends State<IdStudioScreen> {
         ] else
           DropdownButtonFormField<String>(
             key: const Key('idstudio-binding-dropdown'),
-            value: currentBinding,
+            initialValue: currentBinding,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Binding'),
             items: [
@@ -828,7 +828,7 @@ class _IdStudioScreenState extends State<IdStudioScreen> {
         const SizedBox(height: CampusCoreSpacing.x2),
         DropdownButtonFormField<String>(
           key: const Key('idstudio-alignment-dropdown'),
-          value: field.alignment,
+          initialValue: field.alignment,
           decoration: const InputDecoration(labelText: 'Alignment'),
           items: const [
             DropdownMenuItem(value: 'left', child: Text('Left')),

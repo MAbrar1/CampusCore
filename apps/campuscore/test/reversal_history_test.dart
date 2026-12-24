@@ -4,7 +4,7 @@ import 'package:campuscore_app/features/fees/reversal/reversal_history.dart';
 import 'package:campuscore_app/features/fees/reversal/reversal_history_screen.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -63,7 +63,7 @@ void _insert(Database db, String entityId, Map<String, Object?> payload) {
 
 Widget _app(ReversalHistory history, {Locale locale = const Locale('en')}) => MaterialApp(
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: ReversalHistoryScreen(history: history),
     );

@@ -1,7 +1,7 @@
 import 'package:campuscore_app/features/workload/workload_models.dart';
 import 'package:campuscore_app/features/workload/workload_repository.dart';
 import 'package:campuscore_app/features/workload/workload_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeWorkloadSource implements WorkloadDataSource {

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campuscore_app/features/admissions/admission_rules_screen.dart';
@@ -381,7 +381,7 @@ class _FakeWorkspaceMeta {
 Widget _host(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
       theme: CampusCoreTheme.light(),
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: child),
     );

@@ -13,7 +13,7 @@ import 'package:campuscore_app/features/fees/print/receipt_print_dialog.dart';
 import 'package:campuscore_app/features/fees/print/receipt_print_queue.dart';
 import 'package:campuscore_app/features/fees/print/receipt_printer.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final DateTime _now = DateTime.utc(2026, 4, 10, 9);

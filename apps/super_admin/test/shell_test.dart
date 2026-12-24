@@ -6,7 +6,7 @@ import 'package:campuscore_super_admin/features/tenants/tenant_detail_screen.dar
 import 'package:campuscore_super_admin/features/tenants/tenant_repository.dart';
 import 'package:campuscore_super_admin/features/tenants/tenants_screen.dart';
 import 'package:campuscore_super_admin/features/trial/trial_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _tenant = Tenant(

@@ -1,6 +1,6 @@
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'sync_status.dart';
 
@@ -168,22 +168,24 @@ class _NavigationPanel extends StatelessWidget {
     return Container(
       width: width,
       color: theme.colorScheme.surface,
-      child: ListView(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: CampusCoreSpacing.x3, horizontal: CampusCoreSpacing.x2),
-        children: [
-          for (final destination in destinations)
-            Padding(
-              padding: const EdgeInsets.only(bottom: CampusCoreSpacing.x1),
-              child: _NavItem(
-                key: Key('cc-nav-${destination.path}'),
-                destination: destination,
-                label: destination.label(l10n),
-                selected: destination.path == selectedPath,
-                showLabel: showLabels,
-                onTap: () => onSelect(destination.path),
+        child: Column(
+          children: [
+            for (final destination in destinations)
+              Padding(
+                padding: const EdgeInsets.only(bottom: CampusCoreSpacing.x1),
+                child: _NavItem(
+                  key: Key('cc-nav-${destination.path}'),
+                  destination: destination,
+                  label: destination.label(l10n),
+                  selected: destination.path == selectedPath,
+                  showLabel: showLabels,
+                  onTap: () => onSelect(destination.path),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

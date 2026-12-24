@@ -14,7 +14,7 @@ import 'package:campuscore_app/features/safety/safety_repository.dart';
 import 'package:campuscore_app/shell/routing.dart';
 import 'package:campuscore_app/shell/sync_status.dart';
 import 'package:campuscore_domain/campuscore_domain.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _EmptyLibrarySource implements LibraryDataSource {

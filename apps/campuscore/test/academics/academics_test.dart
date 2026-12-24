@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campuscore_app/features/academics/academics_models.dart';
@@ -350,7 +350,7 @@ class _FakeWorkspaceMeta {
 
 Widget _host(Widget child) => MaterialApp(
       theme: CampusCoreTheme.light(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: child,
     );

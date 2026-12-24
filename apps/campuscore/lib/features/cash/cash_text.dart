@@ -1,5 +1,5 @@
 import 'package:campuscore_l10n/campuscore_l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'cash_repository.dart';
 

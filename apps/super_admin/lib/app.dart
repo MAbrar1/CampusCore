@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/console_api.dart';
 import 'features/tenants/tenant_detail_screen.dart';
@@ -36,7 +36,7 @@ class CampusCoreConsoleApp extends StatelessWidget {
       theme: CampusCoreTheme.light(),
       darkTheme: CampusCoreTheme.dark(),
       locale: localeOverride,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (ctx, child) {
         final effectiveLocale = localeOverride ?? Localizations.localeOf(ctx);

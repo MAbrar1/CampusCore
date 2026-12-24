@@ -6,7 +6,7 @@ import 'package:campuscore_app/features/branding/branding_models.dart';
 import 'package:campuscore_app/features/branding/branding_repository.dart';
 import 'package:campuscore_app/features/branding/branding_screen.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeBrandingRepository implements BrandingRepository {

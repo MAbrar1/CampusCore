@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'consent_models.dart';
 import 'consent_repository.dart';
@@ -51,7 +51,6 @@ class _ConsentScreenState extends State<ConsentScreen> {
   ConsentOverview _overview = const ConsentOverview();
   bool _mediaIncluded = false;
   bool _requiresAck = true;
-  bool _policyAck = true;
 
   final Map<String, String> _ops = <String, String>{};
   late final Map<String, TextEditingController> _f;

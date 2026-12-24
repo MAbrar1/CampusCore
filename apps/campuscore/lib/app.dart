@@ -2,7 +2,7 @@ import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/attendance/attendance_repository.dart';
@@ -324,7 +324,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
               ),
               themeMode: widget.themeMode,
               locale: widget.localeOverride,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,
               builder: (context, child) => Theme(

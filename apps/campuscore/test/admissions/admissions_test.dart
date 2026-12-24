@@ -1,7 +1,7 @@
 import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campuscore_app/features/admissions/admission_pack_screen.dart';
@@ -267,7 +267,7 @@ class FakeAdmissionsRepository implements AdmissionsRepository {
 Widget _host(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
       theme: CampusCoreTheme.light(),
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: child),
     );

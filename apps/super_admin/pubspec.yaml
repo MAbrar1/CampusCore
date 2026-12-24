@@ -7,6 +7,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
   campuscore_ui_kit:
     path: ../../packages/ui_kit
   campuscore_l10n:

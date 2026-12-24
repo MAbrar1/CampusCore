@@ -7,7 +7,7 @@ import 'package:campuscore_app/features/academics/report_card_document.dart';
 import 'package:campuscore_app/features/fees/print/receipt_document.dart';
 import 'package:campuscore_app/features/fees/print/receipt_pdf.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_fonts.dart';

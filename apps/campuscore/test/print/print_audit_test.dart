@@ -1,7 +1,7 @@
 import 'package:campuscore_app/features/fees/print/print_audit.dart';
 import 'package:campuscore_app/features/fees/print/print_audit_screen.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeAudit implements PrintAuditRepository {
@@ -20,7 +20,7 @@ class _FakeAudit implements PrintAuditRepository {
 }
 
 Widget _app(PrintAuditRepository repository) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: PrintAuditScreen(repository: repository),
     );

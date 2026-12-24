@@ -12,7 +12,7 @@ import 'package:campuscore_app/features/cash/cash_photo.dart';
 import 'package:campuscore_app/features/cash/cash_repository.dart';
 import 'package:campuscore_app/features/cash/handover_inbox_screen.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A server double that records what the screen sent. It never invents a ledger
@@ -312,7 +312,7 @@ class ReceiveCall {
 }
 
 Widget wrap(Widget child) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('en'),
       home: Scaffold(body: child),

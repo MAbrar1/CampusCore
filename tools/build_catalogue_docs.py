@@ -28,7 +28,7 @@ for (c, n), fs in mods.items():
     ap += [f"## {c} · {n}", ""] + [f"{i}. {t}" for i, t in enumerate(PACKS.get(c, []), 1)] + [""]
 (R/"docs/spec/MODULE_ACCEPTANCE_PACKS.md").write_text("\n".join(ap), encoding="utf-8")
 with open(R/"docs/spec/FEATURE_SCREEN_TRACEABILITY.csv", "w", newline="", encoding="utf-8") as fh:
-    w = csv.writer(fh); w.writerow(["feature_id","module","name","release","prototype_screen","coverage_kind","surface"])
+    w = csv.writer(fh, lineterminator="\n"); w.writerow(["feature_id","module","name","release","prototype_screen","coverage_kind","surface"])
     for r in rows: s, k = scr(r["module"]); w.writerow([r["id"], r["module"], r["name"], r["release"], s, k, r["surface"]])
 cnt = collections.Counter(scr(r["module"])[1] for r in rows)
 tr = ["# Feature to screen traceability\n", f"`mocked`: the module is represented by a high-fidelity prototype screen (the screen draws its main flows, not every feature in the module) ({cnt['mocked']} features). `pattern`: no dedicated mockup yet; the feature is built from the list/detail/form/wizard patterns in the UI blueprint and shown in the Modules explorer ({cnt['pattern']} features). Row-level data: `FEATURE_SCREEN_TRACEABILITY.csv`.\n",

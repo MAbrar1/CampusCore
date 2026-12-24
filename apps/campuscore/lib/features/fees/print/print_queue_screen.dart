@@ -1,5 +1,5 @@
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'receipt_document.dart';
 import 'receipt_print_queue.dart';

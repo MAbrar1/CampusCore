@@ -1,7 +1,7 @@
 import 'package:campuscore_app/app.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _urduScript = RegExp(r'[\u0600-\u06FF]');

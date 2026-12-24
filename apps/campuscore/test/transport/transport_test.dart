@@ -1,7 +1,7 @@
 import 'package:campuscore_app/features/transport/transport_models.dart';
 import 'package:campuscore_app/features/transport/transport_repository.dart';
 import 'package:campuscore_app/features/transport/transport_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeTransportSource implements TransportDataSource {

@@ -4,7 +4,7 @@ import 'package:campuscore_app/features/idstudio/print/imposition.dart';
 import 'package:campuscore_app/features/idstudio/print/print_preflight.dart';
 import 'package:campuscore_app/features/idstudio/print/print_sheet_preview.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

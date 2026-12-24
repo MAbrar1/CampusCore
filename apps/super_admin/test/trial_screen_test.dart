@@ -1,6 +1,6 @@
 import 'package:campuscore_super_admin/features/trial/trial_repository.dart';
 import 'package:campuscore_super_admin/features/trial/trial_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _tenant = '11111111-1111-1111-1111-111111111111';
