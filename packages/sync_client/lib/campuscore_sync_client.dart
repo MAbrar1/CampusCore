@@ -1,0 +1,10 @@
+export 'src/sync_contract.dart';
+export 'src/db/workspace_paths.dart';
+export 'src/db/secure_key_store.dart';
+export 'src/db/workspace_database.dart';
+export 'src/db/workspace_schema_sql.dart';
+export 'src/outbox/outbox.dart';
+export 'src/pull/pull.dart';
+export 'src/backup/backup.dart';
+export 'src/backfill/backfill.dart';
+export 'src/projection/student_projection.dart';

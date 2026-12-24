@@ -1,0 +1,8 @@
+{
+  "name": "@campuscore/id-card-engine",
+  "version": "9.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test", "check": "node --check src/preflight.js && node --check src/template-preflight.js && node --check src/imposition.js" }
+}

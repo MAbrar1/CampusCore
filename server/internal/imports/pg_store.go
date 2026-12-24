@@ -1,0 +1,227 @@
+package imports
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+
+	_ "github.com/jackc/pgx/stdlib"
+)
+
+// PostgresStore writes imported students to school.students. It uses the
+// existing unique key (tenant, branch, admission number), so a re-run never
+// duplicates a learner and never overwrites an existing record.
+type PostgresStore struct {
+	db *sql.DB
+}
+
+// NewPostgres opens the import store and checks connectivity.
+func NewPostgres(connStr string) (*PostgresStore, error) {
+	if strings.TrimSpace(connStr) == "" {
+		return nil, fmt.Errorf("%w: empty connection string", ErrScope)
+	}
+	db, err := sql.Open("pgx", connStr)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(4)
+	db.SetMaxIdleConns(2)
+	db.SetConnMaxLifetime(5 * time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("imports: ping postgres: %w", err)
+	}
+	return &PostgresStore{db: db}, nil
+}
+
+// NewPostgresStore wraps an existing database handle.
+func NewPostgresStore(db *sql.DB) (*PostgresStore, error) {
+	if db == nil {
+		return nil, ErrStore
+	}
+	return &PostgresStore{db: db}, nil
+}
+
+// Close releases the connections.
+func (s *PostgresStore) Close() error {
+	if s == nil || s.db == nil {
+		return nil
+	}
+	return s.db.Close()
+}
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+func (s *PostgresStore) ready() error {
+	if s == nil || s.db == nil {
+		return ErrStore
+	}
+	return nil
+}
+
+func postgresScope(tenantID, branchID string) (string, string, error) {
+	tenant, branch := strings.TrimSpace(tenantID), strings.TrimSpace(branchID)
+	if tenant == "" || branch == "" {
+		return "", "", ErrScope
+	}
+	if !uuidPattern.MatchString(tenant) || !uuidPattern.MatchString(branch) {
+		return "", "", fmt.Errorf("%w: tenant and branch must be UUIDs", ErrScope)
+	}
+	return tenant, branch, nil
+}
+
+func setImportTenant(ctx context.Context, tx *sql.Tx, tenantID, branchID string) error {
+	_, err := tx.ExecContext(ctx, `
+		SELECT set_config('app.tenant_id', $1, true),
+		       set_config('app.branch_ids', $2, true),
+		       set_config('app.tenant_admin', 'false', true)`, tenantID, branchID)
+	return err
+}
+
+// ExistingAdmissionNumbers reads which admissions already exist in the branch.
+func (s *PostgresStore) ExistingAdmissionNumbers(
+	ctx context.Context, tenantID, branchID string, keys []string,
+) (map[string]struct{}, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
+	found := make(map[string]struct{})
+	if len(keys) == 0 {
+		return found, nil
+	}
+	tenant, branch, err := postgresScope(tenantID, branchID)
+	if err != nil {
+		return nil, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
+		return nil, err
+	}
+	placeholders := make([]string, 0, len(keys))
+	args := make([]any, 0, len(keys)+2)
+	args = append(args, tenant, branch)
+	for i, key := range keys {
+		args = append(args, key)
+		placeholders = append(placeholders, fmt.Sprintf("$%d", i+3))
+	}
+	query := `SELECT admission_number FROM school.students
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid
+		  AND admission_number IN (` + strings.Join(placeholders, ",") + `)`
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		found[key] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return found, nil
+}
+
+// InsertStudents writes one chunk in one transaction. A savepoint per row lets
+// a duplicate roll number be returned as a row error without losing the rest of
+// the chunk. An admission that appeared concurrently is skipped by ON CONFLICT.
+func (s *PostgresStore) InsertStudents(
+	ctx context.Context, tenantID, branchID string, rows []StudentRow,
+) (InsertResult, error) {
+	if err := s.ready(); err != nil {
+		return InsertResult{}, err
+	}
+	result := InsertResult{Errors: []RowError{}}
+	if len(rows) == 0 {
+		return result, nil
+	}
+	tenant, branch, scopeErr := postgresScope(tenantID, branchID)
+	if scopeErr != nil {
+		return result, scopeErr
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
+		return result, err
+	}
+	for i, row := range rows {
+		savepoint := fmt.Sprintf("import_row_%d", i)
+		if _, err := tx.ExecContext(ctx, "SAVEPOINT "+savepoint); err != nil {
+			return result, err
+		}
+		res, err := tx.ExecContext(ctx, `
+			INSERT INTO school.students
+			  (tenant_id, branch_id, admission_number, legal_name, preferred_name,
+			   urdu_name, academic_year, class_label, section_label, roll_number,
+			   status, profile_revision)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, 'active', 1)
+			ON CONFLICT (tenant_id, branch_id, admission_number) DO NOTHING`,
+			tenant, branch, row.AdmissionNumber, row.LegalName,
+			nullableText(row.CallName), nullableText(row.UrduName),
+			nullableText(row.AcademicYear), nullableText(row.ClassLabel),
+			nullableText(row.SectionLabel), nullableText(row.RollNumber))
+		if err != nil {
+			_, _ = tx.ExecContext(ctx, "ROLLBACK TO SAVEPOINT "+savepoint)
+			_, _ = tx.ExecContext(ctx, "RELEASE SAVEPOINT "+savepoint)
+			if sqlStateOf(err) == "23505" {
+				reason := "admission number is already used"
+				if strings.Contains(strings.ToLower(err.Error()), "students_roll_unique") {
+					reason = "roll number is already used in this class and section"
+				}
+				result.Errors = append(result.Errors, RowError{
+					Row: row.Row, AdmissionNumber: row.AdmissionNumber, Reason: reason,
+				})
+				continue
+			}
+			return result, err
+		}
+		if _, err := tx.ExecContext(ctx, "RELEASE SAVEPOINT "+savepoint); err != nil {
+			return result, err
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return result, err
+		}
+		result.Inserted += int(affected)
+	}
+	if err := tx.Commit(); err != nil {
+		return result, err
+	}
+	return result, nil
+}
+
+func nullableText(value string) any {
+	if strings.TrimSpace(value) == "" {
+		return nil
+	}
+	return strings.TrimSpace(value)
+}
+
+type sqlStater interface{ SQLState() string }
+
+func sqlStateOf(err error) string {
+	var state sqlStater
+	if errors.As(err, &state) {
+		return state.SQLState()
+	}
+	return ""
+}

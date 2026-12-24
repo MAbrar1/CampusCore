@@ -1,0 +1,274 @@
+import 'package:campuscore_l10n/campuscore_l10n.dart';
+import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
+import 'package:flutter/material.dart';
+
+import 'sync_status.dart';
+
+/// A navigation destination in the desktop shell.
+@immutable
+class ShellDestination {
+  const ShellDestination({required this.path, required this.label, required this.icon, required this.selectedIcon});
+
+  final String path;
+  final String Function(AppLocalizations l10n) label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+/// The role-aware application frame.
+///
+/// Layout follows `docs/design/UI_UX_BLUEPRINT.md`:
+/// * 1024 px and wider — fixed 264 px sidebar.
+/// * 900 to 1023 px — 76 px icon rail with tooltips.
+/// * below 900 px — drawer, opened from the header.
+///
+/// Navigation is logical (start/end), so it mirrors correctly under Urdu RTL. The
+/// horizontal content order is never flipped by hand; [Directionality] does it.
+class CampusCoreShell extends StatelessWidget {
+  const CampusCoreShell({
+    super.key,
+    required this.destinations,
+    required this.selectedPath,
+    required this.onSelect,
+    required this.child,
+  });
+
+  final List<ShellDestination> destinations;
+  final String selectedPath;
+  final ValueChanged<String> onSelect;
+  final Widget child;
+
+  static const double sidebarBreakpoint = 1024;
+  static const double railBreakpoint = 900;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (width >= sidebarBreakpoint) {
+          return _Frame(
+            navigation: _NavigationPanel(
+              key: const Key('cc-sidebar'),
+              destinations: destinations,
+              selectedPath: selectedPath,
+              onSelect: onSelect,
+              width: CampusCoreLayout.sidebar,
+              showLabels: true,
+            ),
+            child: child,
+          );
+        }
+        if (width >= railBreakpoint) {
+          return _Frame(
+            navigation: _NavigationPanel(
+              key: const Key('cc-rail'),
+              destinations: destinations,
+              selectedPath: selectedPath,
+              onSelect: onSelect,
+              width: CampusCoreLayout.sidebarCollapsed,
+              showLabels: false,
+            ),
+            child: child,
+          );
+        }
+        return _Frame(
+          drawer: Drawer(
+            child: SafeArea(
+              child: _NavigationPanel(
+                key: const Key('cc-drawer'),
+                destinations: destinations,
+                selectedPath: selectedPath,
+                onSelect: (path) {
+                  Navigator.of(context).pop();
+                  onSelect(path);
+                },
+                width: CampusCoreLayout.sidebar,
+                showLabels: true,
+              ),
+            ),
+          ),
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+class _Frame extends StatelessWidget {
+  const _Frame({required this.child, this.navigation, this.drawer});
+
+  final Widget child;
+  final Widget? navigation;
+  final Widget? drawer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final brand = TenantBrandScope.maybeOf(context);
+    final title = brand != null && brand.nameLatin.trim().isNotEmpty
+        ? brand.nameLatin.trim()
+        : l10n.appTitle;
+    return Scaffold(
+      drawer: drawer,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Icon(Icons.school_outlined, size: 20, color: theme.colorScheme.primary),
+            const SizedBox(width: CampusCoreSpacing.x2),
+            Flexible(
+              child: Text(
+                title,
+                key: const Key('cc-shell-title'),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        actions: const [
+          _SyncChip(),
+          SizedBox(width: CampusCoreSpacing.x4),
+        ],
+      ),
+      body: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (navigation != null) navigation!,
+            if (navigation != null) const VerticalDivider(width: 1),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavigationPanel extends StatelessWidget {
+  const _NavigationPanel({
+    super.key,
+    required this.destinations,
+    required this.selectedPath,
+    required this.onSelect,
+    required this.width,
+    required this.showLabels,
+  });
+
+  final List<ShellDestination> destinations;
+  final String selectedPath;
+  final ValueChanged<String> onSelect;
+  final double width;
+  final bool showLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      width: width,
+      color: theme.colorScheme.surface,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: CampusCoreSpacing.x3, horizontal: CampusCoreSpacing.x2),
+        children: [
+          for (final destination in destinations)
+            Padding(
+              padding: const EdgeInsets.only(bottom: CampusCoreSpacing.x1),
+              child: _NavItem(
+                key: Key('cc-nav-${destination.path}'),
+                destination: destination,
+                label: destination.label(l10n),
+                selected: destination.path == selectedPath,
+                showLabel: showLabels,
+                onTap: () => onSelect(destination.path),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    super.key,
+    required this.destination,
+    required this.label,
+    required this.selected,
+    required this.showLabel,
+    required this.onTap,
+  });
+
+  final ShellDestination destination;
+  final String label;
+  final bool selected;
+  final bool showLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final background = selected ? theme.colorScheme.primaryContainer : theme.colorScheme.surface;
+    final foreground = selected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant;
+
+    final content = Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(CampusCoreRadius.medium),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: CampusCoreLayout.touchMin),
+          padding: EdgeInsets.symmetric(
+            horizontal: showLabel ? CampusCoreSpacing.x3 : 0,
+            vertical: CampusCoreSpacing.x2 + 2,
+          ),
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(CampusCoreRadius.medium)),
+          child: Row(
+            mainAxisAlignment: showLabel ? MainAxisAlignment.start : MainAxisAlignment.center,
+            children: [
+              Icon(selected ? destination.selectedIcon : destination.icon, size: 20, color: foreground),
+              if (showLabel) ...[
+                const SizedBox(width: CampusCoreSpacing.x3),
+                Expanded(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return showLabel ? content : Tooltip(message: label, child: content);
+  }
+}
+
+class _SyncChip extends StatelessWidget {
+  const _SyncChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final snapshot = SyncStatusScope.of(context);
+    final (label, tone, icon) = switch (snapshot.state) {
+      SyncState.synced => (l10n.syncedStatus, CampusCoreTone.success, Icons.cloud_done_outlined),
+      SyncState.syncing => (l10n.syncPending, CampusCoreTone.info, Icons.cloud_sync_outlined),
+      SyncState.offline => (
+          snapshot.pendingCount > 0 ? '${l10n.offlineStatus} · ${snapshot.pendingCount}' : l10n.offlineStatus,
+          CampusCoreTone.warning,
+          Icons.cloud_off_outlined,
+        ),
+      SyncState.reviewNeeded => (l10n.reviewNeeded, CampusCoreTone.danger, Icons.rule_folder_outlined),
+    };
+    return CampusCoreStatusPill(label: label, tone: tone);
+  }
+}

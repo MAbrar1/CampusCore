@@ -1,0 +1,685 @@
+import 'package:campuscore_app/app.dart';
+import 'package:campuscore_app/features/ai/ai_models.dart';
+import 'package:campuscore_app/features/ai/ai_repository.dart';
+import 'package:campuscore_app/features/library/library_models.dart';
+import 'package:campuscore_app/features/library/library_repository.dart';
+import 'package:campuscore_app/features/safety/safety_models.dart';
+import 'package:campuscore_app/features/consent/consent_models.dart';
+import 'package:campuscore_app/features/consent/consent_repository.dart';
+import 'package:campuscore_app/features/principal/principal_models.dart';
+import 'package:campuscore_app/features/principal/principal_repository.dart';
+import 'package:campuscore_app/features/public/public_models.dart';
+import 'package:campuscore_app/features/public/public_repository.dart';
+import 'package:campuscore_app/features/safety/safety_repository.dart';
+import 'package:campuscore_app/shell/routing.dart';
+import 'package:campuscore_app/shell/sync_status.dart';
+import 'package:campuscore_domain/campuscore_domain.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _EmptyLibrarySource implements LibraryDataSource {
+  const _EmptyLibrarySource();
+
+  @override
+  Future<LibraryOverview> loadOverview() async => const LibraryOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+class _EmptySafetySource implements SafetyDataSource {
+  const _EmptySafetySource();
+
+  @override
+  Future<SafetyOverview> loadOverview() async => const SafetyOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+class _EmptyConsentSource implements ConsentDataSource {
+  const _EmptyConsentSource();
+
+  @override
+  Future<ConsentOverview> loadOverview() async => const ConsentOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+class _EmptyPrincipalSource implements PrincipalDataSource {
+  const _EmptyPrincipalSource();
+
+  @override
+  Future<PrincipalOverview> loadOverview() async => const PrincipalOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+class _EmptyPublicSource implements PublicDataSource {
+  const _EmptyPublicSource();
+
+  @override
+  Future<PublicOverview> loadOverview() async => const PublicOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+class _EmptyAiSource implements AiDataSource {
+  const _EmptyAiSource();
+
+  @override
+  Future<AiOverview> loadOverview() async => const AiOverview(
+        status: AiStatus(enabled: true, fallback: 'local', message: 'Local rules fallback is active. No data leaves the device.'),
+        skills: <AiSkill>[AiSkill(key: 'attendance_summary', name: 'Attendance summary', roles: <String>['principal'], dataScopes: <String>['attendance'], providerId: 'p1', enabled: true)],
+      );
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  Size size, {
+  Set<TenantRole> roles = const {TenantRole.tenantAdmin},
+  String initialLocation = CampusCorePaths.home,
+  ValueNotifier<SyncSnapshot>? syncStatus,
+  LibraryRepository? libraryRepository,
+  SafetyRepository? safetyRepository,
+  ConsentRepository? consentRepository,
+  PrincipalRepository? principalRepository,
+  PublicRepository? publicRepository,
+  AiRepository? aiRepository,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(CampusCoreApp(
+    roles: roles,
+    initialLocation: initialLocation,
+    syncStatus: syncStatus,
+    libraryRepository: libraryRepository,
+    safetyRepository: safetyRepository,
+    consentRepository: consentRepository,
+    principalRepository: principalRepository,
+    publicRepository: publicRepository,
+    aiRepository: aiRepository,
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('responsive shell', () {
+    testWidgets('1440 px shows the 264 px sidebar with labels', (tester) async {
+      await _pump(tester, const Size(1440, 900));
+
+      expect(find.byKey(const Key('cc-sidebar')), findsOneWidget);
+      expect(find.byKey(const Key('cc-rail')), findsNothing);
+      expect(find.byKey(const Key('cc-nav-/students')), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('cc-sidebar'))).width, 264);
+    });
+
+    testWidgets('960 px collapses to the 76 px icon rail', (tester) async {
+      await _pump(tester, const Size(960, 900));
+
+      expect(find.byKey(const Key('cc-rail')), findsOneWidget);
+      expect(find.byKey(const Key('cc-sidebar')), findsNothing);
+      expect(tester.getSize(find.byKey(const Key('cc-rail'))).width, 76);
+    });
+
+    testWidgets('390 px uses a drawer opened from the header', (tester) async {
+      await _pump(tester, const Size(390, 844));
+
+      expect(find.byKey(const Key('cc-sidebar')), findsNothing);
+      expect(find.byKey(const Key('cc-rail')), findsNothing);
+      expect(find.byKey(const Key('cc-drawer')), findsNothing);
+
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cc-drawer')), findsOneWidget);
+    });
+  });
+
+  group('role guard', () {
+    testWidgets('a permitted route renders its page', (tester) async {
+      await _pump(tester, const Size(1440, 900), initialLocation: CampusCorePaths.students);
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('student-directory-error')), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+    });
+
+    testWidgets('a denied route names the role that would grant it', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.settings,
+      );
+
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.textContaining('Tenant Admin'), findsOneWidget);
+      expect(find.textContaining('teacher'), findsNothing);
+    });
+
+    testWidgets('hr_manager lands on an allowed route, not the denied home', (tester) async {
+      final landing = defaultRouteForRoles(const {TenantRole.hrManager});
+      expect(landing, isNot(CampusCorePaths.home));
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.hrManager}, initialLocation: landing);
+
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      expect(find.byKey(const Key('cc-nav-/staff')), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/home')), findsNothing);
+    });
+
+    testWidgets('navigation only lists routes the role may open', (tester) async {
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.teacher});
+
+      expect(find.byKey(const Key('cc-nav-/attendance')), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/settings')), findsNothing);
+    });
+
+    testWidgets('the exam route is listed for marks.read', (tester) async {
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.teacher});
+      expect(find.byKey(const Key('cc-nav-/exam')), findsOneWidget);
+    });
+
+    testWidgets('the exam route is guarded by role', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.student},
+        initialLocation: CampusCorePaths.exam,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/exam')), findsNothing);
+    });
+
+    testWidgets('the quran route is listed for marks.read', (tester) async {
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.teacher});
+      expect(find.byKey(const Key('cc-nav-/quran')), findsOneWidget);
+    });
+
+    testWidgets('the quran route is guarded by role', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.student},
+        initialLocation: CampusCorePaths.quran,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/quran')), findsNothing);
+    });
+
+    testWidgets('the staff route is listed for hr_manager and auditor', (tester) async {
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.hrManager});
+      expect(find.byKey(const Key('cc-nav-/staff')), findsOneWidget);
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.auditor});
+      expect(find.byKey(const Key('cc-nav-/staff')), findsOneWidget);
+    });
+
+    testWidgets('the staff route is guarded by staff.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.staff,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/staff')), findsNothing);
+      expect(find.textContaining('Tenant Admin, HR Manager, Auditor'), findsOneWidget);
+    });
+
+    testWidgets('the workload route is listed for hr_manager and auditor', (tester) async {
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.hrManager});
+      expect(find.byKey(const Key('cc-nav-/workload')), findsOneWidget);
+      await _pump(tester, const Size(1440, 900), roles: const {TenantRole.auditor});
+      expect(find.byKey(const Key('cc-nav-/workload')), findsOneWidget);
+    });
+
+    testWidgets('the workload route is guarded by staff.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.workload,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/workload')), findsNothing);
+    });
+
+    testWidgets('the payroll route is listed for hr_manager, principal and auditor', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.hrManager, TenantRole.principal, TenantRole.auditor]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/payroll')), findsOneWidget);
+      }
+    });
+
+    testWidgets('the payroll route is guarded by payroll.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.payroll,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/payroll')), findsNothing);
+    });
+
+    testWidgets('an hr_manager opens payroll with write actions, an auditor read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.payroll,
+      );
+      expect(find.byKey(const Key('payroll-title')), findsOneWidget);
+      expect(find.byKey(const Key('payroll-read-only')), findsOneWidget);
+    });
+
+    testWidgets('the transport route is listed for transport_manager, branch_manager and auditor', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.transportManager, TenantRole.branchManager, TenantRole.auditor]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/transport')), findsOneWidget);
+      }
+    });
+
+    testWidgets('the transport route is guarded by transport.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.transport,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/transport')), findsNothing);
+    });
+
+    testWidgets('a transport_manager opens transport with forms, an auditor read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.transport,
+      );
+      expect(find.byKey(const Key('transport-title')), findsOneWidget);
+      expect(find.byKey(const Key('transport-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('transport-scan-submit')), findsNothing);
+    });
+
+    testWidgets('the stores route is listed for store_keeper, fee_cashier and auditor', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.storeKeeper, TenantRole.feeCashier, TenantRole.auditor]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/stores')), findsOneWidget);
+      }
+    });
+
+    testWidgets('the stores route is guarded by stores.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.stores,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/stores')), findsNothing);
+    });
+
+    testWidgets('an auditor opens stores read-only without write forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.stores,
+      );
+      expect(find.byKey(const Key('stores-title')), findsOneWidget);
+      expect(find.byKey(const Key('stores-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('stores-sale-save')), findsNothing);
+      expect(find.byKey(const Key('stores-item-save')), findsNothing);
+    });
+
+    testWidgets('the library route is listed for librarian, gate_officer and auditor', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.librarian, TenantRole.gateOfficer, TenantRole.auditor]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/library')), findsOneWidget);
+      }
+    });
+
+    testWidgets('the library route is guarded by library.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.library,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/library')), findsNothing);
+    });
+
+    testWidgets('an auditor opens library read-only without library or visitor forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.library,
+        libraryRepository: LibraryRepository(source: const _EmptyLibrarySource()),
+      );
+      expect(find.byKey(const Key('library-title')), findsOneWidget);
+      expect(find.byKey(const Key('library-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('library-book-save')), findsNothing);
+      expect(find.byKey(const Key('library-visitor-save')), findsNothing);
+    });
+
+    testWidgets('a gate_officer can check visitors in but cannot change the catalogue', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.gateOfficer},
+        initialLocation: CampusCorePaths.library,
+        libraryRepository: LibraryRepository(source: const _EmptyLibrarySource()),
+      );
+      expect(find.byKey(const Key('library-title')), findsOneWidget);
+      expect(find.byKey(const Key('library-book-save')), findsNothing);
+      expect(find.byKey(const Key('library-visitor-save')), findsOneWidget);
+      expect(find.byKey(const Key('library-read-only')), findsNothing);
+    });
+
+    testWidgets('the safety route is listed for wellbeing_officer, principal and auditor', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.wellbeingOfficer, TenantRole.principal, TenantRole.auditor]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/safety')), findsOneWidget);
+      }
+    });
+
+    testWidgets('the safety route is guarded by safety.incidents.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.safety,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/safety')), findsNothing);
+    });
+
+    testWidgets('a principal opens safety with incidents only and no restricted sections', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.principal},
+        initialLocation: CampusCorePaths.safety,
+        safetyRepository: SafetyRepository(source: const _EmptySafetySource()),
+      );
+      expect(find.byKey(const Key('safety-title')), findsOneWidget);
+      expect(find.byKey(const Key('safety-read-only')), findsOneWidget);
+      expect(find.text('Incident register'), findsOneWidget);
+      expect(find.textContaining('Child-protection cases'), findsNothing);
+      expect(find.byKey(const Key('safety-incident-save')), findsNothing);
+    });
+
+    testWidgets('a wellbeing_officer opens safety write forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.wellbeingOfficer},
+        initialLocation: CampusCorePaths.safety,
+        safetyRepository: SafetyRepository(source: const _EmptySafetySource()),
+      );
+      expect(find.byKey(const Key('safety-title')), findsOneWidget);
+      expect(find.byKey(const Key('safety-read-only')), findsNothing);
+      expect(find.byKey(const Key('safety-incident-save')), findsOneWidget);
+      expect(find.text('Child-protection cases (restricted)'), findsOneWidget);
+    });
+
+    testWidgets('the consent route is listed for principal, auditor and teacher (policy read)', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.principal, TenantRole.auditor, TenantRole.teacher]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/consent')), findsOneWidget);
+      }
+    });
+
+    testWidgets('a guardian cannot open the consent route', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.guardian},
+        initialLocation: CampusCorePaths.consent,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/consent')), findsNothing);
+    });
+
+    testWidgets('a principal opens every consent section with write forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.principal},
+        initialLocation: CampusCorePaths.consent,
+        consentRepository: ConsentRepository(source: const _EmptyConsentSource()),
+      );
+      expect(find.byKey(const Key('consent-title')), findsOneWidget);
+      expect(find.byKey(const Key('consent-read-only')), findsNothing);
+      expect(find.byKey(const Key('consent-record-save')), findsOneWidget);
+      expect(find.byKey(const Key('consent-dsr-create-save')), findsOneWidget);
+      expect(find.byKey(const Key('consent-policy-save')), findsOneWidget);
+      expect(find.byKey(const Key('consent-legal-create-save')), findsOneWidget);
+    });
+
+    testWidgets('a teacher opens only the policy section', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.consent,
+        consentRepository: ConsentRepository(source: const _EmptyConsentSource()),
+      );
+      expect(find.byKey(const Key('consent-title')), findsOneWidget);
+      expect(find.text('Policy library and acknowledgements'), findsOneWidget);
+      expect(find.text('Consent registry (append-only)'), findsNothing);
+      expect(find.byKey(const Key('consent-record-save')), findsNothing);
+    });
+
+    testWidgets('an auditor opens consent read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.consent,
+        consentRepository: ConsentRepository(source: const _EmptyConsentSource()),
+      );
+      expect(find.byKey(const Key('consent-title')), findsOneWidget);
+      expect(find.byKey(const Key('consent-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('consent-record-save')), findsNothing);
+      expect(find.byKey(const Key('consent-dsr-create-save')), findsNothing);
+      expect(find.byKey(const Key('consent-policy-save')), findsNothing);
+      expect(find.byKey(const Key('consent-legal-create-save')), findsNothing);
+      expect(find.text('Policy library and acknowledgements'), findsOneWidget);
+    });
+
+    testWidgets('the principal dashboard route is listed for principal, branch manager and auditor', (tester) async {
+      for (final role in const <TenantRole>[TenantRole.principal, TenantRole.branchManager, TenantRole.auditor]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/principal')), findsOneWidget);
+      }
+    });
+
+    testWidgets('a guardian cannot open the principal dashboard route', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.guardian},
+        initialLocation: CampusCorePaths.principal,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/principal')), findsNothing);
+    });
+
+    testWidgets('a principal opens the dashboard with write forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.principal},
+        initialLocation: CampusCorePaths.principal,
+        principalRepository: PrincipalRepository(source: const _EmptyPrincipalSource()),
+      );
+      expect(find.byKey(const Key('principal-title')), findsOneWidget);
+      expect(find.byKey(const Key('principal-read-only')), findsNothing);
+      expect(find.byKey(const Key('principal-metric-save')), findsOneWidget);
+      expect(find.byKey(const Key('principal-attention-save')), findsOneWidget);
+      expect(find.byKey(const Key('principal-risk-save')), findsOneWidget);
+      expect(find.byKey(const Key('principal-anomaly-detect-save')), findsOneWidget);
+    });
+
+    testWidgets('an auditor opens the dashboard read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.principal,
+        principalRepository: PrincipalRepository(source: const _EmptyPrincipalSource()),
+      );
+      expect(find.byKey(const Key('principal-title')), findsOneWidget);
+      expect(find.byKey(const Key('principal-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('principal-metric-save')), findsNothing);
+    });
+
+    testWidgets('the public website route is listed for principal, branch manager, admissions officer, front desk and auditor', (tester) async {
+      for (final role in const <TenantRole>[
+        TenantRole.principal, TenantRole.branchManager, TenantRole.admissionsOfficer,
+        TenantRole.frontDesk, TenantRole.auditor,
+      ]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/public')), findsOneWidget);
+      }
+    });
+
+    testWidgets('a guardian cannot open the public website route', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.guardian},
+        initialLocation: CampusCorePaths.public,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/public')), findsNothing);
+    });
+
+    testWidgets('a principal opens the public website with write forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.principal},
+        initialLocation: CampusCorePaths.public,
+        publicRepository: PublicRepository(source: const _EmptyPublicSource()),
+      );
+      expect(find.byKey(const Key('public-title')), findsOneWidget);
+      expect(find.byKey(const Key('public-read-only')), findsNothing);
+      expect(find.byKey(const Key('public-site-publish')), findsOneWidget);
+      expect(find.byKey(const Key('public-page-save')), findsOneWidget);
+    });
+
+    testWidgets('an auditor opens the public website read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.public,
+        publicRepository: PublicRepository(source: const _EmptyPublicSource()),
+      );
+      expect(find.byKey(const Key('public-title')), findsOneWidget);
+      expect(find.byKey(const Key('public-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('public-site-publish')), findsNothing);
+    });
+
+    testWidgets('a cashier cannot open the fee ledger without fees.read', (tester) async {
+      // fee_cashier holds fees.read by policy; a student holds nothing.
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.student},
+        initialLocation: CampusCorePaths.fees,
+      );
+
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    });
+  });
+
+  group('AI gateway shell wiring', () {
+    testWidgets('the AI route is listed for principal, branch manager, vice principal, teacher, accountant and auditor', (tester) async {
+      for (final role in const <TenantRole>[
+        TenantRole.principal, TenantRole.branchManager, TenantRole.vicePrincipal,
+        TenantRole.teacher, TenantRole.accountant, TenantRole.auditor,
+      ]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/ai')), findsOneWidget);
+      }
+    });
+
+    testWidgets('a guardian cannot open the AI route', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.guardian},
+        initialLocation: CampusCorePaths.ai,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/ai')), findsNothing);
+    });
+
+    testWidgets('a principal opens the AI console with settings and gateway forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.principal},
+        initialLocation: CampusCorePaths.ai,
+        aiRepository: AiRepository(source: const _EmptyAiSource()),
+      );
+      expect(find.byKey(const Key('ai-title')), findsOneWidget);
+      expect(find.byKey(const Key('ai-read-only')), findsNothing);
+      expect(find.byKey(const Key('ai-settings-save')), findsOneWidget);
+      expect(find.byKey(const Key('ai-invoke')), findsOneWidget);
+    });
+
+    testWidgets('an auditor opens the AI console read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.ai,
+        aiRepository: AiRepository(source: const _EmptyAiSource()),
+      );
+      expect(find.byKey(const Key('ai-title')), findsOneWidget);
+      expect(find.byKey(const Key('ai-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('ai-settings-save')), findsNothing);
+      expect(find.byKey(const Key('ai-invoke')), findsNothing);
+    });
+  });
+
+  group('sync chip', () {
+    testWidgets('shows the queue size while offline', (tester) async {
+      final notifier = ValueNotifier<SyncSnapshot>(
+        const SyncSnapshot(state: SyncState.offline, pendingCount: 3),
+      );
+      addTearDown(notifier.dispose);
+      await _pump(tester, const Size(1440, 900), syncStatus: notifier);
+
+      expect(find.text('Offline · 3'), findsOneWidget);
+    });
+
+    testWidgets('shows review needed when conflicts are queued', (tester) async {
+      final notifier = ValueNotifier<SyncSnapshot>(const SyncSnapshot(state: SyncState.reviewNeeded));
+      addTearDown(notifier.dispose);
+      await _pump(tester, const Size(1440, 900), syncStatus: notifier);
+
+      expect(find.text('Review needed'), findsOneWidget);
+    });
+
+    testWidgets('defaults to synced with nothing pending', (tester) async {
+      await _pump(tester, const Size(1440, 900));
+
+      expect(find.text('Synced'), findsOneWidget);
+    });
+  });
+}

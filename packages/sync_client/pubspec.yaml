@@ -1,0 +1,24 @@
+name: campuscore_sync_client
+description: Offline outbox/inbox and sync protocol adapter contracts.
+publish_to: none
+version: 9.0.0+1
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  campuscore_domain:
+    path: ../domain
+  sqlite3: ^3.9.0
+  cryptography: ^2.9.0
+  flutter_secure_storage: ^9.2.0
+  path_provider: ^2.1.0
+  path: ^1.9.0
+
+dev_dependencies:
+  test: ^1.25.0
+  flutter_test:
+    sdk: flutter
+
+# This package's own tests use the plain SQLite build so they can run on every
+# machine. The desktop app selects SQLCipher (`apps/campuscore/pubspec.yaml`), and
+# `WorkspaceDatabase.open` refuses to open without SQLCipher unless a test says so.

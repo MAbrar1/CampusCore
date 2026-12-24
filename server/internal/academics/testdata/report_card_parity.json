@@ -1,0 +1,56 @@
+{
+  "batch": {
+    "branchId": "22222222-2222-2222-2222-222222222222",
+    "term": "Term 1",
+    "classLabel": "Grade 9-A",
+    "template": "ur",
+    "operationId": "parity-op-1",
+    "students": [
+      {
+        "studentId": "s-1",
+        "studentName": "Ayesha",
+        "rollNumber": "1",
+        "attendancePresent": 18,
+        "attendanceTotal": 20,
+        "remarks": "Good work",
+        "subjects": [
+          {"name": "Maths", "maxMarksX100": 10000, "marksX100": 8500},
+          {
+            "name": "Science",
+            "components": [
+              {"name": "Theory", "weightPercent": 60, "maxMarksX100": 7000, "marksX100": 5600},
+              {"name": "Practical", "weightPercent": 40, "maxMarksX100": 4000, "marksX100": 3600}
+            ]
+          }
+        ]
+      },
+      {
+        "studentId": "s-2",
+        "studentName": "Bilal",
+        "rollNumber": "2",
+        "attendancePresent": 20,
+        "attendanceTotal": 20,
+        "subjects": [
+          {"name": "Maths", "maxMarksX100": 10000, "marksX100": 9000},
+          {"name": "Science", "maxMarksX100": 10000, "marksX100": 9000}
+        ]
+      },
+      {
+        "studentId": "s-3",
+        "studentName": "Chand",
+        "rollNumber": "3",
+        "attendancePresent": 15,
+        "attendanceTotal": 20,
+        "subjects": [
+          {"name": "Maths", "maxMarksX100": 10000, "marksX100": 7000},
+          {"name": "Science", "status": "exempt", "reason": "Approved medical leave"}
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "s-1": {"studentName": "Ayesha", "totalMarksX100": 16900, "maxMarksX100": 20000, "percentageX100": 8450, "grade": "A", "gpaX100": 370, "rank": 2},
+    "s-2": {"studentName": "Bilal", "totalMarksX100": 18000, "maxMarksX100": 20000, "percentageX100": 9000, "grade": "A+", "gpaX100": 400, "rank": 1},
+    "s-3": {"studentName": "Chand", "totalMarksX100": 7000, "maxMarksX100": 10000, "percentageX100": 7000, "grade": "B", "gpaX100": 330, "rank": 3}
+  }
+}

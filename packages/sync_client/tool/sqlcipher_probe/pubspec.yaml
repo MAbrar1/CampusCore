@@ -1,0 +1,18 @@
+name: campuscore_sqlcipher_probe
+description: Proves the real workspace opener encrypts with SQLCipher and rejects a wrong key.
+publish_to: none
+version: 9.0.0+1
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  cryptography: ^2.9.0
+  path: ^1.9.0
+  sqlite3: ^3.9.0
+
+# The probe must use the real encrypted library, not the plain test artifact.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher

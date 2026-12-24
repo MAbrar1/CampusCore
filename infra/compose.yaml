@@ -1,0 +1,24 @@
+name: campuscore-local
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: campuscore
+      POSTGRES_USER: campuscore
+      POSTGRES_PASSWORD: campuscore_local_only
+    ports: ["127.0.0.1:54329:5432"]
+    volumes: ["campuscore_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campuscore -d campuscore"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  valkey:
+    image: valkey/valkey:9.2.1
+    command: ["valkey-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:56379:6379"]
+    volumes: ["campuscore_valkey:/data"]
+    profiles: ["optional-cache"]
+volumes:
+  campuscore_pg:
+  campuscore_valkey:

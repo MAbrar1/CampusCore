@@ -1,0 +1,17 @@
+name: campuscore_ui_kit
+description: Shared accessible CampusCore component and theme foundation.
+publish_to: none
+version: 9.0.0+1
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+# BRD-03: font files and their SIL Open Font Licence files live in `lib/fonts`.
+# Consumer apps declare them in their own pubspec (seen `apps/campuscore` and
+# `apps/super_admin`) so the plain type-token family names resolve. Sizes and
+# subset ranges are in `docs/engineering/FONT_LICENSES.md`.

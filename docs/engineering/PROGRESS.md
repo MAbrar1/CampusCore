@@ -1,0 +1,2171 @@
+# Development record — the one file to read first
+
+**This is the single running record of what has been built, what is proven and what is
+next.** Read this file before doing any analysis; only dig into the specification when a
+task needs it. Update this file at the end of every work session.
+
+It is **not** a feature registry. The only feature registry is
+`docs/spec/FEATURE_CATALOGUE.csv` (566 rows, 38 modules). Derived documents are
+regenerated, never hand-edited: `python tools/build_catalogue_docs.py`.
+
+---
+
+## 1. Where the project stands (2026-12-10)
+
+| Layer | State | Evidence label |
+|---|---|---|
+| Specification (38 modules, 566 features) | complete, validated | VERIFIED (`tools/validate_catalogue.py`) |
+| Build prompt library (198 prompts) | complete, all features mapped | VERIFIED (`tools/build_prompts.py`) |
+| Design tokens, 116 icons, contrast gate | generated, 32 contrast checks pass; icon contact sheet; generators have stale-output checks | VERIFIED |
+| Brand kit generator | blocked: `uharfbuzz` missing, `pip` broken on this machine | NOT RUN |
+| Go server packages | code vets clean; **tests cannot execute here** (OS policy) | vet VERIFIED, tests BLOCKED |
+| PostgreSQL platform + tenant + vault schemas | **62 invariant checks pass** on PostgreSQL 18.7, including cross-tenant read/update/delete and RLS | **VERIFIED** |
+| Migration runner with checksums (DAT-01) | idempotent re-run, checksum mismatch aborts | **VERIFIED** |
+| Node ID card engine | 24 tests pass | VERIFIED |
+| `packages/ui_kit` theme + components | analysing clean, 17 tests pass | **VERIFIED** |
+| `packages/l10n` EN/UR + parity gates | 2 tests pass | **VERIFIED** |
+| `apps/campuscore` shell, routing, localisation | analysing clean, 16 tests pass | **VERIFIED** |
+| `apps/super_admin` console shell | analysing clean, 1 test passes | **VERIFIED** |
+| Windows packaging skeleton (FND-06) | scripts written and PS-parsed; runner added; **installer not built (ISCC missing)**; **Windows build blocked (incomplete SDK)** | STATIC / BLOCKED |
+| CI workflow (FND-05) | 6 jobs, all actions pinned to 40-char SHAs, YAML parses | STATIC — not executed on GitHub from here |
+| Interactive HTML prototype | rebuilds clean, 59 screens | VERIFIED |
+
+36 Flutter tests and 62 database checks pass. Nothing in `apps/` renders a school module
+yet: those routes show an honest "built by a later prompt" state, never fake data.
+
+## 2. Environment facts (this machine)
+
+* Go 1.27.4 (matches pin). The system `flutter` is **3.47.7 / Dart 3.13.5**, but the
+  repository pin **Flutter 3.50.0 / Dart 3.14.0** is staged project-locally at
+  `.fvm/flutter_sdk` (a git worktree of the `3.50.0` tag, `.fvm/` is gitignored). Run
+  tests with `.fvm/flutter_sdk/bin/flutter test`; the older system SDK crashes the Dart
+  front-end when it compiles the `sqlite3` 3.9 build hook. No dependency is pinned down.
+* **Smart App Control is ON on this PC** (`VerifiedAndReputablePolicyState=1`). It blocks
+  the unsigned SQLCipher DLL that `package:sqlite3` downloads, and it also blocks Go test
+  binaries. The code is correct, but the encrypted workspace cannot load on this PC. The
+  SQLCipher proof runs on Linux in Docker (`make sqlcipher-probe`).
+* Node 22.22.3, npm 10.9.8, Python 3.14.7 (only as `python`; `python3` is a broken Store
+  alias and `pip` crashes), no local `psql`, no C compiler.
+* **Docker Desktop is now running** with the repository's `infra/compose.yaml` service
+  `campuscore-local-postgres-1` (PostgreSQL 18.7) on `127.0.0.1:54329`. Stop it with
+  `docker compose -f infra/compose.yaml down` when it is not needed.
+* **Windows Application Control policy blocks newly compiled binaries**, so `go test`
+  cannot run here at all. Go code can be vetted and compiled.
+* Full detail: `docs/engineering/TOOLCHAIN_REPORT.md`.
+
+## 3. Rules that must not be relaxed
+
+1. One prompt at a time, in `prompts/INDEX.md` order.
+2. Tenant identity is runtime data — no school name, logo, colour or phone in code, tests
+   or fixtures (fake sample data must be obviously fake).
+3. Money is integer minor units in an append-only ledger; no last-write-wins for money,
+   attendance, marks, roles, consent or identity.
+4. Only Super Admin creates tenants, branches and Tenant Admins.
+5. No PII in logs. Server checks permission, tenant and branch on every command.
+6. Generated files are never hand-edited: tokens, `tokens.g.dart`, icon sprite, catalogue
+   docs, prompts, `packages/l10n/lib/gen/**` (`flutter gen-l10n`), and
+   `packages/sync_client/lib/src/db/workspace_schema_sql.dart`
+   (`python tools/build_workspace_schema.py` from `database/local/001_device_workspace.sql`).
+7. Report VERIFIED / STATIC / ASSUMED. Never claim a test that was not run.
+
+## 4. How to verify on this machine
+
+```bash
+# Registry and design gates
+python tools/validate_catalogue.py
+python tools/build_tokens.py
+python tools/build_icons.py
+(cd packages/id_card_engine && npm test)
+
+# Database: 62 checks + migration-runner acceptance
+docker compose -f infra/compose.yaml up -d postgres
+docker cp database campuscore-local-postgres-1:/db
+docker exec -e PGUSER=campuscore -e PGDATABASE=postgres \
+  campuscore-local-postgres-1 bash /db/tests/run.sh
+python database/tests/local_tests.py        # 6 SQLite workspace checks
+
+# Flutter
+(cd packages/ui_kit && flutter pub get && flutter analyze && flutter test)
+(cd packages/l10n && flutter gen-l10n && flutter test)
+(cd apps/campuscore && flutter pub get && flutter analyze && flutter test)
+(cd apps/super_admin && flutter pub get && flutter analyze && flutter test)
+
+# Go tests on this workstation (Application Control blocks native test binaries). The
+# repository is mounted too: the identity tests read docs/architecture/ROLES_AND_PERMISSIONS.md.
+docker run --rm -v "$(cd server && pwd -W):/src" -v "$(pwd):/repo" -w /src \
+  -e CAMPUSCORE_REPO_ROOT=/repo golang:1.27 go test ./... -race
+
+# Live PostgreSQL store tests (throw-away database, real migration runner):
+bash server/scripts/integration.sh
+```
+
+The container has no Python, so `run.sh` prints `SKIP local SQLite checks`; run those on
+the host as shown. After editing an ARB file, run `flutter gen-l10n` before analysing.
+
+Not runnable here: `make go` (OS policy), `make design` brand step (`uharfbuzz`/pip).
+
+## 5. Build order and status
+
+| Prompt | Scope | Status |
+|---|---|---|
+| FND-01 | Verify toolchain and repo health | **done** |
+| FND-02 | Design tokens → Flutter theme (AA-01, AA-02) | **done** |
+| FND-03 | Localisation shell, Urdu RTL (AA-06, S-07) | **done** |
+| FND-04 | Role-aware app shell and routing (AA-03, AA-04, T-05) | **done** |
+| FND-05 | Continuous integration | **done** — `.github/workflows/ci.yml` (STATIC here) |
+| FND-06 | Windows packaging skeleton | **done (partial)** — `infra/windows/**` + runner; installer build blocked by missing Inno Setup; app build blocked by incomplete Windows SDK |
+| DAT-01 | Apply and verify the platform schema (S-01, SA-01) | **done** |
+| DAT-02 | Tenant schema with row-level security (S-01, MB-02) | **done** |
+| DAT-03 | Local encrypted workspace database (OF-01, DW-02, DW-03) | **done (partial)** — `packages/sync_client/lib/src/db/**`: workspace folder layout (7 folders), OS secure key store + in-memory store, SQLCipher-key-gated database with canonical schema and migration; encryption effectiveness BLOCKED (only plain SQLite native lib available) |
+| DAT-04 | Authenticator and tenant context (AB-10, S-01) | **done** — `server/internal/identity/**` + `cmd/api/main.go`: OIDC JWT (RS256/ES256) with JWKS cache and key rotation, claim validation (iss/aud/exp/nbf/tenant), tenant scope + DB session setter interface and middleware; wired to env in api. `go vet` + `go build` pass; tests BLOCKED by OS policy |
+| DAT-05 | Permission engine (T-05, AB-13) | **done** — `server/internal/policy/**`: `Decide` with reason codes, plan caps, tenant/platform separation, branch scope, state guards, dual-control marker, `CanGrant`, `CapByPlan`. `go vet` + `go build` pass; tests BLOCKED by OS policy |
+| DAT-06 | Audit persistence (S-02, SA-10) | **done** — `server/internal/audit/store.go`: `PostgresStore` appending with previous hash inside one transaction (DB trigger seals under advisory lock), `List`, `Verify` walking the chain. `go vet` + `go build` pass; integration tests BLOCKED by OS policy |
+| DAT-07 | Private finance vault (PF-01..04) | **partial** — `packages/private_vault` (PBKDF2 + AES-256-GCM client crypto, key check, entry model; 4 round-trip tests PASS) + `server/internal/vault` (ciphertext-only store with RLS by owner; `go vet`+`build` pass). Flutter lock screen and offline sync UI NOT built |
+| CON-01 | Super Admin tenant directory (SA-01, SA-07) | **done** — `server/internal/tenant` (list/get/create, permission-gated, audit on create; `go vet`+`build` pass) + `apps/super_admin/lib/features/tenants` (loading/empty/error/denied states + create; analyze clean) |
+| CON-02 | Tenant Admin invitation (SA-01, AB-01) | **done** — `server/internal/tenant/invite*.go`: `InviteService` + `InviteStore` (Postgres and in-memory), SHA-256 token hash only, single-use redemption, clamped TTL (15 min–14 days, default 72 h), revoke/resend with audit, platform-role and non-platform-caller guards; migration `platform/002_tenant_admin_invites.sql`; `apps/super_admin/lib/features/invites/**` screen. **Verified:** 14 Go tests and the full server suite (including `-race`) in a Linux container, 71 PostgreSQL checks, 6 console widget tests |
+| CON-03 | Branch provisioning (SA-02, MB-02, MB-09) | **done** — `server/internal/branch/**`: platform-only provision/retire, quota from `platform.tenant_entitlements` enforced inside the create transaction, tenant request → platform decision flow with audit; migration `platform/003_branch_provisioning.sql`; `apps/super_admin/lib/features/branches/**` screen. Verified by Go tests (container), 75 database checks and 5 console widget tests |
+| CON-02/03 API | Console HTTP routes (tenants, invites, branches, requests) | **done** — `server/internal/consoleapi/**` + wiring in `cmd/api`: platform scope checked per handler, invite token delivered by email only, 502 on provider failure; `contracts/openapi.yaml` lists 18 paths |
+| CON-02 mail | Invitation delivery | **done** — `server/internal/mail/**`: provider-agnostic HTTP sender (Resend-compatible) and a log-only fallback that never logs the recipient |
+| CON-04 | Trial control (TR-01, TR-04, TR-05) | **done** — `server/internal/trial/store*.go` persists state, policy and one event per action with a per-tenant advisory lock; `http.go` serves GET/PATCH `/v1/platform/tenants/{id}/trial`; repeated key returns the original outcome (`Idempotent-Replayed`), invalid transition is 409, all dates come from an injected clock. `apps/super_admin/lib/features/trial/**` shows state, countdown, allowed actions and the audit trail. Migration `platform/004` adds `purge_scheduled_at` so a retention wait survives a restart |
+| DAT-05 wiring | Permission engine on verified tokens | **partial** — tokens carry `permissions`; when a token has none, the canonical role table expands the verified roles (`identity.TenantRolePermissions`) so a Tenant Admin is not locked out, and `super_admin` receives `*`. Console and trial routes decide with `policy.Decide` and fail closed on an unmapped route. Remaining tenant actions attach as their features land |
+| Testing | PostgreSQL integration suite | **done** — `server/scripts/integration.sh` creates a throw-away database, applies the real migration runner and runs `-tags integration` tests for the tenant, invite, branch, trial, entitlement and device stores plus the console contract smoke test |
+| CON-05 | Plans and entitlements (SA-03, SA-22, TR-03) | **done** — `server/internal/entitlement/**`: a plan (or trial grant) becomes a versioned snapshot whose SHA-256 hash covers plan, limits, features and permissions; publishing signs it with HMAC-SHA256 (`CAMPUSCORE_ENTITLEMENT_SIGNING_KEY`, 503 when unset), assigns the version under a per-tenant advisory lock and mirrors the limits into `platform.tenant_entitlements` in the same transaction. `EnsureCapTx` checks a cap inside the caller's transaction under the same lock. GET/PUT/simulate routes; simulation writes nothing. Console permissions `platform.entitlement.read/simulate/publish` |
+| Console app | Tenant directory and detail shell | **done** — `apps/super_admin/lib/core/console_api.dart` implements the invite, branch, trial and tenant repositories over `dart:io` (no new dependency) with typed error mapping; `TenantsScreen` lists and creates tenants; `TenantDetailScreen` embeds the three feature screens as tabs. `main.dart` reads `CAMPUSCORE_API_URL` / `CAMPUSCORE_ACCESS_TOKEN` via `--dart-define`; without a URL the console stays on its neutral bootstrap screen |
+| CON-06 | Device enrolment and lease issuance (OF-04, DW-06, TR-07) | **done** — `server/internal/device/**`: platform-only enrolment with a branch binding, SHA-256 fingerprint uniqueness, ed25519-signed offline leases carrying tenant, device, branch scope, entitlement version and policy hash, trial end, revocation epoch and server time anchor; revocation flips the device and raises `platform.revocation_epochs` in one transaction, so every earlier lease is refused. Migration `platform/006` adds the branch column and a trigger that keeps a device on its own tenant's branch. Routes `platform.device.read/enrol/lease/revoke`; leases need `CAMPUSCORE_LEASE_SIGNING_KEY` (503 otherwise) |
+| CON-07 | Just-in-time support access (SA-08, SA-09, X-03) | **done** — `server/internal/support/**`: tenant Admin grants a named platform support operator a scoped, 15..480 minute session; only the tenant's current Admin may grant or revoke; every access is written to the platform audit chain and the Admin reads it back as an immutable transparency log; expired or revoked grants deny at once with no grace; a missing or failed audit denies the access. Store in `platform.support_sessions`; no new migration. Routes `support.grant/read/revoke` plus `platform.support.access` |
+| CON-08 | Release and update center (SA-06, SA-05) | **done** — `server/internal/release/**`: signed releases by component and channel, ed25519 signature verification on publish and serve, per-tenant rollout percent with 0% halt, instant kill with fallback to the previous release, manifest endpoint for clients. Console: `apps/super_admin/lib/features/releases/**` list and halt UI wired into `ConsoleApi`. Routes `platform.release.publish/read/kill/rollout` plus `GET /v1/releases/manifest` |
+| Trial → entitlement | A trial start publishes its own snapshot | **done** — `entitlement.Service.PublishForTrial` implements `trial.EntitlementPublisher`; `trial.Service.Change` calls it after a committed `start`/`restore` and logs a failure without undoing the trial. The console therefore reads a trial's limits and features from a real signed snapshot |
+| Console smoke | The app's calls against the real API | **done** — `server/internal/consoleapi/smoke_integration_test.go` drives the real handlers against a migrated database in the app's order (tenant → invite → accept → branch → request → approve → plan → trial → replay) and asserts the exact JSON field names `console_api.dart` parses, plus the audit chain and its actor |
+| SYN-01 | Outbox writer (OF-02, DW-09) | **done** — `packages/sync_client/lib/src/outbox/**`: `OutboxWriter` opens `BEGIN IMMEDIATE` and commits the entity upsert, device-sequence increment, hybrid-clock stamp and outbox row together, so no crash can leave half a write; base-revision mismatch, an unknown entity type and an `update` on an append-only class are refused before or inside the transaction. The class comes from `EntityRegistry.standard`, which mirrors the nine server types in `syncproc.Policy` (5 append-only, 4 review). Payload hashing is canonical JSON + SHA-256 with no new dependency. Tests in `test/outbox_writer_test.dart` (fake transactional session); executed here through a throw-away pure-Dart harness because the Flutter native-asset hook is broken on this workstation |
+| SYN-02 | Push endpoint and inbox (OF-02) | **done** — `server/internal/sync/**`: `POST /v1/sync/push` validates the envelope, enforces tenant, branch, actor and active-device scope, hashes the payload and answers known operations from a durable inbox row. New operations run through `syncproc` with state rebuilt from the inbox, so a restart does not reset device sequences or entity revisions. ACCEPTED, DUPLICATE, REJECTED, CONFLICT, NEEDS_APPROVAL and RETRY are returned per operation, each with an HMAC-signed deterministic receipt. Migration `tenant/003` adds `school.sync_inbox` (RLS, branch scope, append-only, one row per operation id). Without `CAMPUSCORE_RECEIPT_SIGNING_KEY` the route returns 503, never an unsigned receipt. **Limit:** the endpoint checks tenant, branch, device and actor, but it does not apply domain effects or an entity-level permission yet; those arrive with each domain handler, which must write the projection inside the same inbox transaction |
+| SYN-03 | Pull and cursors (OF-02) | **done** — `POST /v1/sync/pull` returns accepted changes in commit order, one bounded page at a time. A cursor ahead of the stream is 409 `stale_cursor`; a requested branch outside the token list is 403; a token with no branch list is tenant-wide. Migration `tenant/004` adds the accepted payload to the inbox, because a hash proves integrity, not content. The client `PullApplier` applies a page and writes `sync_cursors` in one `BEGIN IMMEDIATE` transaction; a crash leaves both at the old cursor, replay skips changes whose revision is not newer, and an out-of-order or mismatched page is refused before any SQL |
+| SYN-04 | Conflict queue and Sync centre (W-03, OF-02) | **done** — `apps/campuscore/lib/features/sync/**`: the Sync centre shows queued count, oldest age, last sync, conflict count, device lease, the outbox and the review cards. Each conflict card shows the local and cloud versions with revisions and two labelled choices; neither button edits the old record, both call `resolveWithNewOperation`, which appends a new operation. An offline banner names attendance, fee collection, gate scans and marks as still working locally; a read-only lease banner names the limit. States: loading, error with retry, denied, empty, ready, offline, read-only lease, conflict, resolved and failed choice; all are covered by widget tests. **Limit:** the shell wires `UnwiredSyncCentreRepository`, so the screen is connected to the real workspace tables by `LocalSyncStore` (below) |
+| SYN-04 storage | Sync centre reads the real outbox and conflict queue | **done** — `packages/sync_client/lib/src/sync_centre/local_sync_centre.dart`: `LocalSyncStore` reads `outbox` and `conflict_queue`, counts queued work, oldest age and last accepted sync, and resolves a conflict inside one transaction. `OutboxWriter.write` gained `inTransaction` so the new operation and the `conflict_queue` status commit together; the old operation row and payload are never written. The app maps it through `LocalSyncCentreRepository`; `main.dart` opens the workspace from `CAMPUSCORE_WORKSPACE_ROOT` + `CAMPUSCORE_ACTOR_ID` and otherwise shows the honest error state. **Limit:** connectivity and lease state still come from defaults until the transport and lease monitors are wired |
+| SYN-05 | Campus Edge Node LAN sync (OF-05, W-02) | **done** — `server/internal/edge/**`: an append-only, fsynced journal stores every accepted operation before the response; a restart replays it, and only a torn final line is discarded. Operations are forwarded unchanged by the relay loop or `POST /v1/edge/relay`; a WAN failure leaves them queued and durable, and the cloud dedupes replays by operation id. The node signs its own deterministic receipts (`edge1` prefix) and never claims cloud acceptance. The ladder is `cloud → edge → peer → local`; HTTP forwarder and status routes included. **Limit:** devices are not yet authenticated with mTLS at the edge; the node must stay on the branch LAN until certificates land |
+| SYN-07 | Outage backfill mode (W-11) | **done** — `packages/sync_client/lib/src/backfill/**`: `withBackfill` adds a reserved `backfill` object (source, original time, entry time, person, reason) to the normal operation payload, so it is hashed, stored and replayed unchanged; `LateEntryReport` reads outbox rows and lists late entries by their **real** original time with the entry time kept separate; `ReplayRateLimiter.plan` splits any number of operations into fixed-window batches and proves 10k operations stay at or below 60 per minute (167 batches, 166 minutes) without sleeping. A future original time, a missing reason or person, an unknown source and a duplicate flag are refused. **Limit:** the screen that shows late entries and the server-side rate limiter need their own prompts |
+| SYN-06 | Snapshot, backup and restore (DW-08, DW-15, S-04, W-04) | **done** — `packages/sync_client/lib/src/backup/**`: `LocalBackupService` checkpoints the WAL, seals the database with AES-256-GCM under the workspace key (header authenticated as additional data), flushes and renames the restore point, and registers size and checksum in `local_backup_manifest`; `verify` restores into a scratch file, runs `integrity_check` and compares every table count; `restore` stages, verifies and swaps, refusing to overwrite a live workspace without an explicit replace and a safety snapshot; `prune` applies retention. `RestoreDrill` proves one backup restores and appends a scope-free JSON line to a drill log with RTO/RPO samples. `NewDeviceBootstrap` refuses before enrolment, checks tenant and branch scope, restores, then resumes `PullApplier` from the snapshot cursor. Server: `server/internal/backup/**` seals a tenant restore point with HMAC-SHA256 over format, manifest and payload, refuses a changed payload, count, signature or tenant, and compares target counts after restore |
+
+| MON-01 | Ledger store in PostgreSQL (C-05) | **done** — `server/internal/ledger/pgstore.go`: `PostgresStore.Post` validates with the existing `Validate`, then writes the journal and all lines in one transaction under `ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`; a retry returns the journal stored first, unchanged. The deferred `journal_balanced` trigger refuses an unbalanced entry at commit, so the database enforces balance even when the Go check is bypassed. `Balance` sums debit minus credit for one account in one branch up to an as-of time and reads the sum as decimal text, so an int64 overflow is reported, not wrapped. Each transaction is scoped to one tenant and one branch, `app.tenant_admin` is never set, and the statements filter on tenant and branch as well as RLS. The append-only triggers refuse UPDATE and DELETE. **Limit:** the store has no HTTP route yet; the command surface belongs to a later money prompt |
+| MON-02 | Fee structures and voucher generation (C-01, C-02, C-03, C-07) | **done** — `server/internal/fees/fees.go` is a pure calculator: a versioned monthly `Plan` holds heads (optionally class-scoped), a sibling rule, approved concession rules with percent or fixed amounts and an optional cap, and a total discount cap. `Generate` builds one voucher per student per period; every amount is `money.Money` (integer paisa), a part month is charged by active days with half-up rounding, and discounts apply in a fixed order (sibling first, then plan order) without taking the total below zero. The voucher carries `Key` = tenant/branch/period/student. `pgstore.go` writes each voucher as one append-only `fee_ledger_entries` charge under the table's unique `(tenant_id, idempotency_key)` index; a new process that reruns the same period gets `Created: 0` and the first stored row back, unchanged. A zero-total voucher is not a charge and is counted, not written. Migration `tenant/005` adds `school.fee_voucher_lines` (RLS, branch scope, append-only) so each saved voucher keeps its heads and discounts; the charge's unique key is unchanged. `Get` reads a stored voucher from those lines, not from the plan. A charge saved before 005 has no lines: it is marked `DetailsMissing`, and `Reprint` returns `ErrDetailsMissing` instead of a blank receipt. `Save` now refuses a voucher with no heads. **Limit:** there is no HTTP route yet, and `school.fee_plans` is simpler than this model |
+| MON-03 | Offline fee counter (C-04, C-06) | **done** — `apps/campuscore/lib/features/fees/**`: search a student, see open charges oldest first, take an amount and method, and save a receipt as one `finance_ledger` append-only operation. `allocateFees` applies money oldest first in integer paisa, supports a partial payment, refuses an excess unless the counter accepts an advance, and keeps the rest as an advance. The receipt idempotency key is the operation id; a repeated tap, retry or sync returns the saved receipt from `local_entities` instead of writing a second operation. The screen has loading, ready, empty, error with retry, denied, form-error and saved-receipt states, and needs no network. It is routed at `/fees`: `campusCoreRouter` injects a `FeeCounterRepository`, and without one the route shows its error state. The search row stacks below 480 px, and a 360 px shell test opens the counter in English and Urdu. Students and open charges come from `WorkspaceFeeCounterLookup`, which reads the synced `student` and `fee_voucher` rows in `local_entities` (projection contract in the file). **Limit:** the strings are English-only, and the projection has no server-side push of student or voucher rows yet |
+| MON-04 | Receipt printing (S-06, T-02) | **done** — `apps/campuscore/lib/features/fees/print/**`: `ReceiptDocument` takes the tenant identity at runtime (name, Urdu name, branch, address, phone, PNG logo) and holds no school data. `ReceiptPrintPreview` renders A4, A5 and 80 mm thermal paper in English or Urdu, with the tenant name and logo, the receipt number, the lines, the total, the advance, and a small "Powered by CampusCore" line. Each page sits in a `RepaintBoundary`, so `ReceiptPrintService` captures it and `buildReceiptPdf` writes a real PDF 1.4 page with the image stream (alpha becomes an `SMask`). `SystemReceiptSpooler` sends the file with the Windows print verb through PowerShell, or with `lp` on macOS and Linux. `ReceiptNumberBlock` gives each device a branch-scoped block; the allocator issues numbers in order, refuses an exhausted block, and saves the advanced block before printing. Three goldens and 19 print tests pass. The counter now has a print path: `ReceiptPrintDialog` previews the page with a paper and language choice and either prints it or adds it to `ReceiptPrintQueue`; `PrintQueueScreen` lists waiting, printed and failed jobs with print-again and remove, and `WorkspaceReceiptPrintQueue` stores the captured PNG in the new `receipt_print_job` table. Numbers come from the signed `receipt_blocks` row through `WorkspaceReceiptNumberIssuer`; without a block, printing stops with an honest message. **Limit:** the PDF page is one image, not selectable text, because the project has no bundled Urdu font; the spooler is tested with a fake runner, not on a physical printer; the tenant letterhead reads `workspace_meta` keys that the setup flow does not write yet, so the print action stays hidden on a workspace without a tenant name. **Review (2026-12-13):** the letterhead is now written by the setup screen through `TenantIdentityStore`, so the print action appears after a save without a restart; the dialog's two print actions share one error path; a retried print of the same receipt reuses its number instead of spending a second one; an exhausted number block is skipped in favour of an older open one; and a failed queue write can no longer hide the printer reason |
+| MON-05 | Reversals and corrections (C-05) | **done** — `server/internal/fees/reversal.go` plans the mirror: a negative compensating entry that points at the original through `ReversesEntryID`, so nothing is edited or deleted. It refuses an empty reason, a zero or unknown original, a reversal of a reversal, and an amount above the branch policy limit without a second approver; the approver may not be the cashier. `reversal_store.go` adds `ReversalService` and the Postgres write: the original is read inside the tenant and branch, the new row is appended under `reversal/<original key>`, and a replay under the same key returns the stored reversal with `Created: false` instead of a second row. `http.go` serves `POST /v1/fees/vouchers`, `GET /v1/fees/vouchers`, `GET /v1/fees/vouchers/{branchId}/{period}/{studentId}` and `POST /v1/fees/reversals`; the tenant comes from the token, the branch from the token's branch list, and the approval limit from `CAMPUSCORE_REVERSAL_APPROVAL_LIMIT_MINOR`, never from the body. A replay returns `Idempotent-Replayed: true`. A missing reversal service answers 503. The fee counter now offers "Reverse this receipt": it appends one negative `finance_ledger` operation under `fee_reversal_<receipt key>` with a reason, never edits the receipt, and returns the saved reversal on a repeat. Verified: 15 route/policy unit tests, 2 PostgreSQL integration tests (`TestPostgresReversalMirrorsAndReplays`, `TestPostgresReversalApprovalLimit`), and 8 app tests pass. Step 3 is closed by the reversal history: `fees/reversal/reversal_history.dart` pairs each compensating entry with its original receipt from `local_entities`, and the screen opens the unchanged original in a dialog. The counter refuses an approver who is the cashier before any queue write, and the server keeps the authoritative limit. Both acceptance items hold: no edit or delete path exists for a receipt or ledger entry (the tenant triggers reject one), and the approver cannot be the cashier |
+| MON-06 | Daily closing and cashier handover (C-08, C-32) | **done** — the server opens a day (`POST /v1/cash/days`), links each cash payment to it (migration `009`), sums the shift's cash, and stores the slip and the receipt (`POST /v1/cash/handovers`, `.../receive`). `close.go` decides one close: `total = opening + cash in − approved expenses`, variance `= counted − total`, a non-zero variance needs a reason, the receiver cannot be the cashier who closes, and an `accepted` outcome cannot hide a difference. Only the day's collector may close it. Expected cash is the ledger's cash for the day, never the device's figure; a client figure is compared, not trusted. `tenant/007` refuses a back-dated receipt on a closed day (branch date), `tenant/010` adds the `cash.reopen` correction path and branch-timezone dates, `tenant/011` persists a verified second-principal approver and the expense caps, and `tenant/012` makes the approver check independent of branch RLS and fixes the expense-cap function; `tenant/013` stores expense photo evidence, enforces reopen dual control on the audit event and opens a read-only history for `cash.history`. **Built on the device:** the close screen at `/cash` shows the ledger cash and unlinked cash, records drawer expenses with categories, caps, photo rule and a second-person approval, closes with a one-time verification code, offers a reopen with a reason, and checks a printed slip code; an offline queue keeps one key per close. The collector's inbox lists slips, takes the count and the printed code, and requires a reason for a difference. A photo-requiring category takes a photo from the camera or the file picker, uploads it, and sends the returned file id; the server still refuses a missing photo. A reopen names a second person, which the policy `DualControl` signal requires and the audit trigger repeats. A supervisor screen lists the branch's pending expenses and decides them away from the cashier's day. A read-only history lists closed and disputed days with their variance and receipt approver for an auditor. Shell permissions gate the reopen, count, approval and history controls, and the cash route builds one `CashPermissions` value from the real wire codes. **Verified:** 14 widget tests including 360 px and 1440 px, Go unit tests, and the PostgreSQL integration suite with 18 migrations, including a reopen refused when the actor approves it |
+| MON-07 | Cashier day close and one-click handover (CD-01..CD-05, CD-07, CD-08) | **done** — the commands MON-07 asks for are the ones MON-06 built, in `server/internal/fees`: `POST /v1/cash/handovers` (close), `.../receive`, `.../expenses` and `.../decision`, each with an idempotency key and the `cash.close` or `cash.receive` permission. The collector desk is `apps/campuscore/lib/features/cash/cash_close_screen.dart` and the inbox is `handover_inbox_screen.dart`, because MON-06 put them under `features/cash/`. MON-07 added what the prototype showed and the desk lacked: amount chips (50, 100, 150, 300, 500), and a close summary (`float + ledger cash − counted expenses = to hand over`) before the one-tap close. **Follow-up fix:** a queued offline expense no longer blocks the close; pressing close queues the close behind the expense, the flush sends queued expenses before queued closes, and a close waits if an expense still waits. When the expense list fails to load the summary marks the hand-over **Incomplete** instead of showing a figure as if there were no expenses. A second close for the same counter and date is not queued twice. All four acceptance items hold: the total matches to the paisa; two quick taps send one key so the server keeps one slip; the closer cannot receive and a difference needs a reason; a late expense is refused with `ErrDayNotOpen`. **Verified:** Go tests, PostgreSQL integration (`TestPostgresCloseSumsTheShiftCashAndReplays` now also refuses a late expense) and **25 widget tests** pass. The screens were not opened in a desktop window |
+| MON-08 | Quick collect counter and void approvals (C-34, C-35) | **done** — `apps/campuscore/lib/features/fees/quick/**`: the quick counter searches or scans, offers exact amount chips (oldest instalment, full balance, tuition only, part payment), takes the method or a split across cash and a wallet, shows cash tendered and change, collects through the offline outbox, prints when a printer bundle exists, and keeps recent receipts with reprint and a live tally by method. Keyboard: F focuses search, Enter searches and picks the only student, Enter on the page collects, Tab walks the chips and fields; the Enter path can be typed holding no mouse. An optional void request opens from a saved receipt. The void flow has a request with a reason, a second person's approve/reject, a mirrored reversal entry and never an edit, a full trail, per-user counts, reason chart, anomaly flag for many approved voids by one user, CSV export, and an Owner-only approval policy. `server/internal/fees/void*.go`: `VoidService` implements the three steps against any ledger; approval calls `PlanReversal` and `InsertReversal` so the original row stays unchanged; the owner-only flag and the anomaly threshold are server policy (`CAMPUSCORE_VOID_OWNER_APPROVAL_ONLY`); `AuditVoidStore` keeps the request and decision as append-only `tenant_audit_events` rows, so no new table is needed; routes are `POST /v1/fees/voids/requests`, `POST /v1/fees/voids/decisions` and `GET /v1/fees/voids` (request trail plus report). **Verified:** Go void policy/route tests and PostgreSQL integration (`TestPostgresVoidRequestsAppendReversalAndAuditTrail`; `integration.sh` exit 0), `flutter test test/fees/quick_collect_test.dart` **12 pass**, and the whole app suite is **177 pass, 0 fail**. **HTTP wiring:** the workspace opens `HttpFeeVoidRepository` with the device bearer token and branch when a token and server address exist; the real actor id (`CAMPUSCORE_ACTOR_ID`) and app roles reach the quick and void screens through the shell; the trail reply carries the server policy (`ownerApprovalOnly`, `flagThreshold`, `windowDays`) so the client guard mirrors the server; without a configured void repository the void actions stay hidden. The OpenAPI contract now lists 53 paths and 26 schemas, including the three void routes. **Review:** removed the redundant `requestVoid` idempotency key parameter and the unused local fallback class, removed the inconsistent receipt-reference override so HTTP rows always show the receipt key, fixed a misplaced doc comment, made the report carry `ownerApprovalOnly`, and showed a specific waiting reason for owner-only or self-approval cases. **Limit:** the prompt's usability acceptance item (counter flow measured under ten seconds in a real usability test) is still open; no desktop screen was opened |
+| MON-01 route | Ledger HTTP surface | **done** — `server/internal/ledger/http.go`: `POST /v1/ledger/journals`, `GET /v1/ledger/journals/{journalId}` and `GET /v1/ledger/balance`. The tenant comes from the token and the branch from the token's branch list; permissions are `ledger.post` and `ledger.read`. An unbalanced journal is 409, an unknown account 400, an overflow 422 and an unordered/unknown reversal 409; the routes are mounted only when a database URL is set. The fee and ledger permission defaults are documented in `ROLES_AND_PERMISSIONS.md` and expanded by `identity.TenantRolePermissions` (accountant, fee_cashier, principal, auditor) |
+
+| DAY-01 | Student 360 and families (B-01..B-04) | **done** — migration `tenant/016` adds the Urdu name, placement, guardian rights and identity-review table with RLS and immutable decisions; `server/internal/students` has the service, memory store, PostgreSQL store and seven HTTP routes mounted from `cmd/api`; `apps/campuscore` has `HttpStudentRepository`, the `/students` directory and `/students/:studentId` Student 360 route. Student 360 hides write and decision controls for read-only roles, and the decision route refuses a review that does not belong to the student in the path. Verified by Go tests, PostgreSQL integration run (21 migrations at the time), and the Flutter suite; no desktop screen was opened |
+
+## 6. Decisions taken
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-10 | **Temporary:** Dart floor `>=3.13.0` in the six pubspecs | Only Flutter 3.47.7/Dart 3.13.5 exists here and 3.50 could not be downloaded. **Restore `>=3.14.0` when Flutter 3.50 is installed.** |
+| 2026-12-10 | Migration runner in bash + `psql`, not a Postgres driver | No Python driver is installable here (`pip` broken) and the Go path cannot run tests; `psql` exists in the runtime image and in CI |
+| 2026-12-10 | Migrations are immutable; a changed file aborts with exit 2 | History that can be edited silently is not an audit trail. Fix forward, document rollback in `database/platform/MIGRATIONS.md` |
+| 2026-12-10 | `run.sh` selects its Python interpreter (`PYTHON`) and prints a visible SKIP | Windows' `python3` is a stub; a silent skip would hide missing coverage |
+| 2026-12-10 | Status colours live in a `CampusCoreSemantic` theme extension | Hardcoded light hex values broke dark mode and bypassed the contrast gate |
+| 2026-12-10 | Shell permission codes are provisional (`dashboard.read` style) | DAT-05 owns the real engine; the convention matches documented codes such as `cash.close` |
+| 2026-12-10 | Module routes render an honest "built later" empty state | No simulated school data in a client project |
+| 2026-12-11 | `server/go.mod` `go` directive raised 1.22 → 1.26.0 | `go mod tidy` requires it for the pinned x/crypto and x/text; without it the module refuses to build on the pinned Go 1.27.4 |
+| 2026-12-11 | Go suites are executed in a `golang:1.27` container on this workstation | Windows Application Control blocks every freshly compiled binary, including test executables; the container is the only local way to see tests actually pass |
+| 2026-12-11 | Money literals are strict: no surrounding space, no leading `+` | A ledger that silently trims input hides the difference between what a cashier typed and what was posted |
+| 2026-12-11 | Anonymous request = 401, authenticated without tenant = 403 | Aligns `httpx` with HTTP semantics; both denial paths are now covered by the same test |
+| 2026-12-11 | `platform/002_tenant_admin_invites.sql` is owned by CON-02 | The invite table is the invitation feature's own schema, added through the checksum runner with a rollback row in `MIGRATIONS.md` |
+| 2026-12-11 | Platform tokens carry a platform role claim and may omit `tenant_id` | The Super Admin console is not inside a school; every tenant token still requires a tenant claim, and a missing one is rejected exactly as before |
+| 2026-12-11 | Branch quota comes from `platform.tenant_entitlements` (`branches`/`branch_quota`, `{"limit": n}`) | One source of truth with billing; an absent or malformed value falls back to one branch, never to unlimited |
+| 2026-12-11 | Console routes mount only when `CAMPUSCORE_DATABASE_URL` (or `DATABASE_URL`) **and** `CAMPUSCORE_INVITE_ACCEPT_URL` are set | No half-wired API: without a database the routes are absent, and without an accept URL an invitation could not be redeemed |
+| 2026-12-11 | Email uses a generic HTTP sender (Resend-compatible `/emails` shape) with no vendor SDK | Keeps the Go module dependency-free; a relay or another provider with the same shape is a config change |
+| 2026-12-12 | A duplicate ledger idempotency key returns the first stored journal, not an error | A retried cashier command must be safe to repeat; the database keeps one row and the caller gets the same id and time |
+| 2026-12-12 | Fee vouchers persist as `fee_ledger_entries` charges, not in `invoices` | The fee ledger is already append-only, money-correct and has a unique `(tenant_id, idempotency_key)` index; invoices have no period or student uniqueness |
+| 2026-12-12 | The fee calculator is pure; only the database decides duplicates | Two idempotency layers drift apart; the unique index is the one that survives a restart and a second process |
+| 2026-12-12 | The ledger store scopes each transaction to one tenant and one branch and never sets `app.tenant_admin` | The branch policy must filter every row; a store that can claim admin hides scope bugs, so tenant and branch are also written into the SQL predicates |
+| 2026-12-11 | Authorization reads the token's `permissions` claim, not role names | `super_admin` is expanded to `*` at verification time; a platform role without the route's permission is denied. A route missing from the map fails closed so a new handler cannot ship unguarded |
+| 2026-12-11 | The trial's allowed-action list is advisory | `Actions(state)` only hides impossible buttons; the state machine in `trial.go` still validates every transition, and the screen never decides |
+| 2026-12-11 | `end` is stored as `lock` and `cancel_purge` as `restore` in `platform.trial_events` | The table's check constraint predates the API vocabulary; the exact transition is preserved in `before_json`/`after_json`, which the replay path returns |
+| 2026-12-11 | Entitlement snapshots are HMAC-signed; no unsigned snapshot is ever stored | `platform.entitlement_snapshots` requires a key id and signature. Without `CAMPUSCORE_ENTITLEMENT_SIGNING_KEY` publishing returns 503 while reading and simulation keep working — the API never pretends a plan was applied |
+| 2026-12-11 | A role expands into permissions only when the token lists none | The identity provider may send an explicit set (a scoped grant); otherwise the canonical role table fills it, so roles do not need to enumerate permissions and cannot exceed the table |
+| 2026-12-11 | Cap 0 means "none granted", never unlimited | A typo in a plan cannot silently become an unlimited plan; the cap check names the resource and the limit |
+| 2026-12-11 | The console talks to the API through `ConsoleTransport`, not `http` | `dart:io` needs no new dependency and a fake transport covers the mapping; screens keep depending only on repository interfaces |
+| 2026-12-11 | Actor subjects are resolved to `platform.platform_users.id` inside the writing statement | `assigned_by`, `decided_by`, `created_by_platform_user_id` and the trial event actor all reference that table; a subject that is not an active operator is refused rather than failing on a foreign key |
+| 2026-12-11 | A device row carries its branch, and a trigger keeps branch and tenant aligned | The foreign key alone would let a device point at another tenant's branch; lease branch scope is only trustworthy if the binding is enforced in the database |
+| 2026-12-11 | Lease signing is ed25519 behind `CAMPUSCORE_LEASE_SIGNING_KEY`; no key means 503 | Enrolment and reads keep working without it, but the API never issues an unsigned lease |
+| 2026-12-11 | The lease carries a server time anchor and zero grace days | Rollback detection needs a trusted instant; grace belongs to the trial policy, not to every lease, so a device cannot stretch its offline window |
+| 2026-12-11 | The trial publishes its snapshot through an interface implemented by `entitlement` | Keeps `trial` free of an entitlement dependency, and a signing outage cannot roll back a committed state change |
+| 2026-12-11 | The console contract is proven by a PostgreSQL smoke test, not mocks | Only the real stores and handlers catch the subject-to-operator-id and JSON-shape mismatches the Dart client would hit |
+| 2026-12-11 | `tenants.created_by_platform_user_id` and `audit_events.actor_platform_user_id` resolve the token subject by subquery | Same rule as the other actor columns: the token carries the identity provider's subject, the column needs the operator row, and an unknown subject leaves it NULL instead of failing the write |
+
+## 7. Files created or changed in this session
+
+**FND-01..04** — see the previous log entry below for the full list (records, ui_kit theme
+and components, l10n generation and gates, app shell, routing, permissions, sync chip).
+
+**FND-05, DAT-01, DAT-02**
+
+* `.github/workflows/ci.yml` (new) — jobs: design, catalogue, idcard, go (race), database
+  with a PostgreSQL 18.7 service, flutter (3.50.0 pin). Every third-party action pinned by
+  commit SHA; generated-file drift fails the build.
+* `database/platform/migrate.sh` (new) — checksum-recording migration runner.
+* `database/platform/MIGRATIONS.md` (new) — immutability rule, rollback notes per
+  migration.
+* `database/tests/migration_tests.sh` (new) — idempotency and checksum-abort acceptance.
+* `database/tests/run.sh` — migrations now go through the runner; added migration tests;
+  selectable Python interpreter with a visible skip.
+* `database/tests/tenant_platform_tests.sql` — three cross-tenant checks (read, update,
+  delete) for DAT-02.
+* `.gitignore` — `.cache/`.
+
+**FND-06**
+
+* `infra/windows/campuscore.iss` (new) — Inno Setup script: app + optional Edge Node
+  service task, desktop icon, post-install launch; no certificate, no tenant identity.
+* `infra/windows/build.ps1` (new) — Flutter Windows release, Go Edge Node, ISCC compile;
+  reports `RESULT: UNSIGNED BUILD, NO INSTALLER (ISCC missing)` when ISCC is absent.
+* `infra/windows/install-edge-node.ps1` (new) — idempotent service register/update/
+  status/uninstall with administrator check and failure recovery.
+* `infra/windows/README.md` (new) — verified vs not, open qualification items.
+* `apps/campuscore/windows/**` (new, deviation) — standard Flutter Windows runner scaffold
+
+**DAT-03**
+
+* `packages/sync_client/lib/src/db/workspace_paths.dart` — DW-02 folder layout (data, media,
+  backups, exports, id-cards, logs, updates) with `ensureLayout`/`isComplete`.
+* `packages/sync_client/lib/src/db/secure_key_store.dart` — `SecureKeyStore` contract plus
+  `OsSecureKeyStore` (flutter_secure_storage) and `InMemoryKeyStore` (tests).
+* `packages/sync_client/lib/src/db/workspace_schema_sql.dart` — embedded copy of
+  `database/local/001_device_workspace.sql`.
+* `packages/sync_client/lib/src/db/workspace_database.dart` — key-gated open, schema run on
+  first open, `canOpen`, `isSqlCipherAvailable`.
+* `packages/sync_client/test/{workspace_paths,secure_key_store,workspace_database}_test.dart`.
+* `packages/sync_client/pubspec.yaml` — added sqlite3, flutter_secure_storage, path.
+
+**DAT-04**
+
+* `server/internal/identity/identity.go` — `OIDCAuthenticator` implementing `httpx.Authenticator`, bearer extraction, claim validation, tenant/branch extraction.
+* `server/internal/identity/jwt.go` — JWT parse + RS256/ES256 verification (stdlib crypto).
+* `server/internal/identity/jwks.go` — JWKS fetch, cache with TTL, key rotation on unknown kid, static source for tests.
+* `server/internal/identity/tenant_context.go` — `TenantScope`, `TenantContextSetter`, `TenantMiddleware` for RLS.
+* `server/internal/identity/identity_test.go` — table tests for token cases + scope.
+* `server/cmd/api/main.go` — authenticator wired from `CAMPUSCORE_OIDC_ISSUER`/`_AUDIENCE`.
+
+**DAT-05**
+
+* `server/internal/policy/policy.go` — `Decide`, `CanGrant`, `CapByPlan`, high-risk set, feature gating.
+* `server/internal/policy/policy_test.go` — table + property tests.
+
+**DAT-06**
+
+* `server/internal/audit/store.go` — `Store` interface, `PostgresStore` (pgx stdlib), append/list/verify.
+* `server/go.mod` / `go.sum` — added pgx v3 + transitive deps.
+
+**DAT-07 (partial)**
+
+* `packages/private_vault/pubspec.yaml` — pure Dart package, `cryptography` dep.
+* `packages/private_vault/lib/src/vault_crypto.dart` — PBKDF2 (100k iters) + AES-256-GCM, key check, salt.
+* `packages/private_vault/lib/src/vault_entry.dart` — typed entry model + JSON envelope.
+* `packages/private_vault/test/roundtrip_test.dart` — 4 tests PASS.
+* `server/internal/vault/vault.go` — ciphertext-only store, RLS via app.user_id.
+
+**CON-01**
+
+* `server/internal/tenant/tenant.go` — `Tenant`, `Store`, `PostgresStore`, `Service` with permission gate + audit.
+* `apps/super_admin/lib/features/tenants/tenant_repository.dart` — repository contract.
+* `apps/super_admin/lib/features/tenants/tenants_screen.dart` — screen with states.
+  generated with `flutter create --platforms=windows` then copied in; `main.cpp` window
+  title set to "CampusCore" and default size 1440x900 (large breakpoint). This is outside
+  FND-06's file list but required for any desktop build to exist.
+
+**SYN-05**
+
+* `server/internal/edge/store.go` — append-only journal, durable accept, replay, pending queue, durable cloud ack.
+* `server/internal/edge/edge.go` — push service, relay, degraded-mode ladder, edge receipts.
+* `server/internal/edge/forwarder.go` — HTTP forwarder to the cloud push route.
+* `server/internal/edge/http.go` — `/v1/edge/push`, `/v1/edge/relay`, `/v1/edge/status`.
+* `server/internal/edge/edge_test.go` — durability across restart, relay failure injection, applied-once via edge or cloud, ladder, torn journal line, routes.
+* `server/cmd/edge/main.go` — deviation: mounts the routes, store path and relay loop; reports the ladder in `/v1/meta`.
+
+**SYN-04**
+
+* `apps/campuscore/lib/features/sync/sync_centre_models.dart` — snapshot, outbox entry, conflict, resolution, repository contract, denied exception and the honest unwired repository.
+* `apps/campuscore/lib/features/sync/sync_centre_screen.dart` — screen, KPI cards, conflict cards, outbox, banners and all states.
+* `apps/campuscore/test/sync_centre_test.dart` — 10 widget tests covering every state and both conflict choices.
+* `apps/campuscore/lib/shell/routing.dart`, `apps/campuscore/lib/shell/permissions.dart` — deviation: `/sync` route, destination and `sync.read` permission.
+* `packages/l10n/lib/l10n/app_en.arb`, `app_ur.arb` — deviation: 38 sync strings in both locales, generated through `flutter gen-l10n`.
+
+**SYN-03**
+
+* `server/internal/sync/pull.go` — pull route and service, scope and cursor rules.
+* `server/internal/sync/pull_test.go` — paging, scope, rejected rows, stale cursor, validation.
+* `server/internal/sync/store.go`, `store_postgres.go` — pull query, max commit, payload on the record.
+* `server/internal/sync/store_integration_test.go` — real payload, branch filter, max commit.
+* `database/tenant/004_sync_payload.sql` — `payload_json` on the inbox.
+* `packages/sync_client/lib/src/pull/pull_client.dart`, `pull.dart` — transport contract, page parser, transactional cursor applier.
+* `packages/sync_client/lib/campuscore_sync_client.dart` — exports pull.
+* `packages/sync_client/test/pull_applier_test.dart`, `test/support/fake_sql_session.dart` — cursor support and failure hook.
+* `contracts/openapi.yaml` — pull request/response schemas.
+
+**SYN-02**
+
+* `server/internal/sync/store.go` — record, `Store` contract, in-memory transactional store.
+* `server/internal/sync/store_postgres.go` — inbox persistence with tenant context, per-tenant advisory lock, recall, and state rebuilt from accepted rows.
+* `server/internal/sync/http.go` — `POST /v1/sync/push`, validation, scope checks, conflict outcome, HMAC receipts, 503 without a key.
+* `server/internal/sync/http_test.go`, `store_integration_test.go` (integration tag).
+* `server/internal/syncproc/syncproc.go` — `State`, `Key`, `NewFromState`; test in `syncproc_test.go`.
+* `server/cmd/api/main.go` — mounts the route from `CAMPUSCORE_DATABASE_URL` and `CAMPUSCORE_RECEIPT_SIGNING_KEY`.
+* `database/tenant/003_sync_inbox.sql`, `database/tests/sync_inbox_tests.sql`, `database/tests/run.sh`.
+* `contracts/openapi.yaml` — `deviceSequence` and `NEEDS_APPROVAL`.
+* `server/scripts/integration.sh`, `.env.example`, `database/platform/MIGRATIONS.md`.
+
+**SYN-01 and the token/workspace repairs**
+
+* `tools/build_tokens.py` — `_dart_ident` keeps an existing camelCase tail.
+* `packages/ui_kit/lib/src/tokens.g.dart` — regenerated (`CcLayout.sidebarCollapsed`, `contentMax`, `touchMin`, `touchPreferred`); `design/tokens.css` unchanged.
+* `packages/sync_client/lib/src/db/workspace_database.dart` — fixed the `select` return type.
+* `packages/sync_client/lib/src/outbox/sync_class.dart`, `canonical_json.dart`, `outbox_writer.dart`, `outbox.dart` (new).
+* `packages/sync_client/lib/campuscore_sync_client.dart` — exports the outbox library.
+* `packages/sync_client/test/outbox_writer_test.dart`, `test/canonical_json_test.dart`, `test/support/fake_sql_session.dart` (new).
+
+**CON-06, trial publishing, console smoke**
+
+* `database/platform/006_device_branch_binding.sql` — device `branch_id`, tenant/branch
+  index and a trigger that refuses a branch from another tenant.
+* `server/internal/device/device.go` — `Service.Enrol/IssueLease/Revoke`, the `Store`
+  contract and `LeaseRecord`.
+* `server/internal/device/store_memory.go`, `store_postgres.go` — in-memory store for tests;
+  Postgres enrolment with a unique fingerprint, revocation and epoch in one transaction,
+  and lease append under a per-device advisory lock.
+* `server/internal/device/http.go` — `platform.device.read/enrol/lease/revoke` routes.
+* `server/internal/device/device_test.go` — 5 tests: enrolment rules, lease binding and
+  clone/tenant/clock checks, revocation epoch, missing snapshot or key, route flow.
+* `server/internal/device/device_integration_test.go` — enrolment, durable lease, clone
+  refusal, revocation against a real database.
+* `server/internal/entitlement/trial.go` — `PublishForTrial` adapter.
+* `server/internal/trial/store.go` — `EntitlementPublisher` hook after a committed
+  `start`/`restore`; failures are logged only. Two new tests.
+* `server/internal/consoleapi/smoke_integration_test.go` — the console's call sequence
+  against real handlers, stores and schema; asserts the JSON the Dart client parses, the
+  trial-published snapshot and the audit chain.
+* `server/cmd/api/main.go` — device routes, lease key decoding, trial→entitlement wiring.
+* `server/internal/tenant/tenant.go`, `server/internal/audit/store.go` — `created_by` and
+  the audit actor resolve the token subject to the operator row.
+* `server/scripts/integration.sh` — device and console smoke suites. `.env.example` — lease
+  key settings. `contracts/openapi.yaml` — 4 device paths, `Device`/`DeviceLease` schemas,
+  trial `mode`/`actions`/`events`.
+
+## 8. Open blockers
+
+1. Application Control policy blocks Go test binaries → run `go test -race` in CI (FND-05
+   now provides it) or add a build-cache exclusion.
+2. ~~No Flutter 3.50 SDK~~ Resolved 2026-12-12: Flutter 3.50.0 / Dart 3.14.0 is staged
+   at `.fvm/flutter_sdk`. The Dart floor stays `>=3.13.0` so the system SDK can still open
+   the packages; tests that need native assets must use the pinned SDK.
+3. `uharfbuzz` / `numpy` missing and `pip` broken → repair pip, then brand and PDF gates.
+4. `go test -race` needs cgo → install a C toolchain locally.
+5. **Inno Setup 6 is now installed** (winget, 6.7.3) at
+   `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`; `build.ps1` finds it via the new candidate
+   path. ISCC compiles a probe installer successfully (`Successful compile`). The real
+   installer still cannot be produced because the Flutter Windows build is blocked (item 6).
+6. **Windows SDK 10.0.28000.0 on this workstation is missing the Universal CRT headers** (`corecrt.h`, `winapifamily.h`, `stdlib.h`) → `flutter build windows` fails with C1083. Complete SDK versions present (10.0.26100.0 etc.) but the VS generator defaults to the broken "latest". A complete SDK install or a repaired Windows SDK is needed before the desktop build can be verified; CI on a clean image is the reliable path. `windows/CMakeLists.txt` keeps the generated scaffold untouched.
+
+## 9. Session log
+
+### 2026-12-16 (BRD-01 review, persistence and BRD-02 runtime brand)
+
+**BRD-01 review and wiring.** Tightened the contrast gate to the two pairs used
+by `tools/build_tokens.py` (`text.brand on bg.surface` and `text.inverse on
+bg.brand`, 4.5:1), added a test that reads `design/tokens.json` to catch drift,
+and made rollback record its actor. Added `server/internal/brand/postgres_store.go`
+with append-only versions and activations under tenant context and an advisory
+lock, migration `tenant/023_brand_versions.sql` with RLS and no update/delete/
+truncate, and an integration test for restart, rollback actor and tenant
+isolation. Mounted the routes in `cmd/api/main.go`, added `./internal/brand` to
+`server/scripts/integration.sh` (with the repo mounted so the token test runs),
+and documented all four routes and five schemas in `contracts/openapi.yaml`
+(**74 paths, 68 schemas**). Store validation errors no longer turn into 503,
+length limits count Unicode code points, and request bodies use
+`http.MaxBytesReader`. The app now routes `/settings` to the brand studio behind
+`settings.write`, and `WorkspaceServices` builds `HttpBrandingRepository`.
+
+**BRD-02 runtime brand.** Added `packages/ui_kit/lib/src/brand/`:
+`tenant_brand.dart` (model, cache contract, memory cache, loader and binding
+resolver) and `brand_theme.dart` (shared contrast math, theme scheme with
+platform fallback, and `TenantBrandScope`). Added
+`WorkspaceTenantBrandCache` over `workspace_meta`, `WorkspaceBrandingRepository`
+(updates cache and notifier after publish/rollback), and bootstrap wiring that
+seeds `tenantBrand` from the cache before the first frame. The shell title,
+theme, receipts (name, footer, rule colour) and ID Studio canvas/bindings read
+the active version. Removed the literal example school names from setup, and
+added a production search test plus ID template binding test. No online logo
+image loading was added; the brand logo stays a reference string in this scope.
+
+**Verified.** `go vet ./internal/brand ./cmd/api` pass; `go test ./internal/brand`
+passes; `server/scripts/integration.sh` exits 0 with **28 migrations** and
+`TestPostgresBrandSurvivesRestartAndRollback` plus the token test pass; the four
+PostgreSQL check files pass **115 checks, 0 failures**; `flutter test` in `ui_kit`
+(brand, token guard, theme) **24 pass**; targeted app tests (branding, idstudio,
+shell, receipt print) **42 pass**; targeted analyze reports only info-level
+`material.dart` notices. No desktop screen was opened or visually reviewed. Full
+Flutter suite was not rerun. Next prompt after BRD-02: not started.
+
+### 2026-12-16 (BRD-01 brand version and contrast gate)
+
+**Brand versions and contrast gate.** Added only the BRD-01 paths plus tests:
+- `server/internal/brand/`: `contrast.go` (WCAG sRGB luminance, ratio, 4.5:1
+  text threshold as in `tools/build_tokens.py`, platform chrome constants),
+  `brand.go` (version model, validation, publish/list/active/rollback service),
+  `memory_store.go` (per-tenant append-only versions with active pointer),
+  `http.go` (tenant-scoped `/v1/brand/active`, `/v1/brand/versions`,
+  `/v1/brand/rollback` with `settings.read`/`settings.write`; contrast refusal
+  returns 422 `brand_contrast_failed` with ratio and report).
+- `apps/campuscore/lib/features/branding/`: `branding_models.dart`,
+  `branding_contrast.dart` (Dart mirror of the WCAG gate using platform tokens),
+  `branding_repository.dart` (interface, honest unavailable source, HTTPS
+  repository) and `branding_screen.dart` (studio form, contrast note with ratio,
+  live preview, publish, version list, rollback). Only the preview card uses the
+  tenant colour; platform chrome keeps the app theme.
+- Tests: `server/internal/brand/brand_test.go`, `http_test.go`,
+  `apps/campuscore/test/branding/branding_contrast_test.dart`,
+  `branding_screen_test.dart`.
+
+**Verified.** `go test ./... -count=1` and `go vet ./internal/brand` pass in
+`golang:1.27`; `flutter test test/branding`: **8 pass**; targeted analyze has
+only info-level `material.dart` notices. Brand routes are not mounted in
+`cmd/api`, OpenAPI is not updated, and the store is in-memory because BRD-01
+allows only the brand and branding folders. No desktop screen was opened or
+visually reviewed. Next prompt: BRD-02.
+
+### 2026-12-16 (IDC-05 photo pipeline and text fitting)
+
+**Text fit and photo pipeline.** Added only the IDC-05 paths:
+- `packages/id_card_engine/src/fit.js`: deterministic `fitText` shrinks a single
+  line to a floor (default 5 pt), then wraps at the floor, then returns overflow
+  warnings. It never truncates and never adds an ellipsis; every word stays in
+  `lines`. It reports LTR/RTL/mixed text and first-strong base direction, uses
+  2.0 line height for Urdu/Nastaliq and 1.2 for Latin, and estimates width with a
+  fixed width table (diacritics zero-width).
+- `apps/campuscore/lib/features/idstudio/photo/photo_pipeline.dart`:
+  face-centred aspect crop clamped inside the source, 300 dpi window resolution
+  check that blocks low-resolution photos and never upscales, brightness/blur
+  checks on sampled RGBA pixels, and a guardian-consent block.
+- `apps/campuscore/lib/features/idstudio/photo/photo_processor.dart`: decodes a
+  local photo with `dart:ui`, crops and face-centres it, downscales to the 300 dpi
+  photo window (or keeps the source crop when too small), and re-encodes PNG.
+- Tests: `packages/id_card_engine/test/fit.test.js` (9 tests) and
+  `apps/campuscore/test/idstudio/photo/photo_pipeline_test.dart` (11 tests).
+
+**Verified.** `cd packages/id_card_engine && node --test`: **24 pass**;
+`flutter test test/idstudio/photo/photo_pipeline_test.dart`: **11 pass**;
+targeted `flutter analyze lib/features/idstudio/photo test/idstudio/photo` clean.
+Face bounds come from the capture guide or face detector; no camera screen or
+face detector library was added because IDC-05 allows only the listed files.
+No desktop screen was opened. Next prompt: BRD-01.
+
+### 2026-12-16 (IDC-04 batch print and imposition)
+
+**Print module.** Added `apps/campuscore/lib/features/idstudio/print/**`
+only:
+- `imposition.dart`: Dart port of `packages/id_card_engine/src/imposition.js`
+  for A4/Letter with 2x4 landscape CR80 packing, exact bleed/trim coordinates,
+  crop marks around each card, overlap-safe validation, and a single-card PVC
+  printer layout (`imposePvc`) with no sheet crop marks.
+- `duplex.dart`: long-edge and short-edge back-sheet mirroring,
+  `imposeDuplex`, and numbered `buildDuplexAlignmentTestPage` sheets where
+  every back slot aligns with its front slot.
+- `print_preflight.dart`: runs template preflight, printable-area checks,
+  trim/bleed containment, pairwise overlap checks, crop-mark bounds and duplex
+  alignment before printing; reports block printing through `valid`/`canPrint`.
+- `print_sheet_preview.dart`: draws sheet cards, trim/bleed boxes and crop marks
+  and provides a front/back duplex preview widget.
+
+**Verified.** `flutter test test/idstudio/print/imposition_test.dart`:
+**14 pass** (A4/Letter/PVC imposition, zero/invalid inputs, no overlap, crop
+marks, long/short duplex mirroring, alignment test page, preflight refusal,
+sheet preview). Targeted analyze has only info-level `material.dart` notices.
+No printer service is wired because IDC-04 allows only the `print/` folder.
+No desktop screen was opened. Next prompt: IDC-05.
+
+### 2026-12-16 (IDC-03 ID Studio designer)
+
+**ID Studio module.** Added `apps/campuscore/lib/features/idstudio/**` only:
+`idstudio_models.dart` (schema-2 template model, starter student/staff
+landscape/portrait layouts), `idstudio_preflight.dart` (local JSON-schema
+validator for `contracts/id-card-template.schema.json` plus the same geometry,
+QR privacy and custom-field rules as `packages/id_card_engine`),
+`idstudio_store.dart` (append-only versioned in-memory store and undo/redo
+history), `idstudio_canvas.dart` (bleed/trim/safe guides, field samples,
+opaque QR preview, guide legend) and `idstudio_screen.dart` (visual editor,
+front/back faces, orientation, subject, binding inspector, custom fields max 6,
+locking, snapping, keyboard nudging, preflight panel and save).
+
+QR is locked to `credential.opaque`; plaintext bindings fail preflight and
+schema checks. Unsafe geometry fails preflight and save is refused. Saving
+increments the template version while undo/redo history remains and moves to
+the saved version. Starter templates and all `packages/id_card_engine` JSON
+templates validate against the Dart schema and preflight.
+
+**Verified.** `cd packages/id_card_engine && node --test`: **15 pass**;
+`flutter test test/idstudio/idstudio_test.dart`: **9 pass**; targeted analyze
+has only info-level `material.dart` and `DropdownButtonFormField.value`
+deprecation notices. The module is not wired to the shell/router and uses the
+in-memory store because IDC-03 allows only the idstudio feature folder. No
+desktop screen was opened. Next prompt: IDC-04.
+
+### 2026-12-16 (DAY-07 gate, OpenAPI, append-only collector history and IDC-02)
+
+**DAY-07 gate completion.** Gate scan, pickup and collector routes were already
+in `server/internal/gate`; the review fixed the missing real-app wiring
+(`WorkspaceServices.gateRepository` and `main.dart` now pass `HttpGateRepository`),
+added the three routes and six schemas to `contracts/openapi.yaml` (with
+`gate.scan`, branch scope and response codes), and merged the duplicate
+`/v1/cash/days` path so both GET and POST parse (71 paths, 63 schemas).
+Migration `tenant/022_gate_collector_history.sql` changes
+`school.gate_collector_approvals` to append-only history: `event_id` is the row
+key, `approval_seq` orders decisions, `recorded_at` replaces `updated_at`, an
+update/delete trigger and SELECT/INSERT-only grants protect rows. `MemoryStore`
+and `PostgresStore` append decisions and derive the latest approval per
+collector; tests check both the current list and preserved earlier decisions.
+
+**IDC-02 credential API (package only).** Added `server/internal/credential/store.go`
+and `http.go` with an append-only credential state machine (`draft -> issued ->
+active/suspended/revoked/expired`, `replaced` on reissue), issue, transition,
+revoke and reissue routes, a versioned branch-scoped revocation list, and
+`credentials.read`/`credentials.write` permission checks (`gate.scan` may read
+the revocation list). Reissue increments the credential version, gives the new
+version a fresh opaque reference and puts the old reference in the revocation
+list so a refreshed offline cache refuses the old token. Staff claims carry a
+dedicated `StaffID`. The store is in-memory only and the routes are not mounted
+in `cmd/api` because the IDC-02 prompt allows only credential `http*.go` and
+`store*.go` files.
+
+**Verified.** Full Go suite `go test ./... -count=1` and `go vet ./...` pass in a
+`golang:1.27` container; `server/scripts/integration.sh` exits 0 with **27
+migrations** and `TestPostgresGateSurvivesRestart` passes; `database/tests/run.sh`
+passes **106 PostgreSQL checks** including gate collector history append-only
+refusals and **27 migrations**; `flutter test test/gate/gate_scan_screen_test.dart`
+passes **6 tests**; targeted analyze has only info-level `material.dart` notices.
+The full Windows Flutter suite has 15 pre-existing native-asset/golden failures
+(SQLCipher and receipt goldens target Linux); no desktop screen was opened.
+
+### 2026-12-16 (IDC-01 key provider, notify PostgreSQL store and provider adapters)
+
+**IDC-01 keys.** Added `server/internal/keys/**`: `KeyProvider` interface,
+file-backed development provider with active/retired key ids, rotation that
+keeps the old key open until expiry, atomic 0600 persistence, redacted
+`String`/`GoString` and log-safe `KeyInfo`, plus fail-closed `KMSStub`. Tests
+prove an old key opens a token until expiry and still opens after a provider
+restart, and key material never appears in log output, metadata or file
+parse errors. DAY-07's IDC-01 dependency is now present.
+
+**Notify persistence and adapters.** `Service` now depends on a `Store`
+interface. Added `PostgresStore` and migration `tenant/020_notices.sql`
+(`school.notice_dispatches`, `school.notice_attempts`) with tenant/branch RLS,
+no-delete guards and immutable attempt identity/month, so idempotent
+retries, monthly cost caps, reconciliation status and actual cost survive a
+server restart. Added `HTTPProvider` for push/WhatsApp/SMS (idempotency key
+header, bearer API key, reconcile URL template, PII-safe errors) and
+`InAppProvider`. `cmd/api` now uses the PostgreSQL store when `DATABASE_URL`
+is set and configures paid HTTP providers from
+`CAMPUSCORE_NOTIFY_<CHANNEL>_{ENDPOINT,RECONCILE_URL,API_KEY}`.
+
+**Verified.** Full Go suite and `go vet ./...` pass; `keys` and `notify`
+tests pass including HTTP adapter, in-app and no-leak tests;
+`server/scripts/integration.sh` applies 25 migrations and
+`TestPostgresNotifySurvivesRestart` passes; database suite passes **103
+PostgreSQL checks** and all 25 migrations apply through the checksum runner.
+
+### 2026-12-16 (DAY-06 review, HTTP routes and mount; DAY-07 blocked)
+
+**Notify review fixes.** Dispatch and reconciliation now share a per-tenant
+lock, so two concurrent notices cannot pass the same monthly cost cap check.
+A fully failed dispatch is not stored, so a retry with the same operation id
+can try again while provider idempotency keys prevent duplicate sends.
+Reconcile checks branch ownership, ignores a stale status that moves
+backwards, and never repeats raw provider error text that may hold recipient
+detail. Provider calls receive only the contact field their channel needs:
+push gets the device token, WhatsApp and SMS get the phone, and in-app gets
+neither. Caps and costs are copied for ladder channels only; negative cost
+updates are refused.
+
+**Notify HTTP and mount.** Added `server/internal/notify/http.go` with
+`POST /v1/notices`, `GET /v1/notices/meter` and `POST /v1/notices/reconcile`.
+Dispatch and reconcile need `notices.write`; the meter needs `notices.read`.
+Every route takes the tenant from the token and checks branch scope. The new
+permissions are in `identity.TenantRolePermissions` and
+`docs/architecture/ROLES_AND_PERMISSIONS.md` (principal, vice_principal,
+branch_manager, front_desk; auditor reads the meter). `cmd/api/main.go` mounts
+the routes through `buildNotifyAPI` with an in-memory store, environment caps
+and costs, and no provider adapters yet. `contracts/openapi.yaml` has the three
+paths and five schemas (68 paths, 57 schemas).
+
+**Verified.** `go test -count=1 ./internal/notify`: **10 tests pass** (8 unit
+and 2 HTTP); `go test -count=1 ./...` passes; `go vet ./...` passes; OpenAPI
+YAML parses. No database or Flutter changes this turn.
+
+**Next prompt blocked.** DAY-07 (gate scan and release) depends on IDC-01
+(`server/internal/keys/**`), which is not present. Per the operating rules it
+was not started and IDC-01 was not implemented out of order.
+
+### 2026-12-16 (DAY-05 review fixes and DAY-06 notification ladder)
+
+**DAY-05 review fixes.** `PostgresStore.SubmitMarks` now takes a transaction
+advisory lock on tenant and operation id, so two concurrent retries cannot
+insert the same operation across assessments. A repeated operation id returns
+the stored revision only when the assessment, revision, actor, reason and
+marks match; changed marks or reason return 409 `operation_conflict`. The
+memory store applies the same rule. Redundant revision ordering code was
+removed. The teacher marks screen now takes `canWrite` from `marks.write`; the
+shell passes it, a reader sees read-only marks with no input or publish
+button, and the OpenAPI conflict description matches the payload rule. Added
+one Flutter test for the read-only marks view.
+
+**DAY-06 notification ladder (server package only).** Added
+`server/internal/notify/notify.go`, `memory_store.go` and `notify_test.go`.
+The service tries in-app, push, WhatsApp share and SMS in that order. Each
+channel has a monthly cost cap in integer minor units; hitting a cap stops the
+ladder before the capped channel is called and before any costlier channel.
+The monthly meter reports cap, spend and remaining balance per channel and
+resets by month. Push uses fixed lock-screen text with no student detail;
+WhatsApp and SMS use single-line minimal text capped at 160 runes. A
+`Provider` adapter interface supplies `Send` with a stable idempotency key and
+`Reconcile`; operation retries return the stored result and changed payloads
+conflict. Reconcile updates status and actual cost, adjusting the meter.
+
+**Verified.** `go test -count=1 ./...` passes (notify package: 7 tests);
+`go vet ./...` passes; `server/scripts/integration.sh` exits 0 with **24
+migrations** and `TestPostgresTeacherTodayAndMarksRevisions` passes with the
+new payload-conflict check; Flutter full suite **222 pass, 0 fail**; targeted
+`flutter analyze` reports only info-level `material.dart` notices; OpenAPI
+parses with 65 paths and 52 schemas. DAY-06 has no HTTP routes or server
+mount yet because the prompt allows only `server/internal/notify/**`. No
+desktop screen was opened.
+
+### 2026-12-16 (Student 360 review fixes, PostgreSQL rerun and DAY-05 completion)
+
+**Student 360 own-pending review.** A requester who is also the reviewer now sees
+only the waiting-for-another-person message on their own pending review; the
+no-action notice is hidden. `test/students/student_360_test.dart` now has **9
+tests passing**.
+
+**Fresh-eyes review fixes.** `PostgresStore.ListReviews` validates the student
+UUID before querying, so a malformed id returns `ErrNotFound` (404) instead of a
+SQLSTATE 22P02 error (500). `AddGuardian` maps SQLSTATE 22P02 to `ErrNotFound`.
+The HTTP handler maps plain `ErrConflict` to 409 `identity_conflict`.
+`TestPostgresStudentIdentityReviewAndConflict` now covers invalid-UUID student
+reads, invalid-UUID review lists and a wrong-student decision route.
+
+**PostgreSQL verification.** With Docker Desktop running, reran
+`server/scripts/integration.sh` and `database/tests/run.sh` inside the PostgreSQL
+container. Integration exited 0 with **24 migrations** (5 platform + 19
+tenant); `TestPostgresStudentIdentityReviewAndConflict` and
+`TestPostgresTeacherTodayAndMarksRevisions` passed under the runtime role. The
+database suite passed **103 PostgreSQL checks** and migration checks with 24
+migrations (local SQLite checks skipped because the container has no
+`python3`).
+
+**DAY-05 server and wiring.** Added `server/internal/teacher` with
+`GET /v1/teacher/today`, `GET /v1/teacher/marks` and `POST /v1/teacher/marks`,
+guarded by new `marks.read` and `marks.write` permissions. Marks are stored in
+the append-only `school.mark_revisions` table as whole marks in `marks_x100`;
+migration `tenant/019_teacher_marks.sql` adds a nullable `operation_id` with a
+unique index for idempotent retries. Submitting requires the next revision
+number, a reason after revision 1, locks the assessment row, and returns 409
+`revision_conflict` or `operation_conflict` on stale or reused requests. The
+routes are mounted in `cmd/api/main.go` and the package is in
+`server/scripts/integration.sh`.
+
+**App shell.** Added `HttpTeacherDataSource`, built `TeacherRepository` in
+`workspace_sync_bootstrap.dart`, added `/teacher` and its nav destination
+(guarded by `marks.read`, English/Urdu labels generated), and handled an empty
+`startsAt` in `TeacherTodayScreen`. `contracts/openapi.yaml` documents the new
+routes and 7 teacher schemas (65 paths, 52 schemas; YAML parsed).
+
+**Verified.** `go vet ./...` passes; `go test -count=1 ./...` passes; Flutter
+full suite **221 pass, 0 fail** (including `/teacher` shell route and HTTP
+teacher source tests); `flutter analyze lib test` reports only info-level
+`material.dart` deprecation notices. No desktop screen was opened; the teacher
+UI is verified at widget/route level only.
+
+### 2026-12-15 (DAY-04 wiring/server/cache and DAY-05 teacher module)
+
+**Parent server and wiring.** Added `server/internal/parent` with
+`POST /v1/parent/activate` and `GET /v1/parent/home`. Activation hashes the
+single-use code and PIN, consumes the row and stores a SHA-256 hash of the
+opaque session token. Home validates `X-Parent-Session`, checks the guardian
+and child link, sums outstanding fees from `fee_ledger_entries`, derives this
+month's attendance from latest `attendance_events` per session, and returns an
+honest low-data estimate. Migration 018 adds `parent_activation_codes` and
+`parent_sessions`; both hold only hashes, so lookup needs no tenant context.
+Mounted the API in `cmd/api/main.go` and added the package to
+`server/scripts/integration.sh`.
+
+**App shell and cache.** Added `HttpParentDataSource`, `WorkspaceParentCacheStore`
+and `UnavailableParentDataSource`. `/parent` is a shell route and navigation
+destination guarded by new `parent.read` (guardian and tenant admin), with
+`navParent` labels generated in English and Urdu. The workspace bootstrap builds
+the parent repository with the local workspace database cache even before
+device enrolment when an API base is configured. Cached homes are stored per
+guardian and child in `workspace_meta` and survive a database close and reopen.
+
+**Verified (parent follow-up).** `go vet ./...` passes;
+`go test ./internal/parent ./cmd/api -race -count=1` passes;
+`TestPostgresParentActivationHomeAndRestart` passes against PostgreSQL with all
+23 migrations; database suite `run.sh` passes **103 PostgreSQL checks** with
+**23 migrations**; Flutter full suite **216 pass, 0 fail** (parent route guard,
+denied state, local HTTP source token/JSON test, workspace restart test).
+
+**DAY-05 teacher module.** Added `teacher_models.dart`, `teacher_repository.dart`,
+`teacher_today_screen.dart` and `teacher_marks_screen.dart` under
+`apps/campuscore/lib/features/teacher`. Today view shows next class, tasks,
+classes and marks tabs. Marks entry validates 0..max, publishes revision 1, and
+any change after publish asks for a mandatory reason and appends revision N+1
+without changing old revisions. Each publish is queued in the teacher outbox
+before the server call; a failed sync keeps the entry across repository
+recreation and sends queued revisions in order later.
+
+**Verified (DAY-05).** `flutter test test/teacher`: **3 pass** (today view opens
+marks, revision test with mandatory reason, offline sync without loss); full
+Flutter suite **216 pass, 0 fail**.
+
+**DAY-05 scope note.** The DAY-05 prompt allows only
+`apps/campuscore/lib/features/teacher/**`. The test file lives in
+`apps/campuscore/test/teacher/`. To open the teacher screen from the real shell
+and sync marks to a real server, files outside that list are required:
+`shell/routing.dart`, `app.dart`, `main.dart`, `workspace_sync_bootstrap.dart`,
+plus a server marks package, migration and OpenAPI routes. Those were not
+touched. The teacher module is complete as a self-contained feature with an
+injectable data source, but it is not wired into the shell and has no real
+server marks endpoint yet.
+
+### 2026-12-15 (DAY-03 review follow-up and DAY-04 parent module)
+
+**DAY-03 review follow-up.** Added `GET /v1/attendance/roster` with
+`AttendanceRoster`/`AttendanceRosterStudent`: the PostgreSQL store reads active
+`school.enrolments` for the class group on the date, ordered by roll number and
+legal name, under tenant and branch RLS. `HttpAttendanceRepository.loadRoster`
+and `AttendanceRegisterScreen` now load the roster from the server; the
+`/attendance` route no longer takes `studentIds` from the query string. The
+attendance mark, register and roster routes and 8 schemas are in
+`contracts/openapi.yaml` (parsed: **63 paths, 45 schemas**).
+`database/tests/tenant_platform_tests.sql` added UPDATE, DELETE and TRUNCATE
+checks for `school.attendance_events` under `cc_api_runtime`. The attendance
+PostgreSQL integration test now looks up register rows by student id instead of
+index, because a register sorts rows by student id; the old check could fail
+with a different random UUID order.
+
+**Verified (DAY-03 follow-up).** `go vet ./...` and `go test ./... -race -count=1`
+pass; `server/scripts/integration.sh` exits 0 with **22 migrations** and the
+attendance PostgreSQL test passes; `database/tests/run.sh` passes **103
+PostgreSQL checks** (SQLite section skipped because the container has no
+`python3`); Flutter full suite **209 pass, 0 fail**.
+
+**DAY-04.** Added `apps/campuscore/lib/features/parent`: models, scoped
+`ParentRepository` over an injectable `ParentDataSource` and cache store,
+English/Urdu strings, and `ParentAppScreen`. The screen covers guardian
+activation (school code, single-use activation code and PIN), child switcher,
+shared-phone profile switcher and add-profile flow, home with fee due, pay
+intent dialog with a copyable Payment ID, attendance summary and notice, fees
+and attendance tabs, offline cached view with its age, low-data mode note with
+an approximate data size, and Urdu right-to-left rendering. The repository
+refuses an unowned child id and a source reply for another guardian or child.
+
+**Verified (DAY-04).** `flutter test test/parent/parent_app_test.dart`: **5
+pass** (scope refusal, single-use activation/PIN, offline cache age and
+low-data note and pay dialog, activation/child switch/shared profiles, Urdu
+RTL). Full app suite **209 pass, 0 fail**; targeted analyze has only info-level
+`material.dart` deprecation notices. Not wired into `shell/routing.dart` and no
+server parent data source was added because the DAY-04 prompt allows only
+`apps/campuscore/lib/features/parent/**`; tests live in
+`apps/campuscore/test/parent/`. No desktop screen was opened. DAY-03 is complete;
+DAY-04's parent feature module is complete at this level; DAY-05 is next and
+was not started.
+
+### 2026-12-15 (DAY-03 attendance, wiring and review)
+
+**Server.** `server/internal/attendance` is wired into `cmd/api`
+(`buildAttendanceAPI` mounts `POST /v1/attendance/events` and
+`GET /v1/attendance/register`), and `./internal/attendance` is in
+`server/scripts/integration.sh`. `attendance.read` and `attendance.write` are in
+`identity.TenantRolePermissions`, `ROLES_AND_PERMISSIONS.md` and the shell permission
+map. Migration `tenant/017_attendance_events_append_only.sql` adds update/delete and
+truncate guards on `school.attendance_events` and revokes UPDATE and DELETE from
+`cc_api_runtime`. Review fixes: mark validation runs in a fixed order; an absent retry
+claims the alert again so a failed claim can heal, while an already-claimed day still
+returns false; a repeated roll call no longer resets the session state; the PostgreSQL
+store validates IDs, status, source and date before writing and maps common SQLSTATE
+values to attendance errors.
+
+**App.** `HttpAttendanceRepository` is built by `WorkspaceServices` when a device token
+and server address exist, passed through `CampusCoreApp` and `campusCoreRouter`, and
+used by `AttendanceRegisterScreen` at `/attendance`. Roles without `attendance.write`
+see mark controls disabled. The screen takes an initial session id to load an existing
+register and refuses to mark when the class group id is missing. The route reads class,
+date, session and roster from query values because the server has no roster endpoint
+yet; no offline queue was added.
+
+**Verified.** `go vet ./...` and `go test ./... -race -count=1` pass in `golang:1.27`;
+`server/scripts/integration.sh` exits 0 against PostgreSQL 18.7 with **22 migrations**
+and `TestPostgresAttendanceTwoDeviceRegisterRetryAndAlertOnce` passes under the runtime
+role (two-device marks, latest-result register, idempotent retry after restart, one
+alert per student per day, operation-reuse conflict, append-only refusal); full Flutter
+suite on 3.50.0 in WSL Ubuntu: **202 pass, 0 fail** (6 new attendance widget tests in
+`test/attendance/attendance_register_screen_test.dart`). No desktop screen was opened.
+
+### 2026-12-15 (DAY-02 completion and import review)
+
+**DAY-02 server.** `server/internal/imports` is wired into `cmd/api`
+(`buildImportsAPI` mounts `POST /v1/imports/students/preview` and `/commit`). Fresh
+review fixes: the mapper now accepts only known target fields (the earlier check
+allowed any normalized string and only failed on the missing required field), names
+and academic year have length limits, the HTTP decoder rejects trailing JSON, the
+PostgreSQL store validates tenant and branch as UUIDs before casting (returning
+`ErrScope` / 400 instead of a SQL error), and the roll-number conflict is matched on
+the `students_roll_unique` constraint instead of any message containing `roll`.
+`./internal/imports` is in `server/scripts/integration.sh`.
+
+**DAY-02 app.** `HttpStudentImportRepository` is built by `WorkspaceServices` when a
+device token and server address exist, passed through `CampusCoreApp` and
+`campusCoreRouter`, and used by `ImportWizardScreen` at `/students/import` (guarded by
+`students.write`). The directory has a Bulk import action for writers. The wizard now
+clears columns and the report when the CSV changes, refuses two columns mapped to the
+same field, and shows the nothing-new / no-duplicates note even when bad rows are
+listed. The HTTP client keeps the server's error code (for example `branch_scope`)
+when it is present.
+
+**Verified.** `go vet ./...` and `go test ./... -race -count=1` pass in `golang:1.27`;
+`server/scripts/integration.sh` exits 0 against PostgreSQL 18.7 with **21 migrations**
+and the imports tests pass (`TestImportTwoThousandRowsWithFiveBadAndIdempotentRerun`,
+`TestValidationLimitsAndScope`, `TestImportHTTPPreviewCommitIdempotencyAndPermissions`,
+`TestPostgresImportIsIdempotentUnderRuntimeRole`); full Flutter suite on 3.50.0 in WSL
+Ubuntu: **196 pass, 0 fail** (7 new import tests in `test/import/import_wizard_test.dart`);
+targeted `flutter analyze` has no errors or warnings (info-only `material.dart`
+deprecation notices). No desktop screen was opened.
+
+**MON-08.** The human quick-counter timing trial from
+`docs/engineering/MON08_QUICK_COUNTER_TIMING_PROTOCOL.md` was **not** run: this
+session has no access to at least 5 human cashiers/accountants. No human times or
+pass/fail result are recorded. The acceptance item stays **OPEN**; the automated
+416 ms widget check remains a regression guard only.
+
+### 2026-12-15 (DAY-01 completion, fresh review, MON-08 timing check)
+
+**DAY-01.** Migration `tenant/016_student_identity_and_reviews.sql` adds `urdu_name`,
+`academic_year`, `class_label`, `section_label` and `roll_number` to `school.students`
+with a unique roll index; guardian rights on `school.student_guardians`; and
+`school.student_identity_reviews` with RLS, one pending review per student, immutable
+decisions and no deletes. The migration also fixes the `guardians` branch policy found
+by the PostgreSQL integration test: a new guardian had no student link yet, so the old
+`WITH CHECK` refused the row before the link could be inserted. The guardian row is
+now tenant-scoped on insert, while the link still needs a student in the caller's branch.
+
+**Server and app.** `server/internal/students/pg_store.go` implements the store; approval
+updates the student and review in one transaction with the revision check. Seven
+routes are mounted from `cmd/api` (create/list/read student, add guardian, list/request/
+decide identity changes) with `students.read` / `students.write`, branch scope and
+conflict/self-review mappings. The app adds `HttpStudentRepository`, a `/students`
+directory and `/students/:studentId` Student 360 route through the workspace services.
+Review fixes: the identity request needs a reason; the void request uses the new
+`fees.void.request` permission (fee cashier and accountant) while approval keeps
+`fees.reversal.post`; the void smoke test now uses a real `fee_cashier` requester and
+an `accountant` non-owner; `contracts/openapi.yaml` lists the seven student routes and
+their schemas.
+
+**MON-08 timing check.** `test/fees/quick_collect_timing_test.dart` drives the real
+quick counter with keyboard events only (F, type name, Enter pick, Enter collect) and
+uses a `Stopwatch` to assert under 10,000 ms. **Measured:** `QUICK_COUNTER_TIMING_MS=416`
+in the full suite (372 ms in the focused run), with the receipt shown. This is an
+automated keyboard-only widget timing check, **not** a human participant usability
+trial; no desktop screen was opened.
+
+**Verified:** PostgreSQL 18.7 `integration.sh` exits 0 with **21 migrations applied**;
+`TestPostgresStudentIdentityReviewAndConflict`, `TestPostgresVoidRequestsAppendReversalAndAuditTrail`
+and `TestSmokeQuickCollectAndVoidAgainstRealAPIAndPostgres` pass; full Go suite
+`go test ./... -race` and `go vet ./...` pass; full Flutter suite **188 pass, 0 fail**;
+`flutter analyze` has no errors or warnings. **Not checked:** a human usability timing
+session, a live desktop screen, and `database/tests/run.sh` after the migration 016
+policy change (its idempotency/checksum path is exercised by the integration runner's
+21 fresh migrations, but the SQL invariant script was not rerun).
+
+### 2026-12-16 (codebase audit and DAY-01 fixes)
+
+**Audit findings fixed.** Student 360 was guarded only by `students.read`, so a
+read-only role could see the request and decision buttons even though the server
+would refuse them. The screen now takes `canWrite` from `students.write`, hides all
+write and decision controls without it, and refuses to show decision buttons when
+the actor id is empty. A conflict banner now offers a refresh action, and load errors
+show the repository message instead of a generic connection line.
+
+**Server fixes.** `POST /v1/students/{studentId}/identity-changes/decision` now proves
+the review belongs to the student in the path; a mismatch returns 404 instead of
+deciding another learner's review. The PostgreSQL store maps an invalid student UUID
+on read and review-list queries to `ErrNotFound` instead of a 500. The memory store
+now refuses a duplicate admission number in the same branch, matching the database
+unique constraint. `contracts/openapi.yaml` states the student-path ownership rule.
+
+**Verified:** full Go suite `go test -count=1 ./...` passes; `go vet ./...` passes;
+`go test ./internal/students` passes including the new wrong-student decision route
+test; Flutter full suite **218 pass, 0 fail** (`test/students/student_360_test.dart`
+**8 pass**, including read-only and empty-actor controls); `flutter analyze lib test`
+reports only info-level `material.dart` deprecation notices. **Not checked:** the
+PostgreSQL integration script and database invariant script were not rerun because
+Docker Desktop is not running on this host. **Remaining work:** DAY-05's teacher
+feature module is not wired to the shell or a real marks API; DAY-06 and later
+prompts are not started; MON-08 human timing remains open.
+
+### 2026-12-15 (database invariants and MON-08 human timing protocol)
+
+**Database.** Added a negative RLS test in `database/tests/tenant_platform_tests.sql`:
+a branch-scoped runtime user can create a new guardian before its link exists, but
+linking that guardian to a student in another branch fails; linking to a student in
+the caller's branch succeeds. The cashier vault fixture was also updated for the
+second-principal rule (active closer/receiver users and `approver_user_id`) so the
+variance checks again test the real rule instead of failing on the approver check.
+**Verified:** `database/tests/run.sh` in PostgreSQL 18.7 after migration 016 exits 0
+with **99 PostgreSQL checks passed**, 21 migrations applied, the migration-runner
+idempotency/checksum checks passed, and the new cross-branch guardian link check
+passed. The script skipped its SQLite section because the container had no `python3`;
+`python database/tests/local_tests.py` was run separately on the host and passed
+**6 checks**. The temporary container was removed after the run.
+
+**MON-08 protocol.** Added `docs/engineering/MON08_QUICK_COUNTER_TIMING_PROTOCOL.md`
+so the automated **416 ms** widget result is not mistaken for the real usability trial.
+The human accepted task remains **OPEN** until at least 5 cashiers/accountants run the
+keyboard-only flow and the pass rule is met.
+
+The human timing acceptance item stays open; the protocol file is the required next step.
+
+### 2026-12-15 (session roles, real API smoke test, DAY-01 start)
+
+**Session roles.** The app shell no longer defaults every production user to Tenant
+Admin. `lib/shell/session_identity.dart` reads the bearer token claims (`sub`, `roles`)
+for UI only; unknown and platform roles are ignored, and an unreadable or missing token
+yields no roles so the shell fails closed. `WorkspaceServices.roles` carries the decoded
+roles into `CampusCoreApp` and `campusCoreRouter`, and the actor id falls back to the
+token subject when `CAMPUSCORE_ACTOR_ID` is empty. The Owner-only void approval guard
+now follows the signed-in user's roles; an accountant sees the refusal hint and no
+approve button.
+
+**MON-08 smoke test.** `server/internal/sync/void_smoke_integration_test.go`
+(`TestSmokeQuickCollectAndVoidAgainstRealAPIAndPostgres`, build tag `integration`)
+drives the real HTTP handlers, PostgreSQL stores, and `identity.TenantPermissionsFor`
+role expansion: three payment pushes, a void request, a non-owner approval refused with
+403 `approver_role`, an owner approval, the original ledger row unchanged, a mirrored
+reversal row, and the trail report with flag threshold 3 and `ownerApprovalOnly=true`.
+**Verified:** `bash server/scripts/integration.sh` exits 0 with 20 migrations and this
+test passes; `go test -count=1 ./...` passes; `flutter test` **184 pass, 0 fail**;
+`flutter analyze lib test` reports 36 info-level `material.dart` deprecation notices
+(including the 2 new files) and no warnings or errors. MON-08's usability-timing
+acceptance item (quick counter under ten seconds in a real usability test) remains
+open and was not measured.
+
+**DAY-01 (partial, blocked by allowed files).** Built within the DAY-01 file list:
+`server/internal/students/**` has the `Student` model with legal, call and Urdu names,
+class/section/roll rules, guardian rights with `CanApproveChange`, a review service
+where an identity change is requested and approved by a second person, a stale revision
+from a second device raises `ConflictError`, the legal name is never overwritten by a
+display rule or call/Urdu change, and a `MemoryStore`. `apps/campuscore/lib/features/students/**`
+has the models, repository contract and `Student360Screen` with the display-rule preview,
+name rows, placement, guardian rights flags, review list, approve/reject controls and a
+conflict banner. **Verified:** `go test ./internal/students` **4 pass**;
+`flutter test test/students/student_360_test.dart` **3 pass** (display rule keeps the
+legal name, guardian flags, two-device conflict banner adds no review). **Not done:**
+PostgreSQL persistence and API route wiring for DAY-01 need schema changes
+(`school.students` has no Urdu-name column and there is no identity-review table) and
+shared files (a migration, `server/cmd/api`, shell routing) outside the DAY-01 allowed
+list, so the screen is not routed yet. No desktop screen was opened.
+
+### 2026-12-15 (MON-07 fix and MON-08) — offline close with queued expenses, honest summary, quick counter and void trail
+
+**Why.** The MON-07 close guard blocked a cashier from closing offline while an
+expense waited. The fix lets the cashier close: the close is queued behind the
+expense, and the flush sends queued expenses before queued closes, so the slip
+subtracts them. When the expense list fails to load, the summary now says
+**Incomplete** instead of showing a to-hand-over figure as if there were no
+expenses. A second close for the same counter and day is not queued twice, and a
+flush that leaves an expense waiting does not flush the close ahead of it.
+
+**Review of the desk change.** The close queue helper removes duplicated add/reset
+code; the queued-close state disables a second close; a flush that sends a close
+reads the day again so the reopen control appears; the summary comment and the
+reason dialog comment were swapped and are fixed; the amount chips and summary
+logic stay small. The chatty queued-expense sentence now says the close waits in
+the list.
+
+**MON-08.** Quick collect: chips for instalment, full balance, tuition and part
+payment; split payment (cash + wallet) stored on the receipt as tender lines;
+tendered cash and change; recent receipts with reprint and a tally by method;
+keyboard F, Tab and Enter. Void requests: request with reason, second-person
+decision, mirrored reversal via the existing `PlanReversal`/`InsertReversal`
+path, append-only audit trail, per-user counts, reason chart, anomaly flag and
+Owner-only approval policy. Server routes are mounted from `fees.Server`.
+
+**HTTP wiring:** `HttpFeeVoidRepository` now carries the device bearer token and
+branch for request, decision and trail. The workspace opens it when a token and
+server address exist; the real actor id (`CAMPUSCORE_ACTOR_ID`) and app roles
+reach the quick and void screens through the shell. The trail reply carries the
+server policy (`ownerApprovalOnly`, `flagThreshold`, `windowDays`) so the client
+guard mirrors the server. Without a configured void repository the quick screen
+hides void actions. `contracts/openapi.yaml` lists the three void routes and the
+void schemas (53 paths, 26 schemas).
+
+**Verified:** `go test ./internal/fees` and `go fmt ./internal/fees` pass (including
+the list policy field); PostgreSQL 18.7 `integration.sh` exit 0 was run earlier
+for MON-08, including `TestPostgresVoidRequestsAppendReversalAndAuditTrail` with
+20 migrations, and was not rerun after the JSON policy field change (no SQL
+changed); the whole `apps/campuscore` suite **179 pass, 0 fail**; `flutter test
+test/fees/quick_collect_test.dart` **14 pass**, including a real loopback HTTP
+server test and the shell actor/policy wiring test; `contracts/openapi.yaml`
+parses with 53 paths and 26 schemas; `flutter analyze` has no errors or warnings
+(only the existing 34 `material.dart` deprecation infos). Review fixes: removed a
+redundant request parameter and dead class, fixed the misplaced doc comment,
+made the report own `ownerApprovalOnly`, aligned reason checks with the server,
+and gave specific approval hints. The quick screen was not measured in a live
+usability test, so that MON-08 acceptance item stays open and DAY-01 was not
+started. No screen was opened on a desktop.
+
+### 2026-12-15 (MON-07) — the collector desk summary, amount chips, and one slip on a double tap
+
+**Why.** Prompt order is the phase order in `prompts/INDEX.md`: the Money phase is
+MON-01 to MON-08, so MON-07 follows MON-06. `RUN_ORDER.txt` is only a dependency
+sort and pushes MON-07 later, which is why the last report named DAY-01 by mistake.
+
+* **Gap check.** MON-07's server steps (persist days, expenses, slips and receipts;
+expose close, receive and expense commands with idempotency keys) are the routes
+MON-06 built in `server/internal/fees`. The two screens live in `features/cash/`,
+not `features/cashier/`. The remaining gaps were on the collector desk.
+* **Desk.** The expense form has the prototype's amount chips (50, 100, 150, 300,
+500). The close card shows the summary the prototype asks for: opening float, ledger
+cash, `-` counted expenses and the to-hand-over figure. The server still computes
+the slip and remains the authority.
+* **Close guard.** A queued offline expense blocks the close with a sentence, so a
+slip can never leave out an expense that has not reached the server.
+* **Tests.** Two quick taps on close send one key; the chips fill the amount and the
+summary shows the figure; the PostgreSQL close test now proves a late expense is
+refused with `ErrDayNotOpen`.
+* **Verified:** `go test ./internal/fees ./internal/handover` pass;
+`flutter test test/cash/cash_close_test.dart` **23 pass**; `flutter analyze` has no
+errors or warnings; `integration.sh` exit 0 on PostgreSQL 18.7. The screens were not
+opened in a desktop window.
+
+### 2026-12-15 (review) — the approver's name, a bounded offline queue, less dead code
+
+**Why.** The history screen showed a shortened user id, the offline queue could grow
+without bound, and a reopen with no approver opened a dialog that could never be sent.
+
+* **Approver name.** `CashDayHistory` carries `ApproverName`; the history route returns
+  `approverName` beside `approverId` and the screen shows the name. The approver may hold
+  no role in the branch, so the branch policy on `school.tenant_users` hid the row: the
+  name comes from `school.cash_approver_name(tenant, user)`, a `SECURITY DEFINER`
+  function in migration `015` that returns one display name and nothing else.
+* **Bounded queue.** One photo may take 1 MiB and all queued photos 8 MiB. A larger photo
+  is refused before anything is stored, with a sentence on the screen; the flush frees the
+  base64 once the server holds the photo. A damaged entry is kept with a message instead
+  of escaping the flush.
+* **Simpler.** A reopen with no active approver now says so and opens no dialog. The
+  duplicate "View photo" string is gone, as is the unused empty-queue string.
+* **Verified:** `go test ./internal/fees ./internal/sync` and `go vet` pass;
+  `flutter test test/cash/cash_close_test.dart` **21 pass**; `flutter analyze` has no
+  errors or warnings; `integration.sh` applies migrations `001`–`015` and the fees package
+  passes on PostgreSQL 18.7. The screens were not opened in a desktop window.
+
+### 2026-12-15 — verified cash reads, a usable second person, visible photos, offline expenses
+
+**Why.** The pending-expense and cash-history reads were only tested as widgets, the
+reopen dialog asked a supervisor to type a user id, the approval and history screens
+only said that a photo existed, and an expense added offline lost its photo.
+
+* **Route and PostgreSQL tests.** `TestPendingExpensesRouteNeedsApprovalPermission`
+  proves `cash.close` is refused and `cash.approve_expense` gets the counter and
+  business date. `TestHistoryRouteNeedsCashHistoryAndNeverWrites` proves `cash.close`
+  is refused, `cash.history` reads the variance and approver, and the same principal
+  cannot receive, decide, close or reopen. `TestPostgresPendingExpensesAndHistoryReads`
+  proves the pending list excludes approved and other-branch rows, an open day is not
+  history, a closed day returns its slip, totals, variance, outcome and persisted
+  approver, and an auditor with only `cash.history` reads one receipt while the same
+  transaction's insert is refused by the row policy.
+* **Second person.** `GET /v1/cash/approvers` lists the active users with an active
+  branch role for `cash.reopen`; the reopen dialog is a dropdown of those names. With
+  no active staff it says so and sends nothing. The server and the audit trigger remain
+  the authority.
+* **Visible evidence.** `GET /v1/cash/expense-photos/{photoId}` serves the stored image
+  to `cash.close`, `cash.approve_expense` or `cash.history`, scoped to the branch. The
+  approval and history screens open it in a dialog; the history also lists the day's
+  expenses, which the expense-list route now serves to `cash.history`.
+* **Offline expenses.** `CashExpenseQueue` keeps the photo bytes (base64) and the
+  expense under one key in `workspace_meta`. The flush uploads the photo with that key,
+  stores the returned id, then adds the expense with the same key; a stored photo is not
+  uploaded again. Migration `014` adds the photo's unique `(tenant_id, idempotency_key)`.
+* **Verified:** `go test ./internal/fees ./internal/sync` and `go vet` pass;
+  `flutter test test/cash/cash_close_test.dart` **19 pass**; `flutter analyze` has no
+  errors or warnings (only the existing `material.dart` deprecation infos);
+  `integration.sh` applies migrations `001`–`014` and the fees package passes on
+  PostgreSQL 18.7. The screens were not opened in a desktop window.
+
+### 2026-12-14 (review) — close controls, second principal, expenses, and three integration defects
+
+**Why.** The close screen still lacked the two controls the last entry named as open,
+the receipt recorded only the token subject, and the single `expensesMinor` number
+bypassed the `cash_expenses` tables. A deep review also found a permission spelling
+that would refuse the documented approver, and the first full integration run found
+three real defects.
+
+* **Reopen and code check on the device.** The close screen offers a reopen with a
+reason whenever the day is closed or disputed, even in a later session: the close
+now re-reads the day, so its state and ledger cash match the slip. The printed code
+can be checked against the stored hash, and both answers are shown. The inbox sends
+the printed code with the count.
+* **Second principal.** Migration `011` adds `approver_user_id` to the receipt with a
+foreign key to `school.tenant_users`; a trigger proves the user is active, is the
+verified receiver and is not the closer. The receipt view returns the approver.
+* **Expenses.** The close form records a category and an amount. The server reads the
+cap and the photo rule from `expense_categories`, marks an above-cap row for approval,
+refuses a decision by the person who entered it, blocks a close while a decision is
+pending, and subtracts only approved expenses. The single number is no longer sent.
+* **Permission mismatch.** The route required `cash.expense.approve`, but the identity
+role table and `ROLES_AND_PERMISSIONS.md` grant `cash.approve_expense`, so a principal
+or accountant would have been refused. The route and the screen now use the documented
+code. The shell also gained `cash.close`, `cash.receive`, `cash.reopen` and
+`cash.approve_expense` and passes those codes to the screen, so a cashier no longer sees
+controls the server would refuse.
+* **Strings.** 38 English and Urdu strings for the new controls; the ARB parity gate
+passes. The 360 px run found a 168 px overflow in the closed expense dropdown; the
+field now expands and uses a short selected label.
+* **Integration defects, fixed with migration `012` and a store change.** (1) The
+approver trigger ran as the API role, and the restrictive `tenant_users` branch policy
+hid a user with no branch role, so a valid receipt was refused; the function is now
+`SECURITY DEFINER`. (2) The expense-cap function named a variable `active`, which
+collided with the column and failed every insert; it is renamed. (3) `DecideExpense`
+used `FOR UPDATE` on the append-only `cash_expenses` table, which needs an UPDATE grant
+the runtime role must not hold; the unique key now settles a race. The service also
+checks the closer before the printed code, so the refusal names the real reason.
+* **Checks.** `go test ./... -race` green in the `golang:1.27` container.
+`server/scripts/integration.sh` exit 0: **17 migrations**, 270 passes, including the
+close/replay, reopen/code and expense-cap tests under `cc_api_runtime`. `flutter test`:
+**151 pass**. `flutter analyze`: no errors or warnings (28 info notes, all the existing
+`material.dart` deprecation). The screens were not opened in a desktop window.
+
+### 2026-12-14 (late night) — close review, reopen, branch timezone, code check
+
+**Why.** A wrong close had no legal correction path, dates followed UTC instead of
+the branch, and a printed code could not be checked after the slip was lost. The new
+cash code also had a screen-to-screen import cycle and no narrow-window proof.
+
+* **Simplified.** `cash_text.dart` now holds the amount parser, minor-unit text,
+the two error sentences and the short-id helper. Both screens import it, so the
+`cash_close_screen` ↔ `handover_inbox_screen` cycle is gone.
+* **Layout proof and a real fix.** Widget tests render the close screen and the
+inbox at 360 px and 1440 px. They found a 70 px overflow in the queue heading row
+at 360 px; that row now stacks the heading and the send button below 400 px.
+* **Reopen.** `POST /v1/cash/days/{cashDayId}/reopen` needs `cash.reopen`, a key
+and a reason of four characters or more. The store locks the day, allows only
+`closed` or `disputed`, appends a `cash.reopen` event to the append-only
+`school.tenant_audit_events` chain, and sets the day back to `open`. A retry with
+the same key returns the day without a second event. Migration `010` drops the old
+one-slip-per-day key; the handover trigger still allows one slip per open cycle.
+The superseded slip is hidden from the inbox and the receipt guard refuses it.
+* **Branch timezone.** `BranchTimezone` reads `school.branches.timezone_id`. Open
+and close pass "today" in that zone, `CashTotal` groups payments by the branch
+date, the sync applier links a payment to the day open on the branch date, and
+migration `010` replaces the closed-day guard with the same rule. `dateOnly` now
+uses the time's own calendar, not UTC. Go embeds `time/tzdata` for Windows.
+* **Code check.** `POST /v1/cash/handovers/verify-code` needs `cash.receive` and
+answers `{valid: true|false}` by comparing the printed code with the stored
+SHA-256 hash. It never returns the code.
+* **Checks.** `go vet` clean. Go unit tests green. `server/scripts/integration.sh`
+green with 15 migrations, including the reopen/code test, the closed-day refusal
+with SQLSTATE CC001, and the Karachi-date test. `flutter test test/cash/cash_close_test.dart`: **7 pass**. The contract now
+has **43 paths**.
+* **Still open.** No reopen or code-check control on the device screen; the
+branch timezone is used on the server, and the device sends its local date. A
+persisted second-principal approver and expense capture remain.
+
+### 2026-12-14 (night) — the open command; close review
+
+**Why.** A close needs a cash day. Nothing created one, so the routes could not work
+in a real deployment. The review also found a wrong receipt error.
+
+* **Open command.** `POST /v1/cash/days` needs `cash.close` and creates the day for
+  one counter and business date. The caller becomes the collector. The unique key on
+  `(tenant_id, branch_id, counter_code, business_date)` makes the insert safe: the
+  same collector's retry returns the stored day with 200, and another collector gets
+  409 `cash_day_owned`. A payment links to that day at apply time, so the close now
+  works end to end.
+* **One owner.** `CloseService.Close` refuses a cashier who does not own the day
+  (`ErrNotCollector`, 403). The integration close runs as the collector.
+* **Receipt error fix.** `InsertHandoverReceipt` reported every check violation as
+  "already received". Now `23505` is `ErrAlreadyHanded`, and `23514` or the trigger's
+  `P0001` is `ErrReceiptInvalid` (409 `receipt_rejected`). A receipt that breaks a
+  rule no longer says it was already received.
+* **Smaller review fixes.** A currency in the close body that differs from the day is
+  refused. The cashier id must be a UUID before it reaches a uuid column. The
+  future-date rule allows one day of slack, because the server clock is UTC and the
+  device date is local; an early-morning open in PKT is no longer "the future".
+* **Checks.** Go unit tests and `vet` green. `server/scripts/integration.sh` green,
+  including `TestPostgresOpenDayThenClose` (open, retry, another cashier, a linked
+  payment, close at 750000) and the existing close tests. The contract now has
+  **40 paths**.
+* **Still open.** No close screen and no offline close queue. No route reopens a day.
+  Business dates use UTC until a branch timezone is stored.
+
+### 2026-12-14 (night) — runtime-role proof, close screen, handover inbox
+
+**Why.** The close store was tested as the database owner, so row-level security
+was not proven. MON-06 also needed its two screens and an offline close path.
+
+* **RLS proven end to end.** `testsupport.RuntimeURL` adds
+  `options=-c role=cc_api_runtime` to the test URL; a new test reads `current_user`,
+  sees zero rows without tenant context, sees only its branch under context, and has
+  a cross-branch insert refused. The open, close and unlinked-cash tests now run under
+  that role. The integration run exits 0.
+* **Reads the screens need.** `GET /v1/cash/days/{id}` returns the day plus the
+  ledger's cash and unlinked cash, for the collector only. `GET /v1/cash/handovers`
+  lists slips with no receipt for a `cash.receive` holder; the store carries the
+  token's permissions so the receipt policy decides what is visible.
+* **Cashier close screen** at `/cash`: open the counter, see the ledger cash, close
+  and show the verification code once. A close that cannot reach the server is kept
+  with its idempotency key in `workspace_meta` and sent later.
+* **Collector handover inbox**: list slips, enter the count, require a reason for a
+  difference, choose accept or dispute, and show the variance.
+* **Strings** are in English and Urdu; `flutter gen-l10n` regenerated the delegate.
+* **Checks.** Go unit tests and `vet` green. `server/scripts/integration.sh` green
+  including the new RLS test. App: `flutter analyze` no errors, full suite
+  **145 pass, 0 fail**. The contract now has **41 paths**. One print test failed in
+  an earlier parallel run and passed on its own and in the next full run, so it is
+  flaky, not a regression.
+* **Still open.** No reopen route. Business dates are UTC until a branch timezone is
+  stored. The screens were not viewed in a running desktop window.
+
+### 2026-12-14 (evening) — shift link, close store, close routes
+
+**Why.** MON-06 needed the link the previous entry named as missing: expected cash
+for one shift, not for every counter in a branch on a date. Then the store and the
+routes that use it.
+
+* **Shift link.** Migration `009` adds `cash_day_id` to
+  `school.fee_ledger_entries`. A composite foreign key
+  `(tenant_id, branch_id, cash_day_id)` keeps the day in the same tenant and branch,
+  and a check keeps the link on `payment` rows only. The sync applier sets it to the
+  cash day that is open for the payment's UTC date. A payment taken before a day
+  opens stays unlinked and is reported, never guessed.
+* **Rules split.** `fees/close.go` now has `PlanSlip` (the cashier's side: float,
+  shift cash, expenses, total) and `PlanReceipt` (the second person's count,
+  variance, reason, outcome). The earlier combined planner mixed the two commands
+  the schema keeps apart.
+* **Store.** `fees/close_store.go` reads the cash day, sums the cash linked to it in
+  one statement, and writes the slip and the receipt idempotently. The slip number
+  is `HS-<date>-<counter>-<random>`. The verification code is 8 printable
+  characters; only its SHA-256 hash is stored, and the code is returned once.
+  A retry after the day closed returns the stored slip (the service checks the
+  close key before it refuses a closed day).
+* **Service and routes.** `POST /v1/cash/handovers` closes `cash.close`; a client
+  cash figure that differs from the ledger is refused, and unlinked cash stops the
+  close. `POST /v1/cash/handovers/{handoverId}/receive` receives with
+  `cash.receive`. Both use the token's tenant and branch, an idempotency key, and
+  the existing database triggers for the arithmetic and the two-person rule.
+* **Checks.** Database suite **97 checks, 14 migrations**; Go unit tests and `vet`
+  green; `server/scripts/integration.sh` green, including the shift-link assertion,
+  two close store tests and six route tests. The contract records both routes.
+* **Still open.** No route opens a cash day, so a real deployment cannot create the
+  row a close needs. The device sends no counter and has no close screen or offline
+  close queue. The business date is UTC until a branch timezone is used.
+
+### 2026-12-14 (later) — reversal strings, 007 proven, payment foundation
+
+**Why.** Four items were open after the MON-06 start: the reversal history screen
+hardcoded English, migration `007` was untested, the new code had not been
+reviewed, and the server still could not record how a payment was made or write
+an accepted payment into the ledger.
+
+* **Localisation.** The reversal history screen now reads every string from the
+  ARB files: title, subtitle, empty state, error state, retry, approved-by,
+  original-receipt link, dialog title, missing-original note, advance kept,
+  unchanged note and Close. EN and UR are both filled, `flutter gen-l10n`
+  regenerated `packages/l10n/lib/gen/**`, and a test pumps the screen in Urdu.
+* **Migration 007 proven.** `database/tests/closed_day_tests.sql` checks a day
+  with no close, an open day and a closed day, plus a reversal on the closed day
+  and a second branch. The runner now reports **95 PostgreSQL checks across 13
+  migrations**.
+* **Review fixes.**
+  - `007` refused a reversal posted on a closed day, which contradicted its own
+    rule that a reversal is the correction path. A reversal now always posts, and
+    the refusal uses SQLSTATE `CC001` so the server can name it without reading
+    the message text.
+  - The approver guard failed open: an unset `CAMPUSCORE_REVERSAL_APPROVAL_LIMIT_MINOR`
+    skipped the second approver for every amount. It now fails closed, and `api`
+    logs a warning at start.
+  - `PlanClose` skipped the future-date check when the caller forgot `Today`, and
+    reported a wrong outcome under the missing-reason error. `Today` is now
+    required and a mismatch has its own `ErrCloseOutcome`.
+  - Removed `UnavailableReversalHistory`, which nothing used.
+* **MON-06 foundation on the server.** Migration `008` adds `payment_method` to
+  `school.fee_ledger_entries` with the five device methods and a `NOT VALID`
+  check that every new payment row carries one. `fees/payment.go` plans one
+  payment row from an operation. `syncapi.PaymentLedger` runs inside the same
+  transaction as the inbox row: an accepted payment is written to the ledger once
+  with its method, and a payment for a closed day rolls the whole batch back and
+  answers 409 `closed_day` instead of retrying forever or dropping the money.
+* **Verified.** App suite **140 pass, 0 fail**; `go test ./...` and `go vet ./...`
+  green; `server/scripts/integration.sh` green on PostgreSQL 18.7, including the
+  two new ledger tests; database suite **95 checks, 13 migrations**.
+* **Still open.** The close store and route, the close screen, and the server-side
+  reversal operation (see the next section).
+
+### 2026-12-14 — MON-05 closed, MON-06 started
+
+**MON-05 check.** All three steps and both acceptance items hold. A receipt or
+ledger entry has no edit or delete path: the app writes append-only operations and
+the tenant triggers reject an update or delete. The approver cannot be the cashier:
+`PlanReversal` enforces it and the counter now refuses it before a queue write.
+The missing piece was step 3, a link from the reversal to the original receipt.
+That is now `fees/reversal/reversal_history.dart` and its screen, opened from the
+counter's "Reversals" action; it reads the compensating entry and the original
+receipt from `local_entities` and shows the original unchanged.
+
+**MON-06 started.** `fees/close.go` decides one close: expected total, variance,
+a reason for any difference, two distinct people, and no hidden variance under an
+`accepted` outcome. `database/tenant/007_closed_day_guard.sql` makes a closed cash
+day refuse a back-dated receipt at the database. Six policy tests pass and the
+migration applied in the integration run.
+
+**Deliberately not built yet:** the close store, the HTTP routes and the close
+screen. Expected cash needs the shift's cash receipts, and the server ledger has no
+payment-method column; the sync path also does not yet write accepted payment
+operations into `school.fee_ledger_entries`. Building a close route before those
+two records exist would let the server store a figure it cannot check. The next
+step is the ledger domain handler plus a method column, then the close store and
+screen.
+
+**Verified:** app suite **139 pass, 0 fail** on Flutter 3.50.0 in WSL Ubuntu;
+`go test ./... -race` green in `golang:1.27`; `integration.sh` passed on PostgreSQL
+18.7 with all tenant migrations including `007`.
+
+### 2026-12-13 (final night) — print-time check, print audit, student projection
+
+**Why.** The three items left open by the previous session. Two are done in full;
+the third stops where money correctness does.
+
+* `workspace_receipt_number.dart` — checks the stored block with the pinned ed25519
+  key before it advances `next_number`, so a block changed on disk cannot print.
+  `receipt_block_client.dart` treats an old 32-byte HMAC block, or a block with no
+  pinned key, as absent and asks the server again.
+* `print_audit.dart`, `print_audit_screen.dart` — read-only audit over
+  `receipt_number_issue` and `receipt_print_job`, opened from the counter. It lists a
+  spent number, and each queued, printed or failed page with paper, language,
+  attempts and the failure reason. English and Urdu strings.
+* `GET /v1/sync/projection/students` — paged active students under tenant RLS with a
+  `(updatedAt, id)` cursor and the same branch and device rules as pull.
+  `StudentProjectionApplier` writes a page into `local_entities` as `student`; the app
+  pulls it after the window opens when a device token is set, and a failed pull leaves
+  the last projection in place.
+* **Deliberate stop: voucher rows are not projected.** The counter needs
+  `outstandingMinor`; the server has charge rows but no payment-allocation record, so a
+  number it computed could overstate a due. A wrong amount is worse than a missing
+  row. The next step is a `school.fee_payment_allocations` row written when a payment
+  is accepted, then the voucher page over it.
+* **Verified:** app suite 134 pass on Flutter 3.50.0 in WSL Ubuntu (was 124), sync_client
+  54 pass 1 skip, l10n 2 pass, `go test ./... -race` green in `golang:1.27`,
+  `contracts/openapi.yaml` parses (37 paths, 21 schemas).
+
+### 2026-12-13 (late night) — verifiable receipt blocks, reversal action, late entries
+
+**Why.** The recorded next steps were the device-side signature check, the reversal
+button and the late-entry screen. All three are now built and run.
+
+* `server/internal/receiptblock` — an ed25519 signer next to the HMAC one, an
+  `Algorithm()` on each signer, and `GET /v1/sync/receipt-blocks/public-key`.
+  `POST /v1/sync/receipt-blocks` now says how the block is signed and includes the
+  public key, so a device verifies at intake. `cmd/api` prefers
+  `CAMPUSCORE_RECEIPT_BLOCK_ED25519_KEY` and warns when only the HMAC key is set.
+* `apps/campuscore/.../receipt_block_client.dart` — verifies the ed25519 signature over
+  `ccb1|tenant|branch|device|first|last|keyId` (the same bytes `receiptblock.Payload`
+  builds), refuses an HMAC block it cannot verify, and pins the key id and public key in
+  `workspace_meta`. `cryptography` is now a direct app dependency.
+* Fee counter — "Reverse this receipt" opens a reason dialog, appends one negative
+  `finance_ledger` operation and shows the reversal; the receipt stays on record.
+* `/late-entries` — a new screen and repository over the outbox, listing backfill
+  evidence by real original time with the entry time kept separate; EN/UR strings.
+* **Verified:** app suite **124 pass** on Flutter 3.50.0 in WSL Ubuntu (was 113), sync_client
+  **50 pass, 1 skip**, l10n **2 pass**, `go test ./... -race` green in `golang:1.27`,
+  `contracts/openapi.yaml` parses (36 paths, 19 schemas). Not done: a print audit screen,
+  re-checking a stored block at print time, and the server push of student/voucher rows.
+
+### 2026-12-13 (later night) — MON-05 server completion and ledger routes
+
+**Why.** The reversal policy was proved but unusable: nothing wrote the mirror entry
+and no route served it. The ledger store had the same gap. Both were the recorded next
+step, so this session adds the write path, the HTTP surface and their tests.
+
+* `server/internal/fees/reversal_store.go` — `ReversalStore`, `ReversalService`,
+  `PostgresStore.FindEntry` and `PostgresStore.InsertReversal`. The insert is append-only
+  under the table's unique key; a replay returns the stored row with `Created: false`; a
+  key reused for another original is `ErrReversalConflict`. The approval limit is service
+  policy, not client input.
+* `server/internal/fees/http.go` — generate/list/get voucher routes and the reversal
+  route. Tenant from the token, branch from the token's branch list, platform tokens
+  refused, minor units only. A stored voucher keeps `detailsMissing` honest.
+* `server/internal/ledger/http.go` — post, read and balance routes with `ledger.post` and
+  `ledger.read`, and SQLSTATE-free error mapping to 400/403/409/422.
+* `server/cmd/api/main.go` — both route sets mount when a database URL is set.
+* `server/internal/identity/roles.go` + `docs/architecture/ROLES_AND_PERMISSIONS.md` —
+  the six new permission codes and their default holders, so a verified role expands to
+  them without a token listing them.
+* `contracts/openapi.yaml` — 7 new paths and 5 new schemas (35 paths, 18 schemas, parsed
+  with PyYAML). `.env.example` documents the reversal approval limit.
+* **Verified:** `bash server/scripts/integration.sh` against PostgreSQL 18.7 applies every
+  migration through the checksum runner and passes the whole set, including the 2 new
+  reversal integration tests; `go test ./... -race` in the `golang:1.27` container passes
+  every package; `go vet ./...` and `go build ./...` are clean on the host. The counter
+  screen still has no reversal action.
+
+### 2026-12-13 (night) — device enrolment and a block on a real workspace
+
+**Why.** A signed block was useless on a real workspace: nothing wrote the
+`device_identity` row, so the app had no device id to ask with. Enrolment cannot be
+self-service — only a platform operator may enrol a device (`server/internal/device`) — so
+the smallest honest path is to import what the console already returns.
+
+* `apps/campuscore/lib/setup/device_enrolment.dart` — `DeviceEnrolment` reads the console
+  device body (`id`, `tenantId`, `branchId`, `kind`, `fingerprint`, `registeredAt`) plus the
+  server address (`apiBase`), and refuses a missing UUID, branch, kind, 64-hex fingerprint
+  or non-http address. `DeviceEnrolmentStore` writes `device_identity` **last**, after
+  `workspace_meta` keys `device.branch_id` and `device.api_base`, so an interrupted
+  enrolment leaves no identity that cannot ask for numbers; a second enrolment is refused
+  so a workspace never moves tenant, branch or device silently. `DeviceEnrolmentService`
+  enrols, then asks for a block and reports either the saved range or a plain reason.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart` — an unenrolled
+  workspace now opens its database and returns the enrolment service with null sync and
+  fee repositories, instead of failing with "workspace not open". An enrolled workspace
+  reads the branch and server address from its own record (the compile-time
+  `CAMPUSCORE_BRANCH_ID` / `CAMPUSCORE_API_BASE` still win), builds the repositories, and
+  asks for a block at start-up when the branch has none. The start-up refusal is kept and
+  shown by setup, not swallowed.
+* `apps/campuscore/lib/setup/tenant_identity_setup_screen.dart` — new "Enrol this device"
+  card (paste the console record), and a "This device" card that shows the enrolled branch,
+  the saved receipt range or the server's reason, with a "Get receipt numbers" retry. The
+  school identity form appears only after enrolment.
+* `apps/campuscore/lib/main.dart` — after a successful enrolment the app reopens the
+  workspace and runs again, so the sync centre, fee counter and print actions are built
+  from the new identity, and the start-up block request runs.
+* `apps/campuscore/pubspec.yaml` — `sqlite3` as a dev dependency only, so a test can apply
+  the shipped schema to a real in-memory database.
+* Tests: `test/setup/device_enrolment_test.dart` (6 cases: parse, four refusals, the
+  identity and block write, second-enrolment refusal, offline refusal) and
+  `test/setup/device_enrolment_sqlite_test.dart` (real SQLite: `device_identity` row,
+  branch and address, `receipt_blocks` row with a 32-byte signature, range read back).
+  Shared fakes live in `test/support/fake_device_workspace.dart`.
+* `test/setup/tenant_identity_setup_test.dart` (5 widget cases): paste a record and enrol,
+  then check the device card shows the branch and `Receipt numbers 1–1000 are saved`; a
+  refused block shows the server's sentence and the retry stores the block; both cards are
+  checked at 360 px and must not overflow. The first 360 px run found a real defect: the
+  device card's title row overflowed by 53 px because a fixed `Row` could not fit the
+  status pill. It is now a `Wrap`, so the pill drops to the next line at a narrow width or
+  a large text scale.
+
+**Verified.** Full `apps/campuscore` suite in WSL Ubuntu on Flutter 3.50.0: **113 pass,
+0 fail** (was 101 before this session). `flutter analyze` reports only the info-level
+`material.dart` deprecation notices; no warnings or errors. The SQLite test runs the real
+schema, so the enrolment and block SQL are exercised by an engine, not a double. The setup
+screen's enrolment and device cards were rendered at 360 px in the widget test, not viewed
+on a real display.
+
+**Still open.** No device-side signature check (the HMAC key is server-only); the app
+cannot be run on this Windows host (Smart App Control), so no one has seen the setup cards
+or a printed page from an enrolled device; no physical printer. An enrolled workspace that
+starts offline keeps the honest "no receipt number block" message until a block arrives.
+
+### 2026-12-13 (late) — goldens on Linux, signed receipt blocks from the server
+
+**Goldens.** The three receipt goldens were regenerated on the Linux test host with
+`--update-goldens`, because CI renders them there. The full `apps/campuscore` suite is now
+**101 pass, 0 fail** in WSL Ubuntu on Flutter 3.50.0 (Windows goldens are no longer the
+baseline; Windows still cannot run the test binary).
+
+**Signed blocks.** Printing on a real workspace needed a block of receipt numbers the server
+issues and signs, and the table had nowhere to keep a signature.
+
+* `database/tenant/006_receipt_block_signature.sql` — adds `signature_key_id`, `signature`
+  (32 bytes, checked), `issued_at` and a device index to `school.receipt_blocks`, and grants
+  `cc_api_runtime` `USAGE` on `platform` and `SELECT` on `platform.devices` so the issuer can
+  check the device. The table was empty, so `NOT NULL` is safe; the migration says so.
+* `server/internal/receiptblock/block.go` — `Service.Issue` checks the device (enrolled,
+  active, same tenant), takes `MAX(last_number)+1` for the branch and signs
+  `ccb1|tenant|branch|device|first|last|keyid` with HMAC-SHA256. A lost range race is retried
+  three times; the database exclusion constraint is what keeps ranges disjoint.
+* `server/internal/receiptblock/store_postgres.go` — device lookup and block insert under the
+  tenant/branch claims, with SQLSTATE mapping (23503/22P02 → device, 23P01/23505 → overlap).
+* `server/internal/receiptblock/http.go` — `POST /v1/sync/receipt-blocks` returns the block,
+  400/403/404/409 for the refusal cases and 503 when no key is set.
+* `server/cmd/api/main.go` — mounts the route from `CAMPUSCORE_DATABASE_URL` and
+  `CAMPUSCORE_RECEIPT_BLOCK_SIGNING_KEY` (+ `_KEY_ID`), a separate key from the push receipt.
+* `contracts/openapi.yaml` — the route and the `ReceiptBlock` schema.
+* `apps/campuscore/lib/features/fees/print/receipt_block_client.dart` — `ReceiptBlockBootstrap`
+  asks for one block when the branch has none and stores it exactly as issued. It refuses a
+  short signature, a backwards range, or a block for another tenant, branch or device.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart` — calls it at startup when
+  `CAMPUSCORE_API_BASE` is set (optional `CAMPUSCORE_DEVICE_TOKEN`), best effort: an offline
+  start keeps the honest "no receipt number block" message.
+* Tests: `server/internal/receiptblock/block_test.go` (7 service and route cases),
+  `store_postgres_integration_test.go` (real database), `apps/campuscore/test/print/receipt_block_client_test.dart`
+  (6 cases). `server/scripts/integration.sh` now includes the package.
+
+**Verified.** DB suite `database/tests/run.sh`: 87 checks, **11 migrations**.
+`go test ./internal/receiptblock` passes; the integration test passes against PostgreSQL 18.7
+(numbers continue 1..100, 101..200, 201..210 after a restart, a 3-byte signature is refused).
+A runtime-role probe (`SET LOCAL ROLE cc_api_runtime`) read one device row and inserted a
+block under RLS. The Dart client's 6 tests pass inside the 101-test app suite.
+
+**Still open for end-to-end printing on a real workspace:** nothing writes the
+`device_identity` row, so a workspace has no device id to ask a block for; the number issuer
+verifies the signature's presence only (no device-side HMAC check yet); Postgres had to be
+started for these checks and stays up.
+
+### 2026-12-13 (evening) — tests run on Linux, four fixes
+- The Windows test binaries stay blocked by Smart App Control (state 1, code-integrity
+  policy enforced). A Flutter 3.50.0 SDK was installed inside WSL Ubuntu and the suites ran
+  there: `apps/campuscore` **92 pass, 3 fail**, `packages/sync_client` **50 pass, 1 skipped**,
+  `go test ./internal/fees` passes. The three failures are golden pixel diffs only
+  (0.60%, 0.79%, 2.26%): the goldens were generated on Windows, so a font-rasterisation
+  difference is the cause, not a layout change. Two helpers in WSL make this repeatable:
+  `~/bin/cc-flutter <dir> test ...` and `~/bin/cc-go <dir> test ...` (the SDK needs a
+  `unzip` shim because the distro has no unzip).
+- Fixed from the failures: `PrintQueueScreen._refresh` passed a `Future` to `setState`
+  (an assertion in debug builds); the queue screen now loads and prunes in a block body.
+  The print-now and add-to-queue tests now pump a frame inside `runAsync`, because the page
+  capture needs a frame and the file write needs the real event loop.
+- Fixed a real splitter bug: `_splitStatements` in `workspace_database.dart` ignored `--`
+  comments, so a semicolon in a comment cut the next statement in half. Comments are now
+  skipped for the statement break, and the new schema comment covers it.
+- Fixed the fee-lookup test double: it returned tombstoned rows because it ignored the
+  `tombstone = 0` predicate the real SQL carries. The product query was always correct.
+- Added since the review: one number per saved receipt in `receipt_number_issue` (a reprint
+  after a restart reuses it), a guarded block update (`WHERE next_number = ?`) plus a read
+  back, printed-job retention (30 days), and a "no open charges" state for a fully paid
+  student instead of a failing collect button.
+
+### 2026-12-13 (later) — print reachability, review, MON-05 policy
+- The print button stays hidden because nothing wrote the tenant letterhead. The setup
+  screen is now a real form: `TenantIdentityStore` upserts the six `tenant.*` keys in
+  `workspace_meta`, writing the school name last so an interrupted save leaves no partial
+  letterhead. `main.dart` holds a `ValueNotifier<FeeCounterPrinting?>` and rebuilds it after
+  a save, so `/fees` gains the print action without a restart; a workspace with a saved
+  identity now starts at `/home` instead of the setup screen. The setup screen no longer
+  dead-ends: after a save it opens the app.
+- Review of the new fee and print code removed or fixed: `WorkspaceTenantIdentity` moved
+  out of the print queue file into `setup/tenant_identity_store.dart` (an unused
+  `tenantId` parameter is gone); `WorkspaceServices` lost the never-read `printQueue`
+  field and builds printing from a closure; `ReceiptPrintDialog` prints and queues through
+  one `_run` helper instead of two copied try/catch blocks; the number issuer skips an
+  exhausted block instead of reporting the branch as used up; a second print attempt for
+  the same saved receipt reuses its number; a failure to record a queue error no longer
+  leaves the row stuck busy.
+- MON-05: `server/internal/fees/reversal.go` adds the reversal policy (mirror, reason,
+  policy limit, second approver who is not the cashier, `reversal/<key>` idempotency,
+  reversal of a reversal refused) with `reversal_test.go`. The store write, HTTP route and
+  counter screen need files outside MON-05's list, so they are not built.
+- Verified here: `flutter analyze` in `apps/campuscore` is info-only (**17** `material.dart`
+  deprecations, no warnings or errors); `go build ./internal/fees` and `gofmt -l` pass.
+  **Not run:** the new Dart and Go tests, because Smart App Control blocks
+  `flutter_tester.exe` and Go test binaries, and Docker Desktop is not running for the
+  container fallback.
+
+### 2026-12-12 — SYN-06 backup/restore and a real test stack
+
+- Test setup fixed at the cause. The `dependency_overrides` that forced `sqlite3` 2.9.4 and
+  `path_provider_foundation` 2.4.1 are gone; the app now resolves `sqlite3` **3.9.3** and
+  `path_provider_foundation` **2.6.0** (`objective_c` 9.6.4), with no override. The crash
+  was the Dart 3.13
+  front-end compiling the `sqlite3` 3.9 build hook, not the packages. Flutter 3.50.0
+  (Dart 3.14.0), already the `.fvmrc` and CI pin, is staged at `.fvm/flutter_sdk`; with it
+  every `flutter test` in `sync_client` and `apps/campuscore` runs, native hooks included.
+- SYN-06 client: checkpoint, AES-256-GCM seal under the workspace key with the manifest as
+  authenticated data, flushed atomic write, manifest row, verify by restoring to a scratch
+  file with `integrity_check` and per-table counts, staged restore with a safety snapshot,
+  retention, restore drill with a JSONL log, and a new-device bootstrap that checks device
+  approval and tenant/branch scope before it restores and resumes the pull cursor.
+- SYN-06 server: `server/internal/backup` signs format, manifest and payload with
+  HMAC-SHA256, refuses any changed byte or row count, refuses another tenant, and proves
+  identical counts after a target restore.
+- Live workspace encryption is real now. The app selects `source: sqlcipher` in the
+  `sqlite3` build hook; the opener applies `PRAGMA key` first, refuses a plain SQLite
+  library instead of falling back, and runs `PRAGMA integrity_check` on every start. A
+  Linux Docker probe on the real opener reports SQLCipher 4.21.0, refuses a wrong key,
+finds no plaintext marker in the file, and shows raw SQLite cannot read the schema.
+  **Local limit:** Smart App Control blocks the unsigned SQLCipher DLL on this PC.
+- SYN-07 backfill: a reserved `backfill` payload object carries source, original time,
+  entry time, person and reason; it survives a pull into the local projection; the report
+  keeps the real time and lists late entries separately; the replay planner proves 10k
+  operations stay at or below 60 per minute.
+- Design generators: 116 icons with duplicate-path and stale-output gates; the token
+  generator now emits the full type scale, motion timings and easing points, border and
+  icon sizes, breakpoints and a new radius/elevation step; the theme reads those tokens
+  instead of hard-coded sizes. Both generators support `--check` for CI drift. The icon
+  generator also renders `design/icons/contact-sheet.html` (44 px and 22 px) for visual
+  review; the bed and gauge shapes were corrected after that review.
+- The SQLCipher probe now proves the whole encrypted path: it creates a backup from the
+  live encrypted workspace, verifies it, refuses a wrong backup key, refuses a tampered
+  file byte-for-byte, restores into a new folder and reads the marker row from the
+  restored SQLCipher database. `PROBE OK` reports every step.
+- Shared key helpers: `workspace_key.dart` now owns the length check, the hex form and
+  the `PRAGMA key` statement. The opener, backup crypto, restore drill, new-device
+  bootstrap and backup service call them, so the four previous copies are gone.
+- MON-01: the ledger has a PostgreSQL store. Posting is one transaction with an
+  idempotency key, a retry returns the first journal, the database trigger refuses an
+  unbalanced entry, and UPDATE/DELETE are refused. The store never sets
+  `app.tenant_admin`; `Get` and `Balance` now take a branch and filter on it in SQL, with
+  RLS as the second layer. Six integration tests pass against a migrated PostgreSQL 18.7
+  database, including branch isolation and a raw SQL insert that fails at commit.
+- The standard integration runner now owns one package list and includes
+  `./internal/ledger`. It also accepts `CAMPUSCORE_TEST_DATABASE_URL` to run against an
+  existing migrated database, which is how the new CI `integration` job runs it. The job
+  uses a PostgreSQL 18.7 service and the real migration runner.
+- MON-02: the fee engine builds monthly vouchers from a versioned plan. Heads can be
+  class-scoped; sibling and approved concessions are applied in a fixed order with caps;
+  part months are pro-rated by active days with half-up rounding in paisa. The calculator
+  is now pure: the in-memory `Generator` and its second idempotency layer are gone. The
+  new `fees.PostgresStore` writes each voucher as one append-only charge in
+  `school.fee_ledger_entries`, whose unique `(tenant_id, idempotency_key)` index keeps
+  tenant/branch/period/student unique. A new process that reruns the period gets
+  `Created: 0` and the first stored row; changing the plan does not change the stored
+  amount. Migration `tenant/005` adds `school.fee_voucher_lines`, so a stored voucher
+  keeps its heads and discounts and `Get` reprints it without the plan version. Seven
+  integration tests cover restart, plan change, zero vouchers, scope, bad keys, unknown
+  students, the append-only trigger and the stored breakdown.
+- MON-03: the offline fee counter lives in `apps/campuscore/lib/features/fees/**`. It
+  searches students, lists dues oldest first, allocates a partial or advance payment in
+  paisa, and writes the receipt as one `finance_ledger` operation with the receipt key as
+  its operation id. The local entity guard makes ten taps or syncs one receipt. It is now
+  routed at `/fees` through an injected `FeeCounterRepository`; the search row stacks under
+  480 px, and a 360 px shell test opens it in English and Urdu. Two new Dart tests cover
+  that narrow route.
+- MON-04: `apps/campuscore/lib/features/fees/print/**` renders a tenant-led receipt on A4,
+  A5 and 80 mm thermal paper in English and Urdu, and allocates receipt numbers from a
+  branch-scoped device block that is saved before printing. The rendered page is captured
+  and written as a real PDF 1.4 file, then sent to the OS print spooler (`lp`, or the
+  Windows print verb through PowerShell). Three goldens and 19 print tests pass. The sample
+  PDF opened in `pypdf` as 1 page, A4 MediaBox, 1 image.
+- Fee lookup and print queue (2026-12-13): `WorkspaceFeeCounterLookup` reads the synced
+  `student` and `fee_voucher` rows from `local_entities`, filters by tenant and branch in
+  SQL, skips tombstones, non-positive vouchers, unknown students and unreadable payloads,
+  and searches by name or admission number. The counter's print path is real: a saved
+  receipt issues a number from `receipt_blocks`, opens `ReceiptPrintDialog` (paper and
+  language choice, preview, print now or add to queue), and `PrintQueueScreen` prints,
+  retries or removes a stored job. The new local table `receipt_print_job` keeps the
+  captured PNG, paper, language, state, attempts and last error; it is added to
+  `database/local/001_device_workspace.sql` and copied into the Dart constant by the new
+  `tools/build_workspace_schema.py`. `workspace_sync_bootstrap.dart` now returns a
+  `WorkspaceServices` bundle (Sync centre, fee counter, queue, optional printing), and
+  `main.dart` injects all of it. Verification is **STATIC**: `flutter analyze` is
+  info-only (17 deprecation notices), and the new tests could not run because Smart App
+  Control now blocks `flutter_tester.exe` on this PC (`Permission denied`),
+  and the 3.47.7 system SDK cannot compile the pinned package set.
+- Legacy vouchers: a charge saved before migration 005 has a total but no detail rows.
+  `Get` marks it `DetailsMissing`, `Reprint` refuses it with `ErrDetailsMissing`, `List`
+  reports the flag, and `Save` refuses any new voucher without heads. One integration
+  test covers all four paths.
+- Stores: the ledger and fee stores read the PostgreSQL SQLSTATE instead of matching
+  message text. Foreign-key and invalid-uuid failures map to `ErrAccount`/`ErrStudent`,
+  check failures to `ErrLine`/`ErrVoucher`, and the ledger's deferred balance trigger to
+  `ErrUnbalanced`. A new ledger test proves both account failure paths.
+- Review: the ledger's branch filter is now in the SQL predicate as well as RLS, and the
+  fee store never sets `app.tenant_admin` either. Known weakness: the small
+  `setTenantContext` helper is duplicated in `ledger` and `fees` because MON-02's file
+  list does not allow a shared package; both copies set only tenant and branch.
+- Also fixed: `workspace_paths_test` compared a Windows path with `data/`, so it failed on
+  this machine; it now normalises the separator.
+- Verified: `flutter analyze` is info-only; `flutter test` in `sync_client` **50 pass, 1
+  skipped**; `apps/campuscore` **64 pass** (3 goldens and 10 PDF/print tests included);
+  `ui_kit` **18 pass**; `bash server/scripts/integration.sh` exits 0 with **7 ledger** and
+  **8 fees** tests;
+  `go vet ./...` clean in `golang:1.27`. The SQLCipher probe still passes on Linux:
+  `PROBE OK` (cipher 4.21.0).
+
+### 2026-12-11 (last) — SYN-05 edge node and SYN-04 real storage
+
+- Edge: `server/internal/edge` accepts pushes into a fsynced append-only journal before it
+  answers, forwards the operations unchanged, and signs its own deterministic receipts.
+  A WAN failure leaves work queued; the run loop retries. Cloud dedupe by operation id
+  means an operation relayed twice, or through both paths, has one effect. A restart
+  replays the journal; a torn final line from a crash is the only line discarded.
+- Ladder: `cloud → edge → peer → local`; peer is reported unavailable until peer sync
+  lands, and local is always available.
+- Sync centre storage: `LocalSyncStore` reads the real `outbox` and `conflict_queue`, and
+  a choice appends a new operation plus marks the conflict resolved in one transaction.
+  `OutboxWriter.write(inTransaction: true)` shares that transaction, so a crash cannot
+  leave one without the other. Tests prove the old operation row is unchanged.
+- Urdu visual defect: button labels used the Latin font because button themes were built
+  before `forLocale` swapped the text theme. `forLocale` now swaps the button label style
+  too. Narrow (480) and wide (1280) renders in English and Urdu were checked.
+- Local test environment (superseded on 2026-12-12): `path_provider_foundation` was
+  pinned to 2.4.1 and `sqlite3` to 2.9.4 in `apps/campuscore`. Both overrides are removed;
+  the real `sqlite3` 3.9.3 runs under the pinned Flutter 3.50.0.
+- Verified: `go test ./internal/edge -race` passes in `golang:1.27`; `flutter analyze`
+  clean; `flutter test` in `apps/campuscore` **31 pass**; ui_kit **17 pass**.
+
+### 2026-12-11 (earlier) — SYN-04 conflict queue and Sync centre
+
+- Screen: `SyncCentreScreen` shows queued count, oldest age, last sync, conflict count and
+  lease state, then the review cards and the outbox. All ages are relative to an injectable
+  clock, so tests do not depend on the wall clock.
+- Conflict: each card shows this device's version and the cloud version with their
+  revisions. "Keep this device's version" and "Keep the cloud version" both call
+  `resolveWithNewOperation`; nothing writes to the old record. A failed choice keeps the
+  card visible and says so.
+- Offline: the banner names attendance, fee collection, gate scans and marks as still
+  working on the device and queued for the connection's return. A read-only or expired
+  lease adds its own notice.
+- States: loading, error with retry, denied, empty, ready, offline, read-only, conflict,
+  resolved and failed. The shell uses `UnwiredSyncCentreRepository`, which reports zero
+  queued changes rather than inventing a queue.
+- Verified: `flutter analyze` clean; `flutter test` in `apps/campuscore` **26 pass**
+  (10 new in `sync_centre_test.dart`); `flutter test` in `packages/l10n` **2 pass**.
+
+### 2026-12-11 (earlier) — SYN-03 pull and cursors
+
+- Server: `POST /v1/sync/pull` validates tenant, device, cursor and limit, refuses a cursor
+  beyond the stream with 409 and a branch outside the token with 403, and returns at most
+  `limit` accepted changes in commit order. `hasMore` comes from one extra row, not a
+  count. A token with no branch list is tenant-wide; a list cannot be widened.
+- Payload: migration `tenant/004` adds `payload_json` to `school.sync_inbox` with a default,
+  so existing evidence rows stay valid and the append-only trigger is not fired.
+- Client: `PullApplier` applies a page and writes the cursor in one transaction. A crash
+  before commit leaves both behind; the retry reuses revisions to skip what already
+  landed. Out-of-order pages, a cursor that does not match the last change, and a change
+  from another branch are refused before any SQL.
+- Verified: sync route tests and the real-Postgres inbox/pull test pass with `-race`;
+  integration suite green; database suite **87 checks** with **9 migrations**; OpenAPI
+  parses (28 paths); the pull applier passes 8 checks through a JIT harness; `flutter
+  analyze` clean on `sync_client`.
+
+### 2026-12-11 (earlier) — SYN-02 push endpoint and durable inbox
+
+- Push: `POST /v1/sync/push` now exists. It checks the principal is tenant-scoped, the
+  tenant matches, the branch is inside the token's branch list, the device is enrolled and
+  active, the actor is the token subject, the schema version is supported and the payload
+  hash matches the payload. An append-only entity refuses `update`.
+- Inbox: migration `tenant/003` adds `school.sync_inbox` with RLS, branch scope, an
+  append-only trigger, one row per operation id and a unique accepted device sequence.
+  Committing a batch takes a per-tenant advisory lock.
+- Restart safety: `syncproc` can now be rebuilt from durable state (`State`,
+  `NewFromState`). Device sequences, entity revisions and the commit index are derived
+  from accepted inbox rows, so a restart does not accept a gap or replay an old version.
+- Receipts: HMAC-SHA256 over a fixed claim set (tenant, operation, disposition, revision,
+  commit index, payload hash), so a replay returns the same receipt for the same outcome.
+  No `CAMPUSCORE_RECEIPT_SIGNING_KEY` means 503.
+- Verified: full Go suite `-race` green in `golang:1.27`; integration suite green on a
+  throw-away database, including the real inbox replay and resume test; database suite
+  **87 checks** with **8 migrations**; OpenAPI parses with 28 paths; `go vet` clean.
+
+### 2026-12-11 (earlier) — SYN-01 outbox writer, token and workspace repairs
+
+- Two real breakages were found and fixed at the cause. `tools/build_tokens.py`
+  lowercased the whole first word of a token key, so `CcLayout` came out as
+  `sidebarcollapsed`/`contentmax`/`touchmin`/`touchpreferred` and `theme.dart` no longer
+  compiled; every `flutter test` in `ui_kit` failed at load. The generator now keeps an
+  existing camelCase tail, `tokens.g.dart` is regenerated and ui_kit's 17 tests pass.
+- `packages/sync_client/lib/src/db/workspace_database.dart` had an invalid return type
+  (`List>`); it did not compile at all. Now `List<Map<String, Object?>>`.
+- SYN-01: the outbox writer commits the local entity change, the device sequence and the
+  outbox operation in one `BEGIN IMMEDIATE` transaction; any failure rolls all of them
+  back. Unknown entity types fail closed before any SQL, a stale `baseRevision` is a
+  `StaleRevisionException`, and append-only entities refuse `update`. The class comes
+  from a registry that mirrors the server's `syncproc.Policy`; payload hashes use
+  canonical JSON and an in-package SHA-256.
+- Verified: sync_client, ui_kit, campuscore and super_admin `flutter analyze` clean;
+  ui_kit 17 tests and l10n 2 tests pass; the outbox 9-check harness passes on the JIT.
+  `flutter test` in `sync_client` is still blocked by the native-asset hook
+  (`objective_c` fails to compile against `dart:typed_data` on this SDK), so the repo
+  test files run in CI, not here.
+
+### 2026-12-11 (earlier) — CON-07 support access, device console screen and heartbeat
+
+- CON-07: `server/internal/support/**` (grant, revoke, check, transparency, HTTP) with unit and real-Postgres tests; wired in `cmd/api`.
+- Device console screen: `apps/super_admin/lib/features/devices/**`, new Devices tab in tenant detail, `DeviceRepository` in `console_api.dart`.
+- Device heartbeat: `Service.Heartbeat`, `Store.Touch`, route `platform.device.heartbeat`, unit + integration tests.
+- Verification: full `go test ./... -race` green; device + support integration tests green; Flutter 28 tests + analyze clean.
+
+### 2026-12-11 (last) — CON-06 device leases, trial snapshots and the console smoke test
+* Devices: enrolment is a platform action and binds a school device to a branch; the
+  fingerprint (SHA-256 of the public key) is unique, so one physical device cannot be
+  enrolled twice under two tenants. The console device is the only branch-free kind.
+* Leases: an ed25519-signed compact token carries tenant, device, branch scope, entitlement
+  version and policy hash, trial end, revocation epoch, max offline hours and a server time
+  anchor. `lease.Check` keeps the existing semantics: a cloned lease locks, a rolled-back
+  clock degrades to read-only, a stale epoch locks.
+* Revocation: the device row and `platform.revocation_epochs` change in one transaction, so
+  a lease issued before the commit is below the new epoch; re-revoking does not raise it.
+* Migration `platform/006` adds the branch binding and a trigger rejecting a branch from
+  another tenant. `MIGRATIONS.md` records its rollback.
+* Trial → entitlement: starting (or restoring) a trial publishes a snapshot with
+  `planCode = trial` and the trial's limits; a signing failure is logged and never undoes
+  the trial. The console therefore reads trial limits from a signed snapshot.
+* Console smoke: the exact call order of `console_api.dart` runs against the real handlers
+  and a migrated database. It found two real defects: tenant creation wrote the token
+  subject into `created_by_platform_user_id` (FK), and audit events had the same problem
+  and were being dropped with a warning — both now resolve the operator row inside the
+  statement, and the test asserts the audit chain has an attributed actor.
+* A flaky `credential` test was fixed at the cause: it tampered with the trailing base64
+  characters of a signature, which only carry padding bits, so the decoded signature was
+  sometimes still valid. It now flips a leading character and passes 20 consecutive runs.
+* Verified: Go suite green incl. `-race` in the container (device, trial, entitlement,
+  consoleapi); 6 integration suites pass, including the console smoke test, on a
+  throw-away database; database suite **76 checks** with **7 migrations**; `flutter analyze`
+  clean and 28 console tests pass; `tools/validate_catalogue.py` OK (566 features); OpenAPI
+  parses with 23 paths.
+
+### 2026-12-11 (later still) — CON-05, role seeding and the wired console
+* Entitlements: a plan and a trial grant produce the same kind of versioned snapshot. The
+  hash covers only the policy, so a re-publish with identical limits keeps the hash while
+  the version advances. Publishing writes the snapshot and the limit rows in one
+  transaction; the branch quota reads the same rows.
+* Caps: `EnsureCap` refuses with the cap, limit and current count; `EnsureCapTx` performs
+  the check inside the caller's transaction under the publish lock, so a plan change
+  cannot land between the check and the write. Zero is a cap, never unlimited.
+* Signing: HMAC-SHA256 behind a `Signer` interface; the key id is stored with the
+  snapshot. No key configured → 503 on publish, reads and simulation unaffected.
+* Roles: `identity.TenantRolePermissions` expands verified tenant roles when the token has
+  no `permissions` claim. A test parses `ROLES_AND_PERMISSIONS.md` and fails if a
+  documented role is missing, an invented role appears, or the documented cash defaults
+  are not held.
+* Console: the app now has a tenant directory and a detail screen with the invitation,
+  branch and trial features as tabs, backed by a `dart:io` client with typed error
+  mapping and `--dart-define` configuration.
+* Verified: Go suite green incl. `-race` (identity doc tests run with the repository
+  mounted); entitlement route and unit tests; 4 integration suites on a throw-away
+  database; `flutter analyze` clean and 28 console tests pass.
+
+### 2026-12-11 (later still) — CON-04, permissions on tokens, live Postgres tests
+* Trial persistence: `trial.Store` with a Postgres and an in-memory implementation. A
+  per-tenant advisory lock plus a version check means two operators cannot both act on a
+  stale trial; `Commit` writes the state change and exactly one event or nothing.
+* Replay is checked before the state machine runs, so retrying `start` after the trial
+  moved on returns the original outcome (version, dates, state) instead of a 409.
+* HTTP: GET/PATCH routes mount from `trial.Mount` on the same mux as the console API,
+  with the shared policy engine and 409 for an invalid transition. Migration
+  `platform/004` adds `purge_scheduled_at`, so the retention wait is not reset by a
+  restart.
+* Permissions: `identity` reads the `permissions` claim and expands a verified
+  `super_admin` to `*`; `httpx.Principal` carries it; `consoleapi` and `trial` decide with
+  `policy.Decide`, and the tenant branch request no longer relies on the admin claim.
+* Live database tests found three real defects that unit tests could not: invite
+  `created_by_platform_user_id`, branch `assigned_by` and request `decided_by` were
+  written with the token subject instead of the platform user id (foreign key), and
+  `branch_requests.state` was never inserted. All are fixed at the cause.
+* Verified: Go suite green incl. `-race` in the container; trial route tests cover 401,
+  403 by permission, 409, replay header and strict body validation; 17 console widget
+  tests pass and `flutter analyze` is clean; database suite **76 checks** with
+  **6 migrations**; integration suite green against a throw-away database.
+
+### 2026-12-11 (later) — CON-02 API, CON-03 and invitation email
+* CON-03: `branch` package with platform-only provision and retire, a tenant request →
+  platform decision flow, and a quota enforced inside the same transaction as the insert
+  (`pg_advisory_xact_lock` per tenant), so two approvals cannot both take the last slot.
+  Retirement archives (`status = retired`); nothing is deleted. Migration `platform/003`
+  adds the branch name and timezone the console needs, with length and blank checks.
+* Console API: `consoleapi` mounts tenant directory, invite create/list/resend/revoke and
+  accept, branches and branch requests. Every handler re-reads the principal from the
+  middleware context and checks platform scope; unknown JSON fields are rejected; the
+  invite token is never returned by the API, only mailed.
+* Identity: tokens may omit `tenant_id` only when they carry a platform role
+  (`super_admin`/`platform*`); `httpx.Principal` now carries `Roles` and `Platform`.
+* Email: `mail` package sends through a provider-agnostic HTTP endpoint (Resend shape) and
+  falls back to a log-only sender that never logs the recipient. A provider failure returns
+  502 `delivery_failed`; the invite stays valid for resend.
+* OpenAPI: 18 paths now describe the implemented console routes.
+* Verified: Go suite green in the `golang:1.27` container (branch, mail and consoleapi
+  tests included; `go vet` clean); Flutter `analyze` clean and 11 console widget tests
+  pass; database suite **75 checks** with **5 migrations** applied.
+
+### 2026-12-11 — CON-02 (Tenant Admin invitation)
+* Invitation is now the only creation path for a Tenant Admin. `InviteService` mints a
+  32-byte token, returns it once for delivery and stores only its SHA-256 hash; expiry is
+  derived from `expires_at`, never stored as a mutable status column.
+* Single use is enforced in the store, not the caller: the Postgres path locks the invite
+  row (`FOR UPDATE`), marks it accepted and inserts `platform.tenant_admins` in one
+  transaction, so a replay finds it consumed. The in-memory store enforces the same rules.
+* Resend revokes the previous invite first (one live invite per address per tenant, also a
+  partial unique index) and re-issues with the original terms; both steps are audited.
+* Guards: only a platform principal may invite, revoke, resend or list; the invited role
+  must be `tenant_admin`, and `super_admin`/`platform*` codes are rejected by name and by
+  prefix (case and whitespace insensitive).
+* Audit carries identifiers only — invite id, tenant id, action, reason. The token and the
+  invitee address never enter the audit chain or a log line.
+* Migration `platform/002_tenant_admin_invites.sql` adds immutable terms, an
+  accepted-is-final check, a delete guard (revoke instead) and grants.
+* Console: `InvitesScreen` with loading/empty/error/denied/ready states, invitation dialog
+  with local validation, resend and confirmed revoke, expiry label from a fixed clock.
+* Verified: `go vet ./...` clean; `go test ./...` and `go test ./... -race` pass in a
+  `golang:1.27` container (14 new invite tests); 71 PostgreSQL checks pass and all four
+  migrations apply through the checksum runner; `flutter analyze` clean; 6 console widget
+  tests pass.
+* **The suite was red and the module did not build** before this work: `server/go.mod`
+  needed `go 1.26.0` (what `go mod tidy` computes for the pinned x/* deps), and
+  `internal/credential` imported `fmt` without using it. Once those were fixed, three real
+  failures surfaced: `money` accepted `+5` and space-padded literals; `httpx` returned 401
+  where a tenant-less authenticated principal should be 403 (both paths now asserted); and
+  the `syncproc` idempotency test compared two different payload hashes, so it was really
+  asserting that a mismatch is a duplicate. All three are repaired at the cause.
+* Workaround for the machine's Application Control policy (any compiled binary is killed),
+  used above and worth keeping:
+  `docker run --rm -v "$(cd server && pwd -W):/src" -w /src golang:1.27 go test ./... -race`.
+
+### 2026-12-10 (later still) — FND-06 (partial)
+* Wrote the Windows packaging skeleton (`infra/windows/**`): Inno Setup script, a
+  build orchestrator that fails loudly on a missing prerequisite, and an idempotent Edge
+  Node service installer. Both PowerShell scripts pass the PowerShell parser (`PARSE OK`).
+* Secret scan of the scripts found no committed certificate, password, thumbprint or key.
+* Generated the standard Flutter Windows runner (`apps/campuscore/windows/**`) because the
+  app had none: `flutter create --platforms=windows` then copied only the `windows/` folder
+  so no `lib/` or `pubspec.yaml` was overwritten. Window title set to "CampusCore".
+* **Could not produce the unsigned installer:** Inno Setup 6 is not installed, so
+  `build.ps1` stops with `RESULT: UNSIGNED BUILD, NO INSTALLER (ISCC missing)`.
+* **Could not verify the desktop build:** the workstation's "latest" Windows SDK
+  (10.0.28000.0) is missing the Universal CRT headers (`corecrt.h`, `winapifamily.h`,
+  `stdlib.h`), so `flutter build windows --release` fails with C1083 regardless of the SDK
+  pin attempted. Complete SDK versions exist on disk (10.0.26100.0) but the Visual Studio
+  generator defaults to the broken one. No code change can repair a missing SDK; CI on a
+  clean image, or installing the Windows SDK, is the fix.
+* `run.sh` / Flutter tests / database checks were not touched this session.
+
+### 2026-12-10 (later) — FND-05, DAT-01, DAT-02
+* Started Docker Desktop and the repository's PostgreSQL 18.7 compose service, then drove
+  the database suite through the container (the host has no `psql`).
+* **62 PostgreSQL checks pass** — tenant isolation, branch scope, append-only ledger,
+  double-entry balance, role ceilings, trial length limits, audit hash chain, cashier
+  close/receive separation, owner vault isolation. 6 SQLite workspace checks pass on the
+  host.
+* DAT-01: added the checksum migration runner, migration policy with per-migration rollback
+  notes, and acceptance tests proving an idempotent second run and a hard abort on a
+  changed migration (`RESULT: MIGRATIONS OK`).
+* DAT-02: added explicit cross-tenant read/update/delete checks; all three are blocked.
+* FND-05: added the CI pipeline with pinned action SHAs, PostgreSQL service, Go race tests,
+  generated-drift gates and the Flutter matrix; validated the YAML parses and that no
+  action is unpinned. It cannot be executed from this workstation.
+* Note: `run.sh` now needs an interpreter chosen via `PYTHON`; inside the container it
+  prints a visible SKIP for the SQLite checks.
+
+### 2026-12-10 — Foundation FND-01 to FND-04
+* FND-01: recorded every gate and blocker in `TOOLCHAIN_REPORT.md`.
+* Repaired the Flutter SDK cache (`flutter precache -f --universal`); the analyzer crash
+  was stale cache state, not a corrupted `sky_engine`.
+* FND-02: theme rebuilt on tokens only, semantic `ThemeExtension`, literal-colour guard.
+* FND-03: EN/UR generation, RTL verified, Nastaliq at line height 2.0, parity gates.
+* FND-04: 264 px sidebar / 76 px rail / drawer, GoRouter permission guard, denied state
+  naming the required role, header sync chip with four states.
+* Verified: `flutter analyze` clean in both apps; 36 tests pass (17 ui_kit, 2 l10n, 16
+  campuscore, 1 super_admin).
+
+### 2026-12-20 — FAM-07 staff, FAM-08 workload (J-04, J-05, J-08)
+* FAM-07 staff and HR is implemented in `server/internal/staff` and
+  `apps/campuscore/lib/features/staff` with migration `database/tenant/030_staff.sql`,
+  encrypted documents, attendance, leave, leave balances, substitution queue entries,
+  self-service requests and one-time contract expiry alerts. The fresh-database
+  PostgreSQL integration test `TestPostgresStaffPersistenceEncryptionAlertsAndRLS` passes.
+  `hr_manager` now lands on an allowed route via `defaultRouteForRoles`, and permission
+  denial messages name every granting role.
+* FAM-08 workload, substitution and duty roster is implemented in
+  `server/internal/workload` and `apps/campuscore/lib/features/workload` with migration
+  `database/tenant/031_workload.sql`. It covers teacher load and policy warnings, timetable
+  slots, substitution suggestion by free period and subject with fairness and alerts,
+  duty assignment with fairness, duty swap requests/approval, operation replay, audit and
+  branch RLS. The T1 outbox stores pending operations in `workspace_meta`.
+* Verified: `go test ./internal/workload ./internal/academics ./cmd/api` pass; fresh DB
+  migrated with 36 migrations and `TestPostgresWorkloadPersistenceAndRLS` passes; l10n
+  tests 2 pass; `flutter test test/workload/workload_test.dart` 5 pass and
+  `test/shell_test.dart` 19 pass; OpenAPI contract test passes.
+* Not verified: visual review of the workload screen, full Flutter suite, and the
+  `server/scripts/integration.sh` wrapper.
+
+### 2026-12-21 — FAM-07/FAM-08 reruns and FAM-09 payroll core (K-01 to K-04)
+* Re-ran staff and workload Flutter/Go tests and the fresh-database staff test; fixed
+  workload Urdu RTL and offline pending/sync visibility, and staff pending count on
+  offline open. Added widget tests for partial sync failure, conflict handling, offline
+  recovery and retry-while-offline. The full `server/scripts/integration.sh` run now
+  passes on a fresh database (37 migrations, 391 cases, 28 packages, exit 0) and the
+  full Flutter suites pass (campuscore 397, l10n 2, ui_kit 26, super_admin 28,
+  sync_client 54 with 1 skip).
+* FAM-09 payroll core is implemented in `server/internal/payroll` and
+  `apps/campuscore/lib/features/payroll` with migration
+  `database/tenant/032_payroll.sql`: append-only salary profiles and statutory rule
+  versions, payroll runs with exact integer-paisa calculation, dry run and what-if
+  previews, second-person approval with second factor, release with cash-payout
+  acknowledgement and month lock, payslip status/confirmation and watermarked
+  English/Urdu payslip opening with an access log, tax advisory, idempotent outbox
+  replay and branch RLS. `payroll.read`, `payroll.write` and `payroll.approve` were
+  added to the role table, server and shell, with `/payroll` nav and guard. Catalogue
+  rows K-01 to K-04 are marked done and generated catalogue docs refreshed.
+* Follow-up (same day): the payroll review fixed approve/write permission gating,
+  removed premature off-cycle fields, bounded money/slab/component/second-factor
+  inputs, hid the payroll status-reason field for read-only users, and made payroll
+  run/payslip cards full width. Urdu component themes in `ui_kit` now carry the Urdu
+  font, fixing missing input-label glyphs. Added `database/tests/payroll_tests.sql`;
+  `database/tests/run.sh` on a fresh PostgreSQL passed 163 checks with 37 migrations
+  applied, including `032_payroll.sql`, exit 0 (local SQLite checks skipped: no
+  `python3` in the container). Built the Linux debug app with a mock API and isolated
+  keyring and visually checked workload, staff and payroll in English and Urdu RTL,
+  read-only, payroll offline-pending/sync and conflict, and workload offline/conflict.
+  Temporary build/test artifacts were removed. Next in `RUN_ORDER.txt` is FAM-10
+  (transport routes and boarding), which is not started.
+
+### 2026-12-21 — setup error readability, staff visual check and FAM-10 transport (L-01 to L-03)
+* Setup receipt-block errors now show a readable sentence: `receiptBlockErrorDetail`
+  reads problem JSON detail/message/error and rejects raw JSON/HTML, and the
+  enrolment catch-all returns a plain sentence. Setup tests 12 pass.
+* Reran the full campuscore Flutter suite (410 pass) and a fresh
+  `server/scripts/integration.sh` run (38 migrations, 397 cases, 29 packages,
+  exit 0). Visually checked the staff screen offline-pending and conflict states in
+  a temporary Linux harness with the real screen and bundled fonts under Xvfb
+  software rendering: pending shows the queued-offline banner and enabled Sync;
+  conflict shows the error banner, conflict banner and disabled Sync. Temporary
+  harness/build files were removed.
+* FAM-10 transport is implemented in `server/internal/transport` and
+  `apps/campuscore/lib/features/transport` with migration
+  `database/tenant/033_transport.sql`: routes with stops/capacity/cost/vehicle and
+  driver assignment/geofence/privacy window/stop fees, guardian notifications and
+  next-period fee changes, consented home pins with an optimiser suggestion,
+  battery-aware GPS sampling, privacy-window hiding, stale marking and geofence
+  alerts, idempotent boarding scans with parent notifications and deduped missing-scan
+  alerts, and an offline outbox for T1 route/stop/boarding changes (live GPS is
+  online-only). Added `transport.read/write/track/scan` permissions, `/transport`
+  shell nav and guard, English/Urdu `navTransport`, `/v1/transport*` OpenAPI paths and
+  schemas, and `database/tests/transport_tests.sql` (run as `out7`).
+  `database/tests/run.sh` passed 181 postgres checks with 38 migrations; Go tests for
+  transport, identity, academics (including OpenAPI contract) and cmd/api pass,
+  as do the transport Flutter tests (8) and shell tests (25). Catalogue rows L-01 to
+  L-03 are marked done and generated docs refreshed. Not viewed: the transport
+  screen in a desktop window. Next in `RUN_ORDER.txt` is FAM-11.
+| FAM-11 stores, uniform and canteen (M-01, M-02, M-05, M-06) — 2026-12-22 | Server, migration, OpenAPI, Flutter client and shell wiring complete. Go unit/HTTP and OpenAPI contract tests pass; Flutter stores and shell tests pass (38). PostgreSQL SQL and integration tests were not run: Docker was unavailable. Catalogue rows marked done. |
+| FAM-11 review, DB and visual check — 2026-12-22 | VERIFIED: Docker SQL tests (199 checks) and integration (423 cases, 30 packages) pass; Go and Flutter tests pass; Linux visual check done for English, Urdu RTL, read-only, offline-pending and conflict; overflow and override-permission fixes applied; temp artifacts removed. |
+| FAM-12 library and visitor management (N-01, N-02) — 2026-12-22 | Server (`server/internal/library`), migration `035_library.sql`, OpenAPI paths/schemas and contract cases, Flutter library client/screen and shell route `/library` wired with `library.read/write` and `visitors.read/write`. Catalogue rows N-01 and N-02 marked done and generated docs refreshed. SQL tests (217 checks), integration (31 packages, library Postgres test), Go tests and Flutter tests (43) pass. Library screen not viewed in a desktop window. |
+| FAM-12 library screen visual check — 2026-12-22 | VERIFIED: English, Urdu RTL, read-only, offline-pending and conflict states viewed in a temporary Linux window; temporary files removed. |
+| FAM-13 safety and wellbeing (N-03, N-04, N-05, N-06) — 2026-12-22 | Server (`server/internal/safety`), migration `036_safety.sql`, RLS tests, OpenAPI paths/schemas and contract cases, Flutter safety client/screen and `/safety` route wired with the eight safety permissions. Catalogue rows N-03 to N-06 marked done and generated docs refreshed. SQL tests (235 checks), integration (32 packages, safety Postgres test), Go tests and Flutter tests (47) pass. Safety screen later viewed in a temporary Linux window in English, Urdu RTL, read-only, offline-pending and conflict states. |
+| FAM-13 safety review and screen visual check — 2026-12-22 | VERIFIED: fresh review removed unused helpers in `server/internal/safety`, made the safety route guard accept any safety read permission (so a custom role with only health or protection read can enter), and made the safety outbox drop an existing queued change when the server refuses it with a non-offline rule error instead of retrying it forever. Visual check in English, Urdu RTL, read-only, offline-pending (`Sync (1)`, pending banner, offline error) and conflict (`consent_required` error and conflict banner) done in a temporary Linux window; temp harness, screenshots and logs removed. |
+| FAM-14 consent and governance (O-04, O-05, O-06, O-08) — 2026-12-22 | Server (`server/internal/consent`), migration `037_consent.sql`, RLS tests, OpenAPI paths/schemas, identity role defaults and permission docs, Flutter consent client/screen/outbox (`workspace_meta` `consent.outbox`) and `/consent` route wired with the eight consent, DSR, policy and legal permissions. Catalogue rows O-04 to O-08 marked done and generated docs refreshed. SQL tests (252 checks), integration (33 packages, consent Postgres test), Go tests and Flutter tests (64) pass. Consent screen not viewed in a desktop window. |
+| FAM-14 consent screen visual check — 2026-12-23 | VERIFIED: English, Urdu RTL (Nastaliq font loaded into the temporary harness only), read-only, offline-pending (`Sync (1)`, pending and offline banners) and conflict (`already_acknowledged`) states viewed in a temporary Linux window. Fixed the read-only banner condition so a viewer with `policy.read` (auditor) sees it; no write forms or Mark deleted are shown. Flutter consent and shell tests pass (58); temp harness, screenshots and logs removed. |
+| FAM-15 principal review and screen visual check — 2026-12-23 | VERIFIED: fresh review simplified the principal server (`freshOperation` replaces `replay`; shared `authorize` replaces a local helper) and Flutter client (switch expression and `_pathFor` in `execute`, removed dead body and unused cached-at getter, removed repeated "Last refresh" line in expanded metric details). Go vet and tests pass; Flutter public, principal and shell tests pass (75). Visual check in a temporary Linux window: English, Urdu RTL (Nastaliq font loaded into the harness only), read-only, offline cached snapshot and all-stale states; no overflow or exceptions in logs; temp harness, screenshots and logs removed. |
+| FAM-16 public website and result lookup (Q-01, Q-02, Q-03, Q-04) — 2026-12-23 | Server (`server/internal/public`), migration `039_public.sql`, RLS tests (`database/tests/public_tests.sql`, run as `out13`), OpenAPI management paths and anonymous `/v1/website/...` paths and `Public*` schemas, Flutter public client/screen (`/public` route, online-only) and shell wiring with `public.read`/`public.write` and `navPublic` in English and Urdu. Catalogue rows Q-01 to Q-04 marked done and generated docs refreshed. SQL tests (286 checks, 17 public), integration (44 migrations, `TestPostgresPublicPersistenceReplayTokensAndRLS`), Go vet/tests and Flutter tests (75) pass. Public screen not viewed in a desktop window. |
+| FAM-16 public website review and screen visual check — 2026-12-23 | VERIFIED: fresh review removed unused client code (unused string-list parser, unused transient and permission-denied getters, command path map made private, single-child title Row removed). Visual check in a temporary Linux window: English, Urdu RTL (Nastaliq font loaded into the harness only), read-only, offline no-snapshot error and cached not-live snapshot (stale); no overflow or exceptions in logs; temp harness, screenshots and logs removed. |
+| FAM-17 AI gateway safeguards (R-01, R-02, R-03) — 2026-12-23 | Server (`server/internal/ai`), migration `040_ai.sql`, RLS tests (`database/tests/ai_tests.sql`, run as `out14`), OpenAPI paths and `Ai*` schemas, Flutter AI client/screen (`/ai`, online-only calls and reviews) and shell wiring with `ai.read`/`ai.use`/`ai.review`/`ai.manage` and `navAi` in English and Urdu. Catalogue rows R-01 to R-03 marked done and generated docs refreshed. SQL tests (303 checks, 17 AI), integration (45 migrations, `TestPostgresAIPersistenceReplayBudgetAndRLS`), Go vet/tests and Flutter tests (78) pass. AI screen not viewed in a desktop window. |
+
+### 2026-12-23 — FAM-15 principal and owner dashboards (P-01, P-03, P-06, P-07)
+* FAM-15 is implemented in `server/internal/principal` and
+  `apps/campuscore/lib/features/principal` with migration
+  `database/tenant/038_principal.sql`. It covers dashboard metric snapshots with
+  definition, source tables, refresh time and derived freshness (stale after 30
+  minutes), the derived school health score, principal console attention items,
+  the early-risk radar with explainable scores, resolution events and the owner
+  ten-call list (top 10 flagged open risks), and anomaly alerts raised only when
+  the observed figure is above its baseline by at least the threshold, with a
+  plain explanation, ranked by deviation and acknowledged or dismissed by
+  append-only reviews. Each command is idempotent by operation id.
+* Added `principal.read` (principal, branch_manager, auditor) and
+  `principal.write` (principal) to `roles.go`, `ROLES_AND_PERMISSIONS.md` and the
+  shell guard, plus `/principal` nav with English and Urdu `navPrincipal`.
+  OpenAPI paths and `Principal*` schemas were added. Client outbox lives in
+  `workspace_meta` under `principal.outbox`; the last good overview is kept in
+  memory and shown as a cached, not-live snapshot when offline.
+* Verified: Docker SQL tests exit 0 — 43 migrations, 269 PostgreSQL checks
+  including 17 principal checks; `bash server/scripts/integration.sh` exit 0 —
+  34 packages including `TestPostgresPrincipalPersistenceReplayAndRLS` (0.47s);
+  Go vet and tests for principal, identity, consent, academics and cmd/api pass;
+  Flutter principal, shell and consent tests pass (70); `flutter gen-l10n` exit
+  0. Catalogue rows P-01, P-03, P-06 and P-07 are marked done and generated
+  catalogue docs refreshed. Not verified: the principal dashboard screen was not
+  viewed in a desktop window.
+
+### 2026-12-23 — FAM-15 fresh review and principal screen visual check
+
+* Fresh review found no correctness, permission or privacy defect; it removed
+  unneeded code: `freshOperation` replaces `replay` (unused result id) in the
+  principal server, the overview handler uses the shared `authorize` helper,
+  the Flutter repository `execute` uses a switch expression and `_pathFor` with
+  the dead initial body and unused cached-at getter removed, and the expanded
+  metric details no longer repeat "Last refresh". Go vet/tests and Flutter
+  public, principal and shell tests pass (75).
+* Visual check: the real `PrincipalScreen` was built in a temporary Linux
+  harness (fonts and fixtures only in the harness) and viewed under Xvfb in
+  English, Urdu RTL, read-only, offline (saved snapshot banner) and stale
+  (4 figures stale, every metric "Stale – not live"). No overflow or exception
+  in the logs. Temporary harness, screenshots, build output and logs removed.
+
+### 2026-12-23 — FAM-16 public website and result lookup (Q-01, Q-02, Q-03, Q-04)
+
+* Server package `server/internal/public`, migration
+  `database/tenant/039_public.sql` and RLS tests `database/tests/public_tests.sql`
+  (run as `out13` in `run.sh`). `school.public_state` keeps one branch document
+  with optimistic version and idempotent operations. Management API
+  `/v1/public...` needs `public.read` or `public.write`; the anonymous website
+  API is mounted under `/v1/website/` with no auth.
+* Public rules: site publish/unpublish (published state served with a 300-second
+  cache window); pages draft, published, superseded or unpublished; admission
+  draft autosave with a hashed token (24 hours) and submit spam guard (honeypot
+  and minimum fill time, same receipt for flagged submissions) with up to five
+  document metadata rows (10 MiB, hex checksum); fee disclosures in integer
+  minor units with a required approval reference that supersede the previous
+  published version; results store only a SHA-256 hash of the date of birth and
+  use opaque hashed lookup tokens (10-minute expiry, rate limit 20 per minute,
+  same not-found answer for wrong date of birth or unknown roll, old tokens
+  invalid after supersede); credentials verify through an opaque hashed expiring
+  token and revoke once, with a minimal invalid answer after revoke.
+* Added `public.read` (principal, branch_manager, admissions_officer, front_desk,
+  auditor) and `public.write` (principal) to identity roles and permission docs,
+  OpenAPI paths and `Public*` schemas, Flutter public client/screen at `/public`
+  (online-only, cached overview when offline, retry reuses the operation id),
+  shell guard and `navPublic` in English and Urdu. Catalogue rows Q-01 to Q-04
+  marked done and generated docs refreshed.
+* Verified: Docker SQL tests exit 0 — 44 migrations, 286 PostgreSQL checks
+  including 17 public checks; `bash server/scripts/integration.sh` exit 0 —
+  44 migrations including `TestPostgresPublicPersistenceReplayTokensAndRLS`;
+  Go vet and tests for public, principal, identity and cmd/api pass; Flutter
+  public, principal and shell tests pass (75); `flutter gen-l10n` exit 0. Not
+  verified: the public website screen was not viewed in a desktop window.
+
+### 2026-12-23 — FAM-16 fresh review and public website visual check
+
+* Fresh review removed unneeded client code: an unused string-list parser in
+  `public_models.dart`, unused transient and permission-denied getters in
+  `public_repository.dart`, the exported command path map is now private, and
+  the single-child title Row in the screen is a plain Text. Go tests and
+  Flutter public, ai and shell tests pass (78).
+* Visual check: the real `PublicScreen` was built in a temporary Linux harness
+  and viewed under Xvfb in English, Urdu RTL (Nastaliq font loaded into the
+  harness only), read-only, offline (no saved snapshot: error and Retry) and
+  stale (saved snapshot banner: not live; publishing needs a connection). No
+  overflow or exception in the logs; mixed Latin dates reorder visually under
+  RTL. Temporary harness, screenshots, build output and logs removed.
+
+### 2026-12-23 — FAM-17 AI gateway safeguards (R-01, R-02, R-03)
+
+* Server package `server/internal/ai`, migration `database/tenant/040_ai.sql`
+  and RLS tests `database/tests/ai_tests.sql` (run as `out14` in `run.sh`).
+  `school.ai_state` keeps one branch AI governance document with RLS,
+  optimistic version and idempotent operations.
+* Gateway rules: a call is allowed only when the caller role is in the skill
+  policy, the kill switch is off and the provider is enabled. Names, CNIC,
+  phone and email are scrubbed to typed placeholders before the adapter call;
+  uploaded document text stays out of the instruction prompt and
+  instruction-like text is flagged as data. Every output is a pending draft in
+  the review queue with its sources, confidence, plan, redaction counts and
+  `trainingUsed: false`; approve (with optional edit) or reject records the
+  reviewer, and a second review returns `already_reviewed`. Finance-scope
+  skills are always private.
+* Usage ledger: every call appends tokens and cost in minor units; hard
+  monthly, per-skill and per-user caps refuse a call that would cross the cap
+  (`budget_exceeded`, `skill_budget_exceeded`, `user_budget_exceeded`);
+  private finance usage is shown as call count and cost only. Providers are
+  records and skills point at a provider, so swapping a provider or adding a
+  registered adapter needs no gateway code change. Status reports the fallback
+  level (`off`, `local`, `cloud`, `none`).
+* Added `ai.read` (principal, branch_manager, vice_principal, auditor),
+  `ai.use` (plus teacher, accountant), `ai.review` (principal,
+  branch_manager, vice_principal) and `ai.manage` (principal) to identity
+  roles and permission docs, OpenAPI `/v1/ai*` paths and `Ai*` schemas, Flutter
+  AI client and screen at `/ai` (online-only calls and reviews, cached snapshot
+  and offline fallback badge when offline), shell guard and `navAi` in English
+  and Urdu. Catalogue rows R-01 to R-03 marked done and generated docs
+  refreshed.
+* Verified: Docker SQL tests exit 0 — 45 migrations, 303 PostgreSQL checks
+  including 17 AI checks; `bash server/scripts/integration.sh` exit 0 —
+  45 migrations including `TestPostgresAIPersistenceReplayBudgetAndRLS`; Go vet
+  and tests for ai, identity, academics and cmd/api pass; Flutter ai, public
+  and shell tests pass (78); `flutter gen-l10n` exit 0. Not verified: the AI
+  screen was not viewed in a desktop window.

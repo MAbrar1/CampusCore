@@ -1,0 +1,1309 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'CampusCore';
+
+  @override
+  String get identitySetupTitle => 'Set up your school identity';
+
+  @override
+  String get identitySetupBody =>
+      'Your school name, logo and colours are set by your administrator. Nothing is pre-filled.';
+
+  @override
+  String get offlineStatus => 'Offline';
+
+  @override
+  String get syncPending => 'Changes waiting to sync';
+
+  @override
+  String get syncedStatus => 'Synced';
+
+  @override
+  String get reviewNeeded => 'Review needed';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navFees => 'Fees';
+
+  @override
+  String get navAttendance => 'Attendance';
+
+  @override
+  String get navGate => 'Gate';
+
+  @override
+  String get navMessages => 'Messages';
+
+  @override
+  String get navStudents => 'Students';
+
+  @override
+  String get navTeacher => 'Teacher';
+
+  @override
+  String get navAcademics => 'Academics';
+
+  @override
+  String get navTimetable => 'Timetable';
+
+  @override
+  String get navExam => 'Exam';
+
+  @override
+  String get navQuran => 'Quran';
+
+  @override
+  String get navStaff => 'Staff';
+
+  @override
+  String get navWorkload => 'Workload';
+
+  @override
+  String get navPayroll => 'Payroll';
+
+  @override
+  String get navTransport => 'Transport';
+
+  @override
+  String get navStores => 'Stores';
+
+  @override
+  String get navLibrary => 'Library';
+
+  @override
+  String get navSafety => 'Safety and wellbeing';
+
+  @override
+  String get navConsent => 'Consent and governance';
+
+  @override
+  String get navPrincipal => 'Principal dashboard';
+
+  @override
+  String get navPublic => 'Public website';
+
+  @override
+  String get navAi => 'AI Assistants';
+
+  @override
+  String get navParent => 'Parent app';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionRetry => 'Try again';
+
+  @override
+  String get actionConfirm => 'Confirm';
+
+  @override
+  String get actionExport => 'Export';
+
+  @override
+  String get emptyTitle => 'Nothing here yet';
+
+  @override
+  String get errorTitle => 'Something went wrong';
+
+  @override
+  String get deniedTitle => 'You do not have access';
+
+  @override
+  String deniedBody(String roles) {
+    return 'Ask your administrator for a role that can grant access: $roles.';
+  }
+
+  @override
+  String get feeDue => 'Fee due';
+
+  @override
+  String get feeCollect => 'Collect and print';
+
+  @override
+  String get feeReversalHint =>
+      'Corrections are made by reversal, never by editing.';
+
+  @override
+  String get attendancePresent => 'Present';
+
+  @override
+  String get attendanceAbsent => 'Absent';
+
+  @override
+  String get attendanceLate => 'Late';
+
+  @override
+  String get attendanceExcused => 'Excused';
+
+  @override
+  String trialEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+      zero: 'today',
+    );
+    return 'Trial ends in $_temp0';
+  }
+
+  @override
+  String get lockedNotice =>
+      'This school is locked. You can still export your data.';
+
+  @override
+  String get identitySetupNote =>
+      'Your school name prints on every receipt. Set it once on this device; enrol the device first.';
+
+  @override
+  String get identitySetupCta => 'Configure identity';
+
+  @override
+  String get consoleTitle => 'CampusCore Platform Console';
+
+  @override
+  String get consoleScaffoldBody =>
+      'Platform console scaffold. Connect platform SSO, MFA, device binding and server-enforced operator scopes before exposing tenant or billing controls.';
+
+  @override
+  String get modulePending =>
+      'This module is built by a later build prompt. Nothing on this screen is simulated data.';
+
+  @override
+  String get navigationMenu => 'Navigation';
+
+  @override
+  String get navSync => 'Sync';
+
+  @override
+  String get syncCentreTitle => 'Sync centre';
+
+  @override
+  String get syncCentreSubtitle =>
+      'Nothing is lost. Every queued change and every conflict, in plain language.';
+
+  @override
+  String get syncQueued => 'Queued changes';
+
+  @override
+  String syncOldest(String age) {
+    return 'Oldest $age';
+  }
+
+  @override
+  String get syncLastSync => 'Last sync';
+
+  @override
+  String get syncNever => 'Not yet';
+
+  @override
+  String get syncConflicts => 'Conflicts';
+
+  @override
+  String get syncNeedsPerson => 'Needs a person';
+
+  @override
+  String get syncDeviceLease => 'Device lease';
+
+  @override
+  String get syncLeaseValid => 'Valid';
+
+  @override
+  String get syncLeaseExpiring => 'Renews soon';
+
+  @override
+  String get syncLeaseReadOnly => 'Read only';
+
+  @override
+  String get syncLeaseExpired => 'Expired';
+
+  @override
+  String syncLeaseRenewsIn(String age) {
+    return 'Renews in $age';
+  }
+
+  @override
+  String get syncCloudReachable => 'Cloud reachable';
+
+  @override
+  String get syncOfflineTitle => 'No internet';
+
+  @override
+  String get syncOfflineBody =>
+      'Attendance, fee collection, gate scans and marks still work on this device. They are saved here and sent when the connection returns.';
+
+  @override
+  String get syncReadOnlyTitle => 'Read only';
+
+  @override
+  String get syncReadOnlyBody =>
+      'The device lease is out of date. You can read and export, but new privileged changes are held.';
+
+  @override
+  String get syncReviewNeeded => 'Review needed';
+
+  @override
+  String get syncThisDevice => 'This device';
+
+  @override
+  String get syncCloud => 'Cloud';
+
+  @override
+  String get syncNewOperationNote =>
+      'Your choice is saved as a new change. The old record is never edited.';
+
+  @override
+  String get syncKeepLocal => 'Keep this device\'s version';
+
+  @override
+  String get syncKeepServer => 'Keep the cloud version';
+
+  @override
+  String get syncOutboxTitle => 'Outbox';
+
+  @override
+  String get syncEntryStateQueued => 'Queued';
+
+  @override
+  String get syncEntryStateSending => 'Sending';
+
+  @override
+  String get syncEntryStateRejected => 'Rejected';
+
+  @override
+  String get syncEntryStateConflict => 'Conflict';
+
+  @override
+  String get syncEmptyTitle => 'All changes are in';
+
+  @override
+  String get syncEmptyBody =>
+      'There is nothing waiting to sync and no conflict to review.';
+
+  @override
+  String get syncErrorBody =>
+      'The sync centre could not be read. Your saved changes are still safe on this device.';
+
+  @override
+  String get syncResolved => 'Saved as a new change.';
+
+  @override
+  String get syncResolveFailed => 'The choice could not be saved. Try again.';
+
+  @override
+  String get syncDeniedBody =>
+      'Ask your administrator for a role that can review sync.';
+
+  @override
+  String get syncJustNow => 'just now';
+
+  @override
+  String syncMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAttemptCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attempts',
+      one: '1 attempt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get navLateEntries => 'Late entries';
+
+  @override
+  String get lateEntriesTitle => 'Late entries';
+
+  @override
+  String get lateEntriesSubtitle =>
+      'Records entered after an outage. The real time and the entry time are both shown.';
+
+  @override
+  String get lateEntriesEmptyTitle => 'No late entries';
+
+  @override
+  String get lateEntriesEmptyBody =>
+      'When staff enter a record after an outage, it appears here with its evidence.';
+
+  @override
+  String get lateEntriesErrorTitle => 'The late entries did not load';
+
+  @override
+  String get lateEntriesErrorBody =>
+      'The local outbox could not be read. Your saved work is still safe on this device.';
+
+  @override
+  String get lateEntriesRetry => 'Try again';
+
+  @override
+  String get lateEntriesOriginalTime => 'Original time';
+
+  @override
+  String get lateEntriesEnteredTime => 'Entered time';
+
+  @override
+  String get lateEntriesEnteredBy => 'Entered by';
+
+  @override
+  String get printAuditTitle => 'Print audit';
+
+  @override
+  String get printAuditSubtitle =>
+      'The numbers this device spent and the pages it queued. The list only reads; nothing here changes a receipt.';
+
+  @override
+  String get printAuditEmptyTitle => 'No print activity yet';
+
+  @override
+  String get printAuditEmptyBody =>
+      'When this device issues a receipt number or prints a page, the record appears here.';
+
+  @override
+  String get printAuditErrorTitle => 'The print audit did not load';
+
+  @override
+  String get printAuditErrorBody =>
+      'The local print records could not be read. Your saved receipts are still safe on this device.';
+
+  @override
+  String get printAuditRetry => 'Try again';
+
+  @override
+  String get printAuditNumberIssued => 'Number issued';
+
+  @override
+  String get printAuditQueued => 'Waiting';
+
+  @override
+  String get printAuditPrinted => 'Printed';
+
+  @override
+  String get printAuditFailed => 'Failed';
+
+  @override
+  String get printAuditNumber => 'No.';
+
+  @override
+  String get printAuditOpen => 'Print audit';
+
+  @override
+  String printAuditAttempts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attempts',
+      one: '1 attempt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get reversalsTitle => 'Reversals';
+
+  @override
+  String get reversalsSubtitle =>
+      'Each reversal is a separate entry. The original receipt is never changed and stays open beside it.';
+
+  @override
+  String get reversalsEmptyTitle => 'No reversals yet';
+
+  @override
+  String get reversalsEmptyBody =>
+      'When a receipt is reversed, the entry appears here with a link to the original receipt.';
+
+  @override
+  String get reversalsErrorTitle => 'The reversals did not load';
+
+  @override
+  String get reversalsErrorBody =>
+      'The local ledger could not be read. Your saved receipts are still safe.';
+
+  @override
+  String reversalsApprovedBy(String name) {
+    return 'Approved by $name';
+  }
+
+  @override
+  String reversalsOriginalReceipt(String reference) {
+    return 'Original receipt $reference';
+  }
+
+  @override
+  String reversalsOriginalTitle(String reference) {
+    return 'Receipt $reference';
+  }
+
+  @override
+  String get reversalsOriginalMissing =>
+      'The original receipt is not on this device, but the reversal is still on record. Ask the accountant for the printed copy.';
+
+  @override
+  String reversalsAdvanceKept(String amount) {
+    return 'Advance kept: $amount';
+  }
+
+  @override
+  String reversalsUnchanged(String time) {
+    return 'Saved $time. This receipt is unchanged; the reversal is a new entry.';
+  }
+
+  @override
+  String get navCash => 'Cash close';
+
+  @override
+  String get cashTitle => 'Close the cash day';
+
+  @override
+  String get cashSubtitle =>
+      'Open your counter, check the cash the ledger links to it, then close the day.';
+
+  @override
+  String get cashOpenHeading => 'Open a counter';
+
+  @override
+  String get cashCounter => 'Counter code';
+
+  @override
+  String get cashCounterRequired => 'Enter the counter code.';
+
+  @override
+  String get cashOpeningFloat => 'Opening float';
+
+  @override
+  String get cashOpenDay => 'Open the day';
+
+  @override
+  String get cashOpening => 'Opening…';
+
+  @override
+  String get cashLedgerCash => 'Cash in the ledger';
+
+  @override
+  String get cashUnlinked => 'Cash with no day';
+
+  @override
+  String get cashUnlinkedHelp =>
+      'Cash taken on this date that no cash day owns. Resolve it before the close.';
+
+  @override
+  String get cashExpenses => 'Expenses paid from the drawer';
+
+  @override
+  String get cashCloseDay => 'Close the day';
+
+  @override
+  String get cashClosing => 'Closing…';
+
+  @override
+  String get cashSlip => 'Slip';
+
+  @override
+  String get cashTotalHandover => 'Handed over';
+
+  @override
+  String get cashCodeTitle => 'Verification code';
+
+  @override
+  String get cashCodeOnce =>
+      'This code shows once. Write it on the slip before you hand it over.';
+
+  @override
+  String get cashQueuedTitle => 'Waiting to send';
+
+  @override
+  String get cashQueuedEmpty => 'Nothing is waiting.';
+
+  @override
+  String get cashQueuedSaved =>
+      'The server did not answer. The close is saved with its key and will send later.';
+
+  @override
+  String get cashQueuedSend => 'Send waiting items';
+
+  @override
+  String cashQueuedAttempts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attempts',
+      one: '1 attempt',
+      zero: 'not sent yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cashQueuedSent => 'The waiting items were sent.';
+
+  @override
+  String cashQueuedRemain(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items still wait.',
+      one: '1 item still waits.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cashNotCollector =>
+      'Only the cashier who opened the day can close it.';
+
+  @override
+  String get cashDayClosed => 'This cash day is already closed.';
+
+  @override
+  String get cashNotConfigured =>
+      'The cash routes are not set up for this device.';
+
+  @override
+  String get cashErrorScope => 'The request is missing the branch or cashier.';
+
+  @override
+  String get cashErrorAmount =>
+      'Enter an amount in rupees, for example 5000 or 5000.50.';
+
+  @override
+  String get cashErrorLoad => 'The cash records did not load.';
+
+  @override
+  String get cashRetry => 'Try again';
+
+  @override
+  String get cashInboxOpen => 'Handover inbox';
+
+  @override
+  String get cashInboxTitle => 'Handover inbox';
+
+  @override
+  String get cashInboxSubtitle =>
+      'A second person counts each slip, gives a reason for any difference, and records the outcome.';
+
+  @override
+  String get cashInboxEmptyTitle => 'No slip is waiting';
+
+  @override
+  String get cashInboxEmptyBody =>
+      'When a counter closes its day, the slip appears here for a count.';
+
+  @override
+  String get cashInboxExpected => 'Expected';
+
+  @override
+  String get cashInboxCounted => 'Counted cash';
+
+  @override
+  String get cashInboxReason => 'Reason for the difference';
+
+  @override
+  String get cashInboxOutcomeDispute => 'Dispute this count';
+
+  @override
+  String get cashInboxClosedBy => 'Closed by';
+
+  @override
+  String get cashInboxSubmit => 'Save count';
+
+  @override
+  String get cashInboxCancel => 'Cancel';
+
+  @override
+  String get cashInboxReceived => 'Count saved';
+
+  @override
+  String get cashInboxApprover => 'Approved by';
+
+  @override
+  String get cashInboxVariance => 'Difference';
+
+  @override
+  String get cashReceiverIsCloser =>
+      'The person who closed the day cannot receive it.';
+
+  @override
+  String get cashReasonRequired => 'Write a short reason for the difference.';
+
+  @override
+  String get cashAlreadyReceived => 'This slip was already received.';
+
+  @override
+  String get cashReceiptRejected =>
+      'The count broke a cash rule. Check the amounts and try again.';
+
+  @override
+  String get cashInboxCodeHelp =>
+      'The code printed on the slip proves the paper is in hand.';
+
+  @override
+  String get cashReopen => 'Reopen the day';
+
+  @override
+  String get cashReopenTitle => 'Reopen this cash day?';
+
+  @override
+  String get cashReopenBody =>
+      'The day returns to open and the old slip is superseded. The reason goes into the audit record.';
+
+  @override
+  String get cashReopenReason => 'Reason for reopening';
+
+  @override
+  String get cashReopenConfirm => 'Reopen';
+
+  @override
+  String get cashReopenDone =>
+      'The day is open again. Correct it and close it again.';
+
+  @override
+  String get cashReopenNotAllowed =>
+      'Only a closed or disputed day can be reopened.';
+
+  @override
+  String get cashVerifyTitle => 'Check a printed slip';
+
+  @override
+  String get cashVerifySlipNo => 'Slip number';
+
+  @override
+  String get cashVerifyCode => 'Verification code';
+
+  @override
+  String get cashVerifyAction => 'Check the code';
+
+  @override
+  String get cashVerifyValid => 'The code matches this slip.';
+
+  @override
+  String get cashVerifyInvalid => 'The code does not match this slip.';
+
+  @override
+  String get cashVerifyCodeRequired =>
+      'Enter the slip number and the printed code.';
+
+  @override
+  String get cashExpenseTitle => 'Drawer expenses';
+
+  @override
+  String get cashExpenseNoCategory =>
+      'This branch has no expense category. Ask the office to add one.';
+
+  @override
+  String get cashExpenseCategory => 'Category';
+
+  @override
+  String cashExpenseCap(String amount) {
+    return 'cap $amount';
+  }
+
+  @override
+  String get cashExpenseAmount => 'Amount';
+
+  @override
+  String get cashExpenseNote => 'Note (optional)';
+
+  @override
+  String get cashExpenseAdd => 'Add expense';
+
+  @override
+  String get cashExpenseAdded => 'Expense added.';
+
+  @override
+  String get cashExpenseRecorded => 'Recorded, no approval needed.';
+
+  @override
+  String get cashExpenseAwaiting =>
+      'Waits for approval. It does not reduce the handover yet.';
+
+  @override
+  String get cashExpenseApproved => 'Approved.';
+
+  @override
+  String get cashExpenseRejected =>
+      'Rejected. It does not reduce the handover.';
+
+  @override
+  String get cashExpenseApprove => 'Approve';
+
+  @override
+  String get cashExpenseReject => 'Reject';
+
+  @override
+  String get cashExpenseDecisionReason => 'Reason for the decision';
+
+  @override
+  String get cashExpenseDecisionReasonRequired =>
+      'A rejection needs a short reason.';
+
+  @override
+  String get cashExpensePendingClose =>
+      'An expense still waits for approval. Approve or reject it before the close.';
+
+  @override
+  String get cashExpenseCategoryInvalid =>
+      'That expense category is not active in this branch.';
+
+  @override
+  String get cashExpensePhotoRequired => 'This expense category needs a photo.';
+
+  @override
+  String get cashExpenseSelfDecision =>
+      'The person who entered the expense cannot approve or reject it.';
+
+  @override
+  String get cashExpenseAlreadyDecided =>
+      'This expense already has a different decision.';
+
+  @override
+  String get cashExpenseLoadFailed => 'The expense categories did not load.';
+
+  @override
+  String get cashExpensePhotoTake => 'Take a photo';
+
+  @override
+  String get cashExpensePhotoRetake => 'Take another photo';
+
+  @override
+  String get cashExpensePhotoReady => 'A photo is ready to send.';
+
+  @override
+  String get cashExpensePhotoNeeded =>
+      'This category needs a photo. Take one before you add the expense.';
+
+  @override
+  String get cashExpensePhotoAttached => 'Photo ready.';
+
+  @override
+  String get cashExpensePhotoInvalid =>
+      'The photo was refused. Use a JPEG, PNG or WebP image under 5 MB.';
+
+  @override
+  String get cashReopenApprover => 'Approver';
+
+  @override
+  String get cashReopenApproverHelp =>
+      'Pick an active staff member of this branch. The same person cannot reopen and approve.';
+
+  @override
+  String get cashReopenApproverRequired => 'Choose a second person.';
+
+  @override
+  String get cashReopenNoApprover =>
+      'No active staff member is available to approve. Ask the office to add one.';
+
+  @override
+  String get cashReopenDualRequired =>
+      'A second, different person must approve this reopen.';
+
+  @override
+  String get cashApprovalsOpen => 'Approvals';
+
+  @override
+  String get cashApprovalsTitle => 'Expense approvals';
+
+  @override
+  String get cashApprovalsSubtitle =>
+      'Above-limit drawer expenses that wait for a second person across this branch.';
+
+  @override
+  String get cashApprovalsEmptyTitle => 'No expense waits';
+
+  @override
+  String get cashApprovalsEmptyBody =>
+      'An above-limit expense appears here for a second person to approve or reject.';
+
+  @override
+  String get cashApprovalsEnteredBy => 'Entered by';
+
+  @override
+  String get cashHistoryOpen => 'Cash history';
+
+  @override
+  String get cashHistoryTitle => 'Cash day history';
+
+  @override
+  String get cashHistorySubtitle =>
+      'Closed and disputed days with their variances and receipt approvers. This list never changes a day.';
+
+  @override
+  String get cashHistoryEmptyTitle => 'No closed day yet';
+
+  @override
+  String get cashHistoryEmptyBody =>
+      'When a day closes, it appears here with its count and approver.';
+
+  @override
+  String get cashHistoryTotal => 'Handed over';
+
+  @override
+  String get cashHistoryCounted => 'Counted';
+
+  @override
+  String get cashHistoryVariance => 'Difference';
+
+  @override
+  String get cashHistoryApprover => 'Approved by';
+
+  @override
+  String get cashHistoryNoReceipt => 'not counted yet';
+
+  @override
+  String get cashToHandOver => 'To hand over';
+
+  @override
+  String get cashExpenseQueuedBeforeClose =>
+      'Queued expenses send first, then the day close. The close is saved in the waiting list.';
+
+  @override
+  String get cashHistoryAccepted => 'Accepted';
+
+  @override
+  String get cashHistoryWithVariance => 'Accepted with a difference';
+
+  @override
+  String get cashHistoryDisputed => 'Disputed';
+
+  @override
+  String get cashPhotoView => 'View photo';
+
+  @override
+  String get cashPhotoTitle => 'Expense photo';
+
+  @override
+  String get cashPhotoLoadFailed => 'The photo did not load.';
+
+  @override
+  String get cashPhotoClose => 'Close';
+
+  @override
+  String get cashHistoryExpenses => 'Expenses';
+
+  @override
+  String get cashHistoryHideExpenses => 'Hide expenses';
+
+  @override
+  String get cashHistoryNoExpenses => 'No expense on this day.';
+
+  @override
+  String get cashHistoryExpensesFailed => 'The expenses did not load.';
+
+  @override
+  String get cashExpenseQueued =>
+      'The server did not answer. The expense and its photo are saved on this device and will send later.';
+
+  @override
+  String get cashExpenseQueueTitle => 'Expenses waiting to send';
+
+  @override
+  String get cashExpenseQueueFull =>
+      'The offline expense list is full. Send the waiting expenses first.';
+
+  @override
+  String get cashExpensePhotoTooLarge =>
+      'This photo is too large to keep on this device. Add the expense when the connection returns.';
+
+  @override
+  String get cashIncomplete => 'Incomplete';
+
+  @override
+  String get cashExpensesNotLoaded =>
+      'The expenses did not load. The hand-over figure is incomplete.';
+
+  @override
+  String get navAdmissions => 'Admissions';
+
+  @override
+  String get admissionsTitle => 'Admissions';
+
+  @override
+  String get admissionsSubtitle =>
+      'Enquiries, stages, merit, fees quotes and admission packs.';
+
+  @override
+  String get admissionsTabInbox => 'Inbox';
+
+  @override
+  String get admissionsTabPipeline => 'Pipeline';
+
+  @override
+  String get admissionsTabMerit => 'Merit';
+
+  @override
+  String get admissionsNewEnquiry => 'New enquiry';
+
+  @override
+  String get admissionsSearchHint => 'Search child, reference or phone';
+
+  @override
+  String get admissionsEmptyTitle => 'No enquiries yet';
+
+  @override
+  String get admissionsEmptyBody =>
+      'Enquiries captured at the desk appear here.';
+
+  @override
+  String get admissionsErrorTitle => 'Admissions did not load';
+
+  @override
+  String get admissionsRetry => 'Retry';
+
+  @override
+  String get admissionsOfflinePending => 'Waiting to send';
+
+  @override
+  String get admissionsSendWaiting => 'Send waiting';
+
+  @override
+  String get admissionsSaved => 'Enquiry saved';
+
+  @override
+  String get admissionsSavedOffline =>
+      'Saved on this device. It will send when the connection returns.';
+
+  @override
+  String get admissionsOfflineReadOnly =>
+      'Showing the last loaded list. Changes need a connection.';
+
+  @override
+  String get admissionsNoWrite => 'Read-only access';
+
+  @override
+  String get admissionsDetail => 'Enquiry';
+
+  @override
+  String get admissionsHistory => 'Stage history';
+
+  @override
+  String get admissionsChangeStage => 'Change stage';
+
+  @override
+  String get admissionsReasonLabel => 'Reason';
+
+  @override
+  String get admissionsReasonRequired =>
+      'Add a reason before changing the stage.';
+
+  @override
+  String get admissionsAdvance => 'Move to';
+
+  @override
+  String get admissionsQuoteTitle => 'Fees quote';
+
+  @override
+  String get admissionsQuoteClass => 'Class';
+
+  @override
+  String get admissionsQuoteSibling => 'Sibling discount (10%)';
+
+  @override
+  String get admissionsQuoteScholarship => 'Scholarship %';
+
+  @override
+  String get admissionsQuoteGet => 'Get quote';
+
+  @override
+  String get admissionsQuoteMonthly => 'Monthly';
+
+  @override
+  String get admissionsQuoteOneTime => 'One-time';
+
+  @override
+  String get admissionsQuoteDiscount => 'Discount';
+
+  @override
+  String get admissionsQuoteWhatsApp => 'WhatsApp message';
+
+  @override
+  String get admissionsQuoteCopy => 'Copy message';
+
+  @override
+  String get admissionsQuoteCopied => 'WhatsApp message copied';
+
+  @override
+  String get admissionsQuoteOfflineCached =>
+      'Offline. Showing the last quote for this class.';
+
+  @override
+  String get admissionsPackTitle => 'Admission pack';
+
+  @override
+  String get admissionsPackOpen => 'View admission pack';
+
+  @override
+  String get admissionsPackPrice => 'Form price';
+
+  @override
+  String get admissionsBooks => 'Books';
+
+  @override
+  String get admissionsUniforms => 'Uniforms';
+
+  @override
+  String get admissionsChecklist => 'Documents checklist';
+
+  @override
+  String get admissionsDeclaration => 'Declaration';
+
+  @override
+  String get admissionsPhoto => 'Student photo';
+
+  @override
+  String get admissionsPackOrder => 'Order';
+
+  @override
+  String get admissionsFamilyMatches => 'Matching families';
+
+  @override
+  String get admissionsFamilyNone =>
+      'No existing family matches this phone or CNIC.';
+
+  @override
+  String get admissionsLinkFamily => 'Link this family';
+
+  @override
+  String get admissionsLinkedFamily => 'Linked to family';
+
+  @override
+  String get admissionsStartNewFamily => 'Create a new family';
+
+  @override
+  String get admissionsChildName => 'Child name';
+
+  @override
+  String get admissionsChildNameUrdu => 'Child name (Urdu)';
+
+  @override
+  String get admissionsGuardianName => 'Guardian name';
+
+  @override
+  String get admissionsPhone => 'Guardian phone (+92...)';
+
+  @override
+  String get admissionsCnic => 'Guardian CNIC (optional)';
+
+  @override
+  String get admissionsClass => 'Class';
+
+  @override
+  String get admissionsAcademicYear => 'Academic year';
+
+  @override
+  String get admissionsNotes => 'Notes (optional)';
+
+  @override
+  String get admissionsSource => 'Source';
+
+  @override
+  String get admissionsNext => 'Next';
+
+  @override
+  String get admissionsBack => 'Back';
+
+  @override
+  String get admissionsSubmit => 'Save enquiry';
+
+  @override
+  String get admissionsStepChild => 'Child';
+
+  @override
+  String get admissionsStepGuardian => 'Guardian';
+
+  @override
+  String get admissionsStepReview => 'Review';
+
+  @override
+  String get admissionsChildRequired => 'Enter the child name and class.';
+
+  @override
+  String get admissionsGuardianRequired => 'Enter the guardian name and phone.';
+
+  @override
+  String get admissionsDuplicatePhone =>
+      'This phone is already used by an enquiry';
+
+  @override
+  String get admissionsDuplicatePhoneHelp =>
+      'Open the existing enquiry or link its family to add a sibling.';
+
+  @override
+  String get admissionsScoresTitle => 'Scores';
+
+  @override
+  String get admissionsAddScore => 'Add score';
+
+  @override
+  String get admissionsScoreKind => 'Kind';
+
+  @override
+  String get admissionsScoreValue => 'Score (out of 100)';
+
+  @override
+  String get admissionsScoreTest => 'Test';
+
+  @override
+  String get admissionsScoreInterview => 'Interview';
+
+  @override
+  String get admissionsStageEnquiry => 'Enquiry';
+
+  @override
+  String get admissionsStageTest => 'Test';
+
+  @override
+  String get admissionsStageResult => 'Result';
+
+  @override
+  String get admissionsStageAdmission => 'Admission';
+
+  @override
+  String get admissionsStageFeePaid => 'Fee paid';
+
+  @override
+  String get admissionsStageLost => 'Lost';
+
+  @override
+  String get admissionsStageCount => 'In stage';
+
+  @override
+  String get admissionsMeritEmpty => 'No scores entered yet';
+
+  @override
+  String get admissionsFamilyShare => 'Family and guardian shared';
+
+  @override
+  String get admissionsReminders => 'Reminders';
+
+  @override
+  String get admissionsReminderOverdue => 'overdue';
+
+  @override
+  String get admissionsFollowUp => 'Follow-up';
+
+  @override
+  String get admissionsFollowUpColumn => 'Follow-up';
+
+  @override
+  String get admissionsSetFollowUp => 'Set follow-up';
+
+  @override
+  String get admissionsFollowUpNote => 'Follow-up note';
+
+  @override
+  String get admissionsFollowUpToday => 'Today';
+
+  @override
+  String get admissionsFollowUpTomorrow => 'Tomorrow';
+
+  @override
+  String get admissionsFollowUpClear => 'Clear follow-up';
+
+  @override
+  String get admissionsCall => 'Call';
+
+  @override
+  String get admissionsWhatsApp => 'WhatsApp';
+
+  @override
+  String get admissionsWhatsAppMessage =>
+      'Hello, about the admission enquiry for';
+
+  @override
+  String get admissionsConvert => 'Convert to admission';
+
+  @override
+  String get admissionsConverted => 'Converted to admission';
+
+  @override
+  String get admissionsDragHint => 'Drag a card to the next stage';
+
+  @override
+  String get admissionsPrintPdf => 'Print / save PDF';
+
+  @override
+  String get admissionsPdfDone => 'PDF sent to the printer';
+
+  @override
+  String get admissionsPdfFailed => 'PDF failed';
+
+  @override
+  String get admissionsPackQr => 'Return tracking QR';
+
+  @override
+  String get admissionsQuoteUrduPdf => 'Urdu PDF';
+
+  @override
+  String get admissionsQuotePrintPdf => 'Print Urdu PDF';
+
+  @override
+  String get admissionsQuoteShareWhatsApp => 'Share on WhatsApp';
+
+  @override
+  String get admissionsSlaOverdue => 'SLA overdue';
+
+  @override
+  String get admissionsNoReminders => 'No follow-ups due';
+
+  @override
+  String get admissionsPrintPack => 'Print admission pack';
+
+  @override
+  String get admissionsPreviousSchool => 'Previous school';
+}

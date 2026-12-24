@@ -1,0 +1,4 @@
+analyzer:
+  # The SQLCipher probe has its own pubspec and is run in a separate container.
+  exclude:
+    - tool/sqlcipher_probe/**

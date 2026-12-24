@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CampusCore: Validate feature catalogue",
+      "type": "process",
+      "command": "python",
+      "args": ["tools/validate_catalogue.py"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CampusCore: Go tests",
+      "type": "process",
+      "command": "go",
+      "args": ["test", "./..."],
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "problemMatcher": ["$go"]
+    },
+    {
+      "label": "CampusCore: ID card geometry tests",
+      "type": "process",
+      "command": "node",
+      "args": ["--test"],
+      "options": { "cwd": "${workspaceFolder}/packages/id_card_engine" },
+      "problemMatcher": []
+    }
+  ]
+}

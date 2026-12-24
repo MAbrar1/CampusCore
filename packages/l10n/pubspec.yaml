@@ -1,0 +1,17 @@
+name: campuscore_l10n
+description: English and Urdu localization resources for CampusCore.
+publish_to: none
+version: 9.0.0+1
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  generate: true

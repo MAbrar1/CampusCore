@@ -1,0 +1,567 @@
+feature_id,module,name,release,prototype_screen,coverage_kind,surface
+A-01,A,Enquiry capture,R2,modules,pattern,Desktop + Mobile
+A-02,A,Lead pipeline,R2,modules,pattern,Desktop + Mobile
+A-03,A,Instant fee quote,R2,modules,pattern,Desktop + Mobile
+A-04,A,Admission pack,R2,modules,pattern,Desktop + Mobile
+A-05,A,Family linking,R2,modules,pattern,Desktop + Mobile
+A-06,A,Document checklist and OCR autofill,R3,modules,pattern,Desktop + Mobile
+A-07,A,Entry test and merit list,R3,modules,pattern,Desktop + Mobile
+A-08,A,Seat capacity and waitlist,R3,modules,pattern,Desktop + Mobile
+A-09,A,Follow-up tasks and call scripts,R3,modules,pattern,Desktop + Mobile
+A-10,A,Admission-season command view,R3,modules,pattern,Desktop + Mobile
+A-11,A,Duplicate and fraud screening,R3,modules,pattern,Desktop + Mobile
+A-12,A,Transfer-in verification,R3,modules,pattern,Desktop + Mobile
+A-13,A,Registration and test fee payment,R3,modules,pattern,Desktop + Mobile
+A-14,A,Quota and scholarship seat allocation,R3,modules,pattern,Desktop + Mobile
+A-15,A,Re-enrolment campaign and intent capture,R3,modules,pattern,Desktop + Mobile
+A-16,A,Referral tracking,R4,modules,pattern,Desktop + Mobile
+A-17,A,Conversion analytics,R4,modules,pattern,Desktop + Mobile
+A-18,A,Campus visit booking,R4,modules,pattern,Desktop + Mobile
+A-19,A,Admission test scanner,R4,modules,pattern,Desktop + Mobile
+B-01,B,Student 360 and family record,R1,students,mocked,Desktop + Mobile
+B-02,B,Guardian roles and rights,R1,students,mocked,Desktop + Mobile
+B-03,B,"Classes, sections and roll numbers",R1,students,mocked,Desktop + Mobile
+B-04,B,Campus structure,R1,students,mocked,Desktop + Mobile
+B-05,B,Bulk and OCR import,R1,students,mocked,Desktop + Mobile
+B-06,B,Contact hygiene,R3,students,mocked,Desktop + Mobile
+B-07,B,Name and identifier standardiser,R3,students,mocked,Desktop + Mobile
+B-08,B,Student photo and ID capture,R3,students,mocked,Desktop + Mobile
+B-09,B,Promotion and repeaters engine,R3,students,mocked,Desktop + Mobile
+B-10,B,Year rollover wizard,R3,students,mocked,Desktop + Mobile
+B-12,B,Student timeline,R3,students,mocked,Desktop + Mobile
+B-13,B,Family merge and split,R3,students,mocked,Desktop + Mobile
+B-14,B,Data-quality scoreboard,R3,students,mocked,Desktop + Mobile
+B-15,B,Special-needs and learning-support register,R4,students,mocked,Desktop + Mobile
+B-16,B,Student directory workspace,R2,students,mocked,Desktop
+C-01,C,Fee structure engine,R1,fees,mocked,Desktop + Mobile
+C-02,C,Concessions and scholarships,R1,fees,mocked,Desktop + Mobile
+C-03,C,Vouchers,R1,fees,mocked,Desktop + Mobile
+C-04,C,Offline collection counter,R1,fees,mocked,Desktop + Mobile
+C-05,C,Immutable fee ledger,R1,fees,mocked,Desktop + Mobile
+C-06,C,"Partial, advance and arrears",R1,fees,mocked,Desktop + Mobile
+C-07,C,Pro-rata and mid-year rules,R1,fees,mocked,Desktop + Mobile
+C-08,C,Daily closing and cash control,R1,fees,mocked,Desktop + Mobile
+C-09,C,Defaulter management,R1,fees,mocked,Desktop + Mobile
+C-10,C,Payment-proof guard,R3,fees,mocked,Desktop + Mobile
+C-11,C,Refunds and returns,R3,fees,mocked,Desktop + Mobile
+C-12,C,Online payments,R3,fees,mocked,Desktop + Mobile
+C-13,C,Accounting books and reports,R3,fees,mocked,Desktop + Mobile
+C-14,C,Expenses and payables,R3,fees,mocked,Desktop + Mobile
+C-15,C,Year-end close wizard,R3,fees,mocked,Desktop + Mobile
+C-16,C,Unmatched-payment suspense desk,R3,fees,mocked,Desktop + Mobile
+C-17,C,Bank statement import and auto-match,R3,fees,mocked,Desktop + Mobile
+C-18,C,Deposit-slip photo reader,R3,fees,mocked,Desktop + Mobile
+C-19,C,Bank deposit tracker,R3,fees,mocked,Desktop + Mobile
+C-20,C,Post-dated cheque register,R3,fees,mocked,Desktop + Mobile
+C-21,C,Fee-change regulatory workflow,R3,fees,mocked,Desktop + Mobile
+C-22,C,Advance-tax on fees helper,R3,fees,mocked,Desktop + Mobile
+C-23,C,Smart instalment plans,R3,fees,mocked,Desktop + Mobile
+C-24,C,Annual budget planner,R3,fees,mocked,Desktop + Mobile
+C-25,C,Concession budget caps,R3,fees,mocked,Desktop + Mobile
+C-26,C,Accounting export pack,R3,fees,mocked,Desktop + Mobile
+C-27,C,Early-payment and sibling nudges,R4,fees,mocked,Desktop + Mobile
+C-28,C,Fee-assistance and zakat fund ledger,R4,fees,mocked,Desktop + Mobile
+C-29,C,Fee relief campaigns,R4,fees,mocked,Desktop + Mobile
+C-31,C,Fee dispute and chargeback resolution case,R3,fees,mocked,Desktop + Mobile
+C-32,C,Cashier shift handover and dual-count close,R1,fees,mocked,Desktop + Mobile
+C-33,C,Raast and 1QR collection,R3,fees,mocked,Desktop + Mobile
+C-34,C,Quick collect counter mode,R2,fees,mocked,Desktop
+C-35,C,Receipt void requests and two-step approval log,R2,fees,mocked,Desktop
+C-36,C,Defaulter reminder campaign studio,R3,fees,mocked,Desktop
+D-01,D,Teacher marking,R1,attendance,mocked,Desktop + Mobile
+D-02,D,Parent absence alerts,R1,attendance,mocked,Desktop + Mobile
+D-03,D,Absence follow-up desk,R3,attendance,mocked,Desktop + Mobile
+D-04,D,Leave management,R3,attendance,mocked,Desktop + Mobile
+D-05,D,Gate pass approvals,R3,attendance,mocked,Desktop + Mobile
+D-06,D,Biometric and RFID bridge,R3,attendance,mocked,Desktop + Mobile
+D-07,D,Dismissal queue,R4,attendance,mocked,Desktop + Mobile
+D-08,D,Gate scan with rotating QR,R4,attendance,mocked,Desktop + Mobile
+D-09,D,Safe pickup with collector check,R4,attendance,mocked,Desktop + Mobile
+D-10,D,Chronic absence flags,R4,attendance,mocked,Desktop + Mobile
+D-11,D,Emergency drills and digital roll call,R4,attendance,mocked,Desktop + Mobile
+D-12,D,Anonymous reporting channel,R4,attendance,mocked,Desktop + Mobile
+D-13,D,Period-wise attendance and bunk alerts,R4,attendance,mocked,Desktop + Mobile
+D-14,D,Attendance exception evidence and adjudication,R3,attendance,mocked,Desktop + Mobile
+D-15,D,Biometric terminal enrolment and device health,R3,attendance,mocked,Desktop + Mobile
+D-16,D,Attendance analytics and absentee ranking,R3,attendance,mocked,Desktop + Mobile
+E-01,E,Diary and homework,R2,modules,pattern,Desktop + Mobile
+E-02,E,Exams and marks,R2,modules,pattern,Desktop + Mobile
+E-03,E,Grading and board presets,R2,modules,pattern,Desktop + Mobile
+E-04,E,Report cards,R2,modules,pattern,Desktop + Mobile
+E-05,E,Assessment cycle planner,R3,modules,pattern,Desktop + Mobile
+E-06,E,Curriculum packs by board and medium,R3,modules,pattern,Desktop + Mobile
+E-07,E,Timetable builder and solver,R3,modules,pattern,Desktop + Mobile
+E-08,E,Academic calendar designer,R3,modules,pattern,Desktop + Mobile
+E-09,E,Syllabus tracker,R3,modules,pattern,Desktop + Mobile
+E-10,E,Exam seating and invigilation roster,R3,modules,pattern,Desktop + Mobile
+E-11,E,Grace-marks and moderation policy engine,R3,modules,pattern,Desktop + Mobile
+E-12,E,Result-day readiness mode,R3,modules,pattern,Desktop + Mobile
+E-13,E,Class resource library,R3,modules,pattern,Desktop + Mobile
+E-14,E,Exam accommodations register,R4,modules,pattern,Desktop + Mobile
+E-15,E,"Moderation, recheck and double-blind marking",R4,modules,pattern,Desktop + Mobile
+E-16,E,Marks-sheet photo reader,R4,modules,pattern,Desktop + Mobile
+E-17,E,Practical and oral exam module,R4,modules,pattern,Desktop + Mobile
+E-18,E,Lesson plans,R4,modules,pattern,Desktop + Mobile
+E-19,E,Question bank and paper builder,R4,modules,pattern,Desktop + Mobile
+E-20,E,Result analytics,R4,modules,pattern,Desktop + Mobile
+E-21,E,Topic mastery and remedial groups,R4,modules,pattern,Desktop + Mobile
+E-22,E,Online quizzes,R4,modules,pattern,Desktop + Mobile
+E-23,E,Board exam desk,R4,modules,pattern,Desktop + Mobile
+E-24,E,Group-selection advisor,R4,modules,pattern,Desktop + Mobile
+E-25,E,Co-curricular and house points,R4,modules,pattern,Desktop + Mobile
+E-26,E,Learning passport,R4,modules,pattern,Desktop + Mobile
+E-27,E,Paid programmes and add-on classes,R4,modules,pattern,Desktop + Mobile
+E-28,E,Photo assignment submission,R4,modules,pattern,Desktop + Mobile
+E-29,E,Audio lesson shelf,R4,modules,pattern,Desktop + Mobile
+E-31,E,Exam session lockdown and controlled release,R1,modules,pattern,Desktop + Mobile
+E-32,E,Examination board reconciliation and transcript validation,R3,modules,pattern,Desktop + Mobile
+E-33,E,Plagiarism and handwriting check,R5,modules,pattern,Desktop + Mobile
+E-34,E,"Behaviour, merit and discipline ledger",R4,modules,pattern,Desktop + Mobile
+E-35,E,Subject master and class-subject map,R2,modules,pattern,Desktop
+E-36,E,Exam datesheet builder with clash detection,R3,modules,pattern,Desktop
+F-01,F,Nazra and Hifz progress,R3,modules,pattern,Desktop + Mobile
+F-02,F,Qari assignment and workload,R3,modules,pattern,Desktop + Mobile
+F-03,F,Parent progress view,R3,modules,pattern,Desktop + Mobile
+F-04,F,Prayer and Ramadan mode,R3,modules,pattern,Desktop + Mobile
+F-05,F,Murajaat scheduler,R3,modules,pattern,Desktop + Mobile
+F-06,F,Configurable Mushaf layout,R3,modules,pattern,Desktop + Mobile
+F-07,F,Hifz imtihan and para test desk,R3,modules,pattern,Desktop + Mobile
+F-08,F,Recitation recording,R4,modules,pattern,Desktop + Mobile
+F-09,F,Tajweed rule tracker,R4,modules,pattern,Desktop + Mobile
+F-10,F,Character and adab tracker,R4,modules,pattern,Desktop + Mobile
+F-11,F,Completion ceremonies,R4,modules,pattern,Desktop + Mobile
+F-12,F,Qari payroll link,R4,modules,pattern,Desktop + Mobile
+F-13,F,Islamic studies assessment pack,R4,modules,pattern,Desktop + Mobile
+F-14,F,Verified Mushaf reader,R5,modules,pattern,Desktop + Mobile
+F-15,F,Hifz oral assessment rubric and evidence history,R3,modules,pattern,Desktop + Mobile
+G-01,G,In-app inbox and notice board,R2,modules,pattern,Desktop + Mobile
+G-02,G,Notification ladder with cost caps,R2,modules,pattern,Desktop + Mobile
+G-03,G,WhatsApp-first sharing,R2,modules,pattern,Desktop + Mobile
+G-04,G,Feature-phone family channel,R3,modules,pattern,Desktop + Mobile
+G-05,G,Emergency broadcast,R3,modules,pattern,Desktop + Mobile
+G-06,G,Parent-teacher chat,R3,modules,pattern,Desktop + Mobile
+G-07,G,PTM scheduler,R3,modules,pattern,Desktop + Mobile
+G-08,G,Complaints and suggestions,R3,modules,pattern,Desktop + Mobile
+G-09,G,Surveys and polls,R3,modules,pattern,Desktop + Mobile
+G-10,G,Permission slips and e-consent,R3,modules,pattern,Desktop + Mobile
+G-11,G,Events and gallery,R3,modules,pattern,Desktop + Mobile
+G-12,G,Notice approval workflow,R3,modules,pattern,Desktop + Mobile
+G-13,G,Official WhatsApp Business channel,R4,modules,pattern,Desktop + Mobile
+G-14,G,Notice translation assistant,R4,modules,pattern,Desktop + Mobile
+G-15,G,Voice announcements,R4,modules,pattern,Desktop + Mobile
+G-16,G,Automated voice-call broadcast,R4,modules,pattern,Desktop + Mobile
+G-17,G,PTA workspace,R4,modules,pattern,Desktop + Mobile
+G-18,G,Event ticketing and RSVP,R4,modules,pattern,Desktop + Mobile
+G-19,G,Fundraising and sponsorship,R4,modules,pattern,Desktop + Mobile
+G-20,G,Message deliverability and fallback observability,R3,modules,pattern,Desktop + Mobile
+G-21,G,Campus display boards,R4,modules,pattern,Desktop + Mobile
+H-01,H,Activation and child switcher,R2,parent,mocked,Mobile (guardian)
+H-02,H,Home,R2,parent,mocked,Mobile (guardian)
+H-03,H,Fees,R2,parent,mocked,Mobile (guardian)
+H-04,H,Results,R2,parent,mocked,Mobile (guardian)
+H-05,H,Urdu and low-data mode,R2,parent,mocked,Mobile (guardian)
+H-06,H,Shared-phone profiles,R2,parent,mocked,Mobile (guardian)
+H-07,H,Trust banner and fake-link shield,R2,parent,mocked,Mobile (guardian)
+H-08,H,Call-back and message to office,R3,parent,mocked,Mobile (guardian)
+H-09,H,Audio and icon mode,R3,parent,mocked,Mobile (guardian)
+H-10,H,Document wallet and family statements,R3,parent,mocked,Mobile (guardian)
+H-11,H,Document request portal,R3,parent,mocked,Mobile (guardian)
+H-12,H,Parent consent centre,R3,parent,mocked,Mobile (guardian)
+H-13,H,Weekly progress summary,R3,parent,mocked,Mobile (guardian)
+H-14,H,Promise-to-pay and reminders,R3,parent,mocked,Mobile (guardian)
+H-15,H,Transport live,R4,parent,mocked,Mobile (guardian)
+H-17,H,Guardian action attribution on shared family devices,R3,parent,mocked,Mobile (guardian)
+H-18,H,Family payment allocation and sibling settlement view,R3,parent,mocked,Mobile (guardian)
+H-19,H,Family wallet and auto-pay,R4,parent,mocked,Mobile (guardian)
+I-01,I,Today view and class cockpit,R2,teacher,mocked,Mobile (teacher)
+I-02,I,Marks entry,R2,teacher,mocked,Mobile (teacher)
+I-03,I,My pay and my attendance,R2,teacher,mocked,Mobile (teacher)
+I-04,I,Staff-room kiosk mode,R2,teacher,mocked,Mobile (teacher)
+I-05,I,Student notes,R3,teacher,mocked,Mobile (teacher)
+I-06,I,Voice-to-diary in Urdu,R5,teacher,mocked,Mobile (teacher)
+I-07,I,Teacher work inbox and class action triage,R3,teacher,mocked,Mobile (teacher)
+J-01,J,Staff 360 profile,R3,modules,pattern,Desktop + Mobile
+J-02,J,Staff attendance and leave,R3,modules,pattern,Desktop + Mobile
+J-03,J,Contract renewal and probation tracker,R3,modules,pattern,Desktop + Mobile
+J-04,J,Workload and timetable,R3,modules,pattern,Desktop + Mobile
+J-05,J,Substitution manager,R3,modules,pattern,Desktop + Mobile
+J-06,J,Staff verification and certification tracker,R3,modules,pattern,Desktop + Mobile
+J-07,J,Staff self-service requests,R3,modules,pattern,Desktop + Mobile
+J-08,J,Duty roster,R3,modules,pattern,Desktop + Mobile
+J-09,J,Exit and clearance,R3,modules,pattern,Desktop + Mobile
+J-10,J,Recruitment and onboarding,R4,modules,pattern,Desktop + Mobile
+J-11,J,Classroom observation and appraisal,R4,modules,pattern,Desktop + Mobile
+J-12,J,Increment and promotion cycle,R4,modules,pattern,Desktop + Mobile
+J-13,J,Anonymous parent feedback on teachers,R4,modules,pattern,Desktop + Mobile
+J-14,J,Confidential staff grievance desk,R4,modules,pattern,Desktop + Mobile
+J-16,J,Credential verification and expiry evidence,R3,modules,pattern,Desktop + Mobile
+J-17,J,Staff wellbeing pulse,R4,modules,pattern,Desktop + Mobile
+K-01,K,Salary register and payslips,R2,modules,pattern,Desktop + Mobile
+K-02,K,Payroll engine,R3,modules,pattern,Desktop + Mobile
+K-03,K,Approval and release controls,R3,modules,pattern,Desktop + Mobile
+K-04,K,Statutory and tax helpers,R3,modules,pattern,Desktop + Mobile
+K-05,K,Wage-floor advisory,R3,modules,pattern,Desktop + Mobile
+K-06,K,Payroll variance report,R3,modules,pattern,Desktop + Mobile
+K-07,K,Advance and loan schedule,R3,modules,pattern,Desktop + Mobile
+K-08,K,Dispute desk,R3,modules,pattern,Desktop + Mobile
+K-09,K,Per-lecture and visiting-faculty pay,R3,modules,pattern,Desktop + Mobile
+K-10,K,"Extra-duty, overtime and bonus rules",R3,modules,pattern,Desktop + Mobile
+K-11,K,Bank or wallet advice file,R4,modules,pattern,Desktop + Mobile
+K-12,K,Final settlement and certificates,R4,modules,pattern,Desktop + Mobile
+K-13,K,Off-cycle payroll correction and supplemental run,R3,modules,pattern,Desktop + Mobile
+L-01,L,"Routes, stops, vehicles and drivers",R4,modules,pattern,Desktop + Mobile
+L-02,L,Live tracking,R4,modules,pattern,Desktop + Mobile
+L-03,L,Boarding scans,R4,modules,pattern,Desktop + Mobile
+L-04,L,Fleet upkeep and driver compliance,R4,modules,pattern,Desktop + Mobile
+L-05,L,Driver SOS and incident button,R4,modules,pattern,Desktop + Mobile
+L-06,L,Empty-vehicle sweep check,R4,modules,pattern,Desktop + Mobile
+L-07,L,Substitute van and breakdown flow,R4,modules,pattern,Desktop + Mobile
+L-08,L,Route profitability,R4,modules,pattern,Desktop + Mobile
+L-09,L,Route geofence and unexpected-stop exception desk,R3,modules,pattern,Desktop + Mobile
+L-10,L,Transport fare zones and distance slabs,R4,modules,pattern,Desktop + Mobile
+M-01,M,"Stock, counter sales and suppliers",R4,modules,pattern,Desktop + Mobile
+M-02,M,Uniform and book pre-order,R4,modules,pattern,Desktop + Mobile
+M-03,M,Asset register and maintenance tickets,R4,modules,pattern,Desktop + Mobile
+M-04,M,Procurement approvals,R4,modules,pattern,Desktop + Mobile
+M-05,M,"Canteen menu, pre-order and allergy guard",R4,modules,pattern,Desktop + Mobile
+M-06,M,Canteen wallet,R5,modules,pattern,Desktop + Mobile
+M-07,M,"Purchase order, goods receipt and invoice three-way match",R3,modules,pattern,Desktop + Mobile
+N-01,N,Library,R4,modules,pattern,Desktop + Mobile
+N-02,N,Visitor management,R4,modules,pattern,Desktop + Mobile
+N-03,N,Incident register,R4,modules,pattern,Desktop + Mobile
+N-04,N,Child-protection workflow,R4,modules,pattern,Desktop + Mobile
+N-05,N,Counsellor workspace,R4,modules,pattern,Desktop + Mobile
+N-06,N,Health room (consent-based),R4,modules,pattern,Desktop + Mobile
+N-07,N,Field-trip manager,R4,modules,pattern,Desktop + Mobile
+N-08,N,Emergency response and consent card,R3,modules,pattern,Desktop + Mobile
+N-09,N,Immunisation and health-screening campaigns,R4,modules,pattern,Desktop + Mobile
+N-10,N,Lost-and-found register,R4,modules,pattern,Desktop + Mobile
+O-01,O,Document vault and expiry alerts,R3,modules,pattern,Desktop + Mobile
+O-02,O,Registration readiness checklist,R3,modules,pattern,Desktop + Mobile
+O-03,O,Approval engine,R3,modules,pattern,Desktop + Mobile
+O-04,O,Policy library and acknowledgement,R3,modules,pattern,Desktop + Mobile
+O-05,O,Consent registry,R1,modules,pattern,Desktop + Mobile
+O-06,O,Data-subject request desk,R3,modules,pattern,Desktop + Mobile
+O-07,O,Access recertification,R3,modules,pattern,Desktop + Mobile
+O-08,O,Legal pack templates,R1,modules,pattern,Desktop + Mobile
+O-09,O,Regulatory change tracker,R3,modules,pattern,Desktop + Mobile
+O-10,O,Privacy incident and vendor register,R3,modules,pattern,Desktop + Mobile
+O-11,O,"Safety, hygiene and equipment checks",R3,modules,pattern,Desktop + Mobile
+O-12,O,Inspection pack,R4,modules,pattern,Desktop + Mobile
+O-13,O,Data protection impact assessment workspace,R3,modules,pattern,Desktop + Mobile
+O-14,O,Policy exception register with expiry and compensating control,R3,modules,pattern,Desktop + Mobile
+O-15,O,Regulatory evidence pack versioning and attestation,R4,modules,pattern,Desktop + Mobile
+P-01,P,Live dashboard,R2,dashboard,mocked,Desktop + Mobile (owner)
+P-02,P,Mobile owner mode,R2,dashboard,mocked,Desktop + Mobile (owner)
+P-03,P,Principal console,R2,dashboard,mocked,Desktop + Mobile (owner)
+P-04,P,Section head and class-teacher views,R3,dashboard,mocked,Desktop + Mobile (owner)
+P-05,P,Office and accounts workbench,R3,dashboard,mocked,Desktop + Mobile (owner)
+P-06,P,Early-risk radar,R3,dashboard,mocked,Desktop + Mobile (owner)
+P-07,P,Anomaly alerts,R3,dashboard,mocked,Desktop + Mobile (owner)
+P-08,P,Scheduled reports and WhatsApp summary,R3,dashboard,mocked,Desktop + Mobile (owner)
+P-09,P,Ask-the-data assistant,R4,dashboard,mocked,Desktop + Mobile (owner)
+P-10,P,Forecasts and scenarios,R4,dashboard,mocked,Desktop + Mobile (owner)
+P-11,P,Decision log,R4,dashboard,mocked,Desktop + Mobile (owner)
+P-12,P,Metric dictionary and KPI definition governance,R3,dashboard,mocked,Desktop + Mobile (owner)
+P-13,P,Session comparison report,R3,dashboard,mocked,Desktop
+P-14,P,Owner money pulse,R2,dashboard,mocked,Desktop + Mobile (owner)
+Q-01,Q,Marketing site and editable pages,R3,modules,pattern,Public website
+Q-02,Q,Online admission form,R3,modules,pattern,Public website
+Q-03,Q,Public fee disclosure page,R3,modules,pattern,Public website
+Q-04,Q,Result lookup,R4,modules,pattern,Public website
+Q-05,Q,Admission campaign pages,R4,modules,pattern,Public website
+Q-06,Q,Reputation inbox,R4,modules,pattern,Public website
+Q-07,Q,Public content accessibility and publishing preflight,R3,modules,pattern,Public website
+R-01,R,AI gateway and safeguards,R2,copilot,mocked,Desktop + Mobile
+R-02,R,AI review queue and explainable cards,R2,copilot,mocked,Desktop + Mobile
+R-03,R,AI usage ledger and budget cap,R2,copilot,mocked,Desktop + Mobile
+R-04,R,Report-card comment drafts,R4,copilot,mocked,Desktop + Mobile
+R-05,R,AI lesson-plan and worksheet drafts,R4,copilot,mocked,Desktop + Mobile
+R-06,R,Fee-default risk,R4,copilot,mocked,Desktop + Mobile
+R-07,R,Dropout and wellbeing signals,R4,copilot,mocked,Desktop + Mobile
+R-08,R,Parent FAQ assistant,R5,copilot,mocked,Desktop + Mobile
+R-09,R,Grounded school knowledge assistant with source citations,R4,copilot,mocked,Desktop + Mobile
+R-10,R,"AI model, prompt and evaluation release registry",R4,copilot,mocked,Desktop + Mobile
+R-11,R,Conversational school copilot for every role,R2,copilot,mocked,Desktop + Mobile
+R-12,R,Governed semantic layer and safe query planner,R2,copilot,mocked,Desktop + Console
+R-13,R,"AI action agent with plan, confirm and undo",R3,copilot,mocked,Desktop + Mobile
+R-14,R,Role skills library and prompt shortcuts,R3,copilot,mocked,Desktop
+R-15,R,"Voice assistant in Urdu, Hindi and English",R4,copilot,mocked,Desktop + Mobile
+R-16,R,AI daily brief and smart nudges,R3,copilot,mocked,Desktop + Mobile (owner)
+R-17,R,AI collections assistant,R3,copilot,mocked,Desktop + Mobile
+R-18,R,"AI letter, notice and certificate writer",R3,copilot,mocked,Desktop
+R-19,R,AI meeting and call notes with action items,R4,copilot,mocked,Desktop + Mobile
+R-20,R,AI anomaly explainer,R3,copilot,mocked,Desktop
+R-21,R,Personal AI memory and preferences,R3,copilot,mocked,Desktop + Mobile
+R-22,R,Authenticated WhatsApp assistant for owner and staff,R4,copilot,mocked,Mobile (owner)
+R-23,R,Ask-to-build reports and dashboards,R4,copilot,mocked,Desktop
+R-24,R,AI student and family summary cards,R3,copilot,mocked,Desktop + Mobile
+R-25,R,AI fallback ladder and answer-confidence policy,R2,copilot,mocked,Desktop
+S-01,S,Multi-tenancy and white-label,R1,reports,mocked,Desktop + Console
+S-02,S,Audit log with hash chain,R1,reports,mocked,Desktop + Console
+S-04,S,Per-tenant backup and restore,R1,reports,mocked,Desktop + Console
+S-05,S,Secure files service,R1,reports,mocked,Desktop + Console
+S-06,S,"Reports, exports and print centre",R1,reports,mocked,Desktop + Console
+S-07,S,Internationalisation and calendars,R1,reports,mocked,Desktop + Console
+S-08,S,Provider adapters,R1,reports,mocked,Desktop + Console
+S-09,S,Universal fuzzy search,R3,reports,mocked,Desktop + Console
+S-10,S,In-app help and support tickets,R3,reports,mocked,Desktop + Console
+S-12,S,"Data export, escrow and archive formats",R3,reports,mocked,Desktop + Console
+S-13,S,Public API and webhooks,R4,reports,mocked,Desktop + Console
+S-15,S,Tenant cells,R4,reports,mocked,Desktop + Console
+S-16,S,Tenant data residency policy and routing,R3,reports,mocked,Desktop + Console
+S-17,S,Provider status and outage transparency feed,R3,reports,mocked,Desktop + Console
+S-18,S,Schema migration and tenant drift monitor,R3,reports,mocked,Desktop + Console
+S-19,S,API credential lifecycle and quota console,R3,reports,mocked,Desktop + Console
+S-20,S,Data retention evidence and legal-hold chain,R3,reports,mocked,Desktop + Console
+S-21,S,Data lineage view,R3,reports,mocked,Desktop + Console
+S-22,S,Redacted support diagnostics bundle,R2,reports,mocked,Desktop + Console
+S-23,S,Release notes and what-changed notices,R3,reports,mocked,Desktop + Console
+S-24,S,Report library with favourites and schedules,R2,reports,mocked,Desktop
+T-01,T,App Studio and module switches,R1,branding,mocked,Desktop + Mobile
+T-02,T,Brand and theme designer,R1,branding,mocked,Desktop + Mobile
+T-03,T,Label and terminology editor,R1,branding,mocked,Desktop + Mobile
+T-04,T,Custom field builder,R1,branding,mocked,Desktop + Mobile
+T-05,T,Roles and permissions designer,R1,branding,mocked,Desktop + Mobile
+T-06,T,View-as preview,R1,branding,mocked,Desktop + Mobile
+T-07,T,Rule engines as settings,R1,branding,mocked,Desktop + Mobile
+T-08,T,Notification policy designer,R1,branding,mocked,Desktop + Mobile
+T-09,T,Device and session manager,R1,branding,mocked,Desktop + Mobile
+T-10,T,"Change flow with preview, impact and undo",R1,branding,mocked,Desktop + Mobile
+T-11,T,Form builder,R3,branding,mocked,Desktop + Mobile
+T-12,T,No-code workflow builder,R3,branding,mocked,Desktop + Mobile
+T-13,T,Delegation and break-glass,R3,branding,mocked,Desktop + Mobile
+T-14,T,Document and template designer,R3,branding,mocked,Desktop + Mobile
+T-15,T,Lockdown and change windows,R3,branding,mocked,Desktop + Mobile
+T-16,T,Sandbox campus,R3,branding,mocked,Desktop + Mobile
+T-17,T,Report and dashboard builder,R4,branding,mocked,Desktop + Mobile
+T-18,T,AI setup assistant,R3,branding,mocked,Desktop + Mobile
+T-19,T,"Setup flow, readiness meter and numbering designer",R2,branding,mocked,Desktop
+U-01,U,Lifecycle state engine,R3,modules,pattern,Desktop + Mobile
+U-02,U,Graduation wizard,R2,modules,pattern,Desktop + Mobile
+U-03,U,Archive and storage tiering,R3,modules,pattern,Desktop + Mobile
+U-04,U,Active-seat licensing report,R3,modules,pattern,Desktop + Mobile
+U-05,U,Controlled reactivation,R3,modules,pattern,Desktop + Mobile
+U-06,U,Verification-only record and transcript link,R3,modules,pattern,Desktop + Mobile
+U-07,U,Dormant-account sweeper,R3,modules,pattern,Desktop + Mobile
+U-08,U,Retention and purge scheduler,R4,modules,pattern,Desktop + Mobile
+U-09,U,Alumni portal,R4,modules,pattern,Desktop + Mobile
+U-10,U,Leaving and character certificates register,R3,modules,pattern,Desktop + Mobile
+U-11,U,Passed-out archive directory,R3,modules,pattern,Desktop
+V-01,V,Student portal and reading log,R4,parent,pattern,Mobile (student)
+V-02,V,Class-code supervised login,R4,parent,pattern,Mobile (student)
+V-03,V,Revision planner,R4,parent,pattern,Mobile (student)
+V-04,V,Screen-time and quiet-hours limits,R4,parent,pattern,Mobile (student)
+V-05,V,Offline learning pack and supervised download manager,R4,parent,pattern,Mobile (student)
+W-02,W,Degraded-mode ladder,R1,sync,mocked,Desktop + Edge
+W-03,W,Offline conflict console,R1,sync,mocked,Desktop + Edge
+W-04,W,Disaster recovery runbook,R1,sync,mocked,Desktop + Edge
+W-05,W,Emergency call tree,R3,sync,mocked,Desktop + Edge
+W-06,W,Closure and continuity mode,R3,sync,mocked,Desktop + Edge
+W-07,W,Quarterly power-cut drill kit,R3,sync,mocked,Desktop + Edge
+W-08,W,UPS and hardware health checks,R3,sync,mocked,Desktop + Edge
+W-09,W,Paper fallback pack generator,R3,sync,mocked,Desktop + Edge
+W-10,W,Disaster-recovery exercise evidence and RTO scorecard,R3,sync,mocked,Desktop + Edge
+W-11,W,Outage backfill mode,R2,sync,mocked,Desktop + Edge
+X-01,X,Signed certificates and public verification,R3,modules,pattern,Desktop + Mobile
+X-02,X,Insider-risk scorecard and ghost-record detector,R3,modules,pattern,Desktop + Mobile
+X-03,X,Vendor access control,R1,modules,pattern,Desktop + Mobile
+X-04,X,Independent evidence export,R3,modules,pattern,Desktop + Mobile
+X-05,X,Exam paper vault,R4,modules,pattern,Desktop + Mobile
+X-06,X,Exam chain-of-custody and sealed evidence log,R1,modules,pattern,Desktop + Mobile
+Y-01,Y,Room and bed allocation,R4,modules,pattern,Desktop + Mobile
+Y-02,Y,Night roll call and lights-out log,R4,modules,pattern,Desktop + Mobile
+Y-03,Y,Leave-out and visitor passes,R4,modules,pattern,Desktop + Mobile
+Y-04,Y,Hostel fees and mess billing,R4,modules,pattern,Desktop + Mobile
+Y-05,Y,Warden duty and incident log,R4,modules,pattern,Desktop + Mobile
+Y-06,Y,Boarding occupancy and night roll-call variance,R3,modules,pattern,Desktop + Mobile
+Z-01,Z,Migration studio,R2,setup,mocked,Desktop + Mobile
+Z-02,Z,Go-live readiness gates,R2,setup,mocked,Desktop + Mobile
+Z-03,Z,Parallel-run reconciliation console,R2,setup,mocked,Desktop + Mobile
+Z-04,Z,Urdu micro-lessons and guided tours,R3,setup,mocked,Desktop + Mobile
+Z-05,Z,Role certification and practice mode,R3,setup,mocked,Desktop + Mobile
+Z-06,Z,Adoption scoreboard and champions,R3,setup,mocked,Desktop + Mobile
+Z-07,Z,Migration rollback rehearsal and reconciliation evidence,R3,setup,mocked,Desktop + Mobile
+AA-01,AA,Design system and component library,R2,branding,mocked,Desktop + Mobile
+AA-02,AA,Themes,R2,branding,mocked,Desktop + Mobile
+AA-03,AA,Adaptive layouts,R2,branding,mocked,Desktop + Mobile
+AA-04,AA,Role-based home and one-hand navigation,R2,branding,mocked,Desktop + Mobile
+AA-05,AA,Accessibility suite (WCAG 2.2 AA),R2,branding,mocked,Desktop + Mobile
+AA-06,AA,Urdu typography engine,R2,branding,mocked,Desktop + Mobile
+AA-07,AA,"Offline, sync and loading language",R2,branding,mocked,Desktop + Mobile
+AA-08,AA,Human error and empty-state library,R2,branding,mocked,Desktop + Mobile
+AA-09,AA,Roman-Urdu typing,R3,branding,mocked,Desktop + Mobile
+AA-10,AA,Command palette and shortcuts,R3,branding,mocked,Desktop + Mobile
+AA-11,AA,Token conformance and visual regression gate,R3,branding,mocked,Desktop + Mobile
+AA-12,AA,"Density, focus and motion preference profiles",R3,branding,mocked,Desktop + Mobile
+AA-13,AA,"Context side rail: activity, suggestions and shortcuts",R3,branding,mocked,Desktop
+AB-01,AB,Account recovery desk,R1,security,mocked,Desktop + Mobile
+AB-02,AB,Data classification and masking,R1,security,mocked,Desktop + Mobile
+AB-03,AB,Session risk and app integrity,R3,security,mocked,Desktop + Mobile
+AB-04,AB,Export watermarking and leak tracing,R3,security,mocked,Desktop + Mobile
+AB-05,AB,Segregation-of-duties checker,R3,security,mocked,Desktop + Mobile
+AB-06,AB,Synthetic test-data generator,R3,security,mocked,Desktop + Mobile
+AB-07,AB,Security posture scoreboard,R3,security,mocked,Desktop + Mobile
+AB-08,AB,Key custody and rotation,R3,security,mocked,Desktop + Mobile
+AB-09,AB,Child-data access heatmap,R4,security,mocked,Desktop + Mobile
+AB-10,AB,Passkey and device-bound login,R1,security,mocked,Desktop + Mobile
+AB-11,AB,Per-field encryption for sensitive data,R3,security,mocked,Desktop + Mobile
+AB-12,AB,Device integrity attestation and trust posture,R3,security,mocked,Desktop + Mobile
+AB-13,AB,Dual-control approval for privileged platform actions,R1,security,mocked,Desktop + Mobile
+AB-14,AB,Step-up verification for high-risk actions,R2,security,mocked,Desktop + Mobile
+AB-15,AB,Security policy designer and credential hygiene,R2,security,mocked,Desktop
+SA-01,SA,Admin directory (full CRUD),R1,console,mocked,Super Admin Console
+SA-02,SA,Branch provisioning,R1,console,mocked,Super Admin Console
+SA-03,SA,Plans and entitlements,R1,console,mocked,Super Admin Console
+SA-04,SA,Policy and lock manager,R1,console,mocked,Super Admin Console
+SA-05,SA,Feature registry and flags,R1,console,mocked,Super Admin Console
+SA-06,SA,Release and update center,R1,console,mocked,Super Admin Console
+SA-07,SA,Tenant health,R1,console,mocked,Super Admin Console
+SA-08,SA,Support sessions,R1,console,mocked,Super Admin Console
+SA-09,SA,Transparency log,R1,console,mocked,Super Admin Console
+SA-10,SA,Platform audit and security posture,R1,console,mocked,Super Admin Console
+SA-11,SA,Break-glass and recovery,R1,console,mocked,Super Admin Console
+SA-12,SA,Billing and licensing,R3,console,mocked,Super Admin Console
+SA-13,SA,Config packs and templates,R3,console,mocked,Super Admin Console
+SA-14,SA,Support desk,R3,console,mocked,Super Admin Console
+SA-15,SA,View-as with consent,R3,console,mocked,Super Admin Console
+SA-16,SA,Data lifecycle and exit,R3,console,mocked,Super Admin Console
+SA-17,SA,Cross-tenant analytics,R4,console,mocked,Super Admin Console
+SA-18,SA,Sandbox tenant factory and public API,R4,console,mocked,Super Admin Console
+SA-19,SA,Platform incident command and maintenance centre,R1,console,mocked,Super Admin Console
+SA-20,SA,Admin ownership transfer and succession workflow,R3,console,mocked,Super Admin Console
+SA-21,SA,Tenant data residency and placement control,R3,console,mocked,Super Admin Console
+SA-22,SA,Entitlement change simulation and blast-radius preview,R1,console,mocked,Super Admin Console
+CU-01,CU,Monthly cost statement,R2,console,mocked,Super Admin Console
+CU-02,CU,Cost attribution engine,R2,console,mocked,Super Admin Console
+CU-03,CU,Cloud billing connectors,R2,console,mocked,Super Admin Console
+CU-04,CU,Provider cost feeds,R2,console,mocked,Super Admin Console
+CU-05,CU,"Budgets, caps and alerts",R2,console,mocked,Super Admin Console
+CU-06,CU,Forecast and what-if,R3,console,mocked,Super Admin Console
+CU-07,CU,Spike and anomaly detection,R3,console,mocked,Super Admin Console
+CU-08,CU,Showback and pass-through invoices,R3,console,mocked,Super Admin Console
+CU-09,CU,Margin and unallocated-cost view,R3,console,mocked,Super Admin Console
+CU-10,CU,Watermarked cost exports,R3,console,mocked,Super Admin Console
+CU-11,CU,Provider invoice reconciliation and variance workflow,R3,console,mocked,Super Admin Console
+CU-12,CU,Tenant spend commitments and purchase approval,R3,console,mocked,Super Admin Console
+MB-01,MB,Group dashboard and branch comparison,R1,tenant,mocked,Desktop (group)
+MB-02,MB,Branch structure and setting overrides,R1,tenant,mocked,Desktop (group)
+MB-03,MB,Student transfer between branches,R3,tenant,mocked,Desktop (group)
+MB-04,MB,Multi-branch staff,R3,tenant,mocked,Desktop (group)
+MB-05,MB,Inter-branch ledger and consolidated books,R3,tenant,mocked,Desktop (group)
+MB-06,MB,Central admissions pool and routing,R3,tenant,mocked,Desktop (group)
+MB-07,MB,Group fee structures with branch overrides,R1,tenant,mocked,Desktop (group)
+MB-08,MB,Branch Manager delegation matrix,R1,tenant,mocked,Desktop (group)
+MB-09,MB,Change requests to Super Admin,R1,tenant,mocked,Desktop (group)
+MB-12,MB,Cross-branch search,R3,tenant,mocked,Desktop (group)
+MB-13,MB,Inter-branch transfer reconciliation workspace,R3,tenant,mocked,Desktop (group)
+OF-01,OF,Local-first data layer,R1,sync,mocked,Desktop + Edge
+OF-02,OF,Sync engine with per-entity conflict rules,R1,sync,mocked,Desktop + Edge
+OF-03,OF,Offline tier registry,R1,sync,mocked,Desktop + Edge
+OF-04,OF,Offline lease and licence,R1,sync,mocked,Desktop + Edge
+OF-05,OF,Campus Edge Node,R1,sync,mocked,Desktop + Edge
+OF-06,OF,LAN approver and offline approvals,R3,sync,mocked,Desktop + Edge
+OF-07,OF,Peer-to-peer LAN sync,R3,sync,mocked,Desktop + Edge
+OF-08,OF,On-device Urdu search and OCR,R1,sync,mocked,Desktop + Edge
+OF-09,OF,Signed local model packs,R3,sync,mocked,Desktop + Edge
+OF-10,OF,Local language model on the Edge Node,R4,sync,mocked,Desktop + Edge
+OF-11,OF,LAN update mirror,R3,sync,mocked,Desktop + Edge
+OF-12,OF,Offline drill kit for every branch,R3,sync,mocked,Desktop + Edge
+OF-13,OF,Deterministic sync replay inspector,R3,sync,mocked,Desktop + Edge
+OF-14,OF,Edge Node active-standby failover,R4,sync,mocked,Desktop + Edge
+OF-15,OF,Per-module offline capability self-test,R1,sync,mocked,Desktop + Edge
+OF-16,OF,Adaptive sync bandwidth and power scheduler,R3,sync,mocked,Desktop + Edge
+IC-01,IC,ID Card Studio (visual designer),R2,idstudio,mocked,Desktop
+IC-02,IC,Template library and brand kits,R2,idstudio,mocked,Desktop
+IC-03,IC,Data binding and smart fields,R2,idstudio,mocked,Desktop
+IC-04,IC,Signed QR and barcode engine,R2,idstudio,mocked,Desktop
+IC-05,IC,Print-perfect geometry engine,R2,idstudio,mocked,Desktop
+IC-06,IC,Duplex alignment and printer calibration,R2,idstudio,mocked,Desktop
+IC-07,IC,Print layouts and bulk batch,R2,idstudio,mocked,Desktop
+IC-08,IC,Photo pipeline,R2,idstudio,mocked,Desktop
+IC-09,IC,Smart text fitting for Urdu and English,R2,idstudio,mocked,Desktop
+IC-10,IC,Preflight checker,R2,idstudio,mocked,Desktop
+IC-11,IC,"Lifecycle: issue, reprint, lost, revoke",R3,idstudio,mocked,Desktop
+IC-12,IC,Scan uses,R3,idstudio,mocked,Desktop
+IC-13,IC,Digital ID in app,R3,idstudio,mocked,Desktop
+IC-14,IC,Public verification page,R3,idstudio,mocked,Desktop
+IC-15,IC,Print queue and cost tracking,R3,idstudio,mocked,Desktop
+IC-16,IC,Approvals and templates governance,R3,idstudio,mocked,Desktop
+IC-17,IC,"Event, exam and temporary passes",R4,idstudio,mocked,Desktop
+IC-18,IC,Smart NFC/RFID encoding,R4,idstudio,mocked,Desktop
+IC-19,IC,Confidential encrypted QR credential envelope,R1,idstudio,mocked,Desktop
+IC-20,IC,"Layered editor history, undo and alignment guides",R1,idstudio,mocked,Desktop
+IC-21,IC,Template schema migration and compatibility validator,R3,idstudio,mocked,Desktop
+IC-22,IC,Printer colour profile and output calibration presets,R3,idstudio,mocked,Desktop
+IC-23,IC,Offline credential revocation freshness policy,R1,idstudio,mocked,Desktop
+IC-24,IC,Portrait and alternate card formats,R2,idstudio,mocked,Desktop
+DW-01,DW,First-run setup wizard,R1,dashboard,mocked,Desktop
+DW-02,DW,Workspace folder manager,R1,dashboard,mocked,Desktop
+DW-03,DW,Encrypted local database,R1,dashboard,mocked,Desktop
+DW-04,DW,Account sign-in on any PC,R1,dashboard,mocked,Desktop
+DW-05,DW,Smart prefetch and storage budget,R1,dashboard,mocked,Desktop
+DW-06,DW,Device registry and trust,R1,dashboard,mocked,Desktop
+DW-08,DW,Automatic local backups,R1,dashboard,mocked,Desktop
+DW-09,DW,Background sync engine,R1,dashboard,mocked,Desktop
+DW-10,DW,Desktop power features,R3,dashboard,mocked,Desktop
+DW-11,DW,Silent updates with rollback,R3,dashboard,mocked,Desktop
+DW-12,DW,Health and repair centre,R3,dashboard,mocked,Desktop
+DW-13,DW,Portable data move,R3,dashboard,mocked,Desktop
+DW-14,DW,Verified workspace relocation with atomic rollback,R1,dashboard,mocked,Desktop
+DW-15,DW,New-device workspace bootstrap and selective hydration,R1,dashboard,mocked,Desktop
+DW-16,DW,Local workspace integrity scan and repair centre,R3,dashboard,mocked,Desktop
+DW-17,DW,Power-loss safe shutdown and session recovery,R2,dashboard,mocked,Desktop
+TR-01,TR,Trial policy designer,R1,tenant,mocked,Super Admin Console
+TR-02,TR,One-click trial provisioning,R1,tenant,mocked,Super Admin Console
+TR-03,TR,Trial entitlements and hard caps,R1,tenant,mocked,Super Admin Console
+TR-04,TR,Trial lifecycle state machine,R1,tenant,mocked,Super Admin Console
+TR-05,TR,Super Admin trial controls,R1,tenant,mocked,Super Admin Console
+TR-06,TR,Countdown and conversion nudges,R1,tenant,mocked,Super Admin Console
+TR-07,TR,Offline-safe trial enforcement,R1,tenant,mocked,Super Admin Console
+TR-08,TR,Trial-to-paid conversion,R1,tenant,mocked,Super Admin Console
+TR-09,TR,Trial analytics and health score,R3,tenant,mocked,Super Admin Console
+TR-10,TR,Fair-use and abuse guard,R1,tenant,mocked,Super Admin Console
+TR-11,TR,Trial data handling and watermark,R1,tenant,mocked,Super Admin Console
+TR-12,TR,Guided trial quest,R3,tenant,mocked,Super Admin Console
+TR-13,TR,Trial cost meter,R1,tenant,mocked,Super Admin Console
+TR-14,TR,"Invite links, codes and sales attribution",R3,tenant,mocked,Super Admin Console
+TR-15,TR,Trial safety rails,R1,tenant,mocked,Super Admin Console
+TR-16,TR,Trial support and onboarding call,R3,tenant,mocked,Super Admin Console
+TR-17,TR,Trial readiness and first-value completion gate,R3,tenant,mocked,Super Admin Console
+TR-18,TR,Trial exception and abuse review queue,R3,tenant,mocked,Super Admin Console
+CD-01,CD,Collector petty-expense quick entry,R1,cashier,mocked,Desktop + Mobile
+CD-02,CD,"Expense categories, limits and rules designed by the school",R1,cashier,mocked,Desktop
+CD-03,CD,Opening float and cash-in-hand ledger,R1,cashier,mocked,Desktop + Mobile
+CD-04,CD,One-click day close and handover,R1,cashier,mocked,Desktop + Mobile
+CD-05,CD,Principal and owner handover inbox with acknowledgement,R1,cashier,mocked,Desktop + Mobile (owner)
+CD-06,CD,Expense approval and reimbursement,R3,cashier,mocked,Desktop + Mobile
+CD-07,CD,Live cash-in-hand meter and drawer alerts,R1,cashier,mocked,Desktop + Mobile
+CD-08,CD,Handover variance and shortage handling,R1,cashier,mocked,Desktop
+CD-09,CD,Collector daily and monthly statements,R3,cashier,mocked,Desktop + Mobile
+CD-10,CD,AI petty-cash categoriser and check,R3,cashier,mocked,Desktop + Mobile
+CD-11,CD,Multi-counter day board,R3,cashier,mocked,Desktop
+PF-01,PF,Private finance vault,R2,finance,mocked,Desktop + Mobile (owner)
+PF-02,PF,"Accounts, bank balances and net worth",R2,finance,mocked,Desktop + Mobile (owner)
+PF-03,PF,Income sources ledger,R2,finance,mocked,Desktop + Mobile (owner)
+PF-04,PF,Daily home and personal expense capture,R2,finance,mocked,Desktop + Mobile (owner)
+PF-05,PF,"Budgets, envelopes and overspend alerts",R3,finance,mocked,Desktop + Mobile (owner)
+PF-06,PF,"Bills, instalments and recurring reminders",R3,finance,mocked,Desktop + Mobile (owner)
+PF-07,PF,School and personal boundary with owner draws,R3,finance,mocked,Desktop + Mobile (owner)
+PF-08,PF,"Loans, udhaar and lending ledger",R3,finance,mocked,Desktop + Mobile (owner)
+PF-09,PF,Private AI finance assistant,R3,finance,mocked,Desktop + Mobile (owner)
+PF-10,PF,"Goals, savings and zakat and charity planner",R4,finance,mocked,Desktop + Mobile (owner)
+PF-11,PF,Cash-flow forecast and safe-to-spend,R4,finance,mocked,Desktop + Mobile (owner)
+PF-12,PF,"Private statements, reports and export",R3,finance,mocked,Desktop + Mobile (owner)
+PF-13,PF,Household sharing with scoped access,R4,finance,mocked,Desktop + Mobile (owner)
+PF-14,PF,Private statement import and auto-match,R4,finance,mocked,Desktop + Mobile (owner)
+AP-01,AP,Signed installers and secure packaging,R2,release,mocked,Desktop
+AP-02,AP,Clean uninstall with data-keep choice,R2,release,mocked,Desktop
+AP-03,AP,Deep links and file associations,R3,release,mocked,Desktop + Mobile
+AP-04,AP,"About, licence and system information dialog",R2,release,mocked,Desktop + Mobile
+AP-05,AP,Opt-in crash reporting with redaction,R3,release,mocked,Desktop + Mobile
+AP-06,AP,Settings profile import and export,R3,release,mocked,Desktop
+AP-07,AP,Biometric app lock and secure token storage,R2,release,mocked,Mobile
+AP-08,AP,Store listing and review readiness,R3,release,mocked,Mobile
+AP-09,AP,Performance budgets and startup targets,R2,release,mocked,Desktop + Mobile
+AP-10,AP,Permission rationale and notification preference centre,R3,release,mocked,Mobile
+AP-11,AP,Supported OS policy and graceful degradation matrix,R2,release,mocked,Desktop + Mobile

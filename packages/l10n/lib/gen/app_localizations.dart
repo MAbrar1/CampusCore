@@ -1,0 +1,2420 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ur.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ur'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore'**
+  String get appTitle;
+
+  /// No description provided for @identitySetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your school identity'**
+  String get identitySetupTitle;
+
+  /// No description provided for @identitySetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school name, logo and colours are set by your administrator. Nothing is pre-filled.'**
+  String get identitySetupBody;
+
+  /// No description provided for @offlineStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offlineStatus;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes waiting to sync'**
+  String get syncPending;
+
+  /// No description provided for @syncedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get syncedStatus;
+
+  /// No description provided for @reviewNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Review needed'**
+  String get reviewNeeded;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get navFees;
+
+  /// No description provided for @navAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get navAttendance;
+
+  /// No description provided for @navGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate'**
+  String get navGate;
+
+  /// No description provided for @navMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get navMessages;
+
+  /// No description provided for @navStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get navStudents;
+
+  /// No description provided for @navTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get navTeacher;
+
+  /// No description provided for @navAcademics.
+  ///
+  /// In en, this message translates to:
+  /// **'Academics'**
+  String get navAcademics;
+
+  /// No description provided for @navTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable'**
+  String get navTimetable;
+
+  /// No description provided for @navExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get navExam;
+
+  /// No description provided for @navQuran.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran'**
+  String get navQuran;
+
+  /// No description provided for @navStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get navStaff;
+
+  /// No description provided for @navWorkload.
+  ///
+  /// In en, this message translates to:
+  /// **'Workload'**
+  String get navWorkload;
+
+  /// No description provided for @navPayroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Payroll'**
+  String get navPayroll;
+
+  /// No description provided for @navTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get navTransport;
+
+  /// No description provided for @navStores.
+  ///
+  /// In en, this message translates to:
+  /// **'Stores'**
+  String get navStores;
+
+  /// No description provided for @navLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get navLibrary;
+
+  /// No description provided for @navSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety and wellbeing'**
+  String get navSafety;
+
+  /// No description provided for @navConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent and governance'**
+  String get navConsent;
+
+  /// No description provided for @navPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal dashboard'**
+  String get navPrincipal;
+
+  /// No description provided for @navPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public website'**
+  String get navPublic;
+
+  /// No description provided for @navAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Assistants'**
+  String get navAi;
+
+  /// No description provided for @navParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent app'**
+  String get navParent;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionRetry;
+
+  /// No description provided for @actionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get actionConfirm;
+
+  /// No description provided for @actionExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get actionExport;
+
+  /// No description provided for @emptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get emptyTitle;
+
+  /// No description provided for @errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// No description provided for @deniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have access'**
+  String get deniedTitle;
+
+  /// No description provided for @deniedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your administrator for a role that can grant access: {roles}.'**
+  String deniedBody(String roles);
+
+  /// No description provided for @feeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee due'**
+  String get feeDue;
+
+  /// No description provided for @feeCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect and print'**
+  String get feeCollect;
+
+  /// No description provided for @feeReversalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrections are made by reversal, never by editing.'**
+  String get feeReversalHint;
+
+  /// No description provided for @attendancePresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get attendancePresent;
+
+  /// No description provided for @attendanceAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get attendanceAbsent;
+
+  /// No description provided for @attendanceLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get attendanceLate;
+
+  /// No description provided for @attendanceExcused.
+  ///
+  /// In en, this message translates to:
+  /// **'Excused'**
+  String get attendanceExcused;
+
+  /// No description provided for @trialEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial ends in {days, plural, =0{today} =1{1 day} other{{days} days}}'**
+  String trialEndsIn(int days);
+
+  /// No description provided for @lockedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This school is locked. You can still export your data.'**
+  String get lockedNotice;
+
+  /// No description provided for @identitySetupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your school name prints on every receipt. Set it once on this device; enrol the device first.'**
+  String get identitySetupNote;
+
+  /// No description provided for @identitySetupCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure identity'**
+  String get identitySetupCta;
+
+  /// No description provided for @consoleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore Platform Console'**
+  String get consoleTitle;
+
+  /// No description provided for @consoleScaffoldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform console scaffold. Connect platform SSO, MFA, device binding and server-enforced operator scopes before exposing tenant or billing controls.'**
+  String get consoleScaffoldBody;
+
+  /// No description provided for @modulePending.
+  ///
+  /// In en, this message translates to:
+  /// **'This module is built by a later build prompt. Nothing on this screen is simulated data.'**
+  String get modulePending;
+
+  /// No description provided for @navigationMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get navigationMenu;
+
+  /// No description provided for @navSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get navSync;
+
+  /// No description provided for @syncCentreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync centre'**
+  String get syncCentreTitle;
+
+  /// No description provided for @syncCentreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost. Every queued change and every conflict, in plain language.'**
+  String get syncCentreSubtitle;
+
+  /// No description provided for @syncQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes'**
+  String get syncQueued;
+
+  /// No description provided for @syncOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest {age}'**
+  String syncOldest(String age);
+
+  /// No description provided for @syncLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync'**
+  String get syncLastSync;
+
+  /// No description provided for @syncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get syncNever;
+
+  /// No description provided for @syncConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts'**
+  String get syncConflicts;
+
+  /// No description provided for @syncNeedsPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a person'**
+  String get syncNeedsPerson;
+
+  /// No description provided for @syncDeviceLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Device lease'**
+  String get syncDeviceLease;
+
+  /// No description provided for @syncLeaseValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get syncLeaseValid;
+
+  /// No description provided for @syncLeaseExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews soon'**
+  String get syncLeaseExpiring;
+
+  /// No description provided for @syncLeaseReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get syncLeaseReadOnly;
+
+  /// No description provided for @syncLeaseExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get syncLeaseExpired;
+
+  /// No description provided for @syncLeaseRenewsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews in {age}'**
+  String syncLeaseRenewsIn(String age);
+
+  /// No description provided for @syncCloudReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud reachable'**
+  String get syncCloudReachable;
+
+  /// No description provided for @syncOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get syncOfflineTitle;
+
+  /// No description provided for @syncOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance, fee collection, gate scans and marks still work on this device. They are saved here and sent when the connection returns.'**
+  String get syncOfflineBody;
+
+  /// No description provided for @syncReadOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get syncReadOnlyTitle;
+
+  /// No description provided for @syncReadOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The device lease is out of date. You can read and export, but new privileged changes are held.'**
+  String get syncReadOnlyBody;
+
+  /// No description provided for @syncReviewNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Review needed'**
+  String get syncReviewNeeded;
+
+  /// No description provided for @syncThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncThisDevice;
+
+  /// No description provided for @syncCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get syncCloud;
+
+  /// No description provided for @syncNewOperationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice is saved as a new change. The old record is never edited.'**
+  String get syncNewOperationNote;
+
+  /// No description provided for @syncKeepLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this device\'s version'**
+  String get syncKeepLocal;
+
+  /// No description provided for @syncKeepServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the cloud version'**
+  String get syncKeepServer;
+
+  /// No description provided for @syncOutboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbox'**
+  String get syncOutboxTitle;
+
+  /// No description provided for @syncEntryStateQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get syncEntryStateQueued;
+
+  /// No description provided for @syncEntryStateSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get syncEntryStateSending;
+
+  /// No description provided for @syncEntryStateRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get syncEntryStateRejected;
+
+  /// No description provided for @syncEntryStateConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict'**
+  String get syncEntryStateConflict;
+
+  /// No description provided for @syncEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All changes are in'**
+  String get syncEmptyTitle;
+
+  /// No description provided for @syncEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing waiting to sync and no conflict to review.'**
+  String get syncEmptyBody;
+
+  /// No description provided for @syncErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync centre could not be read. Your saved changes are still safe on this device.'**
+  String get syncErrorBody;
+
+  /// No description provided for @syncResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a new change.'**
+  String get syncResolved;
+
+  /// No description provided for @syncResolveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The choice could not be saved. Try again.'**
+  String get syncResolveFailed;
+
+  /// No description provided for @syncDeniedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your administrator for a role that can review sync.'**
+  String get syncDeniedBody;
+
+  /// No description provided for @syncJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get syncJustNow;
+
+  /// No description provided for @syncMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String syncMinutesAgo(int count);
+
+  /// No description provided for @syncHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String syncHoursAgo(int count);
+
+  /// No description provided for @syncDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String syncDaysAgo(int count);
+
+  /// No description provided for @syncAttemptCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attempt} other{{count} attempts}}'**
+  String syncAttemptCount(int count);
+
+  /// No description provided for @navLateEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Late entries'**
+  String get navLateEntries;
+
+  /// No description provided for @lateEntriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Late entries'**
+  String get lateEntriesTitle;
+
+  /// No description provided for @lateEntriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Records entered after an outage. The real time and the entry time are both shown.'**
+  String get lateEntriesSubtitle;
+
+  /// No description provided for @lateEntriesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No late entries'**
+  String get lateEntriesEmptyTitle;
+
+  /// No description provided for @lateEntriesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When staff enter a record after an outage, it appears here with its evidence.'**
+  String get lateEntriesEmptyBody;
+
+  /// No description provided for @lateEntriesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The late entries did not load'**
+  String get lateEntriesErrorTitle;
+
+  /// No description provided for @lateEntriesErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The local outbox could not be read. Your saved work is still safe on this device.'**
+  String get lateEntriesErrorBody;
+
+  /// No description provided for @lateEntriesRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get lateEntriesRetry;
+
+  /// No description provided for @lateEntriesOriginalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Original time'**
+  String get lateEntriesOriginalTime;
+
+  /// No description provided for @lateEntriesEnteredTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered time'**
+  String get lateEntriesEnteredTime;
+
+  /// No description provided for @lateEntriesEnteredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by'**
+  String get lateEntriesEnteredBy;
+
+  /// No description provided for @printAuditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Print audit'**
+  String get printAuditTitle;
+
+  /// No description provided for @printAuditSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers this device spent and the pages it queued. The list only reads; nothing here changes a receipt.'**
+  String get printAuditSubtitle;
+
+  /// No description provided for @printAuditEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No print activity yet'**
+  String get printAuditEmptyTitle;
+
+  /// No description provided for @printAuditEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When this device issues a receipt number or prints a page, the record appears here.'**
+  String get printAuditEmptyBody;
+
+  /// No description provided for @printAuditErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The print audit did not load'**
+  String get printAuditErrorTitle;
+
+  /// No description provided for @printAuditErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The local print records could not be read. Your saved receipts are still safe on this device.'**
+  String get printAuditErrorBody;
+
+  /// No description provided for @printAuditRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get printAuditRetry;
+
+  /// No description provided for @printAuditNumberIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Number issued'**
+  String get printAuditNumberIssued;
+
+  /// No description provided for @printAuditQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get printAuditQueued;
+
+  /// No description provided for @printAuditPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed'**
+  String get printAuditPrinted;
+
+  /// No description provided for @printAuditFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get printAuditFailed;
+
+  /// No description provided for @printAuditNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No.'**
+  String get printAuditNumber;
+
+  /// No description provided for @printAuditOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Print audit'**
+  String get printAuditOpen;
+
+  /// No description provided for @printAuditAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attempt} other{{count} attempts}}'**
+  String printAuditAttempts(int count);
+
+  /// No description provided for @actionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// No description provided for @reversalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversals'**
+  String get reversalsTitle;
+
+  /// No description provided for @reversalsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each reversal is a separate entry. The original receipt is never changed and stays open beside it.'**
+  String get reversalsSubtitle;
+
+  /// No description provided for @reversalsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No reversals yet'**
+  String get reversalsEmptyTitle;
+
+  /// No description provided for @reversalsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a receipt is reversed, the entry appears here with a link to the original receipt.'**
+  String get reversalsEmptyBody;
+
+  /// No description provided for @reversalsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The reversals did not load'**
+  String get reversalsErrorTitle;
+
+  /// No description provided for @reversalsErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The local ledger could not be read. Your saved receipts are still safe.'**
+  String get reversalsErrorBody;
+
+  /// No description provided for @reversalsApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by {name}'**
+  String reversalsApprovedBy(String name);
+
+  /// No description provided for @reversalsOriginalReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Original receipt {reference}'**
+  String reversalsOriginalReceipt(String reference);
+
+  /// No description provided for @reversalsOriginalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt {reference}'**
+  String reversalsOriginalTitle(String reference);
+
+  /// No description provided for @reversalsOriginalMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The original receipt is not on this device, but the reversal is still on record. Ask the accountant for the printed copy.'**
+  String get reversalsOriginalMissing;
+
+  /// No description provided for @reversalsAdvanceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance kept: {amount}'**
+  String reversalsAdvanceKept(String amount);
+
+  /// No description provided for @reversalsUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}. This receipt is unchanged; the reversal is a new entry.'**
+  String reversalsUnchanged(String time);
+
+  /// No description provided for @navCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash close'**
+  String get navCash;
+
+  /// No description provided for @cashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the cash day'**
+  String get cashTitle;
+
+  /// No description provided for @cashSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your counter, check the cash the ledger links to it, then close the day.'**
+  String get cashSubtitle;
+
+  /// No description provided for @cashOpenHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a counter'**
+  String get cashOpenHeading;
+
+  /// No description provided for @cashCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter code'**
+  String get cashCounter;
+
+  /// No description provided for @cashCounterRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the counter code.'**
+  String get cashCounterRequired;
+
+  /// No description provided for @cashOpeningFloat.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening float'**
+  String get cashOpeningFloat;
+
+  /// No description provided for @cashOpenDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the day'**
+  String get cashOpenDay;
+
+  /// No description provided for @cashOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get cashOpening;
+
+  /// No description provided for @cashLedgerCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in the ledger'**
+  String get cashLedgerCash;
+
+  /// No description provided for @cashUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash with no day'**
+  String get cashUnlinked;
+
+  /// No description provided for @cashUnlinkedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash taken on this date that no cash day owns. Resolve it before the close.'**
+  String get cashUnlinkedHelp;
+
+  /// No description provided for @cashExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses paid from the drawer'**
+  String get cashExpenses;
+
+  /// No description provided for @cashCloseDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the day'**
+  String get cashCloseDay;
+
+  /// No description provided for @cashClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing…'**
+  String get cashClosing;
+
+  /// No description provided for @cashSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Slip'**
+  String get cashSlip;
+
+  /// No description provided for @cashTotalHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get cashTotalHandover;
+
+  /// No description provided for @cashCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get cashCodeTitle;
+
+  /// No description provided for @cashCodeOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'This code shows once. Write it on the slip before you hand it over.'**
+  String get cashCodeOnce;
+
+  /// No description provided for @cashQueuedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get cashQueuedTitle;
+
+  /// No description provided for @cashQueuedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is waiting.'**
+  String get cashQueuedEmpty;
+
+  /// No description provided for @cashQueuedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer. The close is saved with its key and will send later.'**
+  String get cashQueuedSaved;
+
+  /// No description provided for @cashQueuedSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send waiting items'**
+  String get cashQueuedSend;
+
+  /// No description provided for @cashQueuedAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{not sent yet} =1{1 attempt} other{{count} attempts}}'**
+  String cashQueuedAttempts(int count);
+
+  /// No description provided for @cashQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The waiting items were sent.'**
+  String get cashQueuedSent;
+
+  /// No description provided for @cashQueuedRemain.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item still waits.} other{{count} items still wait.}}'**
+  String cashQueuedRemain(int count);
+
+  /// No description provided for @cashNotCollector.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the cashier who opened the day can close it.'**
+  String get cashNotCollector;
+
+  /// No description provided for @cashDayClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This cash day is already closed.'**
+  String get cashDayClosed;
+
+  /// No description provided for @cashNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'The cash routes are not set up for this device.'**
+  String get cashNotConfigured;
+
+  /// No description provided for @cashErrorScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The request is missing the branch or cashier.'**
+  String get cashErrorScope;
+
+  /// No description provided for @cashErrorAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount in rupees, for example 5000 or 5000.50.'**
+  String get cashErrorAmount;
+
+  /// No description provided for @cashErrorLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'The cash records did not load.'**
+  String get cashErrorLoad;
+
+  /// No description provided for @cashRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get cashRetry;
+
+  /// No description provided for @cashInboxOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover inbox'**
+  String get cashInboxOpen;
+
+  /// No description provided for @cashInboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover inbox'**
+  String get cashInboxTitle;
+
+  /// No description provided for @cashInboxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A second person counts each slip, gives a reason for any difference, and records the outcome.'**
+  String get cashInboxSubtitle;
+
+  /// No description provided for @cashInboxEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No slip is waiting'**
+  String get cashInboxEmptyTitle;
+
+  /// No description provided for @cashInboxEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a counter closes its day, the slip appears here for a count.'**
+  String get cashInboxEmptyBody;
+
+  /// No description provided for @cashInboxExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get cashInboxExpected;
+
+  /// No description provided for @cashInboxCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted cash'**
+  String get cashInboxCounted;
+
+  /// No description provided for @cashInboxReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the difference'**
+  String get cashInboxReason;
+
+  /// No description provided for @cashInboxOutcomeDispute.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispute this count'**
+  String get cashInboxOutcomeDispute;
+
+  /// No description provided for @cashInboxClosedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by'**
+  String get cashInboxClosedBy;
+
+  /// No description provided for @cashInboxSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save count'**
+  String get cashInboxSubmit;
+
+  /// No description provided for @cashInboxCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cashInboxCancel;
+
+  /// No description provided for @cashInboxReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Count saved'**
+  String get cashInboxReceived;
+
+  /// No description provided for @cashInboxApprover.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by'**
+  String get cashInboxApprover;
+
+  /// No description provided for @cashInboxVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get cashInboxVariance;
+
+  /// No description provided for @cashReceiverIsCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who closed the day cannot receive it.'**
+  String get cashReceiverIsCloser;
+
+  /// No description provided for @cashReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a short reason for the difference.'**
+  String get cashReasonRequired;
+
+  /// No description provided for @cashAlreadyReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'This slip was already received.'**
+  String get cashAlreadyReceived;
+
+  /// No description provided for @cashReceiptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The count broke a cash rule. Check the amounts and try again.'**
+  String get cashReceiptRejected;
+
+  /// No description provided for @cashInboxCodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The code printed on the slip proves the paper is in hand.'**
+  String get cashInboxCodeHelp;
+
+  /// No description provided for @cashReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the day'**
+  String get cashReopen;
+
+  /// No description provided for @cashReopenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen this cash day?'**
+  String get cashReopenTitle;
+
+  /// No description provided for @cashReopenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The day returns to open and the old slip is superseded. The reason goes into the audit record.'**
+  String get cashReopenBody;
+
+  /// No description provided for @cashReopenReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for reopening'**
+  String get cashReopenReason;
+
+  /// No description provided for @cashReopenConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get cashReopenConfirm;
+
+  /// No description provided for @cashReopenDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The day is open again. Correct it and close it again.'**
+  String get cashReopenDone;
+
+  /// No description provided for @cashReopenNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a closed or disputed day can be reopened.'**
+  String get cashReopenNotAllowed;
+
+  /// No description provided for @cashVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a printed slip'**
+  String get cashVerifyTitle;
+
+  /// No description provided for @cashVerifySlipNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Slip number'**
+  String get cashVerifySlipNo;
+
+  /// No description provided for @cashVerifyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get cashVerifyCode;
+
+  /// No description provided for @cashVerifyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the code'**
+  String get cashVerifyAction;
+
+  /// No description provided for @cashVerifyValid.
+  ///
+  /// In en, this message translates to:
+  /// **'The code matches this slip.'**
+  String get cashVerifyValid;
+
+  /// No description provided for @cashVerifyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The code does not match this slip.'**
+  String get cashVerifyInvalid;
+
+  /// No description provided for @cashVerifyCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the slip number and the printed code.'**
+  String get cashVerifyCodeRequired;
+
+  /// No description provided for @cashExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawer expenses'**
+  String get cashExpenseTitle;
+
+  /// No description provided for @cashExpenseNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'This branch has no expense category. Ask the office to add one.'**
+  String get cashExpenseNoCategory;
+
+  /// No description provided for @cashExpenseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get cashExpenseCategory;
+
+  /// No description provided for @cashExpenseCap.
+  ///
+  /// In en, this message translates to:
+  /// **'cap {amount}'**
+  String cashExpenseCap(String amount);
+
+  /// No description provided for @cashExpenseAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get cashExpenseAmount;
+
+  /// No description provided for @cashExpenseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get cashExpenseNote;
+
+  /// No description provided for @cashExpenseAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get cashExpenseAdd;
+
+  /// No description provided for @cashExpenseAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense added.'**
+  String get cashExpenseAdded;
+
+  /// No description provided for @cashExpenseRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded, no approval needed.'**
+  String get cashExpenseRecorded;
+
+  /// No description provided for @cashExpenseAwaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for approval. It does not reduce the handover yet.'**
+  String get cashExpenseAwaiting;
+
+  /// No description provided for @cashExpenseApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved.'**
+  String get cashExpenseApproved;
+
+  /// No description provided for @cashExpenseRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected. It does not reduce the handover.'**
+  String get cashExpenseRejected;
+
+  /// No description provided for @cashExpenseApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get cashExpenseApprove;
+
+  /// No description provided for @cashExpenseReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get cashExpenseReject;
+
+  /// No description provided for @cashExpenseDecisionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the decision'**
+  String get cashExpenseDecisionReason;
+
+  /// No description provided for @cashExpenseDecisionReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A rejection needs a short reason.'**
+  String get cashExpenseDecisionReasonRequired;
+
+  /// No description provided for @cashExpensePendingClose.
+  ///
+  /// In en, this message translates to:
+  /// **'An expense still waits for approval. Approve or reject it before the close.'**
+  String get cashExpensePendingClose;
+
+  /// No description provided for @cashExpenseCategoryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That expense category is not active in this branch.'**
+  String get cashExpenseCategoryInvalid;
+
+  /// No description provided for @cashExpensePhotoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This expense category needs a photo.'**
+  String get cashExpensePhotoRequired;
+
+  /// No description provided for @cashExpenseSelfDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who entered the expense cannot approve or reject it.'**
+  String get cashExpenseSelfDecision;
+
+  /// No description provided for @cashExpenseAlreadyDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'This expense already has a different decision.'**
+  String get cashExpenseAlreadyDecided;
+
+  /// No description provided for @cashExpenseLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The expense categories did not load.'**
+  String get cashExpenseLoadFailed;
+
+  /// No description provided for @cashExpensePhotoTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get cashExpensePhotoTake;
+
+  /// No description provided for @cashExpensePhotoRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Take another photo'**
+  String get cashExpensePhotoRetake;
+
+  /// No description provided for @cashExpensePhotoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo is ready to send.'**
+  String get cashExpensePhotoReady;
+
+  /// No description provided for @cashExpensePhotoNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'This category needs a photo. Take one before you add the expense.'**
+  String get cashExpensePhotoNeeded;
+
+  /// No description provided for @cashExpensePhotoAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo ready.'**
+  String get cashExpensePhotoAttached;
+
+  /// No description provided for @cashExpensePhotoInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo was refused. Use a JPEG, PNG or WebP image under 5 MB.'**
+  String get cashExpensePhotoInvalid;
+
+  /// No description provided for @cashReopenApprover.
+  ///
+  /// In en, this message translates to:
+  /// **'Approver'**
+  String get cashReopenApprover;
+
+  /// No description provided for @cashReopenApproverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an active staff member of this branch. The same person cannot reopen and approve.'**
+  String get cashReopenApproverHelp;
+
+  /// No description provided for @cashReopenApproverRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a second person.'**
+  String get cashReopenApproverRequired;
+
+  /// No description provided for @cashReopenNoApprover.
+  ///
+  /// In en, this message translates to:
+  /// **'No active staff member is available to approve. Ask the office to add one.'**
+  String get cashReopenNoApprover;
+
+  /// No description provided for @cashReopenDualRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A second, different person must approve this reopen.'**
+  String get cashReopenDualRequired;
+
+  /// No description provided for @cashApprovalsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get cashApprovalsOpen;
+
+  /// No description provided for @cashApprovalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense approvals'**
+  String get cashApprovalsTitle;
+
+  /// No description provided for @cashApprovalsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Above-limit drawer expenses that wait for a second person across this branch.'**
+  String get cashApprovalsSubtitle;
+
+  /// No description provided for @cashApprovalsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No expense waits'**
+  String get cashApprovalsEmptyTitle;
+
+  /// No description provided for @cashApprovalsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An above-limit expense appears here for a second person to approve or reject.'**
+  String get cashApprovalsEmptyBody;
+
+  /// No description provided for @cashApprovalsEnteredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by'**
+  String get cashApprovalsEnteredBy;
+
+  /// No description provided for @cashHistoryOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash history'**
+  String get cashHistoryOpen;
+
+  /// No description provided for @cashHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash day history'**
+  String get cashHistoryTitle;
+
+  /// No description provided for @cashHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed and disputed days with their variances and receipt approvers. This list never changes a day.'**
+  String get cashHistorySubtitle;
+
+  /// No description provided for @cashHistoryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No closed day yet'**
+  String get cashHistoryEmptyTitle;
+
+  /// No description provided for @cashHistoryEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a day closes, it appears here with its count and approver.'**
+  String get cashHistoryEmptyBody;
+
+  /// No description provided for @cashHistoryTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get cashHistoryTotal;
+
+  /// No description provided for @cashHistoryCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get cashHistoryCounted;
+
+  /// No description provided for @cashHistoryVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get cashHistoryVariance;
+
+  /// No description provided for @cashHistoryApprover.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by'**
+  String get cashHistoryApprover;
+
+  /// No description provided for @cashHistoryNoReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'not counted yet'**
+  String get cashHistoryNoReceipt;
+
+  /// No description provided for @cashToHandOver.
+  ///
+  /// In en, this message translates to:
+  /// **'To hand over'**
+  String get cashToHandOver;
+
+  /// No description provided for @cashExpenseQueuedBeforeClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued expenses send first, then the day close. The close is saved in the waiting list.'**
+  String get cashExpenseQueuedBeforeClose;
+
+  /// No description provided for @cashHistoryAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get cashHistoryAccepted;
+
+  /// No description provided for @cashHistoryWithVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted with a difference'**
+  String get cashHistoryWithVariance;
+
+  /// No description provided for @cashHistoryDisputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Disputed'**
+  String get cashHistoryDisputed;
+
+  /// No description provided for @cashPhotoView.
+  ///
+  /// In en, this message translates to:
+  /// **'View photo'**
+  String get cashPhotoView;
+
+  /// No description provided for @cashPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense photo'**
+  String get cashPhotoTitle;
+
+  /// No description provided for @cashPhotoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo did not load.'**
+  String get cashPhotoLoadFailed;
+
+  /// No description provided for @cashPhotoClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get cashPhotoClose;
+
+  /// No description provided for @cashHistoryExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get cashHistoryExpenses;
+
+  /// No description provided for @cashHistoryHideExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide expenses'**
+  String get cashHistoryHideExpenses;
+
+  /// No description provided for @cashHistoryNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expense on this day.'**
+  String get cashHistoryNoExpenses;
+
+  /// No description provided for @cashHistoryExpensesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The expenses did not load.'**
+  String get cashHistoryExpensesFailed;
+
+  /// No description provided for @cashExpenseQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer. The expense and its photo are saved on this device and will send later.'**
+  String get cashExpenseQueued;
+
+  /// No description provided for @cashExpenseQueueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses waiting to send'**
+  String get cashExpenseQueueTitle;
+
+  /// No description provided for @cashExpenseQueueFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The offline expense list is full. Send the waiting expenses first.'**
+  String get cashExpenseQueueFull;
+
+  /// No description provided for @cashExpensePhotoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is too large to keep on this device. Add the expense when the connection returns.'**
+  String get cashExpensePhotoTooLarge;
+
+  /// No description provided for @cashIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get cashIncomplete;
+
+  /// No description provided for @cashExpensesNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The expenses did not load. The hand-over figure is incomplete.'**
+  String get cashExpensesNotLoaded;
+
+  /// No description provided for @navAdmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Admissions'**
+  String get navAdmissions;
+
+  /// No description provided for @admissionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admissions'**
+  String get admissionsTitle;
+
+  /// No description provided for @admissionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enquiries, stages, merit, fees quotes and admission packs.'**
+  String get admissionsSubtitle;
+
+  /// No description provided for @admissionsTabInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get admissionsTabInbox;
+
+  /// No description provided for @admissionsTabPipeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Pipeline'**
+  String get admissionsTabPipeline;
+
+  /// No description provided for @admissionsTabMerit.
+  ///
+  /// In en, this message translates to:
+  /// **'Merit'**
+  String get admissionsTabMerit;
+
+  /// No description provided for @admissionsNewEnquiry.
+  ///
+  /// In en, this message translates to:
+  /// **'New enquiry'**
+  String get admissionsNewEnquiry;
+
+  /// No description provided for @admissionsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search child, reference or phone'**
+  String get admissionsSearchHint;
+
+  /// No description provided for @admissionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No enquiries yet'**
+  String get admissionsEmptyTitle;
+
+  /// No description provided for @admissionsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enquiries captured at the desk appear here.'**
+  String get admissionsEmptyBody;
+
+  /// No description provided for @admissionsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admissions did not load'**
+  String get admissionsErrorTitle;
+
+  /// No description provided for @admissionsRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get admissionsRetry;
+
+  /// No description provided for @admissionsOfflinePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get admissionsOfflinePending;
+
+  /// No description provided for @admissionsSendWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Send waiting'**
+  String get admissionsSendWaiting;
+
+  /// No description provided for @admissionsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Enquiry saved'**
+  String get admissionsSaved;
+
+  /// No description provided for @admissionsSavedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will send when the connection returns.'**
+  String get admissionsSavedOffline;
+
+  /// No description provided for @admissionsOfflineReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last loaded list. Changes need a connection.'**
+  String get admissionsOfflineReadOnly;
+
+  /// No description provided for @admissionsNoWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access'**
+  String get admissionsNoWrite;
+
+  /// No description provided for @admissionsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enquiry'**
+  String get admissionsDetail;
+
+  /// No description provided for @admissionsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage history'**
+  String get admissionsHistory;
+
+  /// No description provided for @admissionsChangeStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change stage'**
+  String get admissionsChangeStage;
+
+  /// No description provided for @admissionsReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get admissionsReasonLabel;
+
+  /// No description provided for @admissionsReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a reason before changing the stage.'**
+  String get admissionsReasonRequired;
+
+  /// No description provided for @admissionsAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get admissionsAdvance;
+
+  /// No description provided for @admissionsQuoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees quote'**
+  String get admissionsQuoteTitle;
+
+  /// No description provided for @admissionsQuoteClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get admissionsQuoteClass;
+
+  /// No description provided for @admissionsQuoteSibling.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling discount (10%)'**
+  String get admissionsQuoteSibling;
+
+  /// No description provided for @admissionsQuoteScholarship.
+  ///
+  /// In en, this message translates to:
+  /// **'Scholarship %'**
+  String get admissionsQuoteScholarship;
+
+  /// No description provided for @admissionsQuoteGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get quote'**
+  String get admissionsQuoteGet;
+
+  /// No description provided for @admissionsQuoteMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get admissionsQuoteMonthly;
+
+  /// No description provided for @admissionsQuoteOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time'**
+  String get admissionsQuoteOneTime;
+
+  /// No description provided for @admissionsQuoteDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get admissionsQuoteDiscount;
+
+  /// No description provided for @admissionsQuoteWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp message'**
+  String get admissionsQuoteWhatsApp;
+
+  /// No description provided for @admissionsQuoteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get admissionsQuoteCopy;
+
+  /// No description provided for @admissionsQuoteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp message copied'**
+  String get admissionsQuoteCopied;
+
+  /// No description provided for @admissionsQuoteOfflineCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline. Showing the last quote for this class.'**
+  String get admissionsQuoteOfflineCached;
+
+  /// No description provided for @admissionsPackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission pack'**
+  String get admissionsPackTitle;
+
+  /// No description provided for @admissionsPackOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'View admission pack'**
+  String get admissionsPackOpen;
+
+  /// No description provided for @admissionsPackPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Form price'**
+  String get admissionsPackPrice;
+
+  /// No description provided for @admissionsBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Books'**
+  String get admissionsBooks;
+
+  /// No description provided for @admissionsUniforms.
+  ///
+  /// In en, this message translates to:
+  /// **'Uniforms'**
+  String get admissionsUniforms;
+
+  /// No description provided for @admissionsChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents checklist'**
+  String get admissionsChecklist;
+
+  /// No description provided for @admissionsDeclaration.
+  ///
+  /// In en, this message translates to:
+  /// **'Declaration'**
+  String get admissionsDeclaration;
+
+  /// No description provided for @admissionsPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Student photo'**
+  String get admissionsPhoto;
+
+  /// No description provided for @admissionsPackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get admissionsPackOrder;
+
+  /// No description provided for @admissionsFamilyMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching families'**
+  String get admissionsFamilyMatches;
+
+  /// No description provided for @admissionsFamilyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No existing family matches this phone or CNIC.'**
+  String get admissionsFamilyNone;
+
+  /// No description provided for @admissionsLinkFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Link this family'**
+  String get admissionsLinkFamily;
+
+  /// No description provided for @admissionsLinkedFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to family'**
+  String get admissionsLinkedFamily;
+
+  /// No description provided for @admissionsStartNewFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new family'**
+  String get admissionsStartNewFamily;
+
+  /// No description provided for @admissionsChildName.
+  ///
+  /// In en, this message translates to:
+  /// **'Child name'**
+  String get admissionsChildName;
+
+  /// No description provided for @admissionsChildNameUrdu.
+  ///
+  /// In en, this message translates to:
+  /// **'Child name (Urdu)'**
+  String get admissionsChildNameUrdu;
+
+  /// No description provided for @admissionsGuardianName.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian name'**
+  String get admissionsGuardianName;
+
+  /// No description provided for @admissionsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian phone (+92...)'**
+  String get admissionsPhone;
+
+  /// No description provided for @admissionsCnic.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian CNIC (optional)'**
+  String get admissionsCnic;
+
+  /// No description provided for @admissionsClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get admissionsClass;
+
+  /// No description provided for @admissionsAcademicYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic year'**
+  String get admissionsAcademicYear;
+
+  /// No description provided for @admissionsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get admissionsNotes;
+
+  /// No description provided for @admissionsSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get admissionsSource;
+
+  /// No description provided for @admissionsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get admissionsNext;
+
+  /// No description provided for @admissionsBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get admissionsBack;
+
+  /// No description provided for @admissionsSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save enquiry'**
+  String get admissionsSubmit;
+
+  /// No description provided for @admissionsStepChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Child'**
+  String get admissionsStepChild;
+
+  /// No description provided for @admissionsStepGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian'**
+  String get admissionsStepGuardian;
+
+  /// No description provided for @admissionsStepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get admissionsStepReview;
+
+  /// No description provided for @admissionsChildRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the child name and class.'**
+  String get admissionsChildRequired;
+
+  /// No description provided for @admissionsGuardianRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the guardian name and phone.'**
+  String get admissionsGuardianRequired;
+
+  /// No description provided for @admissionsDuplicatePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is already used by an enquiry'**
+  String get admissionsDuplicatePhone;
+
+  /// No description provided for @admissionsDuplicatePhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the existing enquiry or link its family to add a sibling.'**
+  String get admissionsDuplicatePhoneHelp;
+
+  /// No description provided for @admissionsScoresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores'**
+  String get admissionsScoresTitle;
+
+  /// No description provided for @admissionsAddScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add score'**
+  String get admissionsAddScore;
+
+  /// No description provided for @admissionsScoreKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get admissionsScoreKind;
+
+  /// No description provided for @admissionsScoreValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Score (out of 100)'**
+  String get admissionsScoreValue;
+
+  /// No description provided for @admissionsScoreTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get admissionsScoreTest;
+
+  /// No description provided for @admissionsScoreInterview.
+  ///
+  /// In en, this message translates to:
+  /// **'Interview'**
+  String get admissionsScoreInterview;
+
+  /// No description provided for @admissionsStageEnquiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Enquiry'**
+  String get admissionsStageEnquiry;
+
+  /// No description provided for @admissionsStageTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get admissionsStageTest;
+
+  /// No description provided for @admissionsStageResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get admissionsStageResult;
+
+  /// No description provided for @admissionsStageAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission'**
+  String get admissionsStageAdmission;
+
+  /// No description provided for @admissionsStageFeePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee paid'**
+  String get admissionsStageFeePaid;
+
+  /// No description provided for @admissionsStageLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get admissionsStageLost;
+
+  /// No description provided for @admissionsStageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'In stage'**
+  String get admissionsStageCount;
+
+  /// No description provided for @admissionsMeritEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No scores entered yet'**
+  String get admissionsMeritEmpty;
+
+  /// No description provided for @admissionsFamilyShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Family and guardian shared'**
+  String get admissionsFamilyShare;
+
+  /// No description provided for @admissionsReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get admissionsReminders;
+
+  /// No description provided for @admissionsReminderOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'overdue'**
+  String get admissionsReminderOverdue;
+
+  /// No description provided for @admissionsFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get admissionsFollowUp;
+
+  /// No description provided for @admissionsFollowUpColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get admissionsFollowUpColumn;
+
+  /// No description provided for @admissionsSetFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set follow-up'**
+  String get admissionsSetFollowUp;
+
+  /// No description provided for @admissionsFollowUpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up note'**
+  String get admissionsFollowUpNote;
+
+  /// No description provided for @admissionsFollowUpToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get admissionsFollowUpToday;
+
+  /// No description provided for @admissionsFollowUpTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get admissionsFollowUpTomorrow;
+
+  /// No description provided for @admissionsFollowUpClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear follow-up'**
+  String get admissionsFollowUpClear;
+
+  /// No description provided for @admissionsCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get admissionsCall;
+
+  /// No description provided for @admissionsWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get admissionsWhatsApp;
+
+  /// No description provided for @admissionsWhatsAppMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, about the admission enquiry for'**
+  String get admissionsWhatsAppMessage;
+
+  /// No description provided for @admissionsConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to admission'**
+  String get admissionsConvert;
+
+  /// No description provided for @admissionsConverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted to admission'**
+  String get admissionsConverted;
+
+  /// No description provided for @admissionsDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a card to the next stage'**
+  String get admissionsDragHint;
+
+  /// No description provided for @admissionsPrintPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Print / save PDF'**
+  String get admissionsPrintPdf;
+
+  /// No description provided for @admissionsPdfDone.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF sent to the printer'**
+  String get admissionsPdfDone;
+
+  /// No description provided for @admissionsPdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF failed'**
+  String get admissionsPdfFailed;
+
+  /// No description provided for @admissionsPackQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Return tracking QR'**
+  String get admissionsPackQr;
+
+  /// No description provided for @admissionsQuoteUrduPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu PDF'**
+  String get admissionsQuoteUrduPdf;
+
+  /// No description provided for @admissionsQuotePrintPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Print Urdu PDF'**
+  String get admissionsQuotePrintPdf;
+
+  /// No description provided for @admissionsQuoteShareWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on WhatsApp'**
+  String get admissionsQuoteShareWhatsApp;
+
+  /// No description provided for @admissionsSlaOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'SLA overdue'**
+  String get admissionsSlaOverdue;
+
+  /// No description provided for @admissionsNoReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'No follow-ups due'**
+  String get admissionsNoReminders;
+
+  /// No description provided for @admissionsPrintPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Print admission pack'**
+  String get admissionsPrintPack;
+
+  /// No description provided for @admissionsPreviousSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous school'**
+  String get admissionsPreviousSchool;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ur'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ur':
+      return AppLocalizationsUr();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

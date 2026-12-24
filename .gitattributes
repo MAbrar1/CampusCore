@@ -1,0 +1,17 @@
+# Normalise text files to LF in the repository so Windows and Linux checkouts
+# give the same bytes to tests, generators and CI.
+* text=auto eol=lf
+
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary

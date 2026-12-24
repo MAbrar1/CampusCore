@@ -1,0 +1,1299 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Urdu (`ur`).
+class AppLocalizationsUr extends AppLocalizations {
+  AppLocalizationsUr([String locale = 'ur']) : super(locale);
+
+  @override
+  String get appTitle => 'کیمپس کور';
+
+  @override
+  String get identitySetupTitle => 'اپنے اسکول کی شناخت ترتیب دیں';
+
+  @override
+  String get identitySetupBody =>
+      'اسکول کا نام، لوگو اور رنگ آپ کا ایڈمنسٹریٹر طے کرتا ہے۔ کچھ پہلے سے بھرا ہوا نہیں ہے۔';
+
+  @override
+  String get offlineStatus => 'آف لائن';
+
+  @override
+  String get syncPending => 'تبدیلیاں ہم وقت ہونے کی منتظر ہیں';
+
+  @override
+  String get syncedStatus => 'ہم وقت';
+
+  @override
+  String get reviewNeeded => 'جائزہ درکار';
+
+  @override
+  String get syncNow => 'ابھی ہم وقت کریں';
+
+  @override
+  String get navHome => 'ہوم';
+
+  @override
+  String get navFees => 'فیس';
+
+  @override
+  String get navAttendance => 'حاضری';
+
+  @override
+  String get navGate => 'گیٹ';
+
+  @override
+  String get navMessages => 'پیغامات';
+
+  @override
+  String get navStudents => 'طلبہ';
+
+  @override
+  String get navTeacher => 'استاد';
+
+  @override
+  String get navAcademics => 'تعلیمات';
+
+  @override
+  String get navTimetable => 'ٹائم ٹیبل';
+
+  @override
+  String get navExam => 'امتحانات';
+
+  @override
+  String get navQuran => 'قرآن';
+
+  @override
+  String get navStaff => 'عملہ';
+
+  @override
+  String get navWorkload => 'ورک لوڈ';
+
+  @override
+  String get navPayroll => 'پے رول';
+
+  @override
+  String get navTransport => 'ٹرانسپورٹ';
+
+  @override
+  String get navStores => 'اسٹورز';
+
+  @override
+  String get navLibrary => 'لائبریری';
+
+  @override
+  String get navSafety => 'حفاظت اور بہبود';
+
+  @override
+  String get navConsent => 'رضامیت اور گورننس';
+
+  @override
+  String get navPrincipal => 'پرنسپل ڈیش بورڈ';
+
+  @override
+  String get navPublic => 'عوامی ویب سائٹ';
+
+  @override
+  String get navAi => 'اے آئی اسسٹنٹ';
+
+  @override
+  String get navParent => 'والدین ایپ';
+
+  @override
+  String get navSettings => 'ترتیبات';
+
+  @override
+  String get actionSave => 'محفوظ کریں';
+
+  @override
+  String get actionCancel => 'منسوخ کریں';
+
+  @override
+  String get actionRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get actionConfirm => 'تصدیق کریں';
+
+  @override
+  String get actionExport => 'برآمد کریں';
+
+  @override
+  String get emptyTitle => 'ابھی یہاں کچھ نہیں';
+
+  @override
+  String get errorTitle => 'کچھ غلط ہو گیا';
+
+  @override
+  String get deniedTitle => 'آپ کو رسائی حاصل نہیں';
+
+  @override
+  String deniedBody(String roles) {
+    return 'اپنے ایڈمنسٹریٹر سے رسائی دینے والا کردار مانگیں: $roles۔';
+  }
+
+  @override
+  String get feeDue => 'واجب الادا فیس';
+
+  @override
+  String get feeCollect => 'وصول کریں اور رسید چھاپیں';
+
+  @override
+  String get feeReversalHint => 'درستی الٹ اندراج سے ہوتی ہے، ترمیم سے نہیں۔';
+
+  @override
+  String get attendancePresent => 'حاضر';
+
+  @override
+  String get attendanceAbsent => 'غیر حاضر';
+
+  @override
+  String get attendanceLate => 'دیر سے';
+
+  @override
+  String get attendanceExcused => 'رخصت';
+
+  @override
+  String trialEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days دن میں',
+      one: '1 دن میں',
+      zero: 'آج',
+    );
+    return 'آزمائش $_temp0 ختم ہوگی';
+  }
+
+  @override
+  String get lockedNotice =>
+      'یہ اسکول مقفل ہے۔ آپ اب بھی اپنا ڈیٹا برآمد کر سکتے ہیں۔';
+
+  @override
+  String get identitySetupNote =>
+      'آپ کے اسکول کا نام ہر رسید پر چھپتا ہے۔ اسے اس ڈیوائس پر ایک بار مقرر کریں؛ پہلے ڈیوائس کو رجسٹر کریں۔';
+
+  @override
+  String get identitySetupCta => 'شناخت ترتیب دیں';
+
+  @override
+  String get consoleTitle => 'کیمپس کور پلیٹ فارم کنسول';
+
+  @override
+  String get consoleScaffoldBody =>
+      'پلیٹ فارم کنسول کا فریم ورک۔ ٹیننٹ یا بلنگ کنٹرولز دکھانے سے پہلے پلیٹ فارم SSO، ایم ایف اے، ڈیوائس بائنڈنگ اور سرور کے نافذ کردہ دائرہ اختیار کو منسلک کریں۔';
+
+  @override
+  String get modulePending =>
+      'یہ ماڈیول بعد کے مرحلے میں بنایا جائے گا۔ اس اسکرین پر کوئی فرضی ڈیٹا نہیں ہے۔';
+
+  @override
+  String get navigationMenu => 'نیویگیشن';
+
+  @override
+  String get navSync => 'ہم وقتی';
+
+  @override
+  String get syncCentreTitle => 'ہم وقتی مرکز';
+
+  @override
+  String get syncCentreSubtitle =>
+      'کچھ ضائع نہیں ہوتا۔ ہر قطار میں لگی تبدیلی اور ہر تضاد آسان زبان میں۔';
+
+  @override
+  String get syncQueued => 'قطار میں تبدیلیاں';
+
+  @override
+  String syncOldest(String age) {
+    return 'سب سے پرانی $age';
+  }
+
+  @override
+  String get syncLastSync => 'آخری ہم وقتی';
+
+  @override
+  String get syncNever => 'ابھی نہیں';
+
+  @override
+  String get syncConflicts => 'تضادات';
+
+  @override
+  String get syncNeedsPerson => 'ایک شخص درکار ہے';
+
+  @override
+  String get syncDeviceLease => 'ڈیوائس لیز';
+
+  @override
+  String get syncLeaseValid => 'درست';
+
+  @override
+  String get syncLeaseExpiring => 'جلد تجدید';
+
+  @override
+  String get syncLeaseReadOnly => 'صرف پڑھنے کے لیے';
+
+  @override
+  String get syncLeaseExpired => 'ختم';
+
+  @override
+  String syncLeaseRenewsIn(String age) {
+    return 'تجدید $age میں';
+  }
+
+  @override
+  String get syncCloudReachable => 'کلاؤڈ دستیاب';
+
+  @override
+  String get syncOfflineTitle => 'انٹرنیٹ نہیں';
+
+  @override
+  String get syncOfflineBody =>
+      'حاضری، فیس وصولی، گیٹ اسکین اور نمبرات اس ڈیوائس پر کام کرتے رہتے ہیں۔ یہ یہاں محفوظ ہوتے ہیں اور رابطہ آنے پر بھیجے جاتے ہیں۔';
+
+  @override
+  String get syncReadOnlyTitle => 'صرف پڑھنے کے لیے';
+
+  @override
+  String get syncReadOnlyBody =>
+      'ڈیوائس لیز پرانی ہے۔ آپ پڑھ اور برآمد کر سکتے ہیں، مگر نئی خصوصی تبدیلیاں روک دی جاتی ہیں۔';
+
+  @override
+  String get syncReviewNeeded => 'جائزہ درکار';
+
+  @override
+  String get syncThisDevice => 'یہ ڈیوائس';
+
+  @override
+  String get syncCloud => 'کلاؤڈ';
+
+  @override
+  String get syncNewOperationNote =>
+      'آپ کا انتخاب نئی تبدیلی کے طور پر محفوظ ہوتا ہے۔ پرانا ریکارڈ کبھی ترمیم نہیں ہوتا۔';
+
+  @override
+  String get syncKeepLocal => 'اس ڈیوائس کا ورژن رکھیں';
+
+  @override
+  String get syncKeepServer => 'کلاؤڈ کا ورژن رکھیں';
+
+  @override
+  String get syncOutboxTitle => 'آؤٹ باکس';
+
+  @override
+  String get syncEntryStateQueued => 'قطار میں';
+
+  @override
+  String get syncEntryStateSending => 'بھیجا جا رہا ہے';
+
+  @override
+  String get syncEntryStateRejected => 'مسترد';
+
+  @override
+  String get syncEntryStateConflict => 'تضاد';
+
+  @override
+  String get syncEmptyTitle => 'سب تبدیلیاں پہنچ گئیں';
+
+  @override
+  String get syncEmptyBody =>
+      'ہم وقتی کے لیے کچھ انتظار میں نہیں اور جائزے کے لیے کوئی تضاد نہیں۔';
+
+  @override
+  String get syncErrorBody =>
+      'ہم وقتی مرکز پڑھا نہیں جا سکا۔ آپ کی محفوظ تبدیلیاں اس ڈیوائس پر محفوظ ہیں۔';
+
+  @override
+  String get syncResolved => 'نئی تبدیلی کے طور پر محفوظ ہو گیا۔';
+
+  @override
+  String get syncResolveFailed => 'انتخاب محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get syncDeniedBody =>
+      'اپنے ایڈمنسٹریٹر سے ہم وقتی جائزے کا کردار مانگیں۔';
+
+  @override
+  String get syncJustNow => 'ابھی';
+
+  @override
+  String syncMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منٹ پہلے',
+      one: '1 منٹ پہلے',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گھنٹے پہلے',
+      one: '1 گھنٹہ پہلے',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن پہلے',
+      one: '1 دن پہلے',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAttemptCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count کوششیں',
+      one: '1 کوشش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get navLateEntries => 'دیر سے درج';
+
+  @override
+  String get lateEntriesTitle => 'دیر سے درج ریکارڈ';
+
+  @override
+  String get lateEntriesSubtitle =>
+      'بجلی بند ہونے کے بعد درج ریکارڈ۔ اصل وقت اور درج کرنے کا وقت دونوں دکھائے جاتے ہیں۔';
+
+  @override
+  String get lateEntriesEmptyTitle => 'کوئی دیر سے درج ریکارڈ نہیں';
+
+  @override
+  String get lateEntriesEmptyBody =>
+      'جب عملہ بجلی بند ہونے کے بعد ریکارڈ درج کرتا ہے، وہ یہاں ثبوت کے ساتھ نظر آتا ہے۔';
+
+  @override
+  String get lateEntriesErrorTitle => 'دیر سے درج ریکارڈ نہیں کھلا';
+
+  @override
+  String get lateEntriesErrorBody =>
+      'مقامی آؤٹ باکس نہیں پڑھا جا سکا۔ آپ کا محفوظ کام اس ڈیوائس پر محفوظ ہے۔';
+
+  @override
+  String get lateEntriesRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get lateEntriesOriginalTime => 'اصل وقت';
+
+  @override
+  String get lateEntriesEnteredTime => 'درج کرنے کا وقت';
+
+  @override
+  String get lateEntriesEnteredBy => 'درج کرنے والا';
+
+  @override
+  String get printAuditTitle => 'پرنٹ آڈٹ';
+
+  @override
+  String get printAuditSubtitle =>
+      'اس ڈیوائس پر خرچ ہوئے نمبر اور قطار میں لگے صفحات۔ فہرست صرف پڑھتی ہے، رسید نہیں بدلتی۔';
+
+  @override
+  String get printAuditEmptyTitle => 'ابھی کوئی پرنٹ ریکارڈ نہیں';
+
+  @override
+  String get printAuditEmptyBody =>
+      'جب یہ ڈیوائس رسید نمبر جاری کرے یا صفحہ پرنٹ کرے، ریکارڈ یہاں دکھے گا۔';
+
+  @override
+  String get printAuditErrorTitle => 'پرنٹ آڈٹ لوڈ نہیں ہوا';
+
+  @override
+  String get printAuditErrorBody =>
+      'مقامی پرنٹ ریکارڈ پڑھے نہیں جا سکے۔ آپ کی محفوظ رسیدیں اس ڈیوائس پر محفوظ ہیں۔';
+
+  @override
+  String get printAuditRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get printAuditNumberIssued => 'نمبر جاری';
+
+  @override
+  String get printAuditQueued => 'قطار میں';
+
+  @override
+  String get printAuditPrinted => 'چھپ گیا';
+
+  @override
+  String get printAuditFailed => 'ناکام';
+
+  @override
+  String get printAuditNumber => 'نمبر';
+
+  @override
+  String get printAuditOpen => 'پرنٹ آڈٹ';
+
+  @override
+  String printAuditAttempts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count کوششیں',
+      one: '1 کوشش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get actionClose => 'بند کریں';
+
+  @override
+  String get reversalsTitle => 'الٹ اندراجات';
+
+  @override
+  String get reversalsSubtitle =>
+      'ہر الٹ اندراج الگ ریکارڈ ہے۔ اصل رسید کبھی نہیں بدلتی اور اس کے ساتھ کھلی رہتی ہے۔';
+
+  @override
+  String get reversalsEmptyTitle => 'ابھی کوئی الٹ اندراج نہیں';
+
+  @override
+  String get reversalsEmptyBody =>
+      'جب کوئی رسید الٹی جائے، تو اندراج یہاں اصل رسید کے لنک کے ساتھ دکھے گا۔';
+
+  @override
+  String get reversalsErrorTitle => 'الٹ اندراجات لوڈ نہیں ہوئے';
+
+  @override
+  String get reversalsErrorBody =>
+      'مقامی لیجر پڑھا نہیں جا سکا۔ آپ کی محفوظ رسیدیں اب بھی محفوظ ہیں۔';
+
+  @override
+  String reversalsApprovedBy(String name) {
+    return 'منظور کنندہ $name';
+  }
+
+  @override
+  String reversalsOriginalReceipt(String reference) {
+    return 'اصل رسید $reference';
+  }
+
+  @override
+  String reversalsOriginalTitle(String reference) {
+    return 'رسید $reference';
+  }
+
+  @override
+  String get reversalsOriginalMissing =>
+      'اصل رسید اس ڈیوائس پر نہیں، مگر الٹ اندراج ریکارڈ پر ہے۔ چھپی ہوئی کاپی کے لیے اکاؤنٹنٹ سے پوچھیں۔';
+
+  @override
+  String reversalsAdvanceKept(String amount) {
+    return 'پیشگی محفوظ: $amount';
+  }
+
+  @override
+  String reversalsUnchanged(String time) {
+    return '$time کو محفوظ ہوا۔ یہ رسید نہیں بدلی؛ الٹ اندراج ایک نیا اندراج ہے۔';
+  }
+
+  @override
+  String get navCash => 'نقد بندش';
+
+  @override
+  String get cashTitle => 'نقد دن بند کریں';
+
+  @override
+  String get cashSubtitle =>
+      'اپنا کاؤنٹر کھولیں، لیجر کی نقد رقم دیکھیں، پھر دن بند کریں۔';
+
+  @override
+  String get cashOpenHeading => 'کاؤنٹر کھولیں';
+
+  @override
+  String get cashCounter => 'کاؤنٹر کوڈ';
+
+  @override
+  String get cashCounterRequired => 'کاؤنٹر کوڈ لکھیں۔';
+
+  @override
+  String get cashOpeningFloat => 'ابتدائی نقد';
+
+  @override
+  String get cashOpenDay => 'دن کھولیں';
+
+  @override
+  String get cashOpening => 'کھل رہا ہے…';
+
+  @override
+  String get cashLedgerCash => 'لیجر کی نقد رقم';
+
+  @override
+  String get cashUnlinked => 'بغیر دن کی نقد';
+
+  @override
+  String get cashUnlinkedHelp =>
+      'اس تاریخ کی نقد جو کسی نقد دن کی نہیں۔ بندش سے پہلے اسے حل کریں۔';
+
+  @override
+  String get cashExpenses => 'دراز سے ادا شدہ اخراجات';
+
+  @override
+  String get cashCloseDay => 'دن بند کریں';
+
+  @override
+  String get cashClosing => 'بند ہو رہا ہے…';
+
+  @override
+  String get cashSlip => 'پرچی';
+
+  @override
+  String get cashTotalHandover => 'حوالے کی رقم';
+
+  @override
+  String get cashCodeTitle => 'تصدیقی کوڈ';
+
+  @override
+  String get cashCodeOnce =>
+      'یہ کوڈ صرف ایک بار دکھتا ہے۔ حوالے سے پہلے اسے پرچی پر لکھیں۔';
+
+  @override
+  String get cashQueuedTitle => 'بھیجنے کے منتظر';
+
+  @override
+  String get cashQueuedEmpty => 'کوئی چیز منتظر نہیں۔';
+
+  @override
+  String get cashQueuedSaved =>
+      'سرور نے جواب نہیں دیا۔ بندش اپنی کلید کے ساتھ محفوظ ہے اور بعد میں بھیجی جائے گی۔';
+
+  @override
+  String get cashQueuedSend => 'منتظر اشیاء بھیجیں';
+
+  @override
+  String cashQueuedAttempts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count کوششیں',
+      one: '1 کوشش',
+      zero: 'ابھی نہیں بھیجی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cashQueuedSent => 'منتظر اشیاء بھیج دی گئیں۔';
+
+  @override
+  String cashQueuedRemain(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count چیزیں ابھی منتظر ہیں۔',
+      one: '1 چیز ابھی منتظر ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cashNotCollector =>
+      'صرف وہی کیشیئر دن بند کر سکتا ہے جس نے کھولا تھا۔';
+
+  @override
+  String get cashDayClosed => 'یہ نقد دن پہلے ہی بند ہے۔';
+
+  @override
+  String get cashNotConfigured => 'اس ڈیوائس پر نقد راستے ترتیب نہیں دیے گئے۔';
+
+  @override
+  String get cashErrorScope => 'درخواست میں برانچ یا کیشیئر موجود نہیں۔';
+
+  @override
+  String get cashErrorAmount => 'رقم روپے میں لکھیں، مثلاً 5000 یا 5000.50۔';
+
+  @override
+  String get cashErrorLoad => 'نقد ریکارڈ لوڈ نہیں ہوئے۔';
+
+  @override
+  String get cashRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get cashInboxOpen => 'حوالہ ان باکس';
+
+  @override
+  String get cashInboxTitle => 'حوالہ ان باکس';
+
+  @override
+  String get cashInboxSubtitle =>
+      'دوسرا شخص ہر پرچی گنے، فرق کی وجہ لکھے اور نتیجہ محفوظ کرے۔';
+
+  @override
+  String get cashInboxEmptyTitle => 'کوئی پرچی منتظر نہیں';
+
+  @override
+  String get cashInboxEmptyBody =>
+      'جب کوئی کاؤنٹر دن بند کرے گا، پرچی گنتی کے لیے یہاں دکھے گی۔';
+
+  @override
+  String get cashInboxExpected => 'متوقع';
+
+  @override
+  String get cashInboxCounted => 'گنی گئی نقد';
+
+  @override
+  String get cashInboxReason => 'فرق کی وجہ';
+
+  @override
+  String get cashInboxOutcomeDispute => 'اس گنتی پر اعتراض';
+
+  @override
+  String get cashInboxClosedBy => 'بند کرنے والا';
+
+  @override
+  String get cashInboxSubmit => 'گنتی محفوظ کریں';
+
+  @override
+  String get cashInboxCancel => 'منسوخ کریں';
+
+  @override
+  String get cashInboxReceived => 'گنتی محفوظ ہو گئی';
+
+  @override
+  String get cashInboxApprover => 'منظوری دینے والا';
+
+  @override
+  String get cashInboxVariance => 'فرق';
+
+  @override
+  String get cashReceiverIsCloser =>
+      'جس نے دن بند کیا وہی اسے وصول نہیں کر سکتا۔';
+
+  @override
+  String get cashReasonRequired => 'فرق کی مختصر وجہ لکھیں۔';
+
+  @override
+  String get cashAlreadyReceived => 'یہ پرچی پہلے ہی وصول ہو چکی ہے۔';
+
+  @override
+  String get cashReceiptRejected =>
+      'گنتی نے نقد قاعدہ توڑا۔ رقوم دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get cashInboxCodeHelp =>
+      'پرچی پر چھپا کوڈ ثابت کرتا ہے کہ کاغذ آپ کے پاس ہے۔';
+
+  @override
+  String get cashReopen => 'دن دوبارہ کھولیں';
+
+  @override
+  String get cashReopenTitle => 'یہ نقد دن دوبارہ کھولیں؟';
+
+  @override
+  String get cashReopenBody =>
+      'دن دوبارہ کھل جائے گا اور پرانی پرچی منسوخ سمجھی جائے گی۔ وجہ آڈٹ ریکارڈ میں جائے گی۔';
+
+  @override
+  String get cashReopenReason => 'دوبارہ کھولنے کی وجہ';
+
+  @override
+  String get cashReopenConfirm => 'دوبارہ کھولیں';
+
+  @override
+  String get cashReopenDone => 'دن دوبارہ کھل گیا۔ درستی کر کے پھر بند کریں۔';
+
+  @override
+  String get cashReopenNotAllowed => 'صرف بند یا متنازع دن دوبارہ کھل سکتا ہے۔';
+
+  @override
+  String get cashVerifyTitle => 'چھپی پرچی جانچیں';
+
+  @override
+  String get cashVerifySlipNo => 'پرچی نمبر';
+
+  @override
+  String get cashVerifyCode => 'تصدیقی کوڈ';
+
+  @override
+  String get cashVerifyAction => 'کوڈ جانچیں';
+
+  @override
+  String get cashVerifyValid => 'کوڈ اس پرچی سے میل کھاتا ہے۔';
+
+  @override
+  String get cashVerifyInvalid => 'کوڈ اس پرچی سے میل نہیں کھاتا۔';
+
+  @override
+  String get cashVerifyCodeRequired => 'پرچی نمبر اور چھپا ہوا کوڈ لکھیں۔';
+
+  @override
+  String get cashExpenseTitle => 'دراز کے اخراجات';
+
+  @override
+  String get cashExpenseNoCategory =>
+      'اس برانچ میں خرچ کی کوئی قسم نہیں۔ دفتر سے کہیں کہ شامل کرے۔';
+
+  @override
+  String get cashExpenseCategory => 'قسم';
+
+  @override
+  String cashExpenseCap(String amount) {
+    return 'حد $amount';
+  }
+
+  @override
+  String get cashExpenseAmount => 'رقم';
+
+  @override
+  String get cashExpenseNote => 'نوٹ (اختیاری)';
+
+  @override
+  String get cashExpenseAdd => 'خرچ شامل کریں';
+
+  @override
+  String get cashExpenseAdded => 'خرچ شامل ہو گیا۔';
+
+  @override
+  String get cashExpenseRecorded => 'درج ہو گیا، منظوری ضروری نہیں۔';
+
+  @override
+  String get cashExpenseAwaiting =>
+      'منظوری کا منتظر۔ یہ ابھی حوالگی سے کم نہیں ہوتا۔';
+
+  @override
+  String get cashExpenseApproved => 'منظور ہو گیا۔';
+
+  @override
+  String get cashExpenseRejected => 'رد ہو گیا۔ یہ حوالگی سے کم نہیں ہوتا۔';
+
+  @override
+  String get cashExpenseApprove => 'منظور کریں';
+
+  @override
+  String get cashExpenseReject => 'رد کریں';
+
+  @override
+  String get cashExpenseDecisionReason => 'فیصلے کی وجہ';
+
+  @override
+  String get cashExpenseDecisionReasonRequired =>
+      'رد کرنے کے لیے مختصر وجہ لکھیں۔';
+
+  @override
+  String get cashExpensePendingClose =>
+      'ایک خرچ ابھی منظوری کا منتظر ہے۔ بند کرنے سے پہلے اسے منظور یا رد کریں۔';
+
+  @override
+  String get cashExpenseCategoryInvalid =>
+      'یہ خرچ کی قسم اس برانچ میں فعال نہیں۔';
+
+  @override
+  String get cashExpensePhotoRequired => 'اس خرچ کی قسم کے لیے تصویر ضروری ہے۔';
+
+  @override
+  String get cashExpenseSelfDecision =>
+      'جس نے خرچ درج کیا وہی اسے منظور یا رد نہیں کر سکتا۔';
+
+  @override
+  String get cashExpenseAlreadyDecided => 'اس خرچ پر پہلے ہی دوسرا فیصلہ ہے۔';
+
+  @override
+  String get cashExpenseLoadFailed => 'خرچ کی اقسام لوڈ نہیں ہوئیں۔';
+
+  @override
+  String get cashExpensePhotoTake => 'تصویر لیں';
+
+  @override
+  String get cashExpensePhotoRetake => 'دوسری تصویر لیں';
+
+  @override
+  String get cashExpensePhotoReady => 'تصویر بھیجنے کے لیے تیار ہے۔';
+
+  @override
+  String get cashExpensePhotoNeeded =>
+      'اس قسم کے لیے تصویر ضروری ہے۔ خرچ شامل کرنے سے پہلے تصویر لیں۔';
+
+  @override
+  String get cashExpensePhotoAttached => 'تصویر تیار ہے۔';
+
+  @override
+  String get cashExpensePhotoInvalid =>
+      'تصویر قبول نہیں ہوئی۔ 5 MB سے کم JPEG، PNG یا WebP تصویر استعمال کریں۔';
+
+  @override
+  String get cashReopenApprover => 'منظور کرنے والا';
+
+  @override
+  String get cashReopenApproverHelp =>
+      'اس برانچ کے فعال عملے سے منتخب کریں۔ ایک ہی شخص دوبارہ کھول کر منظور نہیں کر سکتا۔';
+
+  @override
+  String get cashReopenApproverRequired => 'دوسرا شخص منتخب کریں۔';
+
+  @override
+  String get cashReopenNoApprover =>
+      'منظوری کے لیے کوئی فعال عملہ دستیاب نہیں۔ دفتر سے کہیں کہ شامل کرے۔';
+
+  @override
+  String get cashReopenDualRequired =>
+      'اس دوبارہ کھولنے کی منظوری دوسرا، مختلف شخص دے۔';
+
+  @override
+  String get cashApprovalsOpen => 'منظوریاں';
+
+  @override
+  String get cashApprovalsTitle => 'خرچ کی منظوریاں';
+
+  @override
+  String get cashApprovalsSubtitle =>
+      'اس برانچ کے وہ دراز اخراجات جو حد سے زیادہ ہیں اور دوسرے شخص کی منظوری کے منتظر ہیں۔';
+
+  @override
+  String get cashApprovalsEmptyTitle => 'کوئی خرچ منتظر نہیں';
+
+  @override
+  String get cashApprovalsEmptyBody =>
+      'حد سے زیادہ خرچ یہاں دوسرے شخص کی منظوری یا رد کے لیے دکھے گا۔';
+
+  @override
+  String get cashApprovalsEnteredBy => 'درج کرنے والا';
+
+  @override
+  String get cashHistoryOpen => 'نقد تاریخ';
+
+  @override
+  String get cashHistoryTitle => 'نقد دن کی تاریخ';
+
+  @override
+  String get cashHistorySubtitle =>
+      'بند اور متنازع دن، ان کے فرق اور رسید منظور کرنے والے کے ساتھ۔ یہ فہرست کسی دن کو نہیں بدلتی۔';
+
+  @override
+  String get cashHistoryEmptyTitle => 'ابھی کوئی دن بند نہیں';
+
+  @override
+  String get cashHistoryEmptyBody =>
+      'جب دن بند ہوگا، یہاں اس کی گنتی اور منظور کرنے والا دکھے گا۔';
+
+  @override
+  String get cashHistoryTotal => 'حوالے کیا';
+
+  @override
+  String get cashHistoryCounted => 'گنا';
+
+  @override
+  String get cashHistoryVariance => 'فرق';
+
+  @override
+  String get cashHistoryApprover => 'منظوری دینے والا';
+
+  @override
+  String get cashHistoryNoReceipt => 'ابھی گنا نہیں گیا';
+
+  @override
+  String get cashToHandOver => 'حوالے کرنے کے لیے';
+
+  @override
+  String get cashExpenseQueuedBeforeClose =>
+      'پہلے منتظر اخراجات بھیجے جائیں گے، پھر دن بند ہوگا۔ بندش بھیجنے کی فہرست میں محفوظ ہے۔';
+
+  @override
+  String get cashHistoryAccepted => 'قبول';
+
+  @override
+  String get cashHistoryWithVariance => 'فرق کے ساتھ قبول';
+
+  @override
+  String get cashHistoryDisputed => 'متنازع';
+
+  @override
+  String get cashPhotoView => 'تصویر دیکھیں';
+
+  @override
+  String get cashPhotoTitle => 'خرچ کی تصویر';
+
+  @override
+  String get cashPhotoLoadFailed => 'تصویر لوڈ نہیں ہوئی۔';
+
+  @override
+  String get cashPhotoClose => 'بند کریں';
+
+  @override
+  String get cashHistoryExpenses => 'اخراجات';
+
+  @override
+  String get cashHistoryHideExpenses => 'اخراجات چھپائیں';
+
+  @override
+  String get cashHistoryNoExpenses => 'اس دن کوئی خرچ نہیں۔';
+
+  @override
+  String get cashHistoryExpensesFailed => 'اخراجات لوڈ نہیں ہوئے۔';
+
+  @override
+  String get cashExpenseQueued =>
+      'سرور نے جواب نہیں دیا۔ خرچ اور اس کی تصویر اسی ڈیوائس پر محفوظ ہیں اور بعد میں بھیجے جائیں گے۔';
+
+  @override
+  String get cashExpenseQueueTitle => 'بھیجنے کے منتظر اخراجات';
+
+  @override
+  String get cashExpenseQueueFull =>
+      'آف لائن اخراجات کی فہرست بھر گئی ہے۔ پہلے منتظر اخراجات بھیجیں۔';
+
+  @override
+  String get cashExpensePhotoTooLarge =>
+      'یہ تصویر اس ڈیوائس پر رکھنے کے لیے بہت بڑی ہے۔ کنکشن آنے پر خرچ شامل کریں۔';
+
+  @override
+  String get cashIncomplete => 'نامکمل';
+
+  @override
+  String get cashExpensesNotLoaded =>
+      'اخراجات لوڈ نہیں ہوئے۔ حوالے کرنے کی رقم نامکمل ہے۔';
+
+  @override
+  String get navAdmissions => 'داخلے';
+
+  @override
+  String get admissionsTitle => 'داخلے';
+
+  @override
+  String get admissionsSubtitle =>
+      'انکوائریاں، مراحل، میرٹ، فیس کا تخمینہ اور داخلہ پیک۔';
+
+  @override
+  String get admissionsTabInbox => 'ان باکس';
+
+  @override
+  String get admissionsTabPipeline => 'پائپ لائن';
+
+  @override
+  String get admissionsTabMerit => 'میرٹ';
+
+  @override
+  String get admissionsNewEnquiry => 'نئی انکوائری';
+
+  @override
+  String get admissionsSearchHint => 'بچے، حوالہ یا فون سے تلاش کریں';
+
+  @override
+  String get admissionsEmptyTitle => 'ابھی کوئی انکوائری نہیں';
+
+  @override
+  String get admissionsEmptyBody => 'ڈیسک پر درج انکوائریاں یہاں نظر آتی ہیں۔';
+
+  @override
+  String get admissionsErrorTitle => 'داخلے لوڈ نہیں ہوئے';
+
+  @override
+  String get admissionsRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get admissionsOfflinePending => 'بھیجنے کے منتظر';
+
+  @override
+  String get admissionsSendWaiting => 'منتظر بھیجیں';
+
+  @override
+  String get admissionsSaved => 'انکوائری محفوظ ہو گئی';
+
+  @override
+  String get admissionsSavedOffline =>
+      'اسی ڈیوائس پر محفوظ ہے۔ کنکشن آنے پر بھیج دی جائے گی۔';
+
+  @override
+  String get admissionsOfflineReadOnly =>
+      'آخری لوڈ فہرست دکھائی جا رہی ہے۔ تبدیلی کے لیے کنکشن درکار ہے۔';
+
+  @override
+  String get admissionsNoWrite => 'صرف پڑھنے کی اجازت';
+
+  @override
+  String get admissionsDetail => 'انکوائری';
+
+  @override
+  String get admissionsHistory => 'مراحل کی تاریخ';
+
+  @override
+  String get admissionsChangeStage => 'مرحلہ بدلیں';
+
+  @override
+  String get admissionsReasonLabel => 'وجہ';
+
+  @override
+  String get admissionsReasonRequired => 'مرحلہ بدلنے سے پہلے وجہ لکھیں۔';
+
+  @override
+  String get admissionsAdvance => 'منتقل کریں';
+
+  @override
+  String get admissionsQuoteTitle => 'فیس کا تخمینہ';
+
+  @override
+  String get admissionsQuoteClass => 'کلاس';
+
+  @override
+  String get admissionsQuoteSibling => 'بہن بھائی رعایت (10%)';
+
+  @override
+  String get admissionsQuoteScholarship => 'اسکالرشپ %';
+
+  @override
+  String get admissionsQuoteGet => 'تخمینہ لیں';
+
+  @override
+  String get admissionsQuoteMonthly => 'ماہانہ';
+
+  @override
+  String get admissionsQuoteOneTime => 'یکمشت';
+
+  @override
+  String get admissionsQuoteDiscount => 'رعایت';
+
+  @override
+  String get admissionsQuoteWhatsApp => 'واٹس ایپ پیغام';
+
+  @override
+  String get admissionsQuoteCopy => 'پیغام کاپی کریں';
+
+  @override
+  String get admissionsQuoteCopied => 'واٹس ایپ پیغام کاپی ہو گیا';
+
+  @override
+  String get admissionsQuoteOfflineCached =>
+      'آف لائن۔ اس کلاس کا آخری تخمینہ دکھایا جا رہا ہے۔';
+
+  @override
+  String get admissionsPackTitle => 'داخلہ پیک';
+
+  @override
+  String get admissionsPackOpen => 'داخلہ پیک دیکھیں';
+
+  @override
+  String get admissionsPackPrice => 'فارم کی قیمت';
+
+  @override
+  String get admissionsBooks => 'کتابیں';
+
+  @override
+  String get admissionsUniforms => 'یونیفارم';
+
+  @override
+  String get admissionsChecklist => 'دستاویزات کی فہرست';
+
+  @override
+  String get admissionsDeclaration => 'اقرار نامہ';
+
+  @override
+  String get admissionsPhoto => 'طالب علم کی تصویر';
+
+  @override
+  String get admissionsPackOrder => 'آرڈر';
+
+  @override
+  String get admissionsFamilyMatches => 'ملتے جلتے خاندان';
+
+  @override
+  String get admissionsFamilyNone =>
+      'اس فون یا شناختی کارڈ سے کوئی خاندان نہیں ملا۔';
+
+  @override
+  String get admissionsLinkFamily => 'یہ خاندان منسلک کریں';
+
+  @override
+  String get admissionsLinkedFamily => 'خاندان سے منسلک';
+
+  @override
+  String get admissionsStartNewFamily => 'نیا خاندان بنائیں';
+
+  @override
+  String get admissionsChildName => 'بچے کا نام';
+
+  @override
+  String get admissionsChildNameUrdu => 'بچے کا نام (اردو)';
+
+  @override
+  String get admissionsGuardianName => 'سرپرست کا نام';
+
+  @override
+  String get admissionsPhone => 'سرپرست کا فون (+92...)';
+
+  @override
+  String get admissionsCnic => 'سرپرست کا شناختی کارڈ (اختیاری)';
+
+  @override
+  String get admissionsClass => 'کلاس';
+
+  @override
+  String get admissionsAcademicYear => 'تعلیمی سال';
+
+  @override
+  String get admissionsNotes => 'نوٹ (اختیاری)';
+
+  @override
+  String get admissionsSource => 'ذریعہ';
+
+  @override
+  String get admissionsNext => 'اگلا';
+
+  @override
+  String get admissionsBack => 'واپس';
+
+  @override
+  String get admissionsSubmit => 'انکوائری محفوظ کریں';
+
+  @override
+  String get admissionsStepChild => 'بچہ';
+
+  @override
+  String get admissionsStepGuardian => 'سرپرست';
+
+  @override
+  String get admissionsStepReview => 'جائزہ';
+
+  @override
+  String get admissionsChildRequired => 'بچے کا نام اور کلاس لکھیں۔';
+
+  @override
+  String get admissionsGuardianRequired => 'سرپرست کا نام اور فون لکھیں۔';
+
+  @override
+  String get admissionsDuplicatePhone =>
+      'یہ فون پہلے سے ایک انکوائری میں استعمال ہو رہا ہے';
+
+  @override
+  String get admissionsDuplicatePhoneHelp =>
+      'موجودہ انکوائری کھولیں یا بہن بھائی شامل کرنے کے لیے اس کا خاندان منسلک کریں۔';
+
+  @override
+  String get admissionsScoresTitle => 'نمبر';
+
+  @override
+  String get admissionsAddScore => 'نمبر شامل کریں';
+
+  @override
+  String get admissionsScoreKind => 'قسم';
+
+  @override
+  String get admissionsScoreValue => 'نمبر (100 میں سے)';
+
+  @override
+  String get admissionsScoreTest => 'ٹیسٹ';
+
+  @override
+  String get admissionsScoreInterview => 'انٹرویو';
+
+  @override
+  String get admissionsStageEnquiry => 'انکوائری';
+
+  @override
+  String get admissionsStageTest => 'ٹیسٹ';
+
+  @override
+  String get admissionsStageResult => 'نتیجہ';
+
+  @override
+  String get admissionsStageAdmission => 'داخلہ';
+
+  @override
+  String get admissionsStageFeePaid => 'فیس ادا';
+
+  @override
+  String get admissionsStageLost => 'ضائع';
+
+  @override
+  String get admissionsStageCount => 'اس مرحلے میں';
+
+  @override
+  String get admissionsMeritEmpty => 'ابھی کوئی نمبر درج نہیں';
+
+  @override
+  String get admissionsFamilyShare => 'خاندان اور سرپرست مشترک';
+
+  @override
+  String get admissionsReminders => 'یاد دہانیاں';
+
+  @override
+  String get admissionsReminderOverdue => 'تاخیر';
+
+  @override
+  String get admissionsFollowUp => 'فالو اپ';
+
+  @override
+  String get admissionsFollowUpColumn => 'فالو اپ';
+
+  @override
+  String get admissionsSetFollowUp => 'فالو اپ مقرر کریں';
+
+  @override
+  String get admissionsFollowUpNote => 'فالو اپ نوٹ';
+
+  @override
+  String get admissionsFollowUpToday => 'آج';
+
+  @override
+  String get admissionsFollowUpTomorrow => 'کل';
+
+  @override
+  String get admissionsFollowUpClear => 'فالو اپ ہٹائیں';
+
+  @override
+  String get admissionsCall => 'کال کریں';
+
+  @override
+  String get admissionsWhatsApp => 'واٹس ایپ';
+
+  @override
+  String get admissionsWhatsAppMessage =>
+      'السلام علیکم، داخلے کی انکوائری کے بارے میں';
+
+  @override
+  String get admissionsConvert => 'داخلے میں تبدیل کریں';
+
+  @override
+  String get admissionsConverted => 'داخلے میں تبدیل ہو گیا';
+
+  @override
+  String get admissionsDragHint => 'کارڈ کو اگلے مرحلے پر کھینچیں';
+
+  @override
+  String get admissionsPrintPdf => 'پی ڈی ایف پرنٹ / محفوظ کریں';
+
+  @override
+  String get admissionsPdfDone => 'پی ڈی ایف پرنٹر کو بھیج دی گئی';
+
+  @override
+  String get admissionsPdfFailed => 'پی ڈی ایف ناکام';
+
+  @override
+  String get admissionsPackQr => 'واپسی ٹریکنگ کیو آر';
+
+  @override
+  String get admissionsQuoteUrduPdf => 'اردو پی ڈی ایف';
+
+  @override
+  String get admissionsQuotePrintPdf => 'اردو پی ڈی ایف پرنٹ کریں';
+
+  @override
+  String get admissionsQuoteShareWhatsApp => 'واٹس ایپ پر بھیجیں';
+
+  @override
+  String get admissionsSlaOverdue => 'وقت گزر گیا';
+
+  @override
+  String get admissionsNoReminders => 'کوئی فالو اپ باقی نہیں';
+
+  @override
+  String get admissionsPrintPack => 'داخلہ پیک پرنٹ کریں';
+
+  @override
+  String get admissionsPreviousSchool => 'پچھلا اسکول';
+}

@@ -1,0 +1,503 @@
+{
+  "@@locale": "en",
+  "appTitle": "CampusCore",
+  "identitySetupTitle": "Set up your school identity",
+  "identitySetupBody": "Your school name, logo and colours are set by your administrator. Nothing is pre-filled.",
+  "offlineStatus": "Offline",
+  "syncPending": "Changes waiting to sync",
+  "syncedStatus": "Synced",
+  "reviewNeeded": "Review needed",
+  "syncNow": "Sync now",
+  "navHome": "Home",
+  "navFees": "Fees",
+  "navAttendance": "Attendance",
+  "navGate": "Gate",
+  "navMessages": "Messages",
+  "navStudents": "Students",
+  "navTeacher": "Teacher",
+  "navAcademics": "Academics",
+  "navTimetable": "Timetable",
+  "navExam": "Exam",
+  "navQuran": "Quran",
+  "navStaff": "Staff",
+  "navWorkload": "Workload",
+  "navPayroll": "Payroll",
+  "navTransport": "Transport",
+  "navStores": "Stores",
+  "navLibrary": "Library",
+  "navSafety": "Safety and wellbeing",
+  "navConsent": "Consent and governance",
+  "navPrincipal": "Principal dashboard",
+  "navPublic": "Public website",
+  "navAi": "AI Assistants",
+  "navParent": "Parent app",
+  "navSettings": "Settings",
+  "actionSave": "Save",
+  "actionCancel": "Cancel",
+  "actionRetry": "Try again",
+  "actionConfirm": "Confirm",
+  "actionExport": "Export",
+  "emptyTitle": "Nothing here yet",
+  "errorTitle": "Something went wrong",
+  "deniedTitle": "You do not have access",
+  "deniedBody": "Ask your administrator for a role that can grant access: {roles}.",
+  "@deniedBody": {
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "feeDue": "Fee due",
+  "feeCollect": "Collect and print",
+  "feeReversalHint": "Corrections are made by reversal, never by editing.",
+  "attendancePresent": "Present",
+  "attendanceAbsent": "Absent",
+  "attendanceLate": "Late",
+  "attendanceExcused": "Excused",
+  "trialEndsIn": "Trial ends in {days, plural, =0{today} =1{1 day} other{{days} days}}",
+  "@trialEndsIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "lockedNotice": "This school is locked. You can still export your data.",
+  "identitySetupNote": "Your school name prints on every receipt. Set it once on this device; enrol the device first.",
+  "identitySetupCta": "Configure identity",
+  "consoleTitle": "CampusCore Platform Console",
+  "consoleScaffoldBody": "Platform console scaffold. Connect platform SSO, MFA, device binding and server-enforced operator scopes before exposing tenant or billing controls.",
+  "modulePending": "This module is built by a later build prompt. Nothing on this screen is simulated data.",
+  "navigationMenu": "Navigation",
+  "navSync": "Sync",
+  "syncCentreTitle": "Sync centre",
+  "syncCentreSubtitle": "Nothing is lost. Every queued change and every conflict, in plain language.",
+  "syncQueued": "Queued changes",
+  "syncOldest": "Oldest {age}",
+  "@syncOldest": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLastSync": "Last sync",
+  "syncNever": "Not yet",
+  "syncConflicts": "Conflicts",
+  "syncNeedsPerson": "Needs a person",
+  "syncDeviceLease": "Device lease",
+  "syncLeaseValid": "Valid",
+  "syncLeaseExpiring": "Renews soon",
+  "syncLeaseReadOnly": "Read only",
+  "syncLeaseExpired": "Expired",
+  "syncLeaseRenewsIn": "Renews in {age}",
+  "@syncLeaseRenewsIn": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "syncCloudReachable": "Cloud reachable",
+  "syncOfflineTitle": "No internet",
+  "syncOfflineBody": "Attendance, fee collection, gate scans and marks still work on this device. They are saved here and sent when the connection returns.",
+  "syncReadOnlyTitle": "Read only",
+  "syncReadOnlyBody": "The device lease is out of date. You can read and export, but new privileged changes are held.",
+  "syncReviewNeeded": "Review needed",
+  "syncThisDevice": "This device",
+  "syncCloud": "Cloud",
+  "syncNewOperationNote": "Your choice is saved as a new change. The old record is never edited.",
+  "syncKeepLocal": "Keep this device's version",
+  "syncKeepServer": "Keep the cloud version",
+  "syncOutboxTitle": "Outbox",
+  "syncEntryStateQueued": "Queued",
+  "syncEntryStateSending": "Sending",
+  "syncEntryStateRejected": "Rejected",
+  "syncEntryStateConflict": "Conflict",
+  "syncEmptyTitle": "All changes are in",
+  "syncEmptyBody": "There is nothing waiting to sync and no conflict to review.",
+  "syncErrorBody": "The sync centre could not be read. Your saved changes are still safe on this device.",
+  "syncResolved": "Saved as a new change.",
+  "syncResolveFailed": "The choice could not be saved. Try again.",
+  "syncDeniedBody": "Ask your administrator for a role that can review sync.",
+  "syncJustNow": "just now",
+  "syncMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@syncMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@syncHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncDaysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@syncDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncAttemptCount": "{count, plural, =1{1 attempt} other{{count} attempts}}",
+  "@syncAttemptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "navLateEntries": "Late entries",
+  "lateEntriesTitle": "Late entries",
+  "lateEntriesSubtitle": "Records entered after an outage. The real time and the entry time are both shown.",
+  "lateEntriesEmptyTitle": "No late entries",
+  "lateEntriesEmptyBody": "When staff enter a record after an outage, it appears here with its evidence.",
+  "lateEntriesErrorTitle": "The late entries did not load",
+  "lateEntriesErrorBody": "The local outbox could not be read. Your saved work is still safe on this device.",
+  "lateEntriesRetry": "Try again",
+  "lateEntriesOriginalTime": "Original time",
+  "lateEntriesEnteredTime": "Entered time",
+  "lateEntriesEnteredBy": "Entered by",
+  "printAuditTitle": "Print audit",
+  "printAuditSubtitle": "The numbers this device spent and the pages it queued. The list only reads; nothing here changes a receipt.",
+  "printAuditEmptyTitle": "No print activity yet",
+  "printAuditEmptyBody": "When this device issues a receipt number or prints a page, the record appears here.",
+  "printAuditErrorTitle": "The print audit did not load",
+  "printAuditErrorBody": "The local print records could not be read. Your saved receipts are still safe on this device.",
+  "printAuditRetry": "Try again",
+  "printAuditNumberIssued": "Number issued",
+  "printAuditQueued": "Waiting",
+  "printAuditPrinted": "Printed",
+  "printAuditFailed": "Failed",
+  "printAuditNumber": "No.",
+  "printAuditOpen": "Print audit",
+  "printAuditAttempts": "{count, plural, =1{1 attempt} other{{count} attempts}}",
+  "@printAuditAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionClose": "Close",
+  "reversalsTitle": "Reversals",
+  "reversalsSubtitle": "Each reversal is a separate entry. The original receipt is never changed and stays open beside it.",
+  "reversalsEmptyTitle": "No reversals yet",
+  "reversalsEmptyBody": "When a receipt is reversed, the entry appears here with a link to the original receipt.",
+  "reversalsErrorTitle": "The reversals did not load",
+  "reversalsErrorBody": "The local ledger could not be read. Your saved receipts are still safe.",
+  "reversalsApprovedBy": "Approved by {name}",
+  "@reversalsApprovedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reversalsOriginalReceipt": "Original receipt {reference}",
+  "@reversalsOriginalReceipt": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "reversalsOriginalTitle": "Receipt {reference}",
+  "@reversalsOriginalTitle": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "reversalsOriginalMissing": "The original receipt is not on this device, but the reversal is still on record. Ask the accountant for the printed copy.",
+  "reversalsAdvanceKept": "Advance kept: {amount}",
+  "@reversalsAdvanceKept": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reversalsUnchanged": "Saved {time}. This receipt is unchanged; the reversal is a new entry.",
+  "@reversalsUnchanged": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "navCash": "Cash close",
+  "cashTitle": "Close the cash day",
+  "cashSubtitle": "Open your counter, check the cash the ledger links to it, then close the day.",
+  "cashOpenHeading": "Open a counter",
+  "cashCounter": "Counter code",
+  "cashCounterRequired": "Enter the counter code.",
+  "cashOpeningFloat": "Opening float",
+  "cashOpenDay": "Open the day",
+  "cashOpening": "Opening…",
+  "cashLedgerCash": "Cash in the ledger",
+  "cashUnlinked": "Cash with no day",
+  "cashUnlinkedHelp": "Cash taken on this date that no cash day owns. Resolve it before the close.",
+  "cashExpenses": "Expenses paid from the drawer",
+  "cashCloseDay": "Close the day",
+  "cashClosing": "Closing…",
+  "cashSlip": "Slip",
+  "cashTotalHandover": "Handed over",
+  "cashCodeTitle": "Verification code",
+  "cashCodeOnce": "This code shows once. Write it on the slip before you hand it over.",
+  "cashQueuedTitle": "Waiting to send",
+  "cashQueuedEmpty": "Nothing is waiting.",
+  "cashQueuedSaved": "The server did not answer. The close is saved with its key and will send later.",
+  "cashQueuedSend": "Send waiting items",
+  "cashQueuedAttempts": "{count, plural, =0{not sent yet} =1{1 attempt} other{{count} attempts}}",
+  "@cashQueuedAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashQueuedSent": "The waiting items were sent.",
+  "cashQueuedRemain": "{count, plural, =1{1 item still waits.} other{{count} items still wait.}}",
+  "@cashQueuedRemain": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cashNotCollector": "Only the cashier who opened the day can close it.",
+  "cashDayClosed": "This cash day is already closed.",
+  "cashNotConfigured": "The cash routes are not set up for this device.",
+  "cashErrorScope": "The request is missing the branch or cashier.",
+  "cashErrorAmount": "Enter an amount in rupees, for example 5000 or 5000.50.",
+  "cashErrorLoad": "The cash records did not load.",
+  "cashRetry": "Try again",
+  "cashInboxOpen": "Handover inbox",
+  "cashInboxTitle": "Handover inbox",
+  "cashInboxSubtitle": "A second person counts each slip, gives a reason for any difference, and records the outcome.",
+  "cashInboxEmptyTitle": "No slip is waiting",
+  "cashInboxEmptyBody": "When a counter closes its day, the slip appears here for a count.",
+  "cashInboxExpected": "Expected",
+  "cashInboxCounted": "Counted cash",
+  "cashInboxReason": "Reason for the difference",
+  "cashInboxOutcomeDispute": "Dispute this count",
+  "cashInboxClosedBy": "Closed by",
+  "cashInboxSubmit": "Save count",
+  "cashInboxCancel": "Cancel",
+  "cashInboxReceived": "Count saved",
+  "cashInboxApprover": "Approved by",
+  "cashInboxVariance": "Difference",
+  "cashReceiverIsCloser": "The person who closed the day cannot receive it.",
+  "cashReasonRequired": "Write a short reason for the difference.",
+  "cashAlreadyReceived": "This slip was already received.",
+  "cashReceiptRejected": "The count broke a cash rule. Check the amounts and try again.",
+  "cashInboxCodeHelp": "The code printed on the slip proves the paper is in hand.",
+  "cashReopen": "Reopen the day",
+  "cashReopenTitle": "Reopen this cash day?",
+  "cashReopenBody": "The day returns to open and the old slip is superseded. The reason goes into the audit record.",
+  "cashReopenReason": "Reason for reopening",
+  "cashReopenConfirm": "Reopen",
+  "cashReopenDone": "The day is open again. Correct it and close it again.",
+  "cashReopenNotAllowed": "Only a closed or disputed day can be reopened.",
+  "cashVerifyTitle": "Check a printed slip",
+  "cashVerifySlipNo": "Slip number",
+  "cashVerifyCode": "Verification code",
+  "cashVerifyAction": "Check the code",
+  "cashVerifyValid": "The code matches this slip.",
+  "cashVerifyInvalid": "The code does not match this slip.",
+  "cashVerifyCodeRequired": "Enter the slip number and the printed code.",
+  "cashExpenseTitle": "Drawer expenses",
+  "cashExpenseNoCategory": "This branch has no expense category. Ask the office to add one.",
+  "cashExpenseCategory": "Category",
+  "cashExpenseCap": "cap {amount}",
+  "@cashExpenseCap": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashExpenseAmount": "Amount",
+  "cashExpenseNote": "Note (optional)",
+  "cashExpenseAdd": "Add expense",
+  "cashExpenseAdded": "Expense added.",
+  "cashExpenseRecorded": "Recorded, no approval needed.",
+  "cashExpenseAwaiting": "Waits for approval. It does not reduce the handover yet.",
+  "cashExpenseApproved": "Approved.",
+  "cashExpenseRejected": "Rejected. It does not reduce the handover.",
+  "cashExpenseApprove": "Approve",
+  "cashExpenseReject": "Reject",
+  "cashExpenseDecisionReason": "Reason for the decision",
+  "cashExpenseDecisionReasonRequired": "A rejection needs a short reason.",
+  "cashExpensePendingClose": "An expense still waits for approval. Approve or reject it before the close.",
+  "cashExpenseCategoryInvalid": "That expense category is not active in this branch.",
+  "cashExpensePhotoRequired": "This expense category needs a photo.",
+  "cashExpenseSelfDecision": "The person who entered the expense cannot approve or reject it.",
+  "cashExpenseAlreadyDecided": "This expense already has a different decision.",
+  "cashExpenseLoadFailed": "The expense categories did not load.",
+  "cashExpensePhotoTake": "Take a photo",
+  "cashExpensePhotoRetake": "Take another photo",
+  "cashExpensePhotoReady": "A photo is ready to send.",
+  "cashExpensePhotoNeeded": "This category needs a photo. Take one before you add the expense.",
+  "cashExpensePhotoAttached": "Photo ready.",
+  "cashExpensePhotoInvalid": "The photo was refused. Use a JPEG, PNG or WebP image under 5 MB.",
+  "cashReopenApprover": "Approver",
+  "cashReopenApproverHelp": "Pick an active staff member of this branch. The same person cannot reopen and approve.",
+  "cashReopenApproverRequired": "Choose a second person.",
+  "cashReopenNoApprover": "No active staff member is available to approve. Ask the office to add one.",
+  "cashReopenDualRequired": "A second, different person must approve this reopen.",
+  "cashApprovalsOpen": "Approvals",
+  "cashApprovalsTitle": "Expense approvals",
+  "cashApprovalsSubtitle": "Above-limit drawer expenses that wait for a second person across this branch.",
+  "cashApprovalsEmptyTitle": "No expense waits",
+  "cashApprovalsEmptyBody": "An above-limit expense appears here for a second person to approve or reject.",
+  "cashApprovalsEnteredBy": "Entered by",
+  "cashHistoryOpen": "Cash history",
+  "cashHistoryTitle": "Cash day history",
+  "cashHistorySubtitle": "Closed and disputed days with their variances and receipt approvers. This list never changes a day.",
+  "cashHistoryEmptyTitle": "No closed day yet",
+  "cashHistoryEmptyBody": "When a day closes, it appears here with its count and approver.",
+  "cashHistoryTotal": "Handed over",
+  "cashHistoryCounted": "Counted",
+  "cashHistoryVariance": "Difference",
+  "cashHistoryApprover": "Approved by",
+  "cashHistoryNoReceipt": "not counted yet",
+  "cashToHandOver": "To hand over",
+  "cashExpenseQueuedBeforeClose": "Queued expenses send first, then the day close. The close is saved in the waiting list.",
+  "cashHistoryAccepted": "Accepted",
+  "cashHistoryWithVariance": "Accepted with a difference",
+  "cashHistoryDisputed": "Disputed",
+  "cashPhotoView": "View photo",
+  "cashPhotoTitle": "Expense photo",
+  "cashPhotoLoadFailed": "The photo did not load.",
+  "cashPhotoClose": "Close",
+  "cashHistoryExpenses": "Expenses",
+  "cashHistoryHideExpenses": "Hide expenses",
+  "cashHistoryNoExpenses": "No expense on this day.",
+  "cashHistoryExpensesFailed": "The expenses did not load.",
+  "cashExpenseQueued": "The server did not answer. The expense and its photo are saved on this device and will send later.",
+  "cashExpenseQueueTitle": "Expenses waiting to send",
+  "cashExpenseQueueFull": "The offline expense list is full. Send the waiting expenses first.",
+  "cashExpensePhotoTooLarge": "This photo is too large to keep on this device. Add the expense when the connection returns.",
+  "cashIncomplete": "Incomplete",
+  "cashExpensesNotLoaded": "The expenses did not load. The hand-over figure is incomplete.",
+  "navAdmissions": "Admissions",
+  "admissionsTitle": "Admissions",
+  "admissionsSubtitle": "Enquiries, stages, merit, fees quotes and admission packs.",
+  "admissionsTabInbox": "Inbox",
+  "admissionsTabPipeline": "Pipeline",
+  "admissionsTabMerit": "Merit",
+  "admissionsNewEnquiry": "New enquiry",
+  "admissionsSearchHint": "Search child, reference or phone",
+  "admissionsEmptyTitle": "No enquiries yet",
+  "admissionsEmptyBody": "Enquiries captured at the desk appear here.",
+  "admissionsErrorTitle": "Admissions did not load",
+  "admissionsRetry": "Retry",
+  "admissionsOfflinePending": "Waiting to send",
+  "admissionsSendWaiting": "Send waiting",
+  "admissionsSaved": "Enquiry saved",
+  "admissionsSavedOffline": "Saved on this device. It will send when the connection returns.",
+  "admissionsOfflineReadOnly": "Showing the last loaded list. Changes need a connection.",
+  "admissionsNoWrite": "Read-only access",
+  "admissionsDetail": "Enquiry",
+  "admissionsHistory": "Stage history",
+  "admissionsChangeStage": "Change stage",
+  "admissionsReasonLabel": "Reason",
+  "admissionsReasonRequired": "Add a reason before changing the stage.",
+  "admissionsAdvance": "Move to",
+  "admissionsQuoteTitle": "Fees quote",
+  "admissionsQuoteClass": "Class",
+  "admissionsQuoteSibling": "Sibling discount (10%)",
+  "admissionsQuoteScholarship": "Scholarship %",
+  "admissionsQuoteGet": "Get quote",
+  "admissionsQuoteMonthly": "Monthly",
+  "admissionsQuoteOneTime": "One-time",
+  "admissionsQuoteDiscount": "Discount",
+  "admissionsQuoteWhatsApp": "WhatsApp message",
+  "admissionsQuoteCopy": "Copy message",
+  "admissionsQuoteCopied": "WhatsApp message copied",
+  "admissionsQuoteOfflineCached": "Offline. Showing the last quote for this class.",
+  "admissionsPackTitle": "Admission pack",
+  "admissionsPackOpen": "View admission pack",
+  "admissionsPackPrice": "Form price",
+  "admissionsBooks": "Books",
+  "admissionsUniforms": "Uniforms",
+  "admissionsChecklist": "Documents checklist",
+  "admissionsDeclaration": "Declaration",
+  "admissionsPhoto": "Student photo",
+  "admissionsPackOrder": "Order",
+  "admissionsFamilyMatches": "Matching families",
+  "admissionsFamilyNone": "No existing family matches this phone or CNIC.",
+  "admissionsLinkFamily": "Link this family",
+  "admissionsLinkedFamily": "Linked to family",
+  "admissionsStartNewFamily": "Create a new family",
+  "admissionsChildName": "Child name",
+  "admissionsChildNameUrdu": "Child name (Urdu)",
+  "admissionsGuardianName": "Guardian name",
+  "admissionsPhone": "Guardian phone (+92...)",
+  "admissionsCnic": "Guardian CNIC (optional)",
+  "admissionsClass": "Class",
+  "admissionsAcademicYear": "Academic year",
+  "admissionsNotes": "Notes (optional)",
+  "admissionsSource": "Source",
+  "admissionsNext": "Next",
+  "admissionsBack": "Back",
+  "admissionsSubmit": "Save enquiry",
+  "admissionsStepChild": "Child",
+  "admissionsStepGuardian": "Guardian",
+  "admissionsStepReview": "Review",
+  "admissionsChildRequired": "Enter the child name and class.",
+  "admissionsGuardianRequired": "Enter the guardian name and phone.",
+  "admissionsDuplicatePhone": "This phone is already used by an enquiry",
+  "admissionsDuplicatePhoneHelp": "Open the existing enquiry or link its family to add a sibling.",
+  "admissionsScoresTitle": "Scores",
+  "admissionsAddScore": "Add score",
+  "admissionsScoreKind": "Kind",
+  "admissionsScoreValue": "Score (out of 100)",
+  "admissionsScoreTest": "Test",
+  "admissionsScoreInterview": "Interview",
+  "admissionsStageEnquiry": "Enquiry",
+  "admissionsStageTest": "Test",
+  "admissionsStageResult": "Result",
+  "admissionsStageAdmission": "Admission",
+  "admissionsStageFeePaid": "Fee paid",
+  "admissionsStageLost": "Lost",
+  "admissionsStageCount": "In stage",
+  "admissionsMeritEmpty": "No scores entered yet",
+  "admissionsFamilyShare": "Family and guardian shared",
+  "admissionsReminders": "Reminders",
+  "admissionsReminderOverdue": "overdue",
+  "admissionsFollowUp": "Follow-up",
+  "admissionsFollowUpColumn": "Follow-up",
+  "admissionsSetFollowUp": "Set follow-up",
+  "admissionsFollowUpNote": "Follow-up note",
+  "admissionsFollowUpToday": "Today",
+  "admissionsFollowUpTomorrow": "Tomorrow",
+  "admissionsFollowUpClear": "Clear follow-up",
+  "admissionsCall": "Call",
+  "admissionsWhatsApp": "WhatsApp",
+  "admissionsWhatsAppMessage": "Hello, about the admission enquiry for",
+  "admissionsConvert": "Convert to admission",
+  "admissionsConverted": "Converted to admission",
+  "admissionsDragHint": "Drag a card to the next stage",
+  "admissionsPrintPdf": "Print / save PDF",
+  "admissionsPdfDone": "PDF sent to the printer",
+  "admissionsPdfFailed": "PDF failed",
+  "admissionsPackQr": "Return tracking QR",
+  "admissionsQuoteUrduPdf": "Urdu PDF",
+  "admissionsQuotePrintPdf": "Print Urdu PDF",
+  "admissionsQuoteShareWhatsApp": "Share on WhatsApp",
+  "admissionsSlaOverdue": "SLA overdue",
+  "admissionsNoReminders": "No follow-ups due",
+  "admissionsPrintPack": "Print admission pack",
+  "admissionsPreviousSchool": "Previous school"
+}

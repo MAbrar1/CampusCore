@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.invalid/campuscore/sync-operation-8.json",
+  "title": "CampusCore Sync Operation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operationId", "branchId", "actorId", "entityType", "entityId", "operationType", "baseRevision", "schemaVersion", "payloadHash", "payload"],
+  "properties": {
+    "operationId": { "type": "string", "format": "uuid" },
+    "branchId": { "type": "string", "format": "uuid" },
+    "actorId": { "type": "string", "format": "uuid" },
+    "entityType": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "entityId": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "operationType": { "enum": ["create", "update", "append", "tombstone"] },
+    "baseRevision": { "type": "integer", "minimum": 0 },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "payloadHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "payload": { "type": "object" }
+  }
+}

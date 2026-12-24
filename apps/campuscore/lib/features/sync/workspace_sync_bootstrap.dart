@@ -1,0 +1,815 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:campuscore_domain/campuscore_domain.dart';
+import 'package:campuscore_sync_client/campuscore_sync_client.dart';
+import 'package:campuscore_sync_client/campuscore_sync_store.dart';
+import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
+import 'package:flutter/foundation.dart';
+
+import '../academics/academics_repository.dart';
+import '../ai/ai_repository.dart';
+import '../academics/workspace_academics_outbox_store.dart';
+import '../admissions/admissions_repository.dart';
+import '../admissions/workspace_admissions_queue_store.dart';
+import '../../setup/device_enrolment.dart';
+import '../../shell/session_identity.dart';
+import '../../setup/tenant_identity_store.dart';
+import '../attendance/attendance_repository.dart';
+import '../branding/branding_repository.dart';
+import '../branding/tenant_brand_adapter.dart';
+import '../branding/workspace_brand_cache.dart';
+import '../cash/cash_close_queue.dart';
+import '../cash/cash_expense_queue.dart';
+import '../cash/cash_repository.dart';
+import '../cash/workspace_cash_close_queue.dart';
+import '../cash/workspace_cash_expense_queue.dart';
+import '../exam/exam_repository.dart';
+import '../exam/workspace_exam_outbox_store.dart';
+import '../fees/fees_repository.dart';
+import '../fees/print/fee_counter_printing.dart';
+import '../fees/print/print_audit.dart';
+import '../fees/print/receipt_printer.dart';
+import '../fees/print/workspace_receipt_number.dart';
+import '../fees/print/workspace_receipt_print_queue.dart';
+import '../fees/quick/void_repository.dart';
+import '../fees/reversal/reversal_history.dart';
+import '../fees/workspace_fee_lookup.dart';
+import '../gate/gate_repository.dart';
+import '../import/import_repository.dart';
+import '../parent/parent_http_source.dart';
+import '../payroll/payroll_repository.dart';
+import '../payroll/workspace_payroll_outbox_store.dart';
+import '../library/library_repository.dart';
+import '../library/workspace_library_outbox_store.dart';
+import '../consent/consent_repository.dart';
+import '../consent/workspace_consent_outbox_store.dart';
+import '../principal/principal_repository.dart';
+import '../principal/workspace_principal_outbox_store.dart';
+import '../public/public_repository.dart';
+import '../safety/safety_repository.dart';
+import '../safety/workspace_safety_outbox_store.dart';
+import '../stores/stores_repository.dart';
+import '../stores/workspace_stores_outbox_store.dart';
+import '../transport/transport_repository.dart';
+import '../transport/workspace_transport_outbox_store.dart';
+import '../parent/parent_repository.dart';
+import '../quran/quran_repository.dart';
+import '../quran/workspace_quran_outbox_store.dart';
+import '../staff/staff_repository.dart';
+import '../staff/workspace_staff_outbox_store.dart';
+import '../workload/workload_repository.dart';
+import '../workload/workspace_workload_outbox_store.dart';
+import '../parent/workspace_parent_cache_store.dart';
+import '../students/student_repository.dart';
+import '../teacher/teacher_repository.dart';
+import '../timetable/timetable_repository.dart';
+import '../timetable/workspace_timetable_outbox_store.dart';
+import 'late_entries_screen.dart';
+import 'local_sync_centre_repository.dart';
+import 'sync_centre_models.dart';
+
+/// The workspace-backed services the desktop app opens once at start-up.
+///
+/// A new workspace has no `device_identity` row, so it has no tenant, branch or
+/// device to work with: the sync centre and the fee counter stay null until the
+/// device is enrolled. Enrolment is the one write that makes the rest possible.
+class WorkspaceServices {
+  WorkspaceServices({
+    required this.enrolment,
+    required this.identity,
+    this.actorId,
+    this.roles = const <TenantRole>{},
+    this.syncCentre,
+    this.lateEntries,
+    this.reversalHistory,
+    this.feeCounter,
+    this.feeVoidRepository,
+    this.cashRepository,
+    this.cashCloseQueue,
+    		this.cashExpenseQueue,
+    this.studentRepository,
+    this.admissionsRepository,
+    this.admissionsQueue,
+    this.admissionsQuoteCache,
+    this.academicsRepository,
+    this.timetableRepository,
+    this.examRepository,
+    this.quranRepository,
+    this.staffRepository,
+    this.workloadRepository,
+    this.payrollRepository,
+    this.transportRepository,
+    this.storesRepository,
+    this.libraryRepository,
+    this.safetyRepository,
+    this.consentRepository,
+    this.principalRepository,
+    this.publicRepository,
+    this.aiRepository,
+    this.importRepository,
+    this.attendanceRepository,
+    this.gateRepository,
+    this.teacherRepository,
+    this.parentRepository,
+    this.brandingRepository,
+    this.tenantBrand,
+    this.blockError,
+    required FeeCounterPrinting? Function() buildPrinting,
+  })  : _buildPrinting = buildPrinting,
+        _printing = buildPrinting();
+
+  /// Enrols this workspace and asks the server for signed receipt numbers.
+  final DeviceEnrolmentService enrolment;
+
+  /// The school letterhead in `workspace_meta`, which the setup screen writes.
+  final TenantIdentityStore identity;
+
+  /// The signed-in user id this workspace opened for.
+  final String? actorId;
+
+  /// The signed-in user's tenant roles from the session token. Empty when the
+  /// token has no known role, so the shell never assumes Tenant Admin.
+  final Set<TenantRole> roles;
+
+  /// The local outbox and conflict queue. Null until the device is enrolled.
+  final SyncCentreRepository? syncCentre;
+
+  /// Late-entry evidence read from the same outbox. Null until enrolled.
+  final LateEntriesRepository? lateEntries;
+
+  /// Reversals saved on this device, with their original receipts. Null until
+  /// enrolled, because a reversal row names a tenant.
+  final ReversalHistory? reversalHistory;
+
+  /// The offline fee counter over the synced student and voucher projections.
+  final FeeCounterRepository? feeCounter;
+
+  /// The HTTP void routes. Null without a device token and a server address.
+  final FeeVoidRepository? feeVoidRepository;
+
+  /// The cash-day routes over the server. Null without a device token and a
+  /// server address, so the close screen stays honest instead of guessing.
+  final CashRepository? cashRepository;
+
+  /// Closes made without a connection, kept in `workspace_meta`.
+  final CashCloseQueue? cashCloseQueue;
+
+  	/// Expenses made without a connection, with their photos, kept in
+  /// `workspace_meta`.
+  final CashExpenseQueue? cashExpenseQueue;
+
+  /// The student 360 routes over the server. Null without a device token and a
+  /// server address.
+  final StudentRepository? studentRepository;
+
+  /// The admissions pipeline routes over the server.
+  final AdmissionsRepository? admissionsRepository;
+
+  /// Enquiries captured offline, kept in `workspace_meta`.
+  final AdmissionsQueue? admissionsQueue;
+
+  /// Last successful quote per class for offline reading.
+  final AdmissionsQuoteCache? admissionsQuoteCache;
+
+  /// The academics family routes with the pending outbox in `workspace_meta`.
+  final AcademicsRepository? academicsRepository;
+
+  /// The timetable, calendar and assessment routes with the pending outbox in
+  /// `workspace_meta`.
+  final TimetableRepository? timetableRepository;
+
+  /// The exam operations and integrity routes with the pending outbox in
+  /// `workspace_meta`.
+  final ExamRepository? examRepository;
+
+  /// The Quran and Hifz progress routes with the pending outbox in
+  /// `workspace_meta`.
+  final QuranRepository? quranRepository;
+
+  /// The staff records and leave routes with the pending outbox in
+  /// `workspace_meta`.
+  final StaffRepository? staffRepository;
+
+  /// The workload, substitution and duty roster routes with the pending outbox in
+  /// `workspace_meta`.
+  final WorkloadRepository? workloadRepository;
+
+  /// The payroll core routes with the pending outbox in `workspace_meta`.
+  final PayrollRepository? payrollRepository;
+
+  /// The transport routes and boarding scans with the pending outbox in
+  /// `workspace_meta`.
+  final TransportRepository? transportRepository;
+
+  /// The stores, uniform and canteen routes with the pending outbox in
+  /// `workspace_meta`.
+  final StoresRepository? storesRepository;
+
+  /// The library circulation and visitor routes with the pending outbox in
+  /// `workspace_meta`.
+  final LibraryRepository? libraryRepository;
+
+  /// The safety and wellbeing routes with the pending outbox in `workspace_meta`.
+  final SafetyRepository? safetyRepository;
+
+  /// The consent and governance routes with the pending outbox in `workspace_meta`.
+  final ConsentRepository? consentRepository;
+
+  /// The principal and owner dashboard routes with the pending outbox in
+  /// `workspace_meta`.
+  final PrincipalRepository? principalRepository;
+
+  /// The public website and result lookup routes over the server.
+  final PublicRepository? publicRepository;
+
+  /// The AI gateway, review queue and usage routes over the server.
+  final AiRepository? aiRepository;
+
+  /// The student bulk import routes over the server. Null without a device
+  /// token and a server address.
+  final StudentImportRepository? importRepository;
+
+  /// The attendance register routes over the server. Null without a device
+  /// token and a server address.
+  final AttendanceRepository? attendanceRepository;
+
+  /// The gate scan, collector list and pickup routes over the server. Null
+  /// without a device token and a server address.
+  final GateRepository? gateRepository;
+
+  /// The teacher today view and marks revisions over the server, with the
+  /// pending marks queue in `workspace_meta`.
+  final TeacherRepository? teacherRepository;
+
+  /// The parent app over the server with cached child homes in the workspace
+  /// database. It does not need a staff device token.
+  final ParentRepository? parentRepository;
+
+  /// Tenant brand studio routes, backed by the cached active brand.
+  final BrandingRepository? brandingRepository;
+
+  /// Active brand for the theme loader, shell, receipts and ID templates. It is
+  /// seeded from the workspace cache before the first frame, so an offline start
+  /// shows the last saved brand.
+  final ValueListenable<TenantBrandVersion?>? tenantBrand;
+
+  /// Why the start-up block request produced no block, or null. Shown by setup.
+  final String? blockError;
+
+  final FeeCounterPrinting? Function() _buildPrinting;
+  FeeCounterPrinting? _printing;
+
+  /// True when this workspace can name a tenant, branch and device.
+  bool get isEnrolled => syncCentre != null;
+
+  /// Print actions for the fee counter. Null when this workspace has no tenant
+  /// identity in `workspace_meta`, because a receipt cannot print a school name
+  /// it does not have.
+  FeeCounterPrinting? get printing => _printing;
+
+  /// Re-reads the identity after a save. Cheap: one indexed read of six keys.
+  FeeCounterPrinting? refreshPrinting() => _printing = _buildPrinting();
+}
+
+Future<void> _refreshWorkspaceBrand(
+  TenantBrandLoader loader,
+  ValueNotifier<TenantBrandVersion?> notifier,
+) async {
+  try {
+    final remote = await loader.refresh();
+    if (remote != null) notifier.value = remote;
+  } catch (_) {
+    // Offline: keep the cached brand already in the notifier.
+  }
+}
+
+ParentRepository _buildParentRepository(WorkspaceDatabase database, String apiBase) {
+  final base = apiBase.trim();
+  final cache = WorkspaceParentCacheStore(
+    execute: database.execute,
+    select: database.select,
+  );
+  if (base.isEmpty) {
+    return ParentRepository(source: const UnavailableParentDataSource(), cache: cache);
+  }
+  return ParentRepository(
+    source: HttpParentDataSource(baseUrl: Uri.parse(base)),
+    diarySource: HttpParentDiaryDataSource(baseUrl: Uri.parse(base)),
+    cache: cache,
+  );
+}
+
+/// Pulls up to five student pages into the local projection.
+///
+/// Best effort by design: a failure leaves the last projection in place and the
+/// cursor unadvanced, so the next start repeats the same page instead of
+/// skipping students.
+Future<void> _pullStudents({
+  required WorkspaceDatabase database,
+  required Uri apiBase,
+  required String token,
+  required String tenantId,
+  required String branchId,
+  required String deviceId,
+}) async {
+  try {
+    final applier = StudentProjectionApplier(
+      execute: database.execute,
+      select: database.select,
+    );
+    final transport = HttpStudentProjectionTransport();
+    var cursor = applier.readCursor();
+    for (var page = 0; page < 5; page++) {
+      final json = await transport.fetchStudents(
+        url: apiBase.resolve('/v1/sync/projection/students'),
+        query: <String, String>{
+          'deviceId': deviceId,
+          'branchId': branchId,
+          'limit': '200',
+          if (cursor != null) 'since': cursor.since,
+          if (cursor != null) 'afterId': cursor.id,
+        },
+        bearerToken: token,
+      );
+      final parsed = StudentProjectionPage.fromJson(json);
+      await applier.applyPage(tenantId: tenantId, branchId: branchId, page: parsed);
+      if (!parsed.hasMore) break;
+      cursor = applier.readCursor();
+    }
+  } catch (_) {
+    // The window is already open. A quiet failure is the honest offline state:
+    // the counter names the students this device already holds.
+  }
+}
+
+/// Opens the real workspace database and builds the Sync centre, the fee counter
+/// and the school identity over it.
+///
+/// This is the desktop entry point, kept out of `app.dart` so widget tests never load
+/// the native SQLite and secure-storage plugins. Configuration is explicit:
+/// `CAMPUSCORE_WORKSPACE_ROOT` is the workspace folder and `CAMPUSCORE_ACTOR_ID` is the
+/// signed-in user for resolution operations. `CAMPUSCORE_BRANCH_ID` and
+/// `CAMPUSCORE_API_BASE` override the branch and server address in the device's own
+/// enrolment record; `CAMPUSCORE_DEVICE_TOKEN` is an optional bearer token.
+///
+/// A new workspace opens with an enrolment service and no repositories. The setup
+/// screen writes `device_identity` from the console record, and the next start asks
+/// the server for a signed receipt block. An enrolled workspace asks for a block at
+/// start-up when its branch has none, so printing works after one restart.
+///
+/// Throws [WorkspaceNotOpenException] when the workspace root or actor is missing.
+/// The caller shows the honest error state; it never opens without a key.
+Future<WorkspaceServices> openWorkspaceServices() async {
+  const root = String.fromEnvironment('CAMPUSCORE_WORKSPACE_ROOT');
+  const actorSetting = String.fromEnvironment('CAMPUSCORE_ACTOR_ID');
+  const branchSetting = String.fromEnvironment('CAMPUSCORE_BRANCH_ID');
+  const apiBaseSetting = String.fromEnvironment('CAMPUSCORE_API_BASE');
+  const deviceToken = String.fromEnvironment('CAMPUSCORE_DEVICE_TOKEN');
+  final session = SessionIdentity.fromToken(deviceToken);
+  final actorId = actorSetting.trim().isEmpty ? session.subject : actorSetting.trim();
+  if (root.trim().isEmpty || actorId.isEmpty) {
+    throw const WorkspaceNotOpenException();
+  }
+  final roles = session.tenantRoles;
+
+  final paths = WorkspacePaths(Directory(root));
+  await paths.ensureLayout();
+  final key = await OsSecureKeyStore().readOrCreateKey();
+  final database = await WorkspaceDatabase.open(file: paths.databaseFile, key: key);
+
+  final tenantIdentity = TenantIdentityStore(
+    execute: database.execute,
+    select: database.select,
+  );
+  final enrolmentStore = DeviceEnrolmentStore(
+    execute: database.execute,
+    select: database.select,
+  );
+  final enrolment = DeviceEnrolmentService(
+    store: enrolmentStore,
+    execute: database.execute,
+    select: database.select,
+    bearerToken: deviceToken,
+    apiBase: apiBaseSetting,
+  );
+
+  final device = enrolmentStore.read();
+  if (device == null) {
+    // Nothing is invented for an unenrolled workspace: the setup screen imports
+    // the console record, and that row is the only way to reach a tenant.
+    return WorkspaceServices(
+      enrolment: enrolment,
+      identity: tenantIdentity,
+      actorId: actorId,
+      roles: roles,
+      parentRepository: _buildParentRepository(database, apiBaseSetting),
+      buildPrinting: () => null,
+    );
+  }
+
+  final branchId = branchSetting.trim().isEmpty ? device.branchId : branchSetting.trim();
+  final context = OutboxWriteContext(
+    tenantId: device.tenantId,
+    branchId: branchId.isEmpty ? device.tenantId : branchId,
+    actorId: actorId,
+    deviceId: device.deviceId,
+    schemaVersion: 1,
+  );
+
+  final store = LocalSyncStore(
+    execute: database.execute,
+    select: database.select,
+    context: context,
+  );
+
+  // Ask the server for a signed block when this branch has none. This is best
+  // effort: a workspace that is offline keeps printing off with its honest
+  // "no receipt number block" message until a block arrives on a later start.
+  String? blockError;
+  try {
+    blockError = (await enrolment.issueBlock()).blockError;
+  } catch (error) {
+    blockError = '$error';
+  }
+
+  final feeCounter = OutboxFeeCounterRepository(
+    execute: database.execute,
+    select: database.select,
+    context: context,
+    lookup: WorkspaceFeeCounterLookup(
+      select: database.select,
+      tenantId: device.tenantId,
+      branchId: context.branchId,
+    ),
+  );
+
+  final printQueue = WorkspaceReceiptPrintQueue(
+    execute: database.execute,
+    select: database.select,
+  );
+  final printService = ReceiptPrintService(spooler: SystemReceiptSpooler());
+  final numberIssuer = WorkspaceReceiptNumberIssuer(
+    execute: database.execute,
+    select: database.select,
+    branchId: context.branchId,
+  );
+
+  // Pull student identity rows for the fee counter. This runs after the window
+  // is open, so an offline start never waits on the network; the counter keeps
+  // the rows it already has, and a later search sees newly pulled names.
+  if (deviceToken.trim().isNotEmpty) {
+    final apiBase = Uri.parse(
+      apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim(),
+    );
+    unawaited(_pullStudents(
+      database: database,
+      apiBase: apiBase,
+      token: deviceToken,
+      tenantId: device.tenantId,
+      branchId: context.branchId,
+      deviceId: device.deviceId,
+    ));
+  }
+
+  // The cash and void routes need a bearer token and a server address. Without
+  // them the screens show their not-configured state and invent nothing.
+  final cashBase = apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim();
+  final brandCache = WorkspaceTenantBrandCache(
+    execute: database.execute,
+    select: database.select,
+  );
+  final brandNotifier = ValueNotifier<TenantBrandVersion?>(brandCache.read());
+  BrandingRepository? brandingRepository;
+  CashRepository? cashRepository;
+  CashCloseQueue? cashCloseQueue;
+  	CashExpenseQueue? cashExpenseQueue;
+  StudentRepository? studentRepository;
+  AdmissionsRepository? admissionsRepository;
+  AdmissionsQueue? admissionsQueue;
+  AdmissionsQuoteCache? admissionsQuoteCache;
+  AcademicsRepository? academicsRepository;
+  TimetableRepository? timetableRepository;
+  ExamRepository? examRepository;
+  QuranRepository? quranRepository;
+  StaffRepository? staffRepository;
+  WorkloadRepository? workloadRepository;
+  PayrollRepository? payrollRepository;
+  TransportRepository? transportRepository;
+  StoresRepository? storesRepository;
+  LibraryRepository? libraryRepository;
+  SafetyRepository? safetyRepository;
+  ConsentRepository? consentRepository;
+  PrincipalRepository? principalRepository;
+  PublicRepository? publicRepository;
+  AiRepository? aiRepository;
+  StudentImportRepository? importRepository;
+  AttendanceRepository? attendanceRepository;
+  GateRepository? gateRepository;
+  TeacherRepository? teacherRepository;
+  FeeVoidRepository? feeVoidRepository;
+  if (deviceToken.trim().isNotEmpty && cashBase.trim().isNotEmpty) {
+    feeVoidRepository = HttpFeeVoidRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    final repository = HttpCashRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    cashRepository = repository;
+    cashCloseQueue = CashCloseQueue(
+      repository: repository,
+      store: WorkspaceCashCloseQueueStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    		cashExpenseQueue = CashExpenseQueue(
+      repository: repository,
+      store: WorkspaceCashExpenseQueueStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    studentRepository = HttpStudentRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    final admissionsRepo = HttpAdmissionsRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    admissionsRepository = admissionsRepo;
+    admissionsQueue = AdmissionsQueue(
+      repository: admissionsRepo,
+      store: WorkspaceAdmissionsQueueStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+      rulesStore: WorkspaceAdmissionsRuleOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    admissionsQuoteCache = AdmissionsQuoteCache();
+    academicsRepository = AcademicsRepository(
+      source: HttpAcademicsDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceAcademicsOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    timetableRepository = TimetableRepository(
+      source: HttpTimetableDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceTimetableOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    examRepository = ExamRepository(
+      source: HttpExamDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceExamOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    quranRepository = QuranRepository(
+      source: HttpQuranDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceQuranOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    staffRepository = StaffRepository(
+      source: HttpStaffDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceStaffOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    workloadRepository = WorkloadRepository(
+      source: HttpWorkloadDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceWorkloadOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    payrollRepository = PayrollRepository(
+      source: HttpPayrollDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspacePayrollOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    transportRepository = TransportRepository(
+      source: HttpTransportDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceTransportOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    storesRepository = StoresRepository(
+      source: HttpStoresDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceStoresOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    libraryRepository = LibraryRepository(
+      source: HttpLibraryDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceLibraryOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    safetyRepository = SafetyRepository(
+      source: HttpSafetyDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceSafetyOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    consentRepository = ConsentRepository(
+      source: HttpConsentDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceConsentOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    principalRepository = PrincipalRepository(
+      source: HttpPrincipalDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspacePrincipalOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    publicRepository = PublicRepository(
+      source: HttpPublicDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+    );
+    aiRepository = AiRepository(
+      source: HttpAiDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+    );
+    importRepository = HttpStudentImportRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    attendanceRepository = HttpAttendanceRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    gateRepository = HttpGateRepository(
+      baseUrl: Uri.parse(cashBase),
+      branchId: context.branchId,
+      token: () => deviceToken,
+    );
+    teacherRepository = TeacherRepository(
+      source: HttpTeacherDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceTeacherOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
+    final remoteBrand = HttpBrandingRepository(
+      baseUrl: Uri.parse(cashBase),
+      token: () => deviceToken,
+    );
+    brandingRepository = WorkspaceBrandingRepository(
+      inner: remoteBrand,
+      cache: brandCache,
+      notifier: brandNotifier,
+    );
+    final brandLoader = TenantBrandLoader(
+      source: BrandingTenantBrandSource(remoteBrand),
+      cache: brandCache,
+    );
+    unawaited(_refreshWorkspaceBrand(brandLoader, brandNotifier));
+  }
+
+  return WorkspaceServices(
+    enrolment: enrolment,
+    identity: tenantIdentity,
+    actorId: actorId,
+    roles: roles,
+    syncCentre: LocalSyncCentreRepository(store: store),
+    lateEntries: WorkspaceLateEntriesRepository(select: database.select),
+    reversalHistory: WorkspaceReversalHistory(
+      select: database.select,
+      tenantId: device.tenantId,
+    ),
+    feeCounter: feeCounter,
+    feeVoidRepository: feeVoidRepository,
+    cashRepository: cashRepository,
+    cashCloseQueue: cashCloseQueue,
+    		cashExpenseQueue: cashExpenseQueue,
+    studentRepository: studentRepository,
+    admissionsRepository: admissionsRepository,
+    admissionsQueue: admissionsQueue,
+    admissionsQuoteCache: admissionsQuoteCache,
+    academicsRepository: academicsRepository,
+    timetableRepository: timetableRepository,
+    examRepository: examRepository,
+    quranRepository: quranRepository,
+    staffRepository: staffRepository,
+    workloadRepository: workloadRepository,
+    payrollRepository: payrollRepository,
+    transportRepository: transportRepository,
+    storesRepository: storesRepository,
+    libraryRepository: libraryRepository,
+    safetyRepository: safetyRepository,
+    consentRepository: consentRepository,
+    principalRepository: principalRepository,
+    publicRepository: publicRepository,
+    aiRepository: aiRepository,
+    importRepository: importRepository,
+    attendanceRepository: attendanceRepository,
+    gateRepository: gateRepository,
+    teacherRepository: teacherRepository,
+    parentRepository: _buildParentRepository(database, cashBase),
+    brandingRepository: brandingRepository,
+    tenantBrand: brandNotifier,
+    blockError: blockError,
+    buildPrinting: () {
+      final tenant = tenantIdentity.read();
+      if (tenant == null) return null;
+      return FeeCounterPrinting(
+        tenant: tenant,
+        service: printService,
+        queue: printQueue,
+        numbers: numberIssuer,
+        audit: WorkspacePrintAudit(select: database.select),
+        brandProvider: brandCache.read,
+      );
+    },
+  );
+}

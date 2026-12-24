@@ -1,0 +1,12 @@
+name: campuscore_private_vault
+description: 'Owner-only private finance vault: client-side encryption, no server-side totals.'
+publish_to: none
+version: 9.0.0+1
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+
+dependencies:
+  cryptography: ^2.9.0
+
+dev_dependencies:
+  test: ^1.25.0
