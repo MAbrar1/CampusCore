@@ -14,12 +14,12 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
-DEFAULT_INTER_TEMPLATE: Final[str] = (
-    "/usr/share/fonts/opentype/inter/InterDisplay-{w}.otf"
+_FONT_ROOT: Final[Path] = (
+    Path(__file__).resolve().parents[1] / "packages" / "ui_kit" / "lib" / "fonts"
 )
-DEFAULT_NASTALIQ_TEMPLATE: Final[str] = (
-    "/home/claude/fontcache/node_modules/@fontsource/noto-nastaliq-urdu/files/"
-    "noto-nastaliq-urdu-arabic-{w}-normal.woff"
+DEFAULT_INTER_TEMPLATE: Final[str] = str(_FONT_ROOT / "Inter" / "Inter-{w}.ttf")
+DEFAULT_NASTALIQ_TEMPLATE: Final[str] = str(
+    _FONT_ROOT / "NotoNastaliqUrdu" / "NotoNastaliqUrdu-{w}.ttf"
 )
 
 DEFAULT_PALETTE: Final[dict[str, str]] = {
@@ -42,8 +42,8 @@ class BrandFonts:
     inter_template: str = DEFAULT_INTER_TEMPLATE
     nastaliq_template: str = DEFAULT_NASTALIQ_TEMPLATE
     inter_semi_bold: str = "SemiBold"
-    inter_extra_bold: str = "ExtraBold"
-    nastaliq_weight: str = "700"
+    inter_bold: str = "Bold"
+    nastaliq_weight: str = "Bold"
 
     def resolve_inter(self, weight: str) -> Path:
         return Path(self.inter_template.format(w=weight))
@@ -227,7 +227,7 @@ class BrandPrimitives:
         x: float = 0.0,
         y: float = 0.0,
     ) -> tuple[str, float]:
-        """Outline 'CampusCore' with SemiBold 'Campus' and ExtraBold 'Core'."""
+        """Outline 'CampusCore' with SemiBold 'Campus' and Bold 'Core'."""
         tracking = -size * 0.012
         gap = size * 0.02
         d1, w1 = self.outline(
@@ -241,7 +241,7 @@ class BrandPrimitives:
         )
         d2, w2 = self.outline(
             "Core",
-            self.fonts.resolve_inter(self.fonts.inter_extra_bold),
+            self.fonts.resolve_inter(self.fonts.inter_bold),
             size,
             x + w1 + gap,
             y,

@@ -40,3 +40,11 @@ Needs Go, Python 3, Node 22+, PostgreSQL client and server for `make db`. Flutte
 See `docs/engineering/VERIFICATION.md`. In short: server packages, SQL invariants, design gates, ID engine, prototype layout and the Flutter suites (shell, Sync centre, outbox, pull, backup) are verified by running them. Many feature screens, the API and Edge business routes, and edge mTLS are not implemented. Fonts are not bundled.
 
 Read `AGENTS.md` before letting an AI assistant change anything.
+
+## Team workflow
+
+- `main` is the shared branch and must stay green. Do not push directly to `main`; use a branch and a pull request.
+- Start from the latest `main`: `git switch main`, `git pull`, then `git switch -c feature/<short-name>`.
+- Keep one branch for one change. Run the checks that cover your change: `make go`, `make db`, `make catalogue`, `make design`, `make flutter-test`.
+- Commit with a clear message, push your branch, and open a pull request. Wait for all CI jobs to pass and one review before merge.
+- Never commit secrets, `.env` files, local databases, build output, or hand edits to generated files. Regenerate derived docs with `python tools/build_catalogue_docs.py`.
