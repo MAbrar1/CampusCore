@@ -2,6 +2,8 @@ import 'package:campuscore_app/app.dart';
 import 'package:campuscore_app/features/ai/ai_models.dart';
 import 'package:campuscore_app/features/ai/ai_repository.dart';
 import 'package:campuscore_app/features/library/library_models.dart';
+import 'package:campuscore_app/features/lifecycle/lifecycle_models.dart';
+import 'package:campuscore_app/features/lifecycle/lifecycle_repository.dart';
 import 'package:campuscore_app/features/library/library_repository.dart';
 import 'package:campuscore_app/features/safety/safety_models.dart';
 import 'package:campuscore_app/features/consent/consent_models.dart';
@@ -67,6 +69,16 @@ class _EmptyPublicSource implements PublicDataSource {
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
 }
 
+class _EmptyLifecycleSource implements LifecycleDataSource {
+  const _EmptyLifecycleSource();
+
+  @override
+  Future<LifecycleOverview> loadOverview() async => const LifecycleOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
 class _EmptyAiSource implements AiDataSource {
   const _EmptyAiSource();
 
@@ -92,6 +104,7 @@ Future<void> _pump(
   PrincipalRepository? principalRepository,
   PublicRepository? publicRepository,
   AiRepository? aiRepository,
+  LifecycleRepository? lifecycleRepository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -106,6 +119,7 @@ Future<void> _pump(
     principalRepository: principalRepository,
     publicRepository: publicRepository,
     aiRepository: aiRepository,
+    lifecycleRepository: lifecycleRepository,
   ));
   await tester.pumpAndSettle();
 }
@@ -668,6 +682,62 @@ void main() {
       expect(find.byKey(const Key('ai-read-only')), findsNothing);
       expect(find.byKey(const Key('ai-invoke')), findsOneWidget);
       expect(find.byKey(const Key('ai-settings-save')), findsNothing);
+    });
+  });
+
+  group('lifecycle shell wiring', () {
+    testWidgets('the lifecycle route is listed for permitted roles', (tester) async {
+      for (final role in const <TenantRole>[
+        TenantRole.principal, TenantRole.branchManager, TenantRole.vicePrincipal,
+        TenantRole.registrar, TenantRole.accountant, TenantRole.auditor,
+      ]) {
+        await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+        expect(find.byKey(const Key('cc-nav-/lifecycle')), findsOneWidget);
+      }
+    });
+
+    testWidgets('a guardian cannot open the lifecycle route', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.guardian},
+        initialLocation: CampusCorePaths.lifecycle,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/lifecycle')), findsNothing);
+    });
+
+    testWidgets('a principal opens lifecycle with write forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.principal},
+        initialLocation: CampusCorePaths.lifecycle,
+        lifecycleRepository: LifecycleRepository(source: const _EmptyLifecycleSource()),
+      );
+      expect(find.byKey(const Key('lifecycle-title')), findsOneWidget);
+      expect(find.byKey(const Key('lifecycle-read-only')), findsNothing);
+      expect(find.byKey(const Key('lifecycle-set-save')), findsOneWidget);
+      expect(find.byKey(const Key('lifecycle-p-save')), findsOneWidget);
+      expect(find.byKey(const Key('lifecycle-g-preview')), findsOneWidget);
+      expect(find.byKey(const Key('lifecycle-c-issue')), findsOneWidget);
+      expect(find.byKey(const Key('lifecycle-ps-save')), findsOneWidget);
+    });
+
+    testWidgets('an auditor opens lifecycle read-only', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.lifecycle,
+        lifecycleRepository: LifecycleRepository(source: const _EmptyLifecycleSource()),
+      );
+      expect(find.byKey(const Key('lifecycle-title')), findsOneWidget);
+      expect(find.byKey(const Key('lifecycle-read-only')), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('lifecycle-set-save'))).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('lifecycle-p-save'))).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('lifecycle-g-preview'))).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('lifecycle-ps-save'))).onPressed, isNull);
     });
   });
 
