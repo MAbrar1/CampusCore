@@ -80,10 +80,10 @@ BEGIN
           'brand_activations', 'brand_versions', 'cash_expense_decisions',
           'cash_expense_photos', 'cash_expenses', 'cash_handover_receipts',
           'cash_handovers', 'consent_records', 'fee_ledger_entries',
-          'fee_voucher_lines', 'gate_events', 'gate_pickups', 'gate_scans',
-          'journal_lines', 'journals', 'mark_revisions', 'notice_dispatches',
-          'owner_draws', 'parent_sessions', 'receipts', 'sync_inbox',
-          'tenant_audit_events'
+          'fee_voucher_lines', 'gate_collector_approvals', 'gate_events',
+          'gate_pickups', 'gate_scans', 'journal_lines', 'journals',
+          'mark_revisions', 'notice_dispatches', 'owner_draws',
+          'parent_sessions', 'receipts', 'sync_inbox', 'tenant_audit_events'
         ) THEN 'INSERT,SELECT'
         ELSE 'INSERT,SELECT,UPDATE'
       END AS expected_privs

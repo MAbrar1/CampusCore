@@ -283,7 +283,7 @@ type Certificate struct {
 	Watermark       string    `json:"watermark,omitempty"`
 	DuplicateBy     string    `json:"duplicateApprovedBy,omitempty"`
 	DuplicateReason string    `json:"duplicateReason,omitempty"`
-	VerifyTokenHash string    `json:"-"`
+	VerifyTokenHash string    `json:"verifyTokenHash,omitempty"`
 }
 
 // CertificateIssued is the one-time reply carrying the verification token and

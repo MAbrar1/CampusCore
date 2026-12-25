@@ -710,3 +710,20 @@ func TestLifecycleRoutesPermissionsTenantBranchAndReplay(t *testing.T) {
 		t.Fatalf("overview route %d: %v", code, overview)
 	}
 }
+
+func TestCertificateTokenHashSurvivesJSON(t *testing.T) {
+	in := State{Certificates: []Certificate{{
+		ID: "cert-1", Serial: "CERT-000001", VerifyTokenHash: tokenHash("one-time-token"),
+	}}}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var out State
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(out.Certificates) != 1 || out.Certificates[0].VerifyTokenHash != tokenHash("one-time-token") {
+		t.Fatalf("stored token hash lost in JSON: %+v", out.Certificates)
+	}
+}
