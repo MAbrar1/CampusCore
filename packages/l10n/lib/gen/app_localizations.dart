@@ -2389,6 +2389,666 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Previous school'**
   String get admissionsPreviousSchool;
+
+  /// No description provided for @lifecycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifecycle, graduation and alumni'**
+  String get lifecycleTitle;
+
+  /// No description provided for @lifecycleCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. It is not live; changes are queued on this device.'**
+  String get lifecycleCached;
+
+  /// No description provided for @lifecycleCachedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot from {at}. It is not live; changes are queued on this device.'**
+  String lifecycleCachedFrom(String at);
+
+  /// No description provided for @lifecycleReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: your role can view lifecycle records but not change them.'**
+  String get lifecycleReadOnly;
+
+  /// No description provided for @lifecycleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get lifecycleConflict;
+
+  /// No description provided for @lifecycleQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
+  String lifecycleQueued(int count);
+
+  /// No description provided for @lifecycleNoticeQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will be sent in order when the connection returns.'**
+  String get lifecycleNoticeQueued;
+
+  /// No description provided for @lifecycleNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. The change is kept in the outbox and will be sent later.'**
+  String get lifecycleNoticeOffline;
+
+  /// No description provided for @lifecycleNoticeStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still no connection. The queued changes stay on this device.'**
+  String get lifecycleNoticeStillOffline;
+
+  /// No description provided for @lifecycleNoticeQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes sent.'**
+  String get lifecycleNoticeQueuedSent;
+
+  /// No description provided for @lifecycleRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get lifecycleRetry;
+
+  /// No description provided for @lifecycleFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get lifecycleFlush;
+
+  /// No description provided for @lifecycleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lifecycle records yet. Register a person to start.'**
+  String get lifecycleEmpty;
+
+  /// No description provided for @lifecycleWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows'**
+  String get lifecycleWindows;
+
+  /// No description provided for @lifecycleWindowsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace window: {grace} days. Undo window: {undo} days.'**
+  String lifecycleWindowsSummary(int grace, int undo);
+
+  /// No description provided for @lifecycleGraceDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days'**
+  String get lifecycleGraceDays;
+
+  /// No description provided for @lifecycleUndoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo days'**
+  String get lifecycleUndoDays;
+
+  /// No description provided for @lifecycleSaveWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Save windows'**
+  String get lifecycleSaveWindows;
+
+  /// No description provided for @lifecyclePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People lifecycle'**
+  String get lifecyclePeople;
+
+  /// No description provided for @lifecycleNoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'No people yet.'**
+  String get lifecycleNoPeople;
+
+  /// No description provided for @lifecycleCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cohort'**
+  String get lifecycleCohort;
+
+  /// No description provided for @lifecycleEffective.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective'**
+  String get lifecycleEffective;
+
+  /// No description provided for @lifecycleGraceUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace until'**
+  String get lifecycleGraceUntil;
+
+  /// No description provided for @lifecycleLoginBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Login access banned.'**
+  String get lifecycleLoginBanned;
+
+  /// No description provided for @lifecycleIdentifierRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Student identifier retired.'**
+  String get lifecycleIdentifierRetired;
+
+  /// No description provided for @lifecycleParentAccessEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent access ended.'**
+  String get lifecycleParentAccessEnded;
+
+  /// No description provided for @lifecycleClearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearance'**
+  String get lifecycleClearance;
+
+  /// No description provided for @lifecycleDuesPending.
+  ///
+  /// In en, this message translates to:
+  /// **'dues pending'**
+  String get lifecycleDuesPending;
+
+  /// No description provided for @lifecycleHold.
+  ///
+  /// In en, this message translates to:
+  /// **'hold'**
+  String get lifecycleHold;
+
+  /// No description provided for @lifecycleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get lifecycleHistory;
+
+  /// No description provided for @lifecycleRegisterPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Register person'**
+  String get lifecycleRegisterPerson;
+
+  /// No description provided for @lifecycleKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind (student/staff)'**
+  String get lifecycleKind;
+
+  /// No description provided for @lifecycleReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get lifecycleReference;
+
+  /// No description provided for @lifecycleDuesOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Dues outstanding (minor)'**
+  String get lifecycleDuesOutstanding;
+
+  /// No description provided for @lifecycleClearanceHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearance hold'**
+  String get lifecycleClearanceHold;
+
+  /// No description provided for @lifecycleRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get lifecycleRegister;
+
+  /// No description provided for @lifecycleApplyTransitionHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply transition or undo'**
+  String get lifecycleApplyTransitionHeading;
+
+  /// No description provided for @lifecyclePersonId.
+  ///
+  /// In en, this message translates to:
+  /// **'Person id'**
+  String get lifecyclePersonId;
+
+  /// No description provided for @lifecycleToState.
+  ///
+  /// In en, this message translates to:
+  /// **'To state'**
+  String get lifecycleToState;
+
+  /// No description provided for @lifecycleEffectiveDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective date (YYYY-MM-DD)'**
+  String get lifecycleEffectiveDate;
+
+  /// No description provided for @lifecycleReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get lifecycleReason;
+
+  /// No description provided for @lifecycleApplyTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply transition'**
+  String get lifecycleApplyTransition;
+
+  /// No description provided for @lifecycleTransitionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition id'**
+  String get lifecycleTransitionId;
+
+  /// No description provided for @lifecycleUndoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo reason'**
+  String get lifecycleUndoReason;
+
+  /// No description provided for @lifecycleUndoTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo transition'**
+  String get lifecycleUndoTransition;
+
+  /// No description provided for @lifecycleSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows saved.'**
+  String get lifecycleSettingsSaved;
+
+  /// No description provided for @lifecyclePersonRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Person registered.'**
+  String get lifecyclePersonRegistered;
+
+  /// No description provided for @lifecycleTransitionApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition applied. Its history entry is kept.'**
+  String get lifecycleTransitionApplied;
+
+  /// No description provided for @lifecycleTransitionUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition undone; a correction entry was appended.'**
+  String get lifecycleTransitionUndone;
+
+  /// No description provided for @lifecycleGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation'**
+  String get lifecycleGraduation;
+
+  /// No description provided for @lifecyclePreviewDryRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview dry run'**
+  String get lifecyclePreviewDryRun;
+
+  /// No description provided for @lifecycleDryRunSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run saved. Nothing was changed.'**
+  String get lifecycleDryRunSaved;
+
+  /// No description provided for @lifecycleDryRunResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run {id}: {ready} ready, {blocked} blocked.'**
+  String lifecycleDryRunResult(String id, int ready, int blocked);
+
+  /// No description provided for @lifecycleDryRunId.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run id'**
+  String get lifecycleDryRunId;
+
+  /// No description provided for @lifecycleCommitReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit reason'**
+  String get lifecycleCommitReason;
+
+  /// No description provided for @lifecycleCommitGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit graduation'**
+  String get lifecycleCommitGraduation;
+
+  /// No description provided for @lifecycleGraduationCommitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation committed. People are passed out and alumni invites were created.'**
+  String get lifecycleGraduationCommitted;
+
+  /// No description provided for @lifecycleOverrideBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearance override by (second person)'**
+  String get lifecycleOverrideBy;
+
+  /// No description provided for @lifecycleOverrideReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Override reason'**
+  String get lifecycleOverrideReason;
+
+  /// No description provided for @lifecyclePeopleUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'people'**
+  String get lifecyclePeopleUnit;
+
+  /// No description provided for @lifecycleUndoUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'undo until'**
+  String get lifecycleUndoUntil;
+
+  /// No description provided for @lifecycleClearanceOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'clearance override'**
+  String get lifecycleClearanceOverride;
+
+  /// No description provided for @lifecycleGraduationRunId.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation run id'**
+  String get lifecycleGraduationRunId;
+
+  /// No description provided for @lifecycleUndoGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo graduation'**
+  String get lifecycleUndoGraduation;
+
+  /// No description provided for @lifecycleGraduationUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation undone inside its undo window.'**
+  String get lifecycleGraduationUndone;
+
+  /// No description provided for @lifecycleCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificates'**
+  String get lifecycleCertificates;
+
+  /// No description provided for @lifecycleNoCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'No certificates issued yet.'**
+  String get lifecycleNoCertificates;
+
+  /// No description provided for @lifecycleDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'DUPLICATE'**
+  String get lifecycleDuplicate;
+
+  /// No description provided for @lifecycleCertificateType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type (leaving/character/graduation)'**
+  String get lifecycleCertificateType;
+
+  /// No description provided for @lifecycleDuplicateApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate approved by'**
+  String get lifecycleDuplicateApprovedBy;
+
+  /// No description provided for @lifecycleDuplicateReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate reason'**
+  String get lifecycleDuplicateReason;
+
+  /// No description provided for @lifecycleIssueCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue certificate'**
+  String get lifecycleIssueCertificate;
+
+  /// No description provided for @lifecycleCertificateIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate issued with a branch-unique serial.'**
+  String get lifecycleCertificateIssued;
+
+  /// No description provided for @lifecycleVerifyToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify token (shown once): {token}. QR: {qr}'**
+  String lifecycleVerifyToken(String token, String qr);
+
+  /// No description provided for @lifecycleAlumni.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni and donations'**
+  String get lifecycleAlumni;
+
+  /// No description provided for @lifecycleNoAlumni.
+  ///
+  /// In en, this message translates to:
+  /// **'No alumni records yet.'**
+  String get lifecycleNoAlumni;
+
+  /// No description provided for @lifecycleAlumniId.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni id'**
+  String get lifecycleAlumniId;
+
+  /// No description provided for @lifecycleAmountMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (minor)'**
+  String get lifecycleAmountMinor;
+
+  /// No description provided for @lifecycleCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get lifecycleCurrency;
+
+  /// No description provided for @lifecycleRecordDonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Record donation'**
+  String get lifecycleRecordDonation;
+
+  /// No description provided for @lifecycleDonationRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Donation posted to the ledger with a receipt; fee totals exclude it.'**
+  String get lifecycleDonationRecorded;
+
+  /// No description provided for @lifecycleFeeTotalsExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'fee totals excluded'**
+  String get lifecycleFeeTotalsExcluded;
+
+  /// No description provided for @lifecycleJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'journal'**
+  String get lifecycleJournal;
+
+  /// No description provided for @lifecycleRetentionRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention rules'**
+  String get lifecycleRetentionRules;
+
+  /// No description provided for @lifecycleNoRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'No retention rules set yet.'**
+  String get lifecycleNoRetention;
+
+  /// No description provided for @lifecycleDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get lifecycleDays;
+
+  /// No description provided for @lifecycleDataClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Data class'**
+  String get lifecycleDataClass;
+
+  /// No description provided for @lifecycleRetentionDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention days'**
+  String get lifecycleRetentionDays;
+
+  /// No description provided for @lifecycleSaveRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Save retention'**
+  String get lifecycleSaveRetention;
+
+  /// No description provided for @lifecycleRetentionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention rule saved.'**
+  String get lifecycleRetentionSaved;
+
+  /// No description provided for @lifecyclePurges.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention purges'**
+  String get lifecyclePurges;
+
+  /// No description provided for @lifecycleNoPurges.
+  ///
+  /// In en, this message translates to:
+  /// **'No purge requests yet.'**
+  String get lifecycleNoPurges;
+
+  /// No description provided for @lifecycleScheduledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'scheduled for'**
+  String get lifecycleScheduledFor;
+
+  /// No description provided for @lifecycleExportOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'export offered'**
+  String get lifecycleExportOffered;
+
+  /// No description provided for @lifecycleProof.
+  ///
+  /// In en, this message translates to:
+  /// **'proof'**
+  String get lifecycleProof;
+
+  /// No description provided for @lifecycleApprovePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve purge'**
+  String get lifecycleApprovePurge;
+
+  /// No description provided for @lifecyclePurgeApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge approved by a second person.'**
+  String get lifecyclePurgeApproved;
+
+  /// No description provided for @lifecycleExecutePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Execute purge'**
+  String get lifecycleExecutePurge;
+
+  /// No description provided for @lifecyclePurgeExecuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge executed with a recorded proof hash.'**
+  String get lifecyclePurgeExecuted;
+
+  /// No description provided for @lifecycleExportBeforePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Export offered before purge'**
+  String get lifecycleExportBeforePurge;
+
+  /// No description provided for @lifecycleSchedulePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule purge'**
+  String get lifecycleSchedulePurge;
+
+  /// No description provided for @lifecyclePurgeScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge scheduled. It needs a second-person approval and runs only when due.'**
+  String get lifecyclePurgeScheduled;
+
+  /// No description provided for @lifecycleDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission denied: your role cannot view the lifecycle records.'**
+  String get lifecycleDenied;
+
+  /// No description provided for @lifecycleYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get lifecycleYes;
+
+  /// No description provided for @lifecycleNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get lifecycleNo;
+
+  /// No description provided for @lifecycleErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot reach the server. Check the connection and try again.'**
+  String get lifecycleErrorOffline;
+
+  /// No description provided for @lifecycleErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role cannot do that in this branch.'**
+  String get lifecycleErrorPermission;
+
+  /// No description provided for @lifecycleErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the change because a rule was not met. Review the record and try again.'**
+  String get lifecycleErrorConflict;
+
+  /// No description provided for @lifecycleErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The record was not found. Refresh and try again.'**
+  String get lifecycleErrorNotFound;
+
+  /// No description provided for @lifecycleErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The lifecycle request failed. Try again.'**
+  String get lifecycleErrorGeneric;
 }
 
 class _AppLocalizationsDelegate

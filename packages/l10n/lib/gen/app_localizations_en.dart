@@ -1309,4 +1309,371 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get admissionsPreviousSchool => 'Previous school';
+
+  @override
+  String get lifecycleTitle => 'Lifecycle, graduation and alumni';
+
+  @override
+  String get lifecycleCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String lifecycleCachedFrom(String at) {
+    return 'Showing the saved snapshot from $at. It is not live; changes are queued on this device.';
+  }
+
+  @override
+  String get lifecycleReadOnly =>
+      'Read-only: your role can view lifecycle records but not change them.';
+
+  @override
+  String get lifecycleConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String lifecycleQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lifecycleNoticeQueued =>
+      'Saved on this device. It will be sent in order when the connection returns.';
+
+  @override
+  String get lifecycleNoticeOffline =>
+      'No connection. The change is kept in the outbox and will be sent later.';
+
+  @override
+  String get lifecycleNoticeStillOffline =>
+      'Still no connection. The queued changes stay on this device.';
+
+  @override
+  String get lifecycleNoticeQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get lifecycleRetry => 'Retry';
+
+  @override
+  String get lifecycleFlush => 'Send queued changes';
+
+  @override
+  String get lifecycleEmpty =>
+      'No lifecycle records yet. Register a person to start.';
+
+  @override
+  String get lifecycleWindows => 'Windows';
+
+  @override
+  String lifecycleWindowsSummary(int grace, int undo) {
+    return 'Grace window: $grace days. Undo window: $undo days.';
+  }
+
+  @override
+  String get lifecycleGraceDays => 'Grace days';
+
+  @override
+  String get lifecycleUndoDays => 'Undo days';
+
+  @override
+  String get lifecycleSaveWindows => 'Save windows';
+
+  @override
+  String get lifecyclePeople => 'People lifecycle';
+
+  @override
+  String get lifecycleNoPeople => 'No people yet.';
+
+  @override
+  String get lifecycleCohort => 'Cohort';
+
+  @override
+  String get lifecycleEffective => 'Effective';
+
+  @override
+  String get lifecycleGraceUntil => 'Grace until';
+
+  @override
+  String get lifecycleLoginBanned => 'Login access banned.';
+
+  @override
+  String get lifecycleIdentifierRetired => 'Student identifier retired.';
+
+  @override
+  String get lifecycleParentAccessEnded => 'Parent access ended.';
+
+  @override
+  String get lifecycleClearance => 'Clearance';
+
+  @override
+  String get lifecycleDuesPending => 'dues pending';
+
+  @override
+  String get lifecycleHold => 'hold';
+
+  @override
+  String get lifecycleHistory => 'History';
+
+  @override
+  String get lifecycleRegisterPerson => 'Register person';
+
+  @override
+  String get lifecycleKind => 'Kind (student/staff)';
+
+  @override
+  String get lifecycleReference => 'Reference';
+
+  @override
+  String get lifecycleDuesOutstanding => 'Dues outstanding (minor)';
+
+  @override
+  String get lifecycleClearanceHold => 'Clearance hold';
+
+  @override
+  String get lifecycleRegister => 'Register';
+
+  @override
+  String get lifecycleApplyTransitionHeading => 'Apply transition or undo';
+
+  @override
+  String get lifecyclePersonId => 'Person id';
+
+  @override
+  String get lifecycleToState => 'To state';
+
+  @override
+  String get lifecycleEffectiveDate => 'Effective date (YYYY-MM-DD)';
+
+  @override
+  String get lifecycleReason => 'Reason';
+
+  @override
+  String get lifecycleApplyTransition => 'Apply transition';
+
+  @override
+  String get lifecycleTransitionId => 'Transition id';
+
+  @override
+  String get lifecycleUndoReason => 'Undo reason';
+
+  @override
+  String get lifecycleUndoTransition => 'Undo transition';
+
+  @override
+  String get lifecycleSettingsSaved => 'Windows saved.';
+
+  @override
+  String get lifecyclePersonRegistered => 'Person registered.';
+
+  @override
+  String get lifecycleTransitionApplied =>
+      'Transition applied. Its history entry is kept.';
+
+  @override
+  String get lifecycleTransitionUndone =>
+      'Transition undone; a correction entry was appended.';
+
+  @override
+  String get lifecycleGraduation => 'Graduation';
+
+  @override
+  String get lifecyclePreviewDryRun => 'Preview dry run';
+
+  @override
+  String get lifecycleDryRunSaved => 'Dry run saved. Nothing was changed.';
+
+  @override
+  String lifecycleDryRunResult(String id, int ready, int blocked) {
+    return 'Dry run $id: $ready ready, $blocked blocked.';
+  }
+
+  @override
+  String get lifecycleDryRunId => 'Dry run id';
+
+  @override
+  String get lifecycleCommitReason => 'Commit reason';
+
+  @override
+  String get lifecycleCommitGraduation => 'Commit graduation';
+
+  @override
+  String get lifecycleGraduationCommitted =>
+      'Graduation committed. People are passed out and alumni invites were created.';
+
+  @override
+  String get lifecycleOverrideBy => 'Clearance override by (second person)';
+
+  @override
+  String get lifecycleOverrideReason => 'Override reason';
+
+  @override
+  String get lifecyclePeopleUnit => 'people';
+
+  @override
+  String get lifecycleUndoUntil => 'undo until';
+
+  @override
+  String get lifecycleClearanceOverride => 'clearance override';
+
+  @override
+  String get lifecycleGraduationRunId => 'Graduation run id';
+
+  @override
+  String get lifecycleUndoGraduation => 'Undo graduation';
+
+  @override
+  String get lifecycleGraduationUndone =>
+      'Graduation undone inside its undo window.';
+
+  @override
+  String get lifecycleCertificates => 'Certificates';
+
+  @override
+  String get lifecycleNoCertificates => 'No certificates issued yet.';
+
+  @override
+  String get lifecycleDuplicate => 'DUPLICATE';
+
+  @override
+  String get lifecycleCertificateType => 'Type (leaving/character/graduation)';
+
+  @override
+  String get lifecycleDuplicateApprovedBy => 'Duplicate approved by';
+
+  @override
+  String get lifecycleDuplicateReason => 'Duplicate reason';
+
+  @override
+  String get lifecycleIssueCertificate => 'Issue certificate';
+
+  @override
+  String get lifecycleCertificateIssued =>
+      'Certificate issued with a branch-unique serial.';
+
+  @override
+  String lifecycleVerifyToken(String token, String qr) {
+    return 'Verify token (shown once): $token. QR: $qr';
+  }
+
+  @override
+  String get lifecycleAlumni => 'Alumni and donations';
+
+  @override
+  String get lifecycleNoAlumni => 'No alumni records yet.';
+
+  @override
+  String get lifecycleAlumniId => 'Alumni id';
+
+  @override
+  String get lifecycleAmountMinor => 'Amount (minor)';
+
+  @override
+  String get lifecycleCurrency => 'Currency';
+
+  @override
+  String get lifecycleRecordDonation => 'Record donation';
+
+  @override
+  String get lifecycleDonationRecorded =>
+      'Donation posted to the ledger with a receipt; fee totals exclude it.';
+
+  @override
+  String get lifecycleFeeTotalsExcluded => 'fee totals excluded';
+
+  @override
+  String get lifecycleJournal => 'journal';
+
+  @override
+  String get lifecycleRetentionRules => 'Retention rules';
+
+  @override
+  String get lifecycleNoRetention => 'No retention rules set yet.';
+
+  @override
+  String get lifecycleDays => 'days';
+
+  @override
+  String get lifecycleDataClass => 'Data class';
+
+  @override
+  String get lifecycleRetentionDays => 'Retention days';
+
+  @override
+  String get lifecycleSaveRetention => 'Save retention';
+
+  @override
+  String get lifecycleRetentionSaved => 'Retention rule saved.';
+
+  @override
+  String get lifecyclePurges => 'Retention purges';
+
+  @override
+  String get lifecycleNoPurges => 'No purge requests yet.';
+
+  @override
+  String get lifecycleScheduledFor => 'scheduled for';
+
+  @override
+  String get lifecycleExportOffered => 'export offered';
+
+  @override
+  String get lifecycleProof => 'proof';
+
+  @override
+  String get lifecycleApprovePurge => 'Approve purge';
+
+  @override
+  String get lifecyclePurgeApproved => 'Purge approved by a second person.';
+
+  @override
+  String get lifecycleExecutePurge => 'Execute purge';
+
+  @override
+  String get lifecyclePurgeExecuted =>
+      'Purge executed with a recorded proof hash.';
+
+  @override
+  String get lifecycleExportBeforePurge => 'Export offered before purge';
+
+  @override
+  String get lifecycleSchedulePurge => 'Schedule purge';
+
+  @override
+  String get lifecyclePurgeScheduled =>
+      'Purge scheduled. It needs a second-person approval and runs only when due.';
+
+  @override
+  String get lifecycleDenied =>
+      'Permission denied: your role cannot view the lifecycle records.';
+
+  @override
+  String get lifecycleYes => 'Yes';
+
+  @override
+  String get lifecycleNo => 'No';
+
+  @override
+  String get lifecycleErrorOffline =>
+      'This device cannot reach the server. Check the connection and try again.';
+
+  @override
+  String get lifecycleErrorPermission =>
+      'Your role cannot do that in this branch.';
+
+  @override
+  String get lifecycleErrorConflict =>
+      'The server refused the change because a rule was not met. Review the record and try again.';
+
+  @override
+  String get lifecycleErrorNotFound =>
+      'The record was not found. Refresh and try again.';
+
+  @override
+  String get lifecycleErrorGeneric =>
+      'The lifecycle request failed. Try again.';
 }

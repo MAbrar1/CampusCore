@@ -1299,4 +1299,371 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get admissionsPreviousSchool => 'پچھلا اسکول';
+
+  @override
+  String get lifecycleTitle => 'لائف سائیکل، گریجویشن اور ایلومنی';
+
+  @override
+  String get lifecycleCached =>
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ براہ راست نہیں؛ تبدیلیاں اسی ڈیوائس پر قطار میں ہیں۔';
+
+  @override
+  String lifecycleCachedFrom(String at) {
+    return 'محفوظ اسنیپ شاٹ $at سے دکھایا جا رہا ہے۔ یہ براہ راست نہیں؛ تبدیلیاں اسی ڈیوائس پر قطار میں ہیں۔';
+  }
+
+  @override
+  String get lifecycleReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار ریکارڈ دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String get lifecycleConflict =>
+      'کسی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String lifecycleQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کے انتظار میں ہیں۔',
+      one: '1 تبدیلی بھیجنے کے انتظار میں ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lifecycleNoticeQueued =>
+      'اس ڈیوائس پر محفوظ ہو گیا۔ کنکشن آنے پر ترتیب سے بھیجا جائے گا۔';
+
+  @override
+  String get lifecycleNoticeOffline =>
+      'کنکشن نہیں۔ تبدیلی آؤٹ باکس میں محفوظ ہے اور بعد میں بھیجی جائے گی۔';
+
+  @override
+  String get lifecycleNoticeStillOffline =>
+      'ابھی بھی کنکشن نہیں۔ قطار میں تبدیلیاں اس ڈیوائس پر محفوظ ہیں۔';
+
+  @override
+  String get lifecycleNoticeQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get lifecycleRetry => 'دوبارہ کوشش';
+
+  @override
+  String get lifecycleFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get lifecycleEmpty =>
+      'ابھی کوئی لائف سائیکل ریکارڈ نہیں۔ شروع کرنے کے لیے ایک شخص درج کریں۔';
+
+  @override
+  String get lifecycleWindows => 'ونڈوز';
+
+  @override
+  String lifecycleWindowsSummary(int grace, int undo) {
+    return 'گریس ونڈو: $grace دن۔ انڈو ونڈو: $undo دن۔';
+  }
+
+  @override
+  String get lifecycleGraceDays => 'گریس دن';
+
+  @override
+  String get lifecycleUndoDays => 'انڈو دن';
+
+  @override
+  String get lifecycleSaveWindows => 'ونڈوز محفوظ کریں';
+
+  @override
+  String get lifecyclePeople => 'افراد کی لائف سائیکل';
+
+  @override
+  String get lifecycleNoPeople => 'ابھی کوئی شخص نہیں۔';
+
+  @override
+  String get lifecycleCohort => 'کوہورٹ';
+
+  @override
+  String get lifecycleEffective => 'مؤثر';
+
+  @override
+  String get lifecycleGraceUntil => 'گریس تک';
+
+  @override
+  String get lifecycleLoginBanned => 'لاگ ان رسائی بند ہے۔';
+
+  @override
+  String get lifecycleIdentifierRetired => 'طالب علم شناخت نمبر ریٹائر ہو گیا۔';
+
+  @override
+  String get lifecycleParentAccessEnded => 'والدین کی رسائی ختم ہو گئی۔';
+
+  @override
+  String get lifecycleClearance => 'کلیئرنس';
+
+  @override
+  String get lifecycleDuesPending => 'بقایا واجبات';
+
+  @override
+  String get lifecycleHold => 'ہولڈ';
+
+  @override
+  String get lifecycleHistory => 'تاریخ';
+
+  @override
+  String get lifecycleRegisterPerson => 'شخص درج کریں';
+
+  @override
+  String get lifecycleKind => 'قسم (طالب علم/عملہ)';
+
+  @override
+  String get lifecycleReference => 'حوالہ';
+
+  @override
+  String get lifecycleDuesOutstanding => 'بقایا واجبات (معمولی رقم)';
+
+  @override
+  String get lifecycleClearanceHold => 'کلیئرنس ہولڈ';
+
+  @override
+  String get lifecycleRegister => 'درج کریں';
+
+  @override
+  String get lifecycleApplyTransitionHeading => 'منتقلی یا انڈو کریں';
+
+  @override
+  String get lifecyclePersonId => 'شخص آئی ڈی';
+
+  @override
+  String get lifecycleToState => 'نئی حالت';
+
+  @override
+  String get lifecycleEffectiveDate => 'مؤثر تاریخ';
+
+  @override
+  String get lifecycleReason => 'وجہ';
+
+  @override
+  String get lifecycleApplyTransition => 'منتقلی نافذ کریں';
+
+  @override
+  String get lifecycleTransitionId => 'منتقلی آئی ڈی';
+
+  @override
+  String get lifecycleUndoReason => 'انڈو کی وجہ';
+
+  @override
+  String get lifecycleUndoTransition => 'منتقلی واپس کریں';
+
+  @override
+  String get lifecycleSettingsSaved => 'ونڈوز محفوظ ہو گئیں۔';
+
+  @override
+  String get lifecyclePersonRegistered => 'شخص درج ہو گیا۔';
+
+  @override
+  String get lifecycleTransitionApplied =>
+      'منتقلی نافذ ہو گئی۔ تاریخ کا اندراج محفوظ ہے۔';
+
+  @override
+  String get lifecycleTransitionUndone =>
+      'منتقلی واپس ہو گئی؛ تصحیح کا اندراج شامل ہو گیا۔';
+
+  @override
+  String get lifecycleGraduation => 'گریجویشن';
+
+  @override
+  String get lifecyclePreviewDryRun => 'ڈرائی رن پیش منظر';
+
+  @override
+  String get lifecycleDryRunSaved =>
+      'ڈرائی رن محفوظ ہو گیا۔ کچھ تبدیل نہیں ہوا۔';
+
+  @override
+  String lifecycleDryRunResult(String id, int ready, int blocked) {
+    return 'ڈرائی رن $id: $ready تیار، $blocked رکے ہوئے۔';
+  }
+
+  @override
+  String get lifecycleDryRunId => 'ڈرائی رن آئی ڈی';
+
+  @override
+  String get lifecycleCommitReason => 'کمیٹ کی وجہ';
+
+  @override
+  String get lifecycleCommitGraduation => 'گریجویشن مکمل کریں';
+
+  @override
+  String get lifecycleGraduationCommitted =>
+      'گریجویشن مکمل ہو گئی۔ افراد پاس آؤٹ ہوئے اور ایلومنی دعوتیں بن گئیں۔';
+
+  @override
+  String get lifecycleOverrideBy => 'کلیئرنس اوور رائیڈ (دوسرا شخص)';
+
+  @override
+  String get lifecycleOverrideReason => 'اوور رائیڈ کی وجہ';
+
+  @override
+  String get lifecyclePeopleUnit => 'افراد';
+
+  @override
+  String get lifecycleUndoUntil => 'انڈو تک';
+
+  @override
+  String get lifecycleClearanceOverride => 'کلیئرنس اوور رائیڈ';
+
+  @override
+  String get lifecycleGraduationRunId => 'گریجویشن رن آئی ڈی';
+
+  @override
+  String get lifecycleUndoGraduation => 'گریجویشن واپس کریں';
+
+  @override
+  String get lifecycleGraduationUndone =>
+      'گریجویشن انڈو ونڈو میں واپس کر دی گئی۔';
+
+  @override
+  String get lifecycleCertificates => 'اسناد';
+
+  @override
+  String get lifecycleNoCertificates => 'ابھی کوئی سند جاری نہیں ہوئی۔';
+
+  @override
+  String get lifecycleDuplicate => 'نقل';
+
+  @override
+  String get lifecycleCertificateType => 'قسم (چھٹی، کردار، گریجویشن)';
+
+  @override
+  String get lifecycleDuplicateApprovedBy => 'نقل کی منظوری دہندہ';
+
+  @override
+  String get lifecycleDuplicateReason => 'نقل کی وجہ';
+
+  @override
+  String get lifecycleIssueCertificate => 'سند جاری کریں';
+
+  @override
+  String get lifecycleCertificateIssued =>
+      'سند شاخ کے منفرد سیریل کے ساتھ جاری ہو گئی۔';
+
+  @override
+  String lifecycleVerifyToken(String token, String qr) {
+    return 'تصدیقی ٹوکن (ایک بار دکھایا گیا): $token۔ کیو آر: $qr';
+  }
+
+  @override
+  String get lifecycleAlumni => 'ایلومنی اور عطیات';
+
+  @override
+  String get lifecycleNoAlumni => 'ابھی کوئی ایلومنی ریکارڈ نہیں۔';
+
+  @override
+  String get lifecycleAlumniId => 'ایلومنی آئی ڈی';
+
+  @override
+  String get lifecycleAmountMinor => 'رقم (معمولی)';
+
+  @override
+  String get lifecycleCurrency => 'کرنسی';
+
+  @override
+  String get lifecycleRecordDonation => 'عطیہ درج کریں';
+
+  @override
+  String get lifecycleDonationRecorded =>
+      'عطیہ رسید کے ساتھ کھاتے میں درج ہو گیا؛ فیس کے مجموعے میں شامل نہیں۔';
+
+  @override
+  String get lifecycleFeeTotalsExcluded => 'فیس مجموعے سے خارج';
+
+  @override
+  String get lifecycleJournal => 'جرنل';
+
+  @override
+  String get lifecycleRetentionRules => 'برقراری کے اصول';
+
+  @override
+  String get lifecycleNoRetention => 'ابھی کوئی برقراری اصول نہیں۔';
+
+  @override
+  String get lifecycleDays => 'دن';
+
+  @override
+  String get lifecycleDataClass => 'ڈیٹا کلاس';
+
+  @override
+  String get lifecycleRetentionDays => 'برقراری کے دن';
+
+  @override
+  String get lifecycleSaveRetention => 'برقراری محفوظ کریں';
+
+  @override
+  String get lifecycleRetentionSaved => 'برقراری اصول محفوظ ہو گیا۔';
+
+  @override
+  String get lifecyclePurges => 'برقراری کی صفائی';
+
+  @override
+  String get lifecycleNoPurges => 'ابھی کوئی صفائی درخواست نہیں۔';
+
+  @override
+  String get lifecycleScheduledFor => 'شیڈول';
+
+  @override
+  String get lifecycleExportOffered => 'ایکسپورٹ پیشکش';
+
+  @override
+  String get lifecycleProof => 'ثبوت';
+
+  @override
+  String get lifecycleApprovePurge => 'صفائی منظور کریں';
+
+  @override
+  String get lifecyclePurgeApproved => 'صفائی کی منظوری دوسرے شخص نے دی۔';
+
+  @override
+  String get lifecycleExecutePurge => 'صفائی نافذ کریں';
+
+  @override
+  String get lifecyclePurgeExecuted => 'صفائی ثبوت ہیش کے ساتھ مکمل ہوئی۔';
+
+  @override
+  String get lifecycleExportBeforePurge => 'صفائی سے پہلے ایکسپورٹ پیش کی گئی';
+
+  @override
+  String get lifecycleSchedulePurge => 'صفائی شیڈول کریں';
+
+  @override
+  String get lifecyclePurgeScheduled =>
+      'صفائی شیڈول ہو گئی۔ اسے دوسرے شخص کی منظوری درکار ہے اور یہ مقررہ وقت پر ہی چلے گی۔';
+
+  @override
+  String get lifecycleDenied =>
+      'اجازت نہیں: آپ کا کردار لائف سائیکل ریکارڈ نہیں دیکھ سکتا۔';
+
+  @override
+  String get lifecycleYes => 'ہاں';
+
+  @override
+  String get lifecycleNo => 'نہیں';
+
+  @override
+  String get lifecycleErrorOffline =>
+      'یہ ڈیوائس سرور تک نہیں پہنچ سکتی۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleErrorPermission =>
+      'آپ کا کردار اس برانچ میں یہ کام نہیں کر سکتا۔';
+
+  @override
+  String get lifecycleErrorConflict =>
+      'سرور نے تبدیلی روک دی کیونکہ کوئی اصول پورا نہیں ہوا۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleErrorNotFound =>
+      'ریکارڈ نہیں ملا۔ تازہ کریں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleErrorGeneric =>
+      'لائف سائیکل کی درخواست ناکام ہو گئی۔ دوبارہ کوشش کریں۔';
 }
