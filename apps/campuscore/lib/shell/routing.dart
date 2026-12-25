@@ -153,12 +153,6 @@ const Map<String, List<ShellPermission>> _routeAnyPermissions = {
     ShellPermission.policyRead,
     ShellPermission.legalRead,
   ],
-  CampusCorePaths.ai: [
-    ShellPermission.aiRead,
-    ShellPermission.aiUse,
-    ShellPermission.aiReview,
-    ShellPermission.aiManage,
-  ],
 };
 
 bool _routeAllowed(String path, Set<ShellPermission> permissions) {

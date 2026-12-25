@@ -128,8 +128,6 @@ type Provider struct {
 	InputMinorPer1k  int64  `json:"inputMinorPer1k"`
 	OutputMinorPer1k int64  `json:"outputMinorPer1k"`
 	Enabled          bool   `json:"enabled"`
-	UpdatedAt        string `json:"updatedAt"`
-	UpdatedBy        string `json:"updatedBy"`
 }
 
 // Skill declares which roles may use it, which data scopes it may read, and
@@ -143,8 +141,6 @@ type Skill struct {
 	MonthlyBudgetMinor int64    `json:"monthlyBudgetMinor"`
 	Enabled            bool     `json:"enabled"`
 	Private            bool     `json:"private"`
-	UpdatedAt          string   `json:"updatedAt"`
-	UpdatedBy          string   `json:"updatedBy"`
 }
 
 // Document is one uploaded document for a gateway call. Its text is treated as
@@ -204,29 +200,15 @@ type UsageEntry struct {
 	Private      bool   `json:"private"`
 }
 
-// UsageEntryView is the public view of a non-private usage row.
-type UsageEntryView struct {
-	ID           string `json:"id"`
-	DraftID      string `json:"draftId"`
-	Skill        string `json:"skill"`
-	ActorID      string `json:"actorId"`
-	ProviderID   string `json:"providerId"`
-	Month        string `json:"month"`
-	At           string `json:"at"`
-	InputTokens  int64  `json:"inputTokens"`
-	OutputTokens int64  `json:"outputTokens"`
-	CostMinor    int64  `json:"costMinor"`
-}
-
 type State struct {
-	Version     int64                      `json:"-"`
-	Settings    Settings                   `json:"settings"`
-	Providers   []Provider                 `json:"providers"`
-	Skills      []Skill                    `json:"skills"`
-	Drafts      []Draft                    `json:"drafts"`
-	Usage       []UsageEntry               `json:"usage"`
-	Audit       []AuditEvent               `json:"audit"`
-	Operations  map[string]OperationRecord `json:"operations"`
+	Version    int64                      `json:"-"`
+	Settings   Settings                   `json:"settings"`
+	Providers  []Provider                 `json:"providers"`
+	Skills     []Skill                    `json:"skills"`
+	Drafts     []Draft                    `json:"drafts"`
+	Usage      []UsageEntry               `json:"usage"`
+	Audit      []AuditEvent               `json:"audit"`
+	Operations map[string]OperationRecord `json:"operations"`
 }
 
 func defaultProvider() Provider {
@@ -291,10 +273,10 @@ func ensureState(state *State) {
 // Views.
 
 type StatusView struct {
-	Enabled   bool   `json:"enabled"`
-	KillSwitch bool  `json:"killSwitch"`
-	Fallback  string `json:"fallback"`
-	Message   string `json:"message"`
+	Enabled    bool   `json:"enabled"`
+	KillSwitch bool   `json:"killSwitch"`
+	Fallback   string `json:"fallback"`
+	Message    string `json:"message"`
 }
 
 type QueueStats struct {
@@ -315,13 +297,13 @@ type SkillStat struct {
 }
 
 type UsageSummary struct {
-	Calls            int              `json:"calls"`
-	InputTokens      int64            `json:"inputTokens"`
-	OutputTokens     int64            `json:"outputTokens"`
-	CostMinor        int64            `json:"costMinor"`
-	PrivateCalls     int              `json:"privateCalls"`
-	PrivateCostMinor int64            `json:"privateCostMinor"`
-	Entries          []UsageEntryView `json:"entries"`
+	Calls            int          `json:"calls"`
+	InputTokens      int64        `json:"inputTokens"`
+	OutputTokens     int64        `json:"outputTokens"`
+	CostMinor        int64        `json:"costMinor"`
+	PrivateCalls     int          `json:"privateCalls"`
+	PrivateCostMinor int64        `json:"privateCostMinor"`
+	Entries          []UsageEntry `json:"entries"`
 }
 
 type BudgetMeter struct {
@@ -335,22 +317,22 @@ type BudgetMeter struct {
 
 // Overview is the staff AI governance console view.
 type Overview struct {
-	Status      StatusView      `json:"status"`
-	Settings    Settings        `json:"settings"`
-	Providers   []Provider      `json:"providers"`
-	Skills      []Skill         `json:"skills"`
-	Drafts      []Draft         `json:"drafts"`
-	Queue       QueueStats      `json:"queue"`
-	SkillStats  []SkillStat     `json:"skillStats"`
-	Usage       UsageSummary    `json:"usage"`
-	Budget      BudgetMeter     `json:"budget"`
-	GeneratedAt string          `json:"generatedAt"`
-	AuditCount  int             `json:"auditCount"`
+	Status      StatusView   `json:"status"`
+	Settings    Settings     `json:"settings"`
+	Providers   []Provider   `json:"providers"`
+	Skills      []Skill      `json:"skills"`
+	Drafts      []Draft      `json:"drafts"`
+	Queue       QueueStats   `json:"queue"`
+	SkillStats  []SkillStat  `json:"skillStats"`
+	Usage       UsageSummary `json:"usage"`
+	Budget      BudgetMeter  `json:"budget"`
+	GeneratedAt string       `json:"generatedAt"`
+	AuditCount  int          `json:"auditCount"`
 }
 
 type InvokeResult struct {
-	Draft  Draft      `json:"draft"`
-	Usage  UsageEntry `json:"usage"`
+	Draft  Draft       `json:"draft"`
+	Usage  UsageEntry  `json:"usage"`
 	Budget BudgetMeter `json:"budget"`
 }
 

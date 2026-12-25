@@ -9919,7 +9919,7 @@ components:
         redactionRules: { type: array, items: { type: string } }
     AiProvider:
       type: object
-      required: [id, name, mode, adapter, model, inputMinorPer1k, outputMinorPer1k, enabled, updatedAt, updatedBy]
+      required: [id, name, mode, adapter, model, inputMinorPer1k, outputMinorPer1k, enabled]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -9930,8 +9930,6 @@ components:
         inputMinorPer1k: { type: integer, format: int64, minimum: 0 }
         outputMinorPer1k: { type: integer, format: int64, minimum: 0 }
         enabled: { type: boolean }
-        updatedAt: { type: string, format: date-time }
-        updatedBy: { type: string }
     AiProviderInput:
       type: object
       required: [branchId, operationId, name, mode, adapter, model, inputMinorPer1k, outputMinorPer1k, enabled]
@@ -9949,7 +9947,7 @@ components:
         enabled: { type: boolean }
     AiSkill:
       type: object
-      required: [key, name, roles, dataScopes, providerId, monthlyBudgetMinor, enabled, private, updatedAt, updatedBy]
+      required: [key, name, roles, dataScopes, providerId, monthlyBudgetMinor, enabled, private]
       additionalProperties: false
       properties:
         key: { type: string }
@@ -9960,8 +9958,6 @@ components:
         monthlyBudgetMinor: { type: integer, format: int64, minimum: 0 }
         enabled: { type: boolean }
         private: { type: boolean }
-        updatedAt: { type: string, format: date-time }
-        updatedBy: { type: string }
     AiSkillInput:
       type: object
       required: [branchId, operationId, key, name, roles, dataScopes, providerId, monthlyBudgetMinor, enabled]
@@ -10045,21 +10041,6 @@ components:
         outputTokens: { type: integer, format: int64, minimum: 0 }
         costMinor: { type: integer, format: int64, minimum: 0 }
         private: { type: boolean }
-    AiUsageEntryView:
-      type: object
-      required: [id, draftId, skill, actorId, providerId, month, at, inputTokens, outputTokens, costMinor]
-      additionalProperties: false
-      properties:
-        id: { type: string }
-        draftId: { type: string }
-        skill: { type: string }
-        actorId: { type: string }
-        providerId: { type: string }
-        month: { type: string }
-        at: { type: string, format: date-time }
-        inputTokens: { type: integer, format: int64, minimum: 0 }
-        outputTokens: { type: integer, format: int64, minimum: 0 }
-        costMinor: { type: integer, format: int64, minimum: 0 }
     AiUsageSummary:
       type: object
       required: [calls, inputTokens, outputTokens, costMinor, privateCalls, privateCostMinor, entries]
@@ -10071,7 +10052,7 @@ components:
         costMinor: { type: integer, format: int64, minimum: 0 }
         privateCalls: { type: integer, minimum: 0 }
         privateCostMinor: { type: integer, format: int64, minimum: 0 }
-        entries: { type: array, items: { $ref: '#/components/schemas/AiUsageEntryView' } }
+        entries: { type: array, items: { $ref: '#/components/schemas/AiUsageEntry' } }
     AiBudgetMeter:
       type: object
       required: [month, spentMinor, monthlyCapMinor, userMonthlyCapMinor, remainingMinor, exceeded]

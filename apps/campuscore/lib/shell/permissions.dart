@@ -242,7 +242,8 @@ enum ShellPermission {
     },
     ShellPermission.aiRead: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
-      TenantRole.vicePrincipal, TenantRole.auditor,
+      TenantRole.vicePrincipal, TenantRole.teacher, TenantRole.accountant,
+      TenantRole.auditor,
     },
     ShellPermission.aiUse: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,

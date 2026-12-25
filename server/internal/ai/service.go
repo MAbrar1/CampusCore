@@ -146,6 +146,26 @@ func scopeOf(tenantID, branchID string) (string, string, error) {
 	return tenant, branch, nil
 }
 
+// prepare validates the common scope, actor and operation fields for a write.
+func (s *Service) prepare(tenantID, branchID, actorID, operationID string) (string, string, string, string, error) {
+	if err := s.requireStore(); err != nil {
+		return "", "", "", "", err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	op, err := requireOp(operationID)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	return tenant, branch, actor, op, nil
+}
+
 func remember(state *State, op, kind, hash, resultID string) {
 	state.Operations[op] = OperationRecord{Kind: kind, Hash: hash, ResultID: resultID}
 }
@@ -300,18 +320,7 @@ func tokenCount(value string) int64 {
 // ConfigureSettings updates the branch kill switch, budget caps and redaction
 // rules.
 func (s *Service) ConfigureSettings(ctx context.Context, tenantID, branchID, actorID string, in SettingsInput) (Settings, error) {
-	if err := s.requireStore(); err != nil {
-		return Settings{}, err
-	}
-	actor, err := actorOf(actorID)
-	if err != nil {
-		return Settings{}, err
-	}
-	tenant, branch, err := scopeOf(tenantID, branchID)
-	if err != nil {
-		return Settings{}, err
-	}
-	op, err := requireOp(in.OperationID)
+	tenant, branch, actor, op, err := s.prepare(tenantID, branchID, actorID, in.OperationID)
 	if err != nil {
 		return Settings{}, err
 	}
@@ -346,18 +355,7 @@ func (s *Service) ConfigureSettings(ctx context.Context, tenantID, branchID, act
 // UpsertProvider adds or updates a model provider record. Swapping a skill to
 // another provider needs no code change.
 func (s *Service) UpsertProvider(ctx context.Context, tenantID, branchID, actorID string, in ProviderInput) (Provider, error) {
-	if err := s.requireStore(); err != nil {
-		return Provider{}, err
-	}
-	actor, err := actorOf(actorID)
-	if err != nil {
-		return Provider{}, err
-	}
-	tenant, branch, err := scopeOf(tenantID, branchID)
-	if err != nil {
-		return Provider{}, err
-	}
-	op, err := requireOp(in.OperationID)
+	tenant, branch, actor, op, err := s.prepare(tenantID, branchID, actorID, in.OperationID)
 	if err != nil {
 		return Provider{}, err
 	}
@@ -395,7 +393,7 @@ func (s *Service) UpsertProvider(ctx context.Context, tenantID, branchID, actorI
 		record := Provider{
 			Name: in.Name, Mode: in.Mode, Adapter: in.Adapter, Model: in.Model,
 			InputMinorPer1k: in.InputMinorPer1k, OutputMinorPer1k: in.OutputMinorPer1k,
-			Enabled: in.Enabled, UpdatedAt: now.Format(time.RFC3339), UpdatedBy: actor,
+			Enabled: in.Enabled,
 		}
 		if in.ID == "" {
 			record.ID = newID()
@@ -426,18 +424,7 @@ func (s *Service) UpsertProvider(ctx context.Context, tenantID, branchID, actorI
 // UpsertSkill adds or updates a skill policy: allowed roles, data scopes,
 // provider and monthly budget. A finance-scope skill is always marked private.
 func (s *Service) UpsertSkill(ctx context.Context, tenantID, branchID, actorID string, in SkillInput) (Skill, error) {
-	if err := s.requireStore(); err != nil {
-		return Skill{}, err
-	}
-	actor, err := actorOf(actorID)
-	if err != nil {
-		return Skill{}, err
-	}
-	tenant, branch, err := scopeOf(tenantID, branchID)
-	if err != nil {
-		return Skill{}, err
-	}
-	op, err := requireOp(in.OperationID)
+	tenant, branch, actor, op, err := s.prepare(tenantID, branchID, actorID, in.OperationID)
 	if err != nil {
 		return Skill{}, err
 	}
@@ -482,7 +469,6 @@ func (s *Service) UpsertSkill(ctx context.Context, tenantID, branchID, actorID s
 		record := Skill{
 			Key: in.Key, Name: in.Name, Roles: roles, DataScopes: scopes, ProviderID: in.ProviderID,
 			MonthlyBudgetMinor: in.MonthlyBudgetMinor, Enabled: in.Enabled, Private: private,
-			UpdatedAt: now.Format(time.RFC3339), UpdatedBy: actor,
 		}
 		if existing := findSkill(state, in.Key); existing != nil {
 			*existing = record
@@ -507,23 +493,12 @@ func (s *Service) UpsertSkill(ctx context.Context, tenantID, branchID, actorID s
 // monthly and per-skill/user caps, logs the usage line and queues the draft
 // for human review. Nothing is sent to a person by this call.
 func (s *Service) Invoke(ctx context.Context, tenantID, branchID string, caller Caller, in InvokeInput) (InvokeResult, error) {
-	if err := s.requireStore(); err != nil {
-		return InvokeResult{}, err
-	}
-	actor, err := actorOf(caller.ID)
+	tenant, branch, actor, op, err := s.prepare(tenantID, branchID, caller.ID, in.OperationID)
 	if err != nil {
 		return InvokeResult{}, err
 	}
 	if len(caller.Roles) == 0 {
 		return InvokeResult{}, rule("role_not_allowed", "Your role cannot use this AI skill.")
-	}
-	tenant, branch, err := scopeOf(tenantID, branchID)
-	if err != nil {
-		return InvokeResult{}, err
-	}
-	op, err := requireOp(in.OperationID)
-	if err != nil {
-		return InvokeResult{}, err
 	}
 	in.Skill = strings.ToLower(strings.TrimSpace(in.Skill))
 	if !keyPattern.MatchString(in.Skill) {
@@ -569,11 +544,11 @@ func (s *Service) Invoke(ctx context.Context, tenantID, branchID string, caller 
 		// Guardrails: scrub personal data and keep document text out of the
 		// instruction prompt. Instruction-like document text is treated as data.
 		scrubbed, counts := scrub(in.Prompt, state.Settings.RedactionRules)
-		injection := false
+		injection := injectPattern.MatchString(scrubbed)
 		for _, doc := range docs {
 			_, docCounts := scrub(doc.Text, state.Settings.RedactionRules)
 			mergeCounts(counts, docCounts)
-			if injectPattern.MatchString(doc.Text) || injectPattern.MatchString(scrubbed) {
+			if injectPattern.MatchString(doc.Text) {
 				injection = true
 			}
 		}
@@ -682,18 +657,7 @@ func (s *Service) Invoke(ctx context.Context, tenantID, branchID string, caller 
 // ReviewDraft approves or rejects one pending draft. A human decision is
 // required before anything is sent; a reviewed draft cannot be reviewed twice.
 func (s *Service) ReviewDraft(ctx context.Context, tenantID, branchID, actorID, draftID string, in ReviewInput) (Draft, error) {
-	if err := s.requireStore(); err != nil {
-		return Draft{}, err
-	}
-	actor, err := actorOf(actorID)
-	if err != nil {
-		return Draft{}, err
-	}
-	tenant, branch, err := scopeOf(tenantID, branchID)
-	if err != nil {
-		return Draft{}, err
-	}
-	op, err := requireOp(in.OperationID)
+	tenant, branch, actor, op, err := s.prepare(tenantID, branchID, actorID, in.OperationID)
 	if err != nil {
 		return Draft{}, err
 	}
@@ -781,9 +745,9 @@ func (s *Service) Overview(ctx context.Context, tenantID, branchID, actorID stri
 	view := Overview{
 		Status: statusOf(&state), Settings: state.Settings,
 		Providers: append([]Provider(nil), state.Providers...),
-		Skills: append([]Skill(nil), state.Skills...),
-		Drafts: append([]Draft(nil), state.Drafts...),
-		Queue: queueStats(state.Drafts), SkillStats: skillStats(state.Skills, state.Drafts),
+		Skills:    append([]Skill(nil), state.Skills...),
+		Drafts:    append([]Draft(nil), state.Drafts...),
+		Queue:     queueStats(state.Drafts), SkillStats: skillStats(state.Skills, state.Drafts),
 		Usage: usageSummary(state.Usage), Budget: budgetMeter(&state, now),
 		GeneratedAt: now.Format(time.RFC3339), AuditCount: len(state.Audit),
 	}
@@ -818,6 +782,15 @@ func statusOf(state *State) StatusView {
 	return StatusView{Enabled: false, KillSwitch: false, Fallback: FallbackNone, Message: "No AI provider is enabled. Screens work without AI."}
 }
 
+// approvalRateX100 is approved out of reviewed in basis points (85.00% = 8500).
+func approvalRateX100(approved, rejected int) int {
+	reviewed := approved + rejected
+	if reviewed == 0 {
+		return 0
+	}
+	return approved * 10000 / reviewed
+}
+
 func queueStats(drafts []Draft) QueueStats {
 	var stats QueueStats
 	for _, draft := range drafts {
@@ -833,10 +806,7 @@ func queueStats(drafts []Draft) QueueStats {
 			stats.Edited++
 		}
 	}
-	reviewed := stats.Approved + stats.Rejected
-	if reviewed > 0 {
-		stats.ApprovalRateX100 = stats.Approved * 10000 / reviewed
-	}
+	stats.ApprovalRateX100 = approvalRateX100(stats.Approved, stats.Rejected)
 	return stats
 }
 
@@ -859,17 +829,14 @@ func skillStats(skills []Skill, drafts []Draft) []SkillStat {
 				stat.Edited++
 			}
 		}
-		reviewed := stat.Approved + stat.Rejected
-		if reviewed > 0 {
-			stat.ApprovalRateX100 = stat.Approved * 10000 / reviewed
-		}
+		stat.ApprovalRateX100 = approvalRateX100(stat.Approved, stat.Rejected)
 		stats = append(stats, stat)
 	}
 	return stats
 }
 
 func usageSummary(usage []UsageEntry) UsageSummary {
-	summary := UsageSummary{Entries: []UsageEntryView{}}
+	summary := UsageSummary{Entries: []UsageEntry{}}
 	for _, entry := range usage {
 		summary.Calls++
 		summary.CostMinor += entry.CostMinor
@@ -880,11 +847,8 @@ func usageSummary(usage []UsageEntry) UsageSummary {
 		}
 		summary.InputTokens += entry.InputTokens
 		summary.OutputTokens += entry.OutputTokens
-		summary.Entries = append(summary.Entries, UsageEntryView{
-			ID: entry.ID, DraftID: entry.DraftID, Skill: entry.Skill, ActorID: entry.ActorID,
-			ProviderID: entry.ProviderID, Month: entry.Month, At: entry.At,
-			InputTokens: entry.InputTokens, OutputTokens: entry.OutputTokens, CostMinor: entry.CostMinor,
-		})
+		entry.Private = false
+		summary.Entries = append(summary.Entries, entry)
 	}
 	sort.SliceStable(summary.Entries, func(i, j int) bool { return summary.Entries[i].At > summary.Entries[j].At })
 	return summary

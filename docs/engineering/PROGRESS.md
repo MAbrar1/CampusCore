@@ -2169,3 +2169,36 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   and tests for ai, identity, academics and cmd/api pass; Flutter ai, public
   and shell tests pass (78); `flutter gen-l10n` exit 0. Not verified: the AI
   screen was not viewed in a desktop window.
+
+### 2026-12-25 — FAM-17 fresh review, simplification and AI screen visual check
+
+* Fresh review fixed and simplified the AI gateway:
+  - Server: a shared `prepare` helper replaces the repeated store, actor,
+    scope and operation-id preamble in the five write paths; the duplicate
+    `UsageEntryView` is gone (overview entries reuse `UsageEntry`); unused
+    provider and skill `updatedAt`/`updatedBy` fields are gone from the Go
+    models and OpenAPI; queue and skill approval rates share one helper; a
+    prompt with instruction-like text is now flagged even when no document is
+    attached.
+  - Permissions and wiring: `ai.read` is added to teacher and accountant in
+    the identity role table, the shell permission map and
+    `ROLES_AND_PERMISSIONS.md`, so the console the shell already shows them no
+    longer answers 403. The `/ai` route uses the single `ai.read` guard, the
+    unused `canRead` parameter is gone from `AiScreen`, and a teacher shell
+    test was added.
+  - Screen: the fallback sentence is localised from the fallback code instead
+    of echoing the server's English message inside Urdu text.
+* Visual check: the real app shell at `/ai` was rendered through the Flutter
+  test renderer at 1440x1300 in English and Urdu RTL for full, read-only,
+  offline cached-snapshot and kill-switch states. The fallback banner, RTL
+  mirroring, read-only and offline banners, kill-switch notice and switch
+  state are visible; no overflow or exception. The Linux desktop window was
+  not built because this VM has no clang, CMake, ninja or GTK 3 libraries and
+  no root or display. Temporary harness and screenshots removed.
+* Design note: `school.ai_state` is a fine fit for the small branch settings
+  document, but the append-only usage ledger and growing draft queue should
+  not stay inside one rewritten JSON row before FAM-23 adds chat threads.
+* Verified: `gofmt`, `go vet` for ai/identity/cmd-api and
+  `go test -count=1 ./internal/ai ./internal/identity` pass; `flutter analyze`
+  and Flutter ai + shell tests (66) pass; catalogue and crosscheck scripts
+  pass. Not run: SQL and PostgreSQL integration tests (no Docker or Postgres).

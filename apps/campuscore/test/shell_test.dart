@@ -655,6 +655,20 @@ void main() {
       expect(find.byKey(const Key('ai-settings-save')), findsNothing);
       expect(find.byKey(const Key('ai-invoke')), findsNothing);
     });
+
+    testWidgets('a teacher opens the AI console with the gateway form but no management forms', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.ai,
+        aiRepository: AiRepository(source: const _EmptyAiSource()),
+      );
+      expect(find.byKey(const Key('ai-title')), findsOneWidget);
+      expect(find.byKey(const Key('ai-read-only')), findsNothing);
+      expect(find.byKey(const Key('ai-invoke')), findsOneWidget);
+      expect(find.byKey(const Key('ai-settings-save')), findsNothing);
+    });
   });
 
   group('sync chip', () {

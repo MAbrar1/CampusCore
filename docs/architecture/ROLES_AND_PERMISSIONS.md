@@ -178,7 +178,7 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 
 | Permission | Meaning | Default holders |
 |---|---|---|
-| `ai.read` | Read the AI governance console: status and fallback level, settings, providers, skills, draft review queue, quality stats, usage ledger without private finance detail and the budget meter | principal, branch_manager, vice_principal, auditor |
+| `ai.read` | Read the AI governance console: status and fallback level, settings, providers, skills, draft review queue, quality stats, usage ledger without private finance detail and the budget meter | principal, branch_manager, vice_principal, teacher, accountant, auditor |
 | `ai.use` | Run the AI gateway for an allowed skill; the output is always a draft in the review queue | principal, branch_manager, vice_principal, teacher, accountant |
 | `ai.review` | Approve, edit or reject a draft in the AI review queue | principal, branch_manager, vice_principal |
 | `ai.manage` | Change the kill switch, budget caps, redaction rules, providers and skill policies | principal |
