@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart';
 
 import '../academics/academics_repository.dart';
 import '../ai/ai_repository.dart';
+import '../lifecycle/lifecycle_repository.dart';
+import '../lifecycle/workspace_lifecycle_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
@@ -107,6 +109,7 @@ class WorkspaceServices {
     this.principalRepository,
     this.publicRepository,
     this.aiRepository,
+    this.lifecycleRepository,
     this.importRepository,
     this.attendanceRepository,
     this.gateRepository,
@@ -225,6 +228,10 @@ class WorkspaceServices {
 
   /// The AI gateway, review queue and usage routes over the server.
   final AiRepository? aiRepository;
+
+  /// The lifecycle, graduation, alumni donation and retention routes with the
+  /// pending outbox in `workspace_meta` (FAM-18).
+  final LifecycleRepository? lifecycleRepository;
 
   /// The student bulk import routes over the server. Null without a device
   /// token and a server address.
@@ -503,6 +510,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   PrincipalRepository? principalRepository;
   PublicRepository? publicRepository;
   AiRepository? aiRepository;
+  LifecycleRepository? lifecycleRepository;
   StudentImportRepository? importRepository;
   AttendanceRepository? attendanceRepository;
   GateRepository? gateRepository;
@@ -714,6 +722,17 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         token: () => deviceToken,
       ),
     );
+    lifecycleRepository = LifecycleRepository(
+      source: HttpLifecycleDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceLifecycleOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
     importRepository = HttpStudentImportRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
@@ -791,6 +810,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     principalRepository: principalRepository,
     publicRepository: publicRepository,
     aiRepository: aiRepository,
+    lifecycleRepository: lifecycleRepository,
     importRepository: importRepository,
     attendanceRepository: attendanceRepository,
     gateRepository: gateRepository,

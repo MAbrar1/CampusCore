@@ -98,6 +98,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPublic => 'Public website';
 
   @override
+  String get navLifecycle => 'Lifecycle';
+
+  @override
   String get navAi => 'AI Assistants';
 
   @override

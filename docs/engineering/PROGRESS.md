@@ -2268,3 +2268,53 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   (status is not rendered, so no textual diff) and both validators pass:
   `validate_catalogue.py` — `566 features, 38 modules, OK`; `validate_crosscheck.py`
   — `missing ids []`, `43 screens; 20 pillars; ok`.
+
+### 2026-12-25 — FAM-18 graduation, alumni and lifecycle (U-01, U-02, U-08)
+
+* Server package `server/internal/lifecycle` implements the per-branch
+  lifecycle document: nine states (active, graduating, passed_out, grace,
+  deactivated, archived, verification_only, withdrawn, transferred) with an
+  append-only history and a legal transition map, configurable grace and undo
+  windows (defaults 30 and 7 days), operation replay and optimistic versioning.
+  The graduation wizard saves a hashed dry run, refuses a stale dry run, blocks
+  clearance dues or holds unless a second person approves the override, bans
+  login access, ends parent access, retires the identifier, records the undo
+  window and creates alumni invites. Certificates get branch-unique
+  `CERT-%06d` serials, a SHA-256 token hash (raw token shown once), a
+  `campuscore://verify/certificate/...` QR payload, an anonymous minimal verify
+  route, and a duplicate needs a different approver and carries the
+  `DUPLICATE` watermark. Alumni donations post through `server/internal/ledger`
+  (debit 1000 Cash, credit 4100 Alumni donations) with a receipt number and
+  idempotency key; `feeTotalsExcluded` is true and fee ledger entries are
+  never written. Retention rules per data class schedule purges that need an
+  export offer, a different approver with `lifecycle.purge.approve`, run only
+  when due, and record purged count and a proof hash in the audit trail.
+* Migration `database/tenant/042_lifecycle.sql` adds `school.lifecycle_state`
+  with tenant/branch RLS and SELECT/INSERT/UPDATE grants for
+  `cc_api_runtime` (no delete); `database/tests/lifecycle_tests.sql` checks
+  RLS, version validation and delete denial and is wired into `run.sh`;
+  `MIGRATIONS.md` has the rollback row. Routes are mounted in `cmd/api`
+  (`lifecycle.read`, `lifecycle.write`, `lifecycle.purge.approve` added to
+  `identity/roles.go` and `ROLES_AND_PERMISSIONS.md`); the anonymous verify
+  route is mounted outside the authenticated mux. OpenAPI paths added.
+* Flutter `apps/campuscore/lib/features/lifecycle/` adds models, an HTTP data
+  source, a `workspace_meta` outbox store (`lifecycle.outbox`), repository and
+  screen on `/lifecycle` with `navLifecycle` in English and Urdu. The screen
+  covers loading, empty, error with retry, permission denied, offline saved
+  snapshot, read-only, conflict and queued banners, plus forms for windows,
+  people transitions and undo, graduation preview/commit/undo, certificates,
+  alumni donations, retention rules and purge schedule/approve/execute. Every
+  T1 change is queued with a stable operation id and replayed in order; a
+  retry reuses that id and a rule conflict removes only the failing entry.
+* Catalogue rows U-01, U-02 and U-08 marked done; derived docs regenerated with
+  `tools/build_catalogue_docs.py` and validators pass (done rows 165 of 566).
+* Verified: `gofmt`, `go vet ./internal/lifecycle ./internal/identity ./cmd/api`,
+  `go test -count=1 ./internal/lifecycle ./internal/identity ./cmd/api
+  ./internal/timetable ./internal/academics ./internal/ai`, integration-tag
+  compile for `./internal/lifecycle ./internal/ai`, `flutter analyze` on the
+  lifecycle feature and wiring, Flutter `test/lifecycle` (15 pass) and
+  `test/shell_test.dart` (67 pass), catalogue build and validators. Not run:
+  `database/tests/run.sh`, `server/scripts/integration.sh` and PostgreSQL
+  integration tests (no Docker, psql or PostgreSQL in this VM), so migration
+  042, `lifecycle_tests.sql` and `pg_store_integration_test.go` are STATIC
+  only; the lifecycle screen was not viewed in a desktop window.

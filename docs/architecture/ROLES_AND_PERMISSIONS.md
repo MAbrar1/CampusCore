@@ -183,6 +183,14 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 | `ai.review` | Approve, edit or reject a draft in the AI review queue | principal, branch_manager, vice_principal |
 | `ai.manage` | Change the kill switch, budget caps, redaction rules, providers and skill policies | principal |
 
+## Lifecycle, graduation and retention permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `lifecycle.read` | Read the lifecycle state of people, graduation runs, certificates, alumni, donation receipts, retention rules and purge requests | principal, branch_manager, vice_principal, registrar, accountant, auditor |
+| `lifecycle.write` | Register people, apply legal state transitions and undos, run and undo a graduation, issue certificates, record alumni donations, set retention rules, schedule purges and execute an approved purge | principal, branch_manager, registrar |
+| `lifecycle.purge.approve` | Approve a scheduled retention purge; the approver must be a different person from the requester | principal |
+
 ## Rules
 
 1. A role can only be granted by someone who holds every permission in it.

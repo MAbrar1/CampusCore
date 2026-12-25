@@ -30,7 +30,7 @@ packages=(
   ./internal/trial ./internal/branch ./internal/tenant ./internal/entitlement
   ./internal/device ./internal/support ./internal/release ./internal/consoleapi
   ./internal/sync ./internal/ledger ./internal/fees ./internal/receiptblock ./internal/students
-  	  ./internal/admissions ./internal/academics ./internal/timetable ./internal/exam ./internal/quran ./internal/staff ./internal/workload ./internal/payroll ./internal/transport ./internal/stores ./internal/library ./internal/safety ./internal/consent ./internal/principal ./internal/public ./internal/ai
+  	  ./internal/admissions ./internal/academics ./internal/timetable ./internal/exam ./internal/quran ./internal/staff ./internal/workload ./internal/payroll ./internal/transport ./internal/stores ./internal/library ./internal/safety ./internal/consent ./internal/principal ./internal/public ./internal/ai ./internal/lifecycle
 
   ./internal/imports ./internal/attendance ./internal/parent ./internal/teacher
   ./internal/notify ./internal/gate ./internal/brand

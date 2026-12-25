@@ -272,6 +272,12 @@ abstract class AppLocalizations {
   /// **'Public website'**
   String get navPublic;
 
+  /// No description provided for @navLifecycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifecycle'**
+  String get navLifecycle;
+
   /// No description provided for @navAi.
   ///
   /// In en, this message translates to:

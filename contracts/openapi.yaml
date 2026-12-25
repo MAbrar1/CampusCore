@@ -4986,6 +4986,296 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PublicVerifyStatus' }
+  /v1/lifecycle:
+    get:
+      summary: Read the lifecycle overview (people, graduation runs, certificates, alumni, donations, retention rules and purges)
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Lifecycle overview }
+        '401': { description: unauthenticated }
+        '403': { description: permission_missing or branch_scope }
+  /v1/lifecycle/settings:
+    patch:
+      summary: Set the configurable grace and undo windows in days
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, graceDays, undoDays]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                graceDays: { type: integer, minimum: 1, maximum: 120 }
+                undoDays: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200': { description: Lifecycle settings }
+        '409': { description: operation_conflict or state_conflict }
+  /v1/lifecycle/people:
+    post:
+      summary: Register a student or staff person in the active state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, kind, reference]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                kind: { type: string, enum: [student, staff] }
+                reference: { type: string, maxLength: 80 }
+                cohort: { type: string, maxLength: 80 }
+                duesOutstandingMinor: { type: integer, minimum: 0 }
+                clearanceHold: { type: boolean }
+                effectiveDate: { type: string, format: date }
+      responses:
+        '201': { description: Registered person }
+        '409': { description: duplicate_reference or operation_conflict }
+  /v1/lifecycle/people/{personId}/transitions:
+    post:
+      summary: Apply one legal lifecycle transition with an effective date, reason and undo window
+      parameters:
+        - { name: personId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, toState, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                toState: { type: string, enum: [active, graduating, passed_out, grace, deactivated, archived, verification_only, withdrawn, transferred] }
+                effectiveDate: { type: string, format: date }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Updated person with append-only history }
+        '404': { description: not_found }
+        '409': { description: invalid_transition, same_state, operation_conflict or state_conflict }
+  /v1/lifecycle/people/{personId}/undo:
+    post:
+      summary: Undo the latest transition inside its undo window by appending a correction
+      parameters:
+        - { name: personId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, transitionId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                transitionId: { type: string }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Updated person with appended correction }
+        '409': { description: undo_window_expired, not_latest_transition or operation_conflict }
+  /v1/lifecycle/graduation/preview:
+    post:
+      summary: Save a graduation dry run with clearance checks; nothing is transitioned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, cohort]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                cohort: { type: string, maxLength: 80 }
+                effectiveDate: { type: string, format: date }
+      responses:
+        '200': { description: Dry run with ready and blocked counts }
+  /v1/lifecycle/graduation/commit:
+    post:
+      summary: Graduate a cohort from a saved dry run with a reason; a second-person clearance override is needed when dues or holds block
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, dryRunId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                dryRunId: { type: string, format: uuid }
+                reason: { type: string, maxLength: 500 }
+                overrideReason: { type: string, maxLength: 500 }
+                overrideApprovedBy: { type: string, maxLength: 200 }
+      responses:
+        '201': { description: Graduation run with its undo window }
+        '409': { description: dry_run_stale, clearance_required, no_eligible_people or operation_conflict }
+  /v1/lifecycle/graduation/{runId}/undo:
+    post:
+      summary: Undo a committed graduation inside its seven-day default undo window
+      parameters:
+        - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Undone graduation run }
+        '409': { description: undo_window_expired or already_undone }
+  /v1/lifecycle/certificates:
+    post:
+      summary: Issue a branch-serial certificate with a verification QR token; a duplicate needs second-person approval and is watermarked
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, personId, type, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                personId: { type: string, format: uuid }
+                type: { type: string, enum: [leaving, character, graduation] }
+                reason: { type: string, maxLength: 500 }
+                duplicateApprovedBy: { type: string, maxLength: 200 }
+                duplicateReason: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: Certificate with one-time verification token and QR payload }
+        '409': { description: duplicate_approval_required, invalid_state_for_certificate or operation_conflict }
+  /v1/lifecycle/verify/{tenantId}/{branchId}/{serial}:
+    get:
+      summary: Verify a scanned certificate QR token; returns only a minimal valid or invalid status
+      security: []
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: serial, in: path, required: true, schema: { type: string } }
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Minimal valid or invalid status }
+  /v1/lifecycle/alumni/{alumniId}/donations:
+    post:
+      summary: Record an alumni donation; posts a balanced general-ledger journal and a receipt excluded from fee totals
+      parameters:
+        - { name: alumniId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, amountMinor, currency, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                amountMinor: { type: integer, minimum: 1 }
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: Donation receipt }
+        '404': { description: not_found }
+        '503': { description: ledger_not_configured }
+  /v1/lifecycle/retention/{dataClass}:
+    put:
+      summary: Set the retention clock in days for one data class
+      parameters:
+        - { name: dataClass, in: path, required: true, schema: { type: string, enum: [certificates, graduation_previews, alumni_records] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, retentionDays]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                retentionDays: { type: integer, minimum: 1, maximum: 3650 }
+      responses:
+        '200': { description: Retention rule }
+  /v1/lifecycle/purges:
+    post:
+      summary: Schedule an owner-approved purge after the retention clock; needs an export offer and writes an audit event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, dataClass, reason, exportOffered]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                dataClass: { type: string, enum: [certificates, graduation_previews, alumni_records] }
+                subjectId: { type: string, format: uuid }
+                reason: { type: string, maxLength: 500 }
+                exportOffered: { type: boolean }
+      responses:
+        '201': { description: Scheduled purge request }
+        '409': { description: export_offer_required, retention_rule_missing or operation_conflict }
+  /v1/lifecycle/purges/{purgeId}/approve:
+    post:
+      summary: Approve a scheduled purge as a different owner; requires lifecycle.purge.approve
+      parameters:
+        - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Approved purge request }
+        '403': { description: permission_missing }
+        '409': { description: self_approval or purge_not_scheduled }
+  /v1/lifecycle/purges/{purgeId}/execute:
+    post:
+      summary: Execute an approved purge once the scheduled date is due and record its proof hash
+      parameters:
+        - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+      responses:
+        '200': { description: Executed purge with purged count and proof hash }
+        '409': { description: purge_not_approved, purge_not_due or operation_conflict }
 components:
   securitySchemes:
     bearerAuth:

@@ -98,6 +98,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navPublic => 'عوامی ویب سائٹ';
 
   @override
+  String get navLifecycle => 'لائف سائیکل';
+
+  @override
   String get navAi => 'اے آئی اسسٹنٹ';
 
   @override
