@@ -2240,3 +2240,31 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   integration tests and `server/scripts/integration.sh` (no Docker, psql or
   PostgreSQL in this VM), so migration 041 and the new SQL checks are STATIC
   only.
+
+
+### 2026-12-25 — Earlier-family catalogue reconciliation
+
+* Catalogue reconciliation for the completed earlier prompt families FND, DAT,
+  CON, SYN, MON, DAY, IDC and BRD. Rows listed by their completed, recorded
+  prompts that still read `todo` are now `done` (98 rows: AA-01..AA-04, AA-06,
+  S-07, S-01, S-02, S-04, S-06, SA-01..SA-03, SA-05..SA-10, SA-22, MB-02,
+  MB-09, OF-01, OF-02, OF-04, OF-05, DW-02, DW-03, DW-06, DW-08, DW-09,
+  DW-15, AB-01, AB-10, AB-13, TR-01, TR-03..TR-05, TR-07, X-03, W-02..W-04,
+  W-11, C-01..C-08, C-32, C-34, C-35, CD-01..CD-05, CD-07, CD-08, T-02, T-03,
+  T-05, B-01..B-05, Z-01, D-01, D-02, H-01..H-03, H-05, I-01, I-02, E-02,
+  G-01..G-03, IC-01..IC-10, IC-19, IC-20, IC-23, IC-24). Evidence is the
+  recorded PROGRESS/VERIFICATION entries for those prompts: FND-02..04 theme,
+  localisation and shell; DAT-01..06 platform, tenant RLS, local workspace,
+  OIDC identity, permission engine and audit chain; CON-01..08 console,
+  trial, entitlements, devices, support and release centre; SYN-01..07 sync,
+  edge node, backup and backfill; MON-01..08 ledger, fees, receipts, reversals,
+  close, quick collect and voids; DAY-01..07 students, import, attendance,
+  parent app, teacher app, notices and gate; IDC-01..05 key provider,
+  credential API, ID studio, print and photo modules; BRD-01..03 brand,
+  runtime binding and fonts. FND-06 (Windows packaging) and DAT-07 (private
+  vault) remain partial, so DW-01 and PF-01..PF-04 stay `todo`; SA-06 is done
+  from the completed CON-08 release centre. Done rows: 162 of 566.
+* Derived catalogue docs regenerated with `tools/build_catalogue_docs.py`
+  (status is not rendered, so no textual diff) and both validators pass:
+  `validate_catalogue.py` — `566 features, 38 modules, OK`; `validate_crosscheck.py`
+  — `missing ids []`, `43 screens; 20 pillars; ok`.
