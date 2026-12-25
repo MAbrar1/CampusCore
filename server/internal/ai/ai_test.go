@@ -115,8 +115,8 @@ func TestGatewayScrubsPIIAndTreatsDocumentsAsData(t *testing.T) {
 	if result.Usage.CostMinor != 0 || result.Usage.DraftID != draft.ID || result.Usage.Private {
 		t.Fatalf("usage: %+v", result.Usage)
 	}
-	// Nothing raw is kept in the stored state either.
-	state, err := store.Load(ctx, testTenant, testBranch)
+	// Nothing raw is kept in the stored configuration, drafts or usage either.
+	state, err := store.LoadOverview(ctx, testTenant, testBranch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,8 +131,12 @@ func TestGatewayScrubsPIIAndTreatsDocumentsAsData(t *testing.T) {
 	if err != nil || replay.Draft.ID != draft.ID {
 		t.Fatalf("replay: %+v %v", replay, err)
 	}
-	if len(state.Usage) != 1 || len(state.Drafts) != 1 {
-		t.Fatalf("replay duplicated records: usage=%d drafts=%d", len(state.Usage), len(state.Drafts))
+	afterReplay, err := store.LoadOverview(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(afterReplay.Usage) != 1 || len(afterReplay.Drafts) != 1 {
+		t.Fatalf("replay duplicated records: usage=%d drafts=%d", len(afterReplay.Usage), len(afterReplay.Drafts))
 	}
 	// Same operation id with a new payload is refused.
 	changed := invoke

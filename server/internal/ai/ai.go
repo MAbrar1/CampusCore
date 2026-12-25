@@ -95,6 +95,7 @@ func hashOf(value any) string {
 }
 
 type OperationRecord struct {
+	ID       string `json:"-"`
 	Kind     string `json:"kind"`
 	Hash     string `json:"hash"`
 	ResultID string `json:"resultId"`
@@ -200,15 +201,22 @@ type UsageEntry struct {
 	Private      bool   `json:"private"`
 }
 
+// State is the branch AI configuration document stored in school.ai_state.
+// Drafts, usage, operations and audit live in their own tables.
 type State struct {
-	Version    int64                      `json:"-"`
-	Settings   Settings                   `json:"settings"`
-	Providers  []Provider                 `json:"providers"`
-	Skills     []Skill                    `json:"skills"`
-	Drafts     []Draft                    `json:"drafts"`
-	Usage      []UsageEntry               `json:"usage"`
-	Audit      []AuditEvent               `json:"audit"`
-	Operations map[string]OperationRecord `json:"operations"`
+	Version   int64      `json:"-"`
+	Settings  Settings   `json:"settings"`
+	Providers []Provider `json:"providers"`
+	Skills    []Skill    `json:"skills"`
+}
+
+// OverviewData is the branch read model assembled from the configuration row
+// and the ledger tables.
+type OverviewData struct {
+	State      State
+	Drafts     []Draft
+	Usage      []UsageEntry
+	AuditCount int
 }
 
 func defaultProvider() Provider {
@@ -244,29 +252,6 @@ func ensureState(state *State) {
 	}
 	if len(state.Skills) == 0 {
 		state.Skills = defaultSkills()
-	}
-	if state.Drafts == nil {
-		state.Drafts = []Draft{}
-	}
-	for i := range state.Drafts {
-		if state.Drafts[i].Sources == nil {
-			state.Drafts[i].Sources = []Source{}
-		}
-		if state.Drafts[i].Plan == nil {
-			state.Drafts[i].Plan = []string{}
-		}
-		if state.Drafts[i].RedactionCounts == nil {
-			state.Drafts[i].RedactionCounts = map[string]int{}
-		}
-	}
-	if state.Usage == nil {
-		state.Usage = []UsageEntry{}
-	}
-	if state.Audit == nil {
-		state.Audit = []AuditEvent{}
-	}
-	if state.Operations == nil {
-		state.Operations = map[string]OperationRecord{}
 	}
 }
 

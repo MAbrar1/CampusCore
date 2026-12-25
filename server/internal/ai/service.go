@@ -9,10 +9,38 @@ import (
 	"time"
 )
 
-// Store persists the branch AI governance document with optimistic versioning.
+// Store persists the branch AI configuration document and the draft, usage,
+// operation and audit tables.
 type Store interface {
-	Load(ctx context.Context, tenantID, branchID string) (State, error)
-	Save(ctx context.Context, tenantID, branchID, actorID string, expectedVersion int64, state State) (State, error)
+	LoadConfig(ctx context.Context, tenantID, branchID string) (State, error)
+	SaveConfig(ctx context.Context, tenantID, branchID, actorID string, expectedVersion int64, state State, op OperationRecord, audit AuditEvent) (State, error)
+	FindOperation(ctx context.Context, tenantID, branchID, operationID string) (OperationRecord, bool, error)
+	LoadDraft(ctx context.Context, tenantID, branchID, draftID string) (Draft, error)
+	LoadOverview(ctx context.Context, tenantID, branchID string) (OverviewData, error)
+	MonthlySpend(ctx context.Context, tenantID, branchID, month, skill, actorID string) (branchSpent, skillSpent, userSpent int64, err error)
+	CommitInvoke(ctx context.Context, tenantID, branchID string, req InvokeCommit) (InvokeResult, error)
+	CommitReview(ctx context.Context, tenantID, branchID string, req ReviewCommit) (Draft, error)
+}
+
+// InvokeCommit carries one validated gateway result for an atomic write.
+type InvokeCommit struct {
+	Draft       Draft
+	Usage       UsageEntry
+	Operation   OperationRecord
+	Audit       AuditEvent
+	CallerRoles []string
+}
+
+// ReviewCommit carries one validated draft decision for an atomic write.
+type ReviewCommit struct {
+	DraftID      string
+	Decision     string
+	Note         string
+	EditedOutput string
+	Actor        string
+	ReviewedAt   string
+	Operation    OperationRecord
+	Audit        AuditEvent
 }
 
 // AdapterRequest is what the gateway sends to a model adapter. It carries only
@@ -95,31 +123,49 @@ func (s *Service) adapterFor(name string) Adapter {
 	return nil
 }
 
-func (s *Service) update(ctx context.Context, tenant, branch, actor string, apply func(*State, time.Time) (bool, error)) (State, error) {
+type configChange struct {
+	resultID string
+	action   string
+	detail   string
+}
+
+// updateConfig applies a configuration change with optimistic versioning and
+// replays an already recorded operation without writing again.
+func (s *Service) updateConfig(ctx context.Context, tenant, branch, actor, op, kind, hash string, apply func(*State, time.Time) (configChange, bool, error)) (State, OperationRecord, error) {
 	for attempt := 0; attempt < 3; attempt++ {
-		state, err := s.Store.Load(ctx, tenant, branch)
+		state, err := s.Store.LoadConfig(ctx, tenant, branch)
 		if err != nil {
-			return State{}, err
+			return State{}, OperationRecord{}, err
 		}
 		ensureState(&state)
+		if rec, ok, err := s.Store.FindOperation(ctx, tenant, branch, op); err != nil {
+			return State{}, OperationRecord{}, err
+		} else if ok {
+			if rec.Kind != kind || rec.Hash != hash {
+				return State{}, OperationRecord{}, ErrOpConflict
+			}
+			return state, rec, nil
+		}
 		now := s.now()
-		changed, err := apply(&state, now)
+		change, changed, err := apply(&state, now)
 		if err != nil {
-			return State{}, err
+			return State{}, OperationRecord{}, err
 		}
 		if !changed {
-			return state, nil
+			return state, OperationRecord{}, nil
 		}
-		saved, err := s.Store.Save(ctx, tenant, branch, actor, state.Version, state)
+		record := OperationRecord{ID: op, Kind: kind, Hash: hash, ResultID: change.resultID}
+		event := AuditEvent{ID: newID(), Actor: actor, Action: change.action, Detail: change.detail, At: now}
+		saved, err := s.Store.SaveConfig(ctx, tenant, branch, actor, state.Version, state, record, event)
 		if errors.Is(err, ErrConflict) {
 			continue
 		}
 		if err != nil {
-			return State{}, err
+			return State{}, OperationRecord{}, err
 		}
-		return saved, nil
+		return saved, record, nil
 	}
-	return State{}, ErrConflict
+	return State{}, OperationRecord{}, ErrConflict
 }
 
 func actorOf(value string) (string, error) {
@@ -164,26 +210,6 @@ func (s *Service) prepare(tenantID, branchID, actorID, operationID string) (stri
 		return "", "", "", "", err
 	}
 	return tenant, branch, actor, op, nil
-}
-
-func remember(state *State, op, kind, hash, resultID string) {
-	state.Operations[op] = OperationRecord{Kind: kind, Hash: hash, ResultID: resultID}
-}
-
-// freshOperation reports whether op is new. A repeated op with the same kind
-// and hash is a replay and returns false.
-func freshOperation(state *State, op, kind, hash string) (bool, error) {
-	if record, ok := state.Operations[op]; ok {
-		if record.Kind != kind || record.Hash != hash {
-			return false, ErrOpConflict
-		}
-		return false, nil
-	}
-	return true, nil
-}
-
-func audit(state *State, now time.Time, actor, action, detail string) {
-	state.Audit = append(state.Audit, AuditEvent{ID: newID(), Actor: actor, Action: action, Detail: detail, At: now})
 }
 
 func normalizeTerms(raw []string) ([]string, error) {
@@ -306,6 +332,40 @@ func roleAllowed(skill Skill, roles []string) bool {
 	return false
 }
 
+func validateInvoke(state *State, skillKey string, roles []string) (*Skill, *Provider, error) {
+	skill := findSkill(state, skillKey)
+	if skill == nil {
+		return nil, nil, rule("skill_not_found", "That AI skill is not configured.")
+	}
+	if !skill.Enabled {
+		return nil, nil, rule("skill_disabled", "That AI skill is switched off.")
+	}
+	if !roleAllowed(*skill, roles) {
+		return nil, nil, rule("role_not_allowed", "Your role cannot use this AI skill.")
+	}
+	if state.Settings.KillSwitch {
+		return nil, nil, rule("ai_disabled", "AI is switched off for this school.")
+	}
+	provider := findProvider(state, skill.ProviderID)
+	if provider == nil || !provider.Enabled {
+		return nil, nil, rule("provider_unavailable", "The provider for this AI skill is not available.")
+	}
+	return skill, provider, nil
+}
+
+func checkBudgets(settings Settings, skill Skill, branchSpent, skillSpent, userSpent, cost int64) error {
+	if settings.MonthlyCapMinor > 0 && branchSpent+cost > settings.MonthlyCapMinor {
+		return rule("budget_exceeded", "The monthly AI budget cap is reached.")
+	}
+	if skill.MonthlyBudgetMinor > 0 && skillSpent+cost > skill.MonthlyBudgetMinor {
+		return rule("skill_budget_exceeded", "The monthly budget for this AI skill is reached.")
+	}
+	if settings.UserMonthlyCapMinor > 0 && userSpent+cost > settings.UserMonthlyCapMinor {
+		return rule("user_budget_exceeded", "Your monthly AI budget cap is reached.")
+	}
+	return nil
+}
+
 func ceilDiv(value, by int64) int64 {
 	if value <= 0 {
 		return 0
@@ -333,18 +393,14 @@ func (s *Service) ConfigureSettings(ctx context.Context, tenantID, branchID, act
 	}
 	in.BranchID, in.OperationID, in.RedactionRules = branch, op, rules
 	hash := hashOf(in)
-	state, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		fresh, err := freshOperation(state, op, "settings.update", hash)
-		if err != nil || !fresh {
-			return false, err
-		}
+	state, _, err := s.updateConfig(ctx, tenant, branch, actor, op, "settings.update", hash, func(state *State, _ time.Time) (configChange, bool, error) {
 		state.Settings = Settings{
 			KillSwitch: in.KillSwitch, MonthlyCapMinor: in.MonthlyCapMinor,
 			UserMonthlyCapMinor: in.UserMonthlyCapMinor, RedactionRules: rules,
 		}
-		audit(state, now, actor, "ai.settings.update", fmt.Sprintf("killSwitch=%t", in.KillSwitch))
-		remember(state, op, "settings.update", hash, branch)
-		return true, nil
+		return configChange{
+			resultID: branch, action: "ai.settings.update", detail: fmt.Sprintf("killSwitch=%t", in.KillSwitch),
+		}, true, nil
 	})
 	if err != nil {
 		return Settings{}, err
@@ -385,11 +441,7 @@ func (s *Service) UpsertProvider(ctx context.Context, tenantID, branchID, actorI
 	}
 	in.BranchID, in.OperationID = branch, op
 	hash := hashOf(in)
-	state, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		fresh, err := freshOperation(state, op, "provider.upsert", hash)
-		if err != nil || !fresh {
-			return false, err
-		}
+	state, record, err := s.updateConfig(ctx, tenant, branch, actor, op, "provider.upsert", hash, func(state *State, _ time.Time) (configChange, bool, error) {
 		record := Provider{
 			Name: in.Name, Mode: in.Mode, Adapter: in.Adapter, Model: in.Model,
 			InputMinorPer1k: in.InputMinorPer1k, OutputMinorPer1k: in.OutputMinorPer1k,
@@ -401,20 +453,18 @@ func (s *Service) UpsertProvider(ctx context.Context, tenantID, branchID, actorI
 		} else {
 			existing := findProvider(state, in.ID)
 			if existing == nil {
-				return false, ErrNotFound
+				return configChange{}, false, ErrNotFound
 			}
 			record.ID = in.ID
 			*existing = record
 		}
-		audit(state, now, actor, "ai.provider.upsert", record.ID)
-		remember(state, op, "provider.upsert", hash, record.ID)
-		return true, nil
+		return configChange{resultID: record.ID, action: "ai.provider.upsert", detail: record.ID}, true, nil
 	})
 	if err != nil {
 		return Provider{}, err
 	}
 	for _, provider := range state.Providers {
-		if provider.ID == state.Operations[op].ResultID {
+		if provider.ID == record.ResultID {
 			return provider, nil
 		}
 	}
@@ -458,13 +508,9 @@ func (s *Service) UpsertSkill(ctx context.Context, tenantID, branchID, actorID s
 	}
 	in.BranchID, in.OperationID, in.Roles, in.DataScopes = branch, op, roles, scopes
 	hash := hashOf(in)
-	state, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		fresh, err := freshOperation(state, op, "skill.upsert", hash)
-		if err != nil || !fresh {
-			return false, err
-		}
+	state, record, err := s.updateConfig(ctx, tenant, branch, actor, op, "skill.upsert", hash, func(state *State, _ time.Time) (configChange, bool, error) {
 		if provider := findProvider(state, in.ProviderID); provider == nil {
-			return false, fmt.Errorf("%w: providerId must name a configured provider", ErrInvalid)
+			return configChange{}, false, fmt.Errorf("%w: providerId must name a configured provider", ErrInvalid)
 		}
 		record := Skill{
 			Key: in.Key, Name: in.Name, Roles: roles, DataScopes: scopes, ProviderID: in.ProviderID,
@@ -475,17 +521,43 @@ func (s *Service) UpsertSkill(ctx context.Context, tenantID, branchID, actorID s
 		} else {
 			state.Skills = append(state.Skills, record)
 		}
-		audit(state, now, actor, "ai.skill.upsert", in.Key)
-		remember(state, op, "skill.upsert", hash, in.Key)
-		return true, nil
+		return configChange{resultID: in.Key, action: "ai.skill.upsert", detail: in.Key}, true, nil
 	})
 	if err != nil {
 		return Skill{}, err
 	}
-	if skill := findSkill(&state, in.Key); skill != nil {
+	if skill := findSkill(&state, record.ResultID); skill != nil {
 		return *skill, nil
 	}
 	return Skill{}, ErrNotFound
+}
+
+func (s *Service) invokeReplay(ctx context.Context, tenant, branch, draftID string) (InvokeResult, error) {
+	data, err := s.Store.LoadOverview(ctx, tenant, branch)
+	if err != nil {
+		return InvokeResult{}, err
+	}
+	ensureState(&data.State)
+	var draft *Draft
+	for i := range data.Drafts {
+		if data.Drafts[i].ID == draftID {
+			copy := data.Drafts[i]
+			draft = &copy
+			break
+		}
+	}
+	if draft == nil {
+		return InvokeResult{}, ErrNotFound
+	}
+	for _, usage := range data.Usage {
+		if usage.DraftID == draftID {
+			return InvokeResult{
+				Draft: *draft, Usage: usage,
+				Budget: budgetMeter(data.State.Settings, data.Usage, s.now()),
+			}, nil
+		}
+	}
+	return InvokeResult{}, ErrNotFound
 }
 
 // Invoke runs one gateway call: it checks the caller role, kill switch,
@@ -514,144 +586,113 @@ func (s *Service) Invoke(ctx context.Context, tenantID, branchID string, caller 
 	in.Documents = docs
 	in.BranchID, in.OperationID = branch, op
 	inputHash := hashOf(map[string]any{"input": in, "caller": actor})
+	operation := OperationRecord{ID: op, Kind: "gateway.invoke", Hash: inputHash}
 
-	state, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		fresh, err := freshOperation(state, op, "gateway.invoke", inputHash)
-		if err != nil || !fresh {
-			return false, err
+	// Replay before calling the adapter so a retry never calls the model again.
+	if rec, ok, err := s.Store.FindOperation(ctx, tenant, branch, op); err != nil {
+		return InvokeResult{}, err
+	} else if ok {
+		if rec.Kind != operation.Kind || rec.Hash != inputHash {
+			return InvokeResult{}, ErrOpConflict
 		}
-		skill := findSkill(state, in.Skill)
-		if skill == nil {
-			return false, rule("skill_not_found", "That AI skill is not configured.")
-		}
-		if !skill.Enabled {
-			return false, rule("skill_disabled", "That AI skill is switched off.")
-		}
-		if !roleAllowed(*skill, caller.Roles) {
-			return false, rule("role_not_allowed", "Your role cannot use this AI skill.")
-		}
-		if state.Settings.KillSwitch {
-			return false, rule("ai_disabled", "AI is switched off for this school.")
-		}
-		provider := findProvider(state, skill.ProviderID)
-		if provider == nil || !provider.Enabled {
-			return false, rule("provider_unavailable", "The provider for this AI skill is not available.")
-		}
-		adapter := s.adapterFor(provider.Adapter)
-		if adapter == nil {
-			return false, rule("provider_unavailable", "The adapter for this AI provider is not available.")
-		}
-		// Guardrails: scrub personal data and keep document text out of the
-		// instruction prompt. Instruction-like document text is treated as data.
-		scrubbed, counts := scrub(in.Prompt, state.Settings.RedactionRules)
-		injection := injectPattern.MatchString(scrubbed)
-		for _, doc := range docs {
-			_, docCounts := scrub(doc.Text, state.Settings.RedactionRules)
-			mergeCounts(counts, docCounts)
-			if injectPattern.MatchString(doc.Text) {
-				injection = true
-			}
-		}
-		sources := make([]Source, 0, len(skill.DataScopes)+len(docs))
-		for _, scopeCode := range skill.DataScopes {
-			sources = append(sources, Source{Kind: "scope", Ref: scopeCode})
-		}
-		for _, doc := range docs {
-			sources = append(sources, Source{Kind: "document", Ref: doc.Name})
-		}
-		response, err := adapter.Draft(ctx, AdapterRequest{
-			Skill: skill.Key, Model: provider.Model, Prompt: scrubbed, Sources: sources, Injection: injection,
-		})
-		if err != nil {
-			return false, fmt.Errorf("%w: provider adapter failed", ErrInvalid)
-		}
-		output, err := text(response.Output, 8000, "output", true)
-		if err != nil {
-			return false, err
-		}
-		confidence := response.Confidence
-		if confidence < 0 {
-			confidence = 0
-		}
-		if confidence > 100 {
-			confidence = 100
-		}
-		inputTokens := tokenCount(scrubbed)
-		for _, doc := range docs {
-			inputTokens += tokenCount(doc.Name)
-		}
-		outputTokens := tokenCount(output)
-		cost := ceilDiv(inputTokens*provider.InputMinorPer1k, 1000) + ceilDiv(outputTokens*provider.OutputMinorPer1k, 1000)
+		return s.invokeReplay(ctx, tenant, branch, rec.ResultID)
+	}
 
-		month := now.Format("2006-01")
-		var branchSpent, skillSpent, userSpent int64
-		for _, entry := range state.Usage {
-			if entry.Month != month {
-				continue
-			}
-			branchSpent += entry.CostMinor
-			if entry.Skill == skill.Key {
-				skillSpent += entry.CostMinor
-			}
-			if entry.ActorID == actor {
-				userSpent += entry.CostMinor
-			}
-		}
-		if state.Settings.MonthlyCapMinor > 0 && branchSpent+cost > state.Settings.MonthlyCapMinor {
-			return false, rule("budget_exceeded", "The monthly AI budget cap is reached.")
-		}
-		if skill.MonthlyBudgetMinor > 0 && skillSpent+cost > skill.MonthlyBudgetMinor {
-			return false, rule("skill_budget_exceeded", "The monthly budget for this AI skill is reached.")
-		}
-		if state.Settings.UserMonthlyCapMinor > 0 && userSpent+cost > state.Settings.UserMonthlyCapMinor {
-			return false, rule("user_budget_exceeded", "Your monthly AI budget cap is reached.")
-		}
-
-		plan := []string{
-			fmt.Sprintf("Allowed role %s to use skill %s.", strings.Join(caller.Roles, ", "), skill.Key),
-			"Checked the AI kill switch, provider and budgets.",
-			fmt.Sprintf("Redacted %d personal data field(s) before the model call.", totalRedactions(counts)),
-			fmt.Sprintf("Treated %d uploaded document(s) as data only.", len(docs)),
-		}
-		if injection {
-			plan = append(plan, "Instruction-like text in the input was ignored; scope did not widen.")
-		}
-		plan = append(plan,
-			fmt.Sprintf("Built a draft with adapter %s (%s); no data was used for training.", provider.Adapter, provider.Mode),
-			"Queued the draft for human review; nothing was sent.",
-		)
-		draft := Draft{
-			ID: newID(), Skill: skill.Key, RequestedBy: actor, ProviderID: provider.ID, Model: provider.Model,
-			Mode: provider.Mode, Prompt: scrubbed, Output: output, Sources: sources, Confidence: confidence,
-			Plan: plan, RedactionCounts: counts, DocumentsRead: len(docs), InjectionDetected: injection,
-			TrainingUsed: false, Status: DraftPending, CreatedAt: now.Format(time.RFC3339),
-		}
-		state.Drafts = append(state.Drafts, draft)
-		usage := UsageEntry{
-			ID: newID(), DraftID: draft.ID, Skill: skill.Key, ActorID: actor, ProviderID: provider.ID,
-			Month: month, At: now.Format(time.RFC3339), InputTokens: inputTokens, OutputTokens: outputTokens,
-			CostMinor: cost, Private: skill.Private,
-		}
-		state.Usage = append(state.Usage, usage)
-		audit(state, now, actor, "ai.gateway.invoke", draft.ID+" "+skill.Key)
-		remember(state, op, "gateway.invoke", inputHash, draft.ID)
-		return true, nil
-	})
+	state, err := s.Store.LoadConfig(ctx, tenant, branch)
 	if err != nil {
 		return InvokeResult{}, err
 	}
-	draftID := state.Operations[op].ResultID
-	for _, draft := range state.Drafts {
-		if draft.ID != draftID {
-			continue
-		}
-		for _, usage := range state.Usage {
-			if usage.DraftID == draftID {
-				return InvokeResult{Draft: draft, Usage: usage, Budget: budgetMeter(&state, s.now())}, nil
-			}
+	ensureState(&state)
+	skill, provider, err := validateInvoke(&state, in.Skill, caller.Roles)
+	if err != nil {
+		return InvokeResult{}, err
+	}
+	adapter := s.adapterFor(provider.Adapter)
+	if adapter == nil {
+		return InvokeResult{}, rule("provider_unavailable", "The adapter for this AI provider is not available.")
+	}
+	// Guardrails: scrub personal data and keep document text out of the
+	// instruction prompt. Instruction-like document text is treated as data.
+	scrubbed, counts := scrub(in.Prompt, state.Settings.RedactionRules)
+	injection := injectPattern.MatchString(scrubbed)
+	for _, doc := range docs {
+		_, docCounts := scrub(doc.Text, state.Settings.RedactionRules)
+		mergeCounts(counts, docCounts)
+		if injectPattern.MatchString(doc.Text) {
+			injection = true
 		}
 	}
-	return InvokeResult{}, ErrNotFound
+	sources := make([]Source, 0, len(skill.DataScopes)+len(docs))
+	for _, scopeCode := range skill.DataScopes {
+		sources = append(sources, Source{Kind: "scope", Ref: scopeCode})
+	}
+	for _, doc := range docs {
+		sources = append(sources, Source{Kind: "document", Ref: doc.Name})
+	}
+	response, err := adapter.Draft(ctx, AdapterRequest{
+		Skill: skill.Key, Model: provider.Model, Prompt: scrubbed, Sources: sources, Injection: injection,
+	})
+	if err != nil {
+		return InvokeResult{}, fmt.Errorf("%w: provider adapter failed", ErrInvalid)
+	}
+	output, err := text(response.Output, 8000, "output", true)
+	if err != nil {
+		return InvokeResult{}, err
+	}
+	confidence := response.Confidence
+	if confidence < 0 {
+		confidence = 0
+	}
+	if confidence > 100 {
+		confidence = 100
+	}
+	inputTokens := tokenCount(scrubbed)
+	for _, doc := range docs {
+		inputTokens += tokenCount(doc.Name)
+	}
+	outputTokens := tokenCount(output)
+	cost := ceilDiv(inputTokens*provider.InputMinorPer1k, 1000) + ceilDiv(outputTokens*provider.OutputMinorPer1k, 1000)
+	now := s.now()
+	month := now.Format("2006-01")
+
+	branchSpent, skillSpent, userSpent, err := s.Store.MonthlySpend(ctx, tenant, branch, month, skill.Key, actor)
+	if err != nil {
+		return InvokeResult{}, err
+	}
+	if err := checkBudgets(state.Settings, *skill, branchSpent, skillSpent, userSpent, cost); err != nil {
+		return InvokeResult{}, err
+	}
+
+	plan := []string{
+		fmt.Sprintf("Allowed role %s to use skill %s.", strings.Join(caller.Roles, ", "), skill.Key),
+		"Checked the AI kill switch, provider and budgets.",
+		fmt.Sprintf("Redacted %d personal data field(s) before the model call.", totalRedactions(counts)),
+		fmt.Sprintf("Treated %d uploaded document(s) as data only.", len(docs)),
+	}
+	if injection {
+		plan = append(plan, "Instruction-like text in the input was ignored; scope did not widen.")
+	}
+	plan = append(plan,
+		fmt.Sprintf("Built a draft with adapter %s (%s); no data was used for training.", provider.Adapter, provider.Mode),
+		"Queued the draft for human review; nothing was sent.",
+	)
+	draft := Draft{
+		ID: newID(), Skill: skill.Key, RequestedBy: actor, ProviderID: provider.ID, Model: provider.Model,
+		Mode: provider.Mode, Prompt: scrubbed, Output: output, Sources: sources, Confidence: confidence,
+		Plan: plan, RedactionCounts: counts, DocumentsRead: len(docs), InjectionDetected: injection,
+		TrainingUsed: false, Status: DraftPending, CreatedAt: now.Format(time.RFC3339),
+	}
+	usage := UsageEntry{
+		ID: newID(), DraftID: draft.ID, Skill: skill.Key, ActorID: actor, ProviderID: provider.ID,
+		Month: month, At: now.Format(time.RFC3339), InputTokens: inputTokens, OutputTokens: outputTokens,
+		CostMinor: cost, Private: skill.Private,
+	}
+	operation.ResultID = draft.ID
+	return s.Store.CommitInvoke(ctx, tenant, branch, InvokeCommit{
+		Draft: draft, Usage: usage, Operation: operation,
+		Audit:       AuditEvent{ID: newID(), Actor: actor, Action: "ai.gateway.invoke", Detail: draft.ID + " " + skill.Key, At: now},
+		CallerRoles: caller.Roles,
+	})
 }
 
 // ReviewDraft approves or rejects one pending draft. A human decision is
@@ -680,46 +721,28 @@ func (s *Service) ReviewDraft(ctx context.Context, tenantID, branchID, actorID, 
 	}
 	in.BranchID, in.OperationID = branch, op
 	hash := hashOf(map[string]any{"op": "draft.review", "draftId": draftID, "decision": decision, "note": in.Note, "edited": in.EditedOutput})
-	state, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		fresh, err := freshOperation(state, op, "draft.review", hash)
-		if err != nil || !fresh {
-			return false, err
-		}
-		for i := range state.Drafts {
-			draft := &state.Drafts[i]
-			if draft.ID != draftID {
-				continue
-			}
-			if draft.Status != DraftPending {
-				return false, rule("already_reviewed", "This AI draft was already reviewed.")
-			}
-			if decision == "approve" {
-				draft.Status = DraftApproved
-				if in.EditedOutput != "" {
-					draft.Edited = in.EditedOutput != draft.Output
-					draft.EditedOutput = in.EditedOutput
-				}
-			} else {
-				draft.Status = DraftRejected
-			}
-			draft.ReviewedBy = actor
-			draft.ReviewedAt = now.Format(time.RFC3339)
-			draft.ReviewNote = in.Note
-			audit(state, now, actor, "ai.draft.review", draft.ID+" "+draft.Status)
-			remember(state, op, "draft.review", hash, draft.ID)
-			return true, nil
-		}
-		return false, ErrNotFound
-	})
-	if err != nil {
+	operation := OperationRecord{ID: op, Kind: "draft.review", Hash: hash, ResultID: draftID}
+	if rec, ok, err := s.Store.FindOperation(ctx, tenant, branch, op); err != nil {
 		return Draft{}, err
-	}
-	for _, draft := range state.Drafts {
-		if draft.ID == draftID {
-			return draft, nil
+	} else if ok {
+		if rec.Kind != operation.Kind || rec.Hash != hash {
+			return Draft{}, ErrOpConflict
 		}
+		return s.Store.LoadDraft(ctx, tenant, branch, rec.ResultID)
 	}
-	return Draft{}, ErrNotFound
+	now := s.now()
+	return s.Store.CommitReview(ctx, tenant, branch, ReviewCommit{
+		DraftID: draftID, Decision: decision, Note: in.Note, EditedOutput: in.EditedOutput,
+		Actor: actor, ReviewedAt: now.Format(time.RFC3339), Operation: operation,
+		Audit: AuditEvent{ID: newID(), Actor: actor, Action: "ai.draft.review", Detail: draftID + " " + decisionWord(decision), At: now},
+	})
+}
+
+func decisionWord(decision string) string {
+	if decision == "approve" {
+		return DraftApproved
+	}
+	return DraftRejected
 }
 
 // Overview returns the AI governance console view: status and fallback level,
@@ -736,20 +759,20 @@ func (s *Service) Overview(ctx context.Context, tenantID, branchID, actorID stri
 	if err != nil {
 		return Overview{}, err
 	}
-	state, err := s.Store.Load(ctx, tenant, branch)
+	data, err := s.Store.LoadOverview(ctx, tenant, branch)
 	if err != nil {
 		return Overview{}, err
 	}
-	ensureState(&state)
+	ensureState(&data.State)
 	now := s.now()
 	view := Overview{
-		Status: statusOf(&state), Settings: state.Settings,
-		Providers: append([]Provider(nil), state.Providers...),
-		Skills:    append([]Skill(nil), state.Skills...),
-		Drafts:    append([]Draft(nil), state.Drafts...),
-		Queue:     queueStats(state.Drafts), SkillStats: skillStats(state.Skills, state.Drafts),
-		Usage: usageSummary(state.Usage), Budget: budgetMeter(&state, now),
-		GeneratedAt: now.Format(time.RFC3339), AuditCount: len(state.Audit),
+		Status: statusOf(&data.State), Settings: data.State.Settings,
+		Providers: append([]Provider(nil), data.State.Providers...),
+		Skills:    append([]Skill(nil), data.State.Skills...),
+		Drafts:    append([]Draft(nil), data.Drafts...),
+		Queue:     queueStats(data.Drafts), SkillStats: skillStats(data.State.Skills, data.Drafts),
+		Usage: usageSummary(data.Usage), Budget: budgetMeter(data.State.Settings, data.Usage, now),
+		GeneratedAt: now.Format(time.RFC3339), AuditCount: data.AuditCount,
 	}
 	sort.SliceStable(view.Drafts, func(i, j int) bool { return view.Drafts[i].CreatedAt > view.Drafts[j].CreatedAt })
 	sort.SliceStable(view.Providers, func(i, j int) bool { return view.Providers[i].Name < view.Providers[j].Name })
@@ -854,16 +877,10 @@ func usageSummary(usage []UsageEntry) UsageSummary {
 	return summary
 }
 
-func budgetMeter(state *State, now time.Time) BudgetMeter {
-	month := now.UTC().Format("2006-01")
+func newBudgetMeter(settings Settings, month string, spentMinor int64) BudgetMeter {
 	meter := BudgetMeter{
-		Month: month, MonthlyCapMinor: state.Settings.MonthlyCapMinor,
-		UserMonthlyCapMinor: state.Settings.UserMonthlyCapMinor,
-	}
-	for _, entry := range state.Usage {
-		if entry.Month == month {
-			meter.SpentMinor += entry.CostMinor
-		}
+		Month: month, SpentMinor: spentMinor, MonthlyCapMinor: settings.MonthlyCapMinor,
+		UserMonthlyCapMinor: settings.UserMonthlyCapMinor,
 	}
 	if meter.MonthlyCapMinor > 0 {
 		meter.RemainingMinor = meter.MonthlyCapMinor - meter.SpentMinor
@@ -873,4 +890,15 @@ func budgetMeter(state *State, now time.Time) BudgetMeter {
 		meter.Exceeded = meter.SpentMinor >= meter.MonthlyCapMinor
 	}
 	return meter
+}
+
+func budgetMeter(settings Settings, usage []UsageEntry, now time.Time) BudgetMeter {
+	month := now.UTC().Format("2006-01")
+	var spent int64
+	for _, entry := range usage {
+		if entry.Month == month {
+			spent += entry.CostMinor
+		}
+	}
+	return newBudgetMeter(settings, month, spent)
 }
