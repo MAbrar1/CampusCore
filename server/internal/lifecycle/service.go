@@ -497,21 +497,48 @@ func (s *Service) PreviewGraduation(ctx context.Context, tenantID, branchID, act
 	if err != nil {
 		return DryRun{}, err
 	}
+	op := strings.TrimSpace(in.OperationID)
+	if len(op) > 200 {
+		return DryRun{}, fmt.Errorf("%w: operationId is too long", ErrInvalid)
+	}
 	now := s.now()
 	effectiveDate, err := normalizeOptionalDate(in.EffectiveDate, dateOf(now), "effectiveDate")
 	if err != nil {
 		return DryRun{}, err
 	}
-	in.BranchID, in.Cohort, in.EffectiveDate = branch, cohort, effectiveDate
+	in.BranchID, in.OperationID, in.Cohort, in.EffectiveDate = branch, op, cohort, effectiveDate
+	hash := hashOf(struct {
+		Cohort        string `json:"cohort"`
+		EffectiveDate string `json:"effectiveDate"`
+	}{cohort, effectiveDate})
 	var result DryRun
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		rows, room, blocked, hash := graduationPlan(state, cohort, effectiveDate)
+		if op != "" {
+			fresh, err := freshOperation(state, op, "graduation.preview", hash)
+			if err != nil {
+				return false, err
+			}
+			if !fresh {
+				rec := state.Operations[op]
+				for _, dry := range state.DryRuns {
+					if dry.ID == rec.ResultID {
+						result = dry
+						return false, nil
+					}
+				}
+				return false, ErrNotFound
+			}
+		}
+		rows, room, blocked, planHash := graduationPlan(state, cohort, effectiveDate)
 		run := DryRun{
 			ID: newID(), Cohort: cohort, EffectiveDate: effectiveDate,
-			People: rows, Ready: room, Blocked: blocked, Hash: hash,
+			People: rows, Ready: room, Blocked: blocked, Hash: planHash,
 			CreatedAt: now, CreatedBy: actor,
 		}
 		state.DryRuns = append(state.DryRuns, run)
+		if op != "" {
+			remember(state, op, "graduation.preview", hash, run.ID)
+		}
 		result = run
 		return true, nil
 	})
@@ -1150,23 +1177,18 @@ func (s *Service) SchedulePurge(ctx context.Context, tenantID, branchID, actorID
 	if !validDataClass(class) {
 		return PurgeRequest{}, fmt.Errorf("%w: unknown data class", ErrInvalid)
 	}
-	subject := strings.TrimSpace(in.SubjectID)
-	if subject != "" && !isUUID(subject) {
-		return PurgeRequest{}, fmt.Errorf("%w: subjectId must be a UUID", ErrInvalid)
-	}
 	if in.Reason, err = text(in.Reason, MaxReasonLength, "reason", true); err != nil {
 		return PurgeRequest{}, err
 	}
 	if !in.ExportOffered {
 		return PurgeRequest{}, rule("export_offer_required", "Schedule a purge only after offering an export of the data class.")
 	}
-	in.BranchID, in.OperationID, in.DataClass, in.SubjectID = branch, op, class, subject
+	in.BranchID, in.OperationID, in.DataClass = branch, op, class
 	hashInput := struct {
 		DataClass     string `json:"dataClass"`
-		SubjectID     string `json:"subjectId"`
 		Reason        string `json:"reason"`
 		ExportOffered bool   `json:"exportOffered"`
-	}{class, subject, in.Reason, in.ExportOffered}
+	}{class, in.Reason, in.ExportOffered}
 	hash := hashOf(hashInput)
 	var result PurgeRequest
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
@@ -1196,7 +1218,7 @@ func (s *Service) SchedulePurge(ctx context.Context, tenantID, branchID, actorID
 		}
 		id := newID()
 		purge := PurgeRequest{
-			ID: id, DataClass: class, SubjectID: subject, Reason: in.Reason,
+			ID: id, DataClass: class, Reason: in.Reason,
 			Status: PurgeScheduled, RequestedBy: actor, RequestedAt: now,
 			ScheduledFor: addDays(now, retention.RetentionDays).Format(time.RFC3339),
 			Cutoff:       now.Format(time.RFC3339), ExportOffered: true,
@@ -1349,18 +1371,17 @@ func (s *Service) ExecutePurge(ctx context.Context, tenantID, branchID, actorID,
 			if parseErr != nil {
 				return false, fmt.Errorf("%w: purge cutoff is invalid", ErrInvalid)
 			}
-			count := purgeExpired(state, purge.DataClass, purge.SubjectID, cutoff)
+			count := purgeExpired(state, purge.DataClass, cutoff)
 			purge.Status = PurgeExecuted
 			purge.ExecutedAt = now.Format(time.RFC3339)
 			purge.PurgedCount = count
 			purge.ProofHash = hashOf(struct {
 				ID          string `json:"id"`
 				DataClass   string `json:"dataClass"`
-				SubjectID   string `json:"subjectId"`
 				Cutoff      string `json:"cutoff"`
 				PurgedCount int    `json:"purgedCount"`
 				ExecutedAt  string `json:"executedAt"`
-			}{purge.ID, purge.DataClass, purge.SubjectID, purge.Cutoff, count, purge.ExecutedAt})
+			}{purge.ID, purge.DataClass, purge.Cutoff, count, purge.ExecutedAt})
 			audit(state, now, actor, "lifecycle.purge.executed",
 				purge.ID+" "+purge.DataClass+" count="+strconv.Itoa(count)+" proof="+purge.ProofHash)
 			remember(state, op, "purge.execute", hash, purge.ID)
@@ -1375,13 +1396,13 @@ func (s *Service) ExecutePurge(ctx context.Context, tenantID, branchID, actorID,
 	return result, nil
 }
 
-func purgeExpired(state *State, class, subject string, cutoff time.Time) int {
+func purgeExpired(state *State, class string, cutoff time.Time) int {
 	count := 0
 	switch class {
 	case ClassCertificates:
 		kept := state.Certificates[:0]
 		for _, c := range state.Certificates {
-			if !c.IssuedAt.After(cutoff) && (subject == "" || c.PersonID == subject) {
+			if !c.IssuedAt.After(cutoff) {
 				count++
 				continue
 			}
@@ -1391,16 +1412,7 @@ func purgeExpired(state *State, class, subject string, cutoff time.Time) int {
 	case ClassGraduationPreviews:
 		kept := state.DryRuns[:0]
 		for _, d := range state.DryRuns {
-			match := subject == ""
-			if !match {
-				for _, p := range d.People {
-					if p.PersonID == subject {
-						match = true
-						break
-					}
-				}
-			}
-			if match && !d.CreatedAt.After(cutoff) {
+			if !d.CreatedAt.After(cutoff) {
 				count++
 				continue
 			}
@@ -1410,7 +1422,7 @@ func purgeExpired(state *State, class, subject string, cutoff time.Time) int {
 	case ClassAlumniRecords:
 		kept := state.Alumni[:0]
 		for _, a := range state.Alumni {
-			if !a.CreatedAt.After(cutoff) && (subject == "" || a.ID == subject || a.PersonID == subject) {
+			if !a.CreatedAt.After(cutoff) {
 				count++
 				continue
 			}

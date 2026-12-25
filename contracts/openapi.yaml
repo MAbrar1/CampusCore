@@ -5094,7 +5094,7 @@ paths:
               additionalProperties: false
               properties:
                 branchId: { type: string, format: uuid }
-                operationId: { type: string, maxLength: 200 }
+                operationId: { type: string, maxLength: 200, description: Optional idempotency key; a replay returns the same dry run }
                 cohort: { type: string, maxLength: 80 }
                 effectiveDate: { type: string, format: date }
       responses:
@@ -5230,7 +5230,6 @@ paths:
                 branchId: { type: string, format: uuid }
                 operationId: { type: string, maxLength: 200 }
                 dataClass: { type: string, enum: [certificates, graduation_previews, alumni_records] }
-                subjectId: { type: string, format: uuid }
                 reason: { type: string, maxLength: 500 }
                 exportOffered: { type: boolean }
       responses:

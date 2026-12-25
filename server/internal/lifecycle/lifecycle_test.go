@@ -120,6 +120,30 @@ func TestLifecycleStatesTransitionsGraceAndUndo(t *testing.T) {
 	}
 }
 
+func TestPreviewGraduationReplayReusesDryRun(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+	register(t, svc, "reg-1", "STU-010", "Class 12", 0, false)
+	in := GraduationPreviewInput{OperationID: "preview-1", Cohort: "Class 12", EffectiveDate: "2027-03-31"}
+	first, err := svc.PreviewGraduation(ctx, testTenant, testBranch, testActor, in)
+	if err != nil {
+		t.Fatalf("preview: %v", err)
+	}
+	replay, err := svc.PreviewGraduation(ctx, testTenant, testBranch, testActor, in)
+	if err != nil || replay.ID != first.ID {
+		t.Fatalf("preview replay: %+v %v", replay, err)
+	}
+	state, _ := svc.Store.Load(ctx, testTenant, testBranch)
+	if len(state.DryRuns) != 1 {
+		t.Fatalf("preview replay created another dry run: %d", len(state.DryRuns))
+	}
+	if _, err := svc.PreviewGraduation(ctx, testTenant, testBranch, testActor, GraduationPreviewInput{
+		OperationID: "preview-1", Cohort: "Class 11", EffectiveDate: "2027-03-31",
+	}); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("preview op conflict: %v", err)
+	}
+}
+
 func TestGraduationDryRunClearanceAndSevenDayUndo(t *testing.T) {
 	_, svc, clock := newService()
 	ctx := context.Background()

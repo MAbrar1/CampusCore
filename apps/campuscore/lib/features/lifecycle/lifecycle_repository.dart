@@ -432,12 +432,10 @@ class LifecycleRepository {
     required String dataClass,
     required String reason,
     required bool exportOffered,
-    String subjectId = '',
   }) =>
       _send('purge_schedule', <String, Object?>{
         'operationId': operationId,
         'dataClass': dataClass.trim(),
-        if (subjectId.trim().isNotEmpty) 'subjectId': subjectId.trim(),
         'reason': reason.trim(),
         'exportOffered': exportOffered,
       });

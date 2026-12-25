@@ -370,7 +370,6 @@ type RetentionRule struct {
 type PurgeRequest struct {
 	ID            string    `json:"id"`
 	DataClass     string    `json:"dataClass"`
-	SubjectID     string    `json:"subjectId,omitempty"`
 	Reason        string    `json:"reason"`
 	Status        string    `json:"status"`
 	RequestedBy   string    `json:"requestedBy"`
@@ -564,7 +563,6 @@ type PurgeScheduleInput struct {
 	BranchID      string `json:"branchId"`
 	OperationID   string `json:"operationId"`
 	DataClass     string `json:"dataClass"`
-	SubjectID     string `json:"subjectId,omitempty"`
 	Reason        string `json:"reason"`
 	ExportOffered bool   `json:"exportOffered"`
 }
