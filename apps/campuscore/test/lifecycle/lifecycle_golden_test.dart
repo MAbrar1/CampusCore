@@ -111,7 +111,7 @@ Map<String, Object?> _overview({bool empty = false}) => <String, Object?>{
             'personId': 'person-1',
             'reference': 'STU-1001',
             'cohort': '2026',
-            'status': 'active',
+            'status': 'invited',
           },
         ],
   'donations': empty

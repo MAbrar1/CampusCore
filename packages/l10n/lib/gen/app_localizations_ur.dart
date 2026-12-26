@@ -1666,4 +1666,108 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get lifecycleErrorGeneric =>
       'لائف سائیکل کی درخواست ناکام ہو گئی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleKindStudent => 'طالب علم';
+
+  @override
+  String get lifecycleKindStaff => 'عملہ';
+
+  @override
+  String get lifecycleStateActive => 'فعال';
+
+  @override
+  String get lifecycleStateGraduating => 'گریجویشن میں';
+
+  @override
+  String get lifecycleStatePassedOut => 'پاس آؤٹ';
+
+  @override
+  String get lifecycleStateGrace => 'گریس';
+
+  @override
+  String get lifecycleStateDeactivated => 'غیر فعال';
+
+  @override
+  String get lifecycleStateArchived => 'محفوظ شدہ';
+
+  @override
+  String get lifecycleStateVerificationOnly => 'صرف تصدیق';
+
+  @override
+  String get lifecycleStateWithdrawn => 'دستبردار';
+
+  @override
+  String get lifecycleStateTransferred => 'منتقل';
+
+  @override
+  String get lifecycleGradStatusCommitted => 'مکمل';
+
+  @override
+  String get lifecycleGradStatusUndone => 'واپس شدہ';
+
+  @override
+  String get lifecycleCertTypeLeaving => 'چھٹی';
+
+  @override
+  String get lifecycleCertTypeCharacter => 'کردار';
+
+  @override
+  String get lifecycleCertTypeGraduation => 'گریجویشن';
+
+  @override
+  String get lifecycleCertTypeBonafide => 'تصدیق نامہ';
+
+  @override
+  String get lifecycleCertTypeFeeClearance => 'فیس کلیئرنس';
+
+  @override
+  String get lifecycleCertTypeTransfer => 'منتقلی سند';
+
+  @override
+  String get lifecycleCertStatusValid => 'درست';
+
+  @override
+  String get lifecycleCertStatusRevoked => 'منسوخ';
+
+  @override
+  String get lifecycleAlumniStatusInvited => 'مدعو';
+
+  @override
+  String get lifecyclePurgeStatusScheduled => 'شیڈول شدہ';
+
+  @override
+  String get lifecyclePurgeStatusApproved => 'منظور شدہ';
+
+  @override
+  String get lifecyclePurgeStatusExecuted => 'مکمل شدہ';
+
+  @override
+  String get lifecycleDataClassCertificates => 'اسناد';
+
+  @override
+  String get lifecycleDataClassGraduationPreviews => 'گریجویشن پیش منظر';
+
+  @override
+  String get lifecycleDataClassAlumniRecords => 'ایلومنی ریکارڈز';
+
+  @override
+  String get lifecycleCertificateRevoked =>
+      'سند منسوخ ہو گئی۔ عوامی تصدیق اب منسوخ حیثیت دکھاتی ہے۔';
+
+  @override
+  String get lifecycleRevokeCertificate => 'سند منسوخ کریں';
+
+  @override
+  String get lifecycleRevokeReason => 'منسوخی کی وجہ';
+
+  @override
+  String lifecycleCertificateGaps(String serials) {
+    return 'سند رجسٹر میں غائب سیریل: $serials۔';
+  }
+
+  @override
+  String lifecycleCertificateDuplicates(String serials) {
+    return 'سند رجسٹر میں دہرے سیریل: $serials۔';
+  }
 }

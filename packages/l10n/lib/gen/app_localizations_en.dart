@@ -1676,4 +1676,108 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lifecycleErrorGeneric =>
       'The lifecycle request failed. Try again.';
+
+  @override
+  String get lifecycleKindStudent => 'Student';
+
+  @override
+  String get lifecycleKindStaff => 'Staff';
+
+  @override
+  String get lifecycleStateActive => 'Active';
+
+  @override
+  String get lifecycleStateGraduating => 'Graduating';
+
+  @override
+  String get lifecycleStatePassedOut => 'Passed out';
+
+  @override
+  String get lifecycleStateGrace => 'Grace';
+
+  @override
+  String get lifecycleStateDeactivated => 'Deactivated';
+
+  @override
+  String get lifecycleStateArchived => 'Archived';
+
+  @override
+  String get lifecycleStateVerificationOnly => 'Verification only';
+
+  @override
+  String get lifecycleStateWithdrawn => 'Withdrawn';
+
+  @override
+  String get lifecycleStateTransferred => 'Transferred';
+
+  @override
+  String get lifecycleGradStatusCommitted => 'Committed';
+
+  @override
+  String get lifecycleGradStatusUndone => 'Undone';
+
+  @override
+  String get lifecycleCertTypeLeaving => 'Leaving';
+
+  @override
+  String get lifecycleCertTypeCharacter => 'Character';
+
+  @override
+  String get lifecycleCertTypeGraduation => 'Graduation';
+
+  @override
+  String get lifecycleCertTypeBonafide => 'Bonafide';
+
+  @override
+  String get lifecycleCertTypeFeeClearance => 'Fee clearance';
+
+  @override
+  String get lifecycleCertTypeTransfer => 'Transfer';
+
+  @override
+  String get lifecycleCertStatusValid => 'Valid';
+
+  @override
+  String get lifecycleCertStatusRevoked => 'Revoked';
+
+  @override
+  String get lifecycleAlumniStatusInvited => 'Invited';
+
+  @override
+  String get lifecyclePurgeStatusScheduled => 'Scheduled';
+
+  @override
+  String get lifecyclePurgeStatusApproved => 'Approved';
+
+  @override
+  String get lifecyclePurgeStatusExecuted => 'Executed';
+
+  @override
+  String get lifecycleDataClassCertificates => 'Certificates';
+
+  @override
+  String get lifecycleDataClassGraduationPreviews => 'Graduation previews';
+
+  @override
+  String get lifecycleDataClassAlumniRecords => 'Alumni records';
+
+  @override
+  String get lifecycleCertificateRevoked =>
+      'Certificate revoked. Public verification now shows revoked status.';
+
+  @override
+  String get lifecycleRevokeCertificate => 'Revoke certificate';
+
+  @override
+  String get lifecycleRevokeReason => 'Revocation reason';
+
+  @override
+  String lifecycleCertificateGaps(String serials) {
+    return 'Certificate register is missing serials: $serials.';
+  }
+
+  @override
+  String lifecycleCertificateDuplicates(String serials) {
+    return 'Certificate register has duplicate serials: $serials.';
+  }
 }

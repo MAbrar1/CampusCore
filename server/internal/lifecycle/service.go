@@ -153,18 +153,54 @@ func (s *Service) Overview(ctx context.Context, tenantID, branchID string) (Over
 	for _, c := range state.Certificates {
 		certs = append(certs, certView(c))
 	}
+	gaps, duplicates := certificateRegisterReport(state)
 	return Overview{
-		Settings:       state.Settings,
-		People:         state.People,
-		GraduationRuns: state.GraduationRuns,
-		Certificates:   certs,
-		Alumni:         state.Alumni,
-		Donations:      state.Donations,
-		Retention:      state.Retention,
-		Purges:         state.Purges,
-		GeneratedAt:    s.now().Format(time.RFC3339),
-		AuditCount:     len(state.Audit),
+		Settings:              state.Settings,
+		People:                state.People,
+		GraduationRuns:        state.GraduationRuns,
+		Certificates:          certs,
+		Alumni:                state.Alumni,
+		Donations:             state.Donations,
+		Retention:             state.Retention,
+		Purges:                state.Purges,
+		CertificateSerialGaps: gaps,
+		CertificateDuplicates: duplicates,
+		GeneratedAt:           s.now().Format(time.RFC3339),
+		AuditCount:            len(state.Audit),
 	}, nil
+}
+
+// certificateRegisterReport finds missing and duplicate branch serials. A purge
+// can remove old certificates, so the register must expose gaps, not hide them.
+func certificateRegisterReport(state State) (gaps, duplicates []string) {
+	gaps = []string{}
+	duplicates = []string{}
+	counts := map[string]int{}
+	maxSerial := 0
+	for _, cert := range state.Certificates {
+		counts[cert.Serial]++
+		var number int
+		if _, err := fmt.Sscanf(cert.Serial, "CERT-%06d", &number); err == nil && number > maxSerial {
+			maxSerial = number
+		}
+	}
+	limit := int(state.NextCertificateSerial) - 1
+	if maxSerial > limit {
+		limit = maxSerial
+	}
+	for number := 1; number <= limit; number++ {
+		serial := fmt.Sprintf("CERT-%06d", number)
+		if counts[serial] == 0 {
+			gaps = append(gaps, serial)
+		}
+	}
+	for serial, count := range counts {
+		if count > 1 {
+			duplicates = append(duplicates, serial)
+		}
+	}
+	sort.Strings(duplicates)
+	return gaps, duplicates
 }
 
 // ConfigureSettings updates the configurable grace and undo windows.
@@ -863,7 +899,7 @@ func (s *Service) IssueCertificate(ctx context.Context, tenantID, branchID, acto
 	}
 	certType := strings.ToLower(strings.TrimSpace(in.Type))
 	if !validCertificateType(certType) {
-		return CertificateIssued{}, fmt.Errorf("%w: type must be leaving, character or graduation", ErrInvalid)
+		return CertificateIssued{}, fmt.Errorf("%w: type must be leaving, character, graduation, bonafide, fee_clearance or transfer", ErrInvalid)
 	}
 	if in.Reason, err = text(in.Reason, MaxReasonLength, "reason", true); err != nil {
 		return CertificateIssued{}, err
@@ -904,10 +940,20 @@ func (s *Service) IssueCertificate(ctx context.Context, tenantID, branchID, acto
 			return false, ErrNotFound
 		}
 		person := state.People[idx]
-		switch person.State {
-		case StateGraduating, StatePassedOut, StateWithdrawn, StateTransferred, StateArchived, StateVerificationOnly:
+		if certType == "fee_clearance" || certType == "transfer" {
+			if person.DuesOutstandingMinor > 0 || person.ClearanceHold {
+				return false, rule("clearance_required", "Dues or clearance checks block this certificate.")
+			}
+		}
+		switch certType {
+		case "character", "bonafide", "fee_clearance":
+			// Current and former people can request these certificates.
 		default:
-			return false, rule("invalid_state_for_certificate", "A certificate needs a leaving or graduated person.")
+			switch person.State {
+			case StateGraduating, StatePassedOut, StateWithdrawn, StateTransferred, StateArchived, StateVerificationOnly:
+			default:
+				return false, rule("invalid_state_for_certificate", "A certificate needs a leaving or graduated person.")
+			}
 		}
 		duplicate := false
 		for _, cert := range state.Certificates {
@@ -951,8 +997,79 @@ func (s *Service) IssueCertificate(ctx context.Context, tenantID, branchID, acto
 	return result, nil
 }
 
+// RevokeCertificate marks one certificate revoked while keeping its register
+// row, audit trail and hash-only verification token.
+func (s *Service) RevokeCertificate(ctx context.Context, tenantID, branchID, actorID, serial string, in CertificateRevokeInput) (CertificateView, error) {
+	if err := s.requireStore(); err != nil {
+		return CertificateView{}, err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return CertificateView{}, err
+	}
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return CertificateView{}, err
+	}
+	op, err := requireOp(in.OperationID)
+	if err != nil {
+		return CertificateView{}, err
+	}
+	serial = strings.TrimSpace(serial)
+	if serial == "" {
+		return CertificateView{}, fmt.Errorf("%w: serial is required", ErrInvalid)
+	}
+	if in.Reason, err = text(in.Reason, MaxReasonLength, "reason", true); err != nil {
+		return CertificateView{}, err
+	}
+	hashInput := struct {
+		Serial string `json:"serial"`
+		Reason string `json:"reason"`
+	}{serial, in.Reason}
+	hash := hashOf(hashInput)
+	var result CertificateView
+	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
+		fresh, err := freshOperation(state, op, "certificate.revoke", hash)
+		if err != nil {
+			return false, err
+		}
+		if !fresh {
+			rec := state.Operations[op]
+			for _, cert := range state.Certificates {
+				if cert.ID == rec.ResultID {
+					result = certView(cert)
+					return false, nil
+				}
+			}
+			return false, ErrNotFound
+		}
+		for i := range state.Certificates {
+			cert := &state.Certificates[i]
+			if cert.Serial != serial {
+				continue
+			}
+			if cert.Status != CertStatusRevoked {
+				cert.Status = CertStatusRevoked
+				cert.RevokedAt = now.Format(time.RFC3339)
+				cert.RevokedBy = actor
+				cert.RevokedReason = in.Reason
+				audit(state, now, actor, "lifecycle.certificate.revoke", cert.Serial+" "+cert.ID)
+			}
+			remember(state, op, "certificate.revoke", hash, cert.ID)
+			result = certView(*cert)
+			return true, nil
+		}
+		return false, ErrNotFound
+	})
+	if err != nil {
+		return CertificateView{}, err
+	}
+	return result, nil
+}
+
 // VerifyCertificate answers the minimal verification status for a scanned QR.
-// A wrong token and an unknown serial both answer invalid.
+// A wrong token and an unknown serial both answer invalid; a revoked token
+// answers invalid with status revoked and no personal data.
 func (s *Service) VerifyCertificate(ctx context.Context, tenantID, branchID, serial, token string) (VerifyResult, error) {
 	if err := s.requireStore(); err != nil {
 		return VerifyResult{}, err
@@ -978,8 +1095,14 @@ func (s *Service) VerifyCertificate(ctx context.Context, tenantID, branchID, ser
 		if cert.VerifyTokenHash != tokenHash(token) {
 			return VerifyResult{Valid: false, Status: "invalid", Serial: serial}, nil
 		}
+		status := CertStatusValid
+		valid := true
+		if cert.Status == CertStatusRevoked {
+			status = CertStatusRevoked
+			valid = false
+		}
 		return VerifyResult{
-			Valid: true, Serial: cert.Serial, Type: cert.Type, Status: CertStatusValid,
+			Valid: valid, Serial: cert.Serial, Type: cert.Type, Status: status,
 			IssuedAt: cert.IssuedAt.UTC().Format(time.RFC3339), Duplicate: cert.Duplicate,
 			Watermark: cert.Watermark,
 		}, nil

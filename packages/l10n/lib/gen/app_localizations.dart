@@ -3049,6 +3049,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The lifecycle request failed. Try again.'**
   String get lifecycleErrorGeneric;
+
+  /// No description provided for @lifecycleKindStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get lifecycleKindStudent;
+
+  /// No description provided for @lifecycleKindStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get lifecycleKindStaff;
+
+  /// No description provided for @lifecycleStateActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get lifecycleStateActive;
+
+  /// No description provided for @lifecycleStateGraduating.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduating'**
+  String get lifecycleStateGraduating;
+
+  /// No description provided for @lifecycleStatePassedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed out'**
+  String get lifecycleStatePassedOut;
+
+  /// No description provided for @lifecycleStateGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace'**
+  String get lifecycleStateGrace;
+
+  /// No description provided for @lifecycleStateDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivated'**
+  String get lifecycleStateDeactivated;
+
+  /// No description provided for @lifecycleStateArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get lifecycleStateArchived;
+
+  /// No description provided for @lifecycleStateVerificationOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification only'**
+  String get lifecycleStateVerificationOnly;
+
+  /// No description provided for @lifecycleStateWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get lifecycleStateWithdrawn;
+
+  /// No description provided for @lifecycleStateTransferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferred'**
+  String get lifecycleStateTransferred;
+
+  /// No description provided for @lifecycleGradStatusCommitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Committed'**
+  String get lifecycleGradStatusCommitted;
+
+  /// No description provided for @lifecycleGradStatusUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get lifecycleGradStatusUndone;
+
+  /// No description provided for @lifecycleCertTypeLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving'**
+  String get lifecycleCertTypeLeaving;
+
+  /// No description provided for @lifecycleCertTypeCharacter.
+  ///
+  /// In en, this message translates to:
+  /// **'Character'**
+  String get lifecycleCertTypeCharacter;
+
+  /// No description provided for @lifecycleCertTypeGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation'**
+  String get lifecycleCertTypeGraduation;
+
+  /// No description provided for @lifecycleCertTypeBonafide.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonafide'**
+  String get lifecycleCertTypeBonafide;
+
+  /// No description provided for @lifecycleCertTypeFeeClearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee clearance'**
+  String get lifecycleCertTypeFeeClearance;
+
+  /// No description provided for @lifecycleCertTypeTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get lifecycleCertTypeTransfer;
+
+  /// No description provided for @lifecycleCertStatusValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get lifecycleCertStatusValid;
+
+  /// No description provided for @lifecycleCertStatusRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get lifecycleCertStatusRevoked;
+
+  /// No description provided for @lifecycleAlumniStatusInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get lifecycleAlumniStatusInvited;
+
+  /// No description provided for @lifecyclePurgeStatusScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get lifecyclePurgeStatusScheduled;
+
+  /// No description provided for @lifecyclePurgeStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get lifecyclePurgeStatusApproved;
+
+  /// No description provided for @lifecyclePurgeStatusExecuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Executed'**
+  String get lifecyclePurgeStatusExecuted;
+
+  /// No description provided for @lifecycleDataClassCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificates'**
+  String get lifecycleDataClassCertificates;
+
+  /// No description provided for @lifecycleDataClassGraduationPreviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation previews'**
+  String get lifecycleDataClassGraduationPreviews;
+
+  /// No description provided for @lifecycleDataClassAlumniRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni records'**
+  String get lifecycleDataClassAlumniRecords;
+
+  /// No description provided for @lifecycleCertificateRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate revoked. Public verification now shows revoked status.'**
+  String get lifecycleCertificateRevoked;
+
+  /// No description provided for @lifecycleRevokeCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke certificate'**
+  String get lifecycleRevokeCertificate;
+
+  /// No description provided for @lifecycleRevokeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Revocation reason'**
+  String get lifecycleRevokeReason;
+
+  /// No description provided for @lifecycleCertificateGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate register is missing serials: {serials}.'**
+  String lifecycleCertificateGaps(String serials);
+
+  /// No description provided for @lifecycleCertificateDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate register has duplicate serials: {serials}.'**
+  String lifecycleCertificateDuplicates(String serials);
 }
 
 class _AppLocalizationsDelegate

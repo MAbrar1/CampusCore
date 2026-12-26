@@ -41,7 +41,8 @@ const (
 	KindStudent = "student"
 	KindStaff   = "staff"
 
-	CertStatusValid = "valid"
+	CertStatusValid   = "valid"
+	CertStatusRevoked = "revoked"
 
 	ClassCertificates       = "certificates"
 	ClassGraduationPreviews = "graduation_previews"
@@ -158,7 +159,7 @@ func validDataClass(v string) bool {
 
 func validCertificateType(v string) bool {
 	switch v {
-	case "leaving", "character", "graduation":
+	case "leaving", "character", "graduation", "bonafide", "fee_clearance", "transfer":
 		return true
 	}
 	return false
@@ -268,8 +269,8 @@ type GraduationRun struct {
 	UndoReason         string    `json:"undoReason,omitempty"`
 }
 
-// Certificate is a leaving, character or graduation certificate. The
-// verification token is stored only as a hash.
+// Certificate is a branch-register certificate. The verification token is
+// stored only as a hash; revocation keeps the original record for audits.
 type Certificate struct {
 	ID              string    `json:"id"`
 	Serial          string    `json:"serial"`
@@ -284,6 +285,9 @@ type Certificate struct {
 	DuplicateBy     string    `json:"duplicateApprovedBy,omitempty"`
 	DuplicateReason string    `json:"duplicateReason,omitempty"`
 	VerifyTokenHash string    `json:"verifyTokenHash,omitempty"`
+	RevokedAt       string    `json:"revokedAt,omitempty"`
+	RevokedBy       string    `json:"revokedBy,omitempty"`
+	RevokedReason   string    `json:"revokedReason,omitempty"`
 }
 
 // CertificateIssued is the one-time reply carrying the verification token and
@@ -296,16 +300,19 @@ type CertificateIssued struct {
 }
 
 type CertificateView struct {
-	ID        string    `json:"id"`
-	Serial    string    `json:"serial"`
-	PersonID  string    `json:"personId"`
-	Type      string    `json:"type"`
-	Status    string    `json:"status"`
-	Reason    string    `json:"reason"`
-	IssuedAt  time.Time `json:"issuedAt"`
-	IssuedBy  string    `json:"issuedBy"`
-	Duplicate bool      `json:"duplicate"`
-	Watermark string    `json:"watermark,omitempty"`
+	ID            string    `json:"id"`
+	Serial        string    `json:"serial"`
+	PersonID      string    `json:"personId"`
+	Type          string    `json:"type"`
+	Status        string    `json:"status"`
+	Reason        string    `json:"reason"`
+	IssuedAt      time.Time `json:"issuedAt"`
+	IssuedBy      string    `json:"issuedBy"`
+	Duplicate     bool      `json:"duplicate"`
+	Watermark     string    `json:"watermark,omitempty"`
+	RevokedAt     string    `json:"revokedAt,omitempty"`
+	RevokedBy     string    `json:"revokedBy,omitempty"`
+	RevokedReason string    `json:"revokedReason,omitempty"`
 }
 
 func certView(c Certificate) CertificateView {
@@ -313,6 +320,7 @@ func certView(c Certificate) CertificateView {
 		ID: c.ID, Serial: c.Serial, PersonID: c.PersonID, Type: c.Type,
 		Status: c.Status, Reason: c.Reason, IssuedAt: c.IssuedAt, IssuedBy: c.IssuedBy,
 		Duplicate: c.Duplicate, Watermark: c.Watermark,
+		RevokedAt: c.RevokedAt, RevokedBy: c.RevokedBy, RevokedReason: c.RevokedReason,
 	}
 }
 
@@ -465,16 +473,18 @@ func ensureState(state *State) {
 
 // Overview is the staff management view of the branch lifecycle records.
 type Overview struct {
-	Settings       Settings          `json:"settings"`
-	People         []Person          `json:"people"`
-	GraduationRuns []GraduationRun   `json:"graduationRuns"`
-	Certificates   []CertificateView `json:"certificates"`
-	Alumni         []Alumni          `json:"alumni"`
-	Donations      []Donation        `json:"donations"`
-	Retention      []RetentionRule   `json:"retention"`
-	Purges         []PurgeRequest    `json:"purges"`
-	GeneratedAt    string            `json:"generatedAt"`
-	AuditCount     int               `json:"auditCount"`
+	Settings              Settings          `json:"settings"`
+	People                []Person          `json:"people"`
+	GraduationRuns        []GraduationRun   `json:"graduationRuns"`
+	Certificates          []CertificateView `json:"certificates"`
+	Alumni                []Alumni          `json:"alumni"`
+	Donations             []Donation        `json:"donations"`
+	Retention             []RetentionRule   `json:"retention"`
+	Purges                []PurgeRequest    `json:"purges"`
+	CertificateSerialGaps []string          `json:"certificateSerialGaps"`
+	CertificateDuplicates []string          `json:"certificateDuplicateSerials"`
+	GeneratedAt           string            `json:"generatedAt"`
+	AuditCount            int               `json:"auditCount"`
 }
 
 type RegisterPersonInput struct {
@@ -541,6 +551,13 @@ type CertificateInput struct {
 	Reason              string `json:"reason"`
 	DuplicateApprovedBy string `json:"duplicateApprovedBy,omitempty"`
 	DuplicateReason     string `json:"duplicateReason,omitempty"`
+}
+
+// CertificateRevokeInput revokes one certificate by branch register serial.
+type CertificateRevokeInput struct {
+	BranchID    string `json:"branchId"`
+	OperationID string `json:"operationId"`
+	Reason      string `json:"reason"`
 }
 
 type DonationInput struct {

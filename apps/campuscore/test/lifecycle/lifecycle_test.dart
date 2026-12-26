@@ -105,7 +105,7 @@ Map<String, Object?> _baseOverview({bool empty = false}) => <String, Object?>{
             'personId': 'person-1',
             'reference': 'STU-1001',
             'cohort': '2026',
-            'status': 'active',
+            'status': 'invited',
           },
         ],
   'donations': empty
@@ -475,6 +475,177 @@ void main() {
     expect(find.textContaining('\u2066STU-1001\u2069'), findsWidgets);
     expect(find.textContaining('\u20662026-12-31\u2069'), findsWidgets);
     expect(find.textContaining('\u2066CERT-000001\u2069'), findsOneWidget);
+    expect(find.textContaining('طالب علم · گریجویشن میں'), findsOneWidget);
+    expect(find.textContaining('چھٹی · درست'), findsOneWidget);
+    expect(find.textContaining('· مدعو'), findsOneWidget);
+    expect(find.textContaining('اسناد · شیڈول شدہ'), findsOneWidget);
+  });
+
+  testWidgets(
+    'localizes all known server lifecycle values in Urdu and keeps unknown values visible',
+    (tester) async {
+      final overview = _baseOverview();
+      overview['people'] = <Object?>[
+        <String, Object?>{
+          'id': 'person-1',
+          'kind': 'staff',
+          'reference': 'STF-1001',
+          'state': 'archived',
+          'effectiveDate': '2026-12-01',
+          'history': <Object?>[
+            <String, Object?>{
+              'id': 'tr-1',
+              'from': 'verification_only',
+              'to': 'archived',
+              'reason': 'Retired record',
+            },
+          ],
+        },
+        <String, Object?>{
+          'id': 'person-2',
+          'kind': 'prefect',
+          'reference': 'NEW-1',
+          'state': 'suspended',
+          'effectiveDate': '2026-12-01',
+        },
+      ];
+      overview['graduationRuns'] = <Object?>[
+        <String, Object?>{
+          'id': 'run-1',
+          'cohort': '2026',
+          'status': 'committed',
+          'personIds': <Object?>['person-1'],
+          'undoUntil': '2027-01-01T00:00:00Z',
+        },
+        <String, Object?>{
+          'id': 'run-2',
+          'cohort': '2025',
+          'status': 'undone',
+          'personIds': <Object?>[],
+          'undoUntil': '',
+        },
+      ];
+      overview['certificates'] = <Object?>[
+        <String, Object?>{
+          'serial': 'CERT-000011',
+          'personId': 'person-1',
+          'type': 'character',
+          'status': 'revoked',
+        },
+        <String, Object?>{
+          'serial': 'CERT-000012',
+          'personId': 'person-1',
+          'type': 'graduation',
+          'status': 'valid',
+        },
+        <String, Object?>{
+          'serial': 'CERT-000013',
+          'personId': 'person-1',
+          'type': 'bonafide',
+          'status': 'valid',
+        },
+        <String, Object?>{
+          'serial': 'CERT-000014',
+          'personId': 'person-1',
+          'type': 'fee_clearance',
+          'status': 'valid',
+        },
+        <String, Object?>{
+          'serial': 'CERT-000015',
+          'personId': 'person-1',
+          'type': 'transfer',
+          'status': 'valid',
+        },
+      ];
+      overview['alumni'] = <Object?>[
+        <String, Object?>{
+          'id': 'alumni-2',
+          'reference': 'STU-1002',
+          'cohort': '2025',
+          'status': 'revoked',
+        },
+      ];
+      overview['retention'] = <Object?>[
+        <String, Object?>{'dataClass': 'certificates', 'retentionDays': 365},
+        <String, Object?>{'dataClass': 'graduation_previews', 'retentionDays': 30},
+        <String, Object?>{'dataClass': 'alumni_records', 'retentionDays': 90},
+      ];
+      overview['purges'] = <Object?>[
+        <String, Object?>{
+          'id': 'purge-1',
+          'dataClass': 'certificates',
+          'reason': 'Retention due',
+          'status': 'scheduled',
+          'scheduledFor': '2026-12-30T00:00:00Z',
+          'exportOffered': true,
+        },
+        <String, Object?>{
+          'id': 'purge-2',
+          'dataClass': 'graduation_previews',
+          'reason': 'Preview cleanup',
+          'status': 'approved',
+          'scheduledFor': '2026-12-31T00:00:00Z',
+          'exportOffered': true,
+        },
+        <String, Object?>{
+          'id': 'purge-3',
+          'dataClass': 'alumni_records',
+          'reason': 'Old invites',
+          'status': 'executed',
+          'scheduledFor': '2026-12-20T00:00:00Z',
+          'exportOffered': true,
+          'proofHash': 'abc123',
+        },
+      ];
+      await _pump(tester, LifecycleRepository(source: _FakeSource(overview)), urdu: true);
+
+      expect(find.textContaining('عملہ · محفوظ شدہ'), findsOneWidget);
+      expect(find.textContaining('صرف تصدیق→محفوظ شدہ'), findsOneWidget);
+      expect(find.textContaining('\u2066prefect\u2069 · \u2066suspended\u2069'), findsOneWidget);
+      expect(find.textContaining('· مکمل ·'), findsOneWidget);
+      expect(find.textContaining('· واپس شدہ ·'), findsOneWidget);
+      expect(find.textContaining('کردار · منسوخ'), findsOneWidget);
+      expect(find.textContaining('گریجویشن · درست'), findsOneWidget);
+      expect(find.textContaining('تصدیق نامہ · درست'), findsOneWidget);
+      expect(find.textContaining('فیس کلیئرنس · درست'), findsOneWidget);
+      expect(find.textContaining('منتقلی سند · درست'), findsOneWidget);
+      expect(find.textContaining('· منسوخ'), findsWidgets);
+      expect(find.textContaining('گریجویشن پیش منظر'), findsWidgets);
+      expect(find.textContaining('ایلومنی ریکارڈز'), findsWidgets);
+      expect(find.textContaining('گریجویشن پیش منظر · منظور شدہ'), findsOneWidget);
+      expect(find.textContaining('ایلومنی ریکارڈز · مکمل شدہ'), findsOneWidget);
+    },
+  );
+
+  testWidgets('revokes a certificate and replays from the offline outbox', (tester) async {
+    final source = _FakeSource(_baseOverview());
+    final store = MemoryLifecycleOutboxStore();
+    final repo = LifecycleRepository(source: source, outbox: store);
+    await _pump(tester, repo);
+    await tester.enterText(find.byKey(const Key('lifecycle-c-revoke-reason')), 'Issued in error');
+    source.offline = true;
+    await tester.tap(find.byKey(const Key('lifecycle-cert-revoke-CERT-000001')));
+    await tester.pumpAndSettle();
+    expect(repo.queuedCount, 1);
+    expect(find.byKey(const Key('lifecycle-queued')), findsOneWidget);
+
+    source.offline = false;
+    await tester.tap(find.byKey(const Key('lifecycle-flush')));
+    await tester.pumpAndSettle();
+    expect(repo.queuedCount, 0);
+    final call = source.accepted.single;
+    expect(call.kind, 'certificate_revoke');
+    expect(call.payload['serial'], 'CERT-000001');
+    expect(call.payload['reason'], 'Issued in error');
+  });
+
+  testWidgets('shows the localized certificate register gap warning in Urdu', (tester) async {
+    final overview = _baseOverview();
+    overview['certificateSerialGaps'] = <Object?>['CERT-000004'];
+    overview['certificateDuplicateSerials'] = <Object?>['CERT-000001', 'CERT-000001'];
+    await _pump(tester, LifecycleRepository(source: _FakeSource(overview)), urdu: true);
+    expect(find.textContaining('غائب سیریل: \u2066CERT-000004\u2069'), findsOneWidget);
+    expect(find.textContaining('دہرے سیریل: \u2066CERT-000001, CERT-000001\u2069'), findsOneWidget);
   });
 
   testWidgets(

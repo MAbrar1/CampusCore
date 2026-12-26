@@ -5155,16 +5155,37 @@ paths:
                 branchId: { type: string, format: uuid }
                 operationId: { type: string, maxLength: 200 }
                 personId: { type: string, format: uuid }
-                type: { type: string, enum: [leaving, character, graduation] }
+                type: { type: string, enum: [leaving, character, graduation, bonafide, fee_clearance, transfer] }
                 reason: { type: string, maxLength: 500 }
                 duplicateApprovedBy: { type: string, maxLength: 200 }
                 duplicateReason: { type: string, maxLength: 500 }
       responses:
         '201': { description: Certificate with one-time verification token and QR payload }
-        '409': { description: duplicate_approval_required, invalid_state_for_certificate or operation_conflict }
+        '409': { description: duplicate_approval_required, clearance_required, invalid_state_for_certificate or operation_conflict }
+  /v1/lifecycle/certificates/{serial}/revoke:
+    post:
+      summary: Revoke a certificate; public verification then returns revoked without personal data
+      parameters:
+        - { name: serial, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Revoked certificate register row }
+        '404': { description: not_found }
+        '409': { description: operation_conflict or state_conflict }
   /v1/lifecycle/verify/{tenantId}/{branchId}/{serial}:
     get:
-      summary: Verify a scanned certificate QR token; returns only a minimal valid or invalid status
+      summary: Verify a scanned certificate QR token; returns only a minimal valid, invalid or revoked status
       security: []
       parameters:
         - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }

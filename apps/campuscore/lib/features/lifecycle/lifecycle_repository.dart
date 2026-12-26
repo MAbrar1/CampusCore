@@ -43,6 +43,7 @@ const Map<String, String> _commandPaths = <String, String>{
   'graduation_commit': '/v1/lifecycle/graduation/commit',
   'graduation_undo': '/v1/lifecycle/graduation/{id}/undo',
   'certificate_issue': '/v1/lifecycle/certificates',
+  'certificate_revoke': '/v1/lifecycle/certificates/{serial}/revoke',
   'donation_record': '/v1/lifecycle/alumni/{id}/donations',
   'retention_configure': '/v1/lifecycle/retention/{id}',
   'purge_schedule': '/v1/lifecycle/purges',
@@ -106,6 +107,8 @@ class HttpLifecycleDataSource implements LifecycleDataSource {
         return path.replaceFirst('{id}', idOf('personId'));
       case 'graduation_undo':
         return path.replaceFirst('{id}', idOf('runId'));
+      case 'certificate_revoke':
+        return path.replaceFirst('{serial}', idOf('serial'));
       case 'donation_record':
         return path.replaceFirst('{id}', idOf('alumniId'));
       case 'retention_configure':
@@ -399,6 +402,17 @@ class LifecycleRepository {
         'reason': reason.trim(),
         if (duplicateApprovedBy.trim().isNotEmpty) 'duplicateApprovedBy': duplicateApprovedBy.trim(),
         if (duplicateReason.trim().isNotEmpty) 'duplicateReason': duplicateReason.trim(),
+      });
+
+  Future<LifecycleCommandResult> revokeCertificate({
+    required String operationId,
+    required String serial,
+    required String reason,
+  }) =>
+      _send('certificate_revoke', <String, Object?>{
+        'operationId': operationId,
+        'serial': serial.trim(),
+        'reason': reason.trim(),
       });
 
   Future<LifecycleCommandResult> recordDonation({

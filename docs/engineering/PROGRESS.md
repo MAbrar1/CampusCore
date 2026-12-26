@@ -2318,3 +2318,43 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   integration tests (no Docker, psql or PostgreSQL in this VM), so migration
   042, `lifecycle_tests.sql` and `pg_store_integration_test.go` are STATIC
   only; the lifecycle screen was not viewed in a desktop window.
+
+### 2026-12-26 — U-10 certificate register, revocation and localized lifecycle values
+
+* Lifecycle screen now maps known server codes to localized English and Urdu
+  labels (kind, person state and history states, graduation run status,
+  certificate type and status, alumni status, purge status and data class,
+  including bonafide, fee_clearance and transfer certificate types). Unknown
+  codes stay visible, isolated left to right. Certificate register gap and
+  duplicate warnings are localized.
+* Server package `server/internal/lifecycle` now issues leaving, character,
+  graduation, bonafide, fee-clearance and transfer certificates. Character,
+  bonafide and fee-clearance certificates can be issued to active people;
+  fee-clearance and transfer require zero dues and no clearance hold. The new
+  `POST /v1/lifecycle/certificates/{serial}/revoke` route needs
+  `lifecycle.write`, a reason and an operation id, keeps the register row,
+  records `lifecycle.certificate.revoke` in the audit trail and replays
+  idempotently. Public verification of a revoked certificate answers
+  `valid:false, status:"revoked"` with no person identity. The overview exposes
+  `certificateSerialGaps` and `certificateDuplicateSerials`, so purge-created
+  gaps and duplicate serials are visible; OpenAPI documents the new route, type
+  values and revoked verify status. No migration was needed; lifecycle state
+  remains in the 042 JSON document.
+* Flutter repository adds the revoke command with the `{serial}` path, and
+  the screen adds a reason field, a revoke button on non-revoked rows and the
+  localized register warnings. Revocation queues offline in the existing T1
+  outbox and replays with the same operation id.
+* Catalogue row U-10 marked done (166 of 566); `build_catalogue_docs.py` ran and
+  `validate_catalogue.py` returned `566 features, 38 modules, OK`;
+  `validate_crosscheck.py` returned `missing ids []`, `43 screens; 20 pillars;
+  ok`.
+* Verified: `gofmt`, `go vet ./internal/lifecycle`, `go test -count=1
+  ./internal/lifecycle ./internal/academics`, integration-tag compile for
+  `./internal/lifecycle`, `flutter gen-l10n`, `flutter analyze` on l10n and the
+  lifecycle feature, l10n parity tests (2 pass), Flutter `test/lifecycle`
+  (19 pass), golden tests (14 pass, English and Urdu, regenerated and the Urdu
+  conflict image visually checked), and `test/shell_test.dart` (58 pass). Not
+  run: `database/tests/run.sh`, PostgreSQL integration and
+  `server/scripts/integration.sh` because this VM has no Docker, psql or
+  PostgreSQL; SQL and PostgreSQL behaviour is STATIC. Not viewed: the lifecycle
+  screen in a Linux desktop window.

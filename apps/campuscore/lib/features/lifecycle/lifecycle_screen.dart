@@ -69,6 +69,43 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
 
   String _yesNo(bool value) => value ? _l10n.lifecycleYes : _l10n.lifecycleNo;
 
+  /// Known server codes get localized labels; unknown codes stay visible LTR.
+  String _serverLabel(String value) {
+    if (value.trim().isEmpty) return '';
+    final label = switch (value.trim().toLowerCase()) {
+      'student' => _l10n.lifecycleKindStudent,
+      'staff' => _l10n.lifecycleKindStaff,
+      'active' => _l10n.lifecycleStateActive,
+      'graduating' => _l10n.lifecycleStateGraduating,
+      'passed_out' => _l10n.lifecycleStatePassedOut,
+      'grace' => _l10n.lifecycleStateGrace,
+      'deactivated' => _l10n.lifecycleStateDeactivated,
+      'archived' => _l10n.lifecycleStateArchived,
+      'verification_only' => _l10n.lifecycleStateVerificationOnly,
+      'withdrawn' => _l10n.lifecycleStateWithdrawn,
+      'transferred' => _l10n.lifecycleStateTransferred,
+      'committed' => _l10n.lifecycleGradStatusCommitted,
+      'undone' => _l10n.lifecycleGradStatusUndone,
+      'leaving' => _l10n.lifecycleCertTypeLeaving,
+      'character' => _l10n.lifecycleCertTypeCharacter,
+      'graduation' => _l10n.lifecycleCertTypeGraduation,
+      'bonafide' => _l10n.lifecycleCertTypeBonafide,
+      'fee_clearance' => _l10n.lifecycleCertTypeFeeClearance,
+      'transfer' => _l10n.lifecycleCertTypeTransfer,
+      'valid' => _l10n.lifecycleCertStatusValid,
+      'revoked' => _l10n.lifecycleCertStatusRevoked,
+      'invited' => _l10n.lifecycleAlumniStatusInvited,
+      'scheduled' => _l10n.lifecyclePurgeStatusScheduled,
+      'approved' => _l10n.lifecyclePurgeStatusApproved,
+      'executed' => _l10n.lifecyclePurgeStatusExecuted,
+      'certificates' => _l10n.lifecycleDataClassCertificates,
+      'graduation_previews' => _l10n.lifecycleDataClassGraduationPreviews,
+      'alumni_records' => _l10n.lifecycleDataClassAlumniRecords,
+      _ => null,
+    };
+    return label ?? _ltr(value);
+  }
+
   String _errorText(LifecycleRepositoryException error) {
     final urdu = Localizations.maybeLocaleOf(context)?.languageCode == 'ur';
     if (!urdu && error.message.trim().isNotEmpty) return error.message;
@@ -407,7 +444,7 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${_ltr(person.reference)} · ${_ltr(person.kind)} · ${_ltr(person.state)}',
+                  '${_ltr(person.reference)} · ${_serverLabel(person.kind)} · ${_serverLabel(person.state)}',
                 ),
                 Text(
                   '${_l10n.lifecycleCohort}: ${_ltr(person.cohort)} · ${_l10n.lifecycleEffective}: ${_ltr(person.effectiveDate)}'
@@ -428,7 +465,7 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
                 if (person.history.isNotEmpty)
                   Text(
                     '${_l10n.lifecycleHistory}: '
-                    '${person.history.map((item) => '${_ltr('${item.from}→${item.to}')} (${item.reason})').join(' | ')}',
+                    '${person.history.map((item) => '${_serverLabel(item.from)}→${_serverLabel(item.to)} (${item.reason})').join(' | ')}',
                   ),
               ],
             ),
@@ -703,7 +740,7 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
         for (final run in _overview.graduationRuns)
           Text(
             key: Key('lifecycle-gradrun-${run.id}'),
-            '${_ltr(run.cohort)} · ${_ltr(run.status)} · ${run.personIds.length} ${_l10n.lifecyclePeopleUnit} · '
+            '${_ltr(run.cohort)} · ${_serverLabel(run.status)} · ${run.personIds.length} ${_l10n.lifecyclePeopleUnit} · '
             '${_l10n.lifecycleUndoUntil}: ${_ltr(run.undoUntil)}'
             '${run.clearanceOverride ? ' · ${_l10n.lifecycleClearanceOverride}' : ''}',
           ),
@@ -751,12 +788,64 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
 
   Widget _certificatesSection() {
     return _section(_l10n.lifecycleCertificates, <Widget>[
+      if (_overview.certificateSerialGaps.isNotEmpty)
+        _banner(
+          'lifecycle-cert-gaps',
+          _l10n.lifecycleCertificateGaps(
+            _ltr(_overview.certificateSerialGaps.join(', ')),
+          ),
+          error: true,
+        ),
+      if (_overview.certificateDuplicateSerials.isNotEmpty)
+        _banner(
+          'lifecycle-cert-duplicates',
+          _l10n.lifecycleCertificateDuplicates(
+            _ltr(_overview.certificateDuplicateSerials.join(', ')),
+          ),
+          error: true,
+        ),
       if (_overview.certificates.isEmpty) Text(_l10n.lifecycleNoCertificates),
+      if (_overview.certificates.any((cert) => cert.status != 'revoked'))
+        _field(
+          'lifecycle-c-revoke-reason',
+          'cRevokeReason',
+          _l10n.lifecycleRevokeReason,
+        ),
+      const SizedBox(height: 8),
       for (final cert in _overview.certificates)
-        Text(
-          key: Key('lifecycle-cert-${cert.serial}'),
-          '${_ltr(cert.serial)} · ${_ltr(cert.personId)} · ${_ltr(cert.type)} · ${_ltr(cert.status)}'
-          '${cert.duplicate ? ' · ${_l10n.lifecycleDuplicate} (${_ltr(cert.watermark)})' : ''}',
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                key: Key('lifecycle-cert-${cert.serial}'),
+                '${_ltr(cert.serial)} · ${_ltr(cert.personId)} · ${_serverLabel(cert.type)} · ${_serverLabel(cert.status)}'
+                '${cert.duplicate ? ' · ${_l10n.lifecycleDuplicate} (${_ltr(cert.watermark)})' : ''}',
+              ),
+            ),
+            if (cert.status != 'revoked')
+              TextButton(
+                key: Key('lifecycle-cert-revoke-${cert.serial}'),
+                onPressed: widget.canWrite && !_busy
+                    ? () {
+                        final op = _opId(
+                          'lifecycle-cert-revoke-${cert.serial}',
+                        );
+                        _perform(
+                          () => widget.repository.revokeCertificate(
+                            operationId: op,
+                            serial: cert.serial,
+                            reason: _ctl('cRevokeReason').text,
+                          ),
+                          _l10n.lifecycleCertificateRevoked,
+                        ).then((_) {
+                          if (_actionError == null)
+                            _ops.remove('lifecycle-cert-revoke-${cert.serial}');
+                        });
+                      }
+                    : null,
+                child: Text(_l10n.lifecycleRevokeCertificate),
+              ),
+          ],
         ),
       const Divider(),
       Row(
@@ -840,7 +929,7 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
       for (final alumni in _overview.alumni)
         Text(
           key: Key('lifecycle-alumni-${alumni.id}'),
-          '${_ltr(alumni.reference)} · ${_ltr(alumni.cohort)} · ${_ltr(alumni.status)}',
+          '${_ltr(alumni.reference)} · ${_ltr(alumni.cohort)} · ${_serverLabel(alumni.status)}',
         ),
       const SizedBox(height: 8),
       Row(
@@ -912,7 +1001,7 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
       if (_overview.retention.isEmpty) Text(_l10n.lifecycleNoRetention),
       for (final rule in _overview.retention)
         Text(
-          '${_ltr(rule.dataClass)}: ${rule.retentionDays} ${_l10n.lifecycleDays}',
+          '${_serverLabel(rule.dataClass)}: ${rule.retentionDays} ${_l10n.lifecycleDays}',
         ),
       const SizedBox(height: 8),
       Row(
@@ -965,7 +1054,7 @@ class _LifecycleScreenState extends State<LifecycleScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${_ltr(purge.dataClass)} · ${_ltr(purge.status)} · ${purge.reason}',
+                  '${_serverLabel(purge.dataClass)} · ${_serverLabel(purge.status)} · ${purge.reason}',
                 ),
                 Text(
                   '${_l10n.lifecycleScheduledFor}: ${_ltr(purge.scheduledFor)}'

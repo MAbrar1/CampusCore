@@ -552,6 +552,9 @@ func TestRetentionPurgeScheduleApprovalExportAndProof(t *testing.T) {
 	if len(overview.Certificates) != 0 || len(overview.Purges) != 1 || overview.AuditCount == 0 {
 		t.Fatalf("post-purge overview: %+v", overview)
 	}
+	if len(overview.CertificateSerialGaps) != 1 || overview.CertificateSerialGaps[0] != "CERT-000001" {
+		t.Fatalf("purged certificate gap not reported: %+v", overview.CertificateSerialGaps)
+	}
 	state, _ := svc.Store.Load(ctx, testTenant, testBranch)
 	actions := map[string]bool{}
 	for _, event := range state.Audit {
@@ -564,6 +567,88 @@ func TestRetentionPurgeScheduleApprovalExportAndProof(t *testing.T) {
 		if !actions[want] {
 			t.Fatalf("missing audit event %s", want)
 		}
+	}
+}
+
+func TestCertificateTypesClearanceRevocationAndRegisterReport(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+	p := register(t, svc, "reg-cert", "STU-400", "Class 10", 0, false)
+	bonafide, err := svc.IssueCertificate(ctx, testTenant, testBranch, testActor, CertificateInput{
+		OperationID: "cert-bonafide", PersonID: p.ID, Type: "bonafide", Reason: "bank account",
+	})
+	if err != nil || bonafide.Serial != "CERT-000001" || bonafide.VerifyToken == "" {
+		t.Fatalf("bonafide: %v %+v", err, bonafide)
+	}
+	character, err := svc.IssueCertificate(ctx, testTenant, testBranch, testActor, CertificateInput{
+		OperationID: "cert-character", PersonID: p.ID, Type: "character", Reason: "hostel application",
+	})
+	if err != nil || character.Serial != "CERT-000002" {
+		t.Fatalf("character: %v %+v", err, character)
+	}
+	fees, err := svc.IssueCertificate(ctx, testTenant, testBranch, testActor, CertificateInput{
+		OperationID: "cert-fees", PersonID: p.ID, Type: "fee_clearance", Reason: "dues cleared",
+	})
+	if err != nil || fees.Serial != "CERT-000003" {
+		t.Fatalf("fee clearance: %v %+v", err, fees)
+	}
+	blocked := register(t, svc, "reg-blocked", "STU-401", "Class 10", 50000, false)
+	if _, err := svc.IssueCertificate(ctx, testTenant, testBranch, testActor, CertificateInput{
+		OperationID: "cert-blocked-fees", PersonID: blocked.ID, Type: "fee_clearance", Reason: "dues cleared",
+	}); err == nil || asRule(t, err).Code != "clearance_required" {
+		t.Fatalf("fee clearance with dues: %v", err)
+	}
+	if _, err := svc.TransitionPerson(ctx, testTenant, testBranch, testActor, p.ID, TransitionInput{
+		OperationID: "tr-transfer", ToState: StateTransferred, Reason: "moving city",
+	}); err != nil {
+		t.Fatalf("transfer person: %v", err)
+	}
+	transfer, err := svc.IssueCertificate(ctx, testTenant, testBranch, testActor, CertificateInput{
+		OperationID: "cert-transfer", PersonID: p.ID, Type: "transfer", Reason: "moving city",
+	})
+	if err != nil || transfer.Serial != "CERT-000004" {
+		t.Fatalf("transfer certificate: %v %+v", err, transfer)
+	}
+	revoked, err := svc.RevokeCertificate(ctx, testTenant, testBranch, testActor, bonafide.Serial, CertificateRevokeInput{
+		OperationID: "revoke-bonafide", Reason: "issued in error",
+	})
+	if err != nil || revoked.Status != CertStatusRevoked || revoked.RevokedAt == "" || revoked.RevokedBy != testActor || revoked.RevokedReason != "issued in error" {
+		t.Fatalf("revoke: %v %+v", err, revoked)
+	}
+	replay, err := svc.RevokeCertificate(ctx, testTenant, testBranch, testActor, bonafide.Serial, CertificateRevokeInput{
+		OperationID: "revoke-bonafide", Reason: "issued in error",
+	})
+	if err != nil || replay.Status != CertStatusRevoked || replay.RevokedAt != revoked.RevokedAt {
+		t.Fatalf("revoke replay: %v %+v", err, replay)
+	}
+	valid, err := svc.VerifyCertificate(ctx, testTenant, testBranch, bonafide.Serial, bonafide.VerifyToken)
+	if err != nil || valid.Valid || valid.Status != CertStatusRevoked || valid.Serial != bonafide.Serial {
+		t.Fatalf("revoked verify: %v %+v", err, valid)
+	}
+	if _, err := svc.RevokeCertificate(ctx, testTenant, testBranch, testActor, "CERT-999999", CertificateRevokeInput{
+		OperationID: "revoke-missing", Reason: "not found",
+	}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("revoke missing: %v", err)
+	}
+	state, _ := svc.Store.Load(ctx, testTenant, testBranch)
+	foundRevoke := false
+	for _, event := range state.Audit {
+		if event.Action == "lifecycle.certificate.revoke" {
+			foundRevoke = true
+		}
+	}
+	if !foundRevoke {
+		t.Fatal("revocation audit event missing")
+	}
+	gaps, duplicates := certificateRegisterReport(State{
+		NextCertificateSerial: 6,
+		Certificates: []Certificate{
+			{Serial: "CERT-000001"}, {Serial: "CERT-000002"},
+			{Serial: "CERT-000004"}, {Serial: "CERT-000004"},
+		},
+	})
+	if strings.Join(gaps, ",") != "CERT-000003,CERT-000005" || strings.Join(duplicates, ",") != "CERT-000004" {
+		t.Fatalf("register report gaps=%v duplicates=%v", gaps, duplicates)
 	}
 }
 
@@ -685,6 +770,23 @@ func TestLifecycleRoutesPermissionsTenantBranchAndReplay(t *testing.T) {
 	if code, bad := call(t, anonymousVerify, http.MethodGet,
 		"/v1/lifecycle/verify/"+testTenant+"/"+testBranch+"/"+serial+"?token=nope", ""); code != http.StatusOK || bad["valid"] != false {
 		t.Fatalf("bad verify route %d: %v", code, bad)
+	}
+	if code, _ := call(t, read, http.MethodPost, "/v1/lifecycle/certificates/"+serial+"/revoke",
+		`{"branchId":"`+testBranch+`","operationId":"rev-read","reason":"wrong"}`); code != http.StatusForbidden {
+		t.Fatalf("read-only revoke status %d", code)
+	}
+	code, revoked := call(t, write, http.MethodPost, "/v1/lifecycle/certificates/"+serial+"/revoke",
+		`{"branchId":"`+testBranch+`","operationId":"rev-1","reason":"issued in error"}`)
+	if code != http.StatusOK || revoked["status"] != CertStatusRevoked || revoked["revokedAt"] == "" {
+		t.Fatalf("revoke route %d: %v", code, revoked)
+	}
+	code, afterRevoke := call(t, anonymousVerify, http.MethodGet,
+		"/v1/lifecycle/verify/"+testTenant+"/"+testBranch+"/"+serial+"?token="+token, "")
+	if code != http.StatusOK || afterRevoke["valid"] != false || afterRevoke["status"] != CertStatusRevoked {
+		t.Fatalf("revoked verify route %d: %v", code, afterRevoke)
+	}
+	if _, leaked := afterRevoke["personId"]; leaked {
+		t.Fatalf("revoked verify route leaked person id: %v", afterRevoke)
 	}
 	// Retention + purge permission: only purge.approve may approve.
 	if code, _ := call(t, write, http.MethodPut, "/v1/lifecycle/retention/certificates",

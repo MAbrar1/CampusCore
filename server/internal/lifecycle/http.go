@@ -54,6 +54,7 @@ func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/lifecycle/graduation/commit", s.commitGraduation)
 	mux.HandleFunc("POST /v1/lifecycle/graduation/{runId}/undo", s.undoGraduation)
 	mux.HandleFunc("POST /v1/lifecycle/certificates", s.issueCertificate)
+	mux.HandleFunc("POST /v1/lifecycle/certificates/{serial}/revoke", s.revokeCertificate)
 	mux.HandleFunc("POST /v1/lifecycle/alumni/{alumniId}/donations", s.recordDonation)
 	mux.HandleFunc("PUT /v1/lifecycle/retention/{dataClass}", s.configureRetention)
 	mux.HandleFunc("POST /v1/lifecycle/purges", s.schedulePurge)
@@ -250,6 +251,27 @@ func (s *Server) issueCertificate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, result)
+}
+
+func (s *Server) revokeCertificate(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r, ActionWrite)
+	if !ok {
+		return
+	}
+	var body CertificateRevokeInput
+	if !decode(w, r, &body) {
+		return
+	}
+	branch, ok := branchScope(w, r, body.BranchID)
+	if !ok {
+		return
+	}
+	result, err := s.Service.RevokeCertificate(r.Context(), tenant, branch, subject(r), r.PathValue("serial"), body)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) recordDonation(w http.ResponseWriter, r *http.Request) {

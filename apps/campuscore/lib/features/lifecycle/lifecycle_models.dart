@@ -262,6 +262,8 @@ class LifecycleOverview {
     this.donations = const <LifecycleDonation>[],
     this.retention = const <LifecycleRetentionRule>[],
     this.purges = const <LifecyclePurge>[],
+    this.certificateSerialGaps = const <String>[],
+    this.certificateDuplicateSerials = const <String>[],
     this.generatedAt = '',
   });
 
@@ -273,6 +275,8 @@ class LifecycleOverview {
   final List<LifecycleDonation> donations;
   final List<LifecycleRetentionRule> retention;
   final List<LifecyclePurge> purges;
+  final List<String> certificateSerialGaps;
+  final List<String> certificateDuplicateSerials;
   final String generatedAt;
 
   bool get isEmpty =>
@@ -300,6 +304,8 @@ class LifecycleOverview {
           for (final row in _mapList(json['retention'])) LifecycleRetentionRule.fromJson(row),
         ],
         purges: <LifecyclePurge>[for (final row in _mapList(json['purges'])) LifecyclePurge.fromJson(row)],
+        certificateSerialGaps: _stringList(json['certificateSerialGaps']),
+        certificateDuplicateSerials: _stringList(json['certificateDuplicateSerials']),
         generatedAt: '${json['generatedAt'] ?? ''}',
       );
 }

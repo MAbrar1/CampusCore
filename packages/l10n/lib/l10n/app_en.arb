@@ -639,5 +639,48 @@
   "lifecycleErrorPermission": "Your role cannot do that in this branch.",
   "lifecycleErrorConflict": "The server refused the change because a rule was not met. Review the record and try again.",
   "lifecycleErrorNotFound": "The record was not found. Refresh and try again.",
-  "lifecycleErrorGeneric": "The lifecycle request failed. Try again."
+  "lifecycleErrorGeneric": "The lifecycle request failed. Try again.",
+  "lifecycleKindStudent": "Student",
+  "lifecycleKindStaff": "Staff",
+  "lifecycleStateActive": "Active",
+  "lifecycleStateGraduating": "Graduating",
+  "lifecycleStatePassedOut": "Passed out",
+  "lifecycleStateGrace": "Grace",
+  "lifecycleStateDeactivated": "Deactivated",
+  "lifecycleStateArchived": "Archived",
+  "lifecycleStateVerificationOnly": "Verification only",
+  "lifecycleStateWithdrawn": "Withdrawn",
+  "lifecycleStateTransferred": "Transferred",
+  "lifecycleGradStatusCommitted": "Committed",
+  "lifecycleGradStatusUndone": "Undone",
+  "lifecycleCertTypeLeaving": "Leaving",
+  "lifecycleCertTypeCharacter": "Character",
+  "lifecycleCertTypeGraduation": "Graduation",
+  "lifecycleCertTypeBonafide": "Bonafide",
+  "lifecycleCertTypeFeeClearance": "Fee clearance",
+  "lifecycleCertTypeTransfer": "Transfer",
+  "lifecycleCertStatusValid": "Valid",
+  "lifecycleCertStatusRevoked": "Revoked",
+  "lifecycleAlumniStatusInvited": "Invited",
+  "lifecyclePurgeStatusScheduled": "Scheduled",
+  "lifecyclePurgeStatusApproved": "Approved",
+  "lifecyclePurgeStatusExecuted": "Executed",
+  "lifecycleDataClassCertificates": "Certificates",
+  "lifecycleDataClassGraduationPreviews": "Graduation previews",
+  "lifecycleDataClassAlumniRecords": "Alumni records",
+  "lifecycleCertificateRevoked": "Certificate revoked. Public verification now shows revoked status.",
+  "lifecycleRevokeCertificate": "Revoke certificate",
+  "lifecycleRevokeReason": "Revocation reason",
+  "lifecycleCertificateGaps": "Certificate register is missing serials: {serials}.",
+  "@lifecycleCertificateGaps": {
+    "placeholders": {
+      "serials": {"type": "String"}
+    }
+  },
+  "lifecycleCertificateDuplicates": "Certificate register has duplicate serials: {serials}.",
+  "@lifecycleCertificateDuplicates": {
+    "placeholders": {
+      "serials": {"type": "String"}
+    }
+  }
 }
