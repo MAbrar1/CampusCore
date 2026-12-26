@@ -319,12 +319,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(_app(_FakeCostRepository(error: const CostOfflineException())));
     await tester.pumpAndSettle();
-    expect(find.textContaining('needs a live server connection'), findsWidgets);
+    expect(find.textContaining('needs a live server connection'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(_app(_FakeCostRepository(error: const CostAccessDeniedException())));
     await tester.pumpAndSettle();
-    expect(find.textContaining('platform operator with cost permission'), findsWidgets);
+    expect(find.textContaining('platform operator with cost permission'), findsOneWidget);
+  });
+
+  testWidgets('shows Urdu offline and denied fallback text', (tester) async {
+    await tester.pumpWidget(
+      _app(_FakeCostRepository(error: const CostOfflineException()), locale: const Locale('ur')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('لائیو کنکشن'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      _app(_FakeCostRepository(error: const CostAccessDeniedException()), locale: const Locale('ur')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('لاگت کی اجازت'), findsOneWidget);
   });
 
   testWidgets('records metering, shared pool, active student count and budget', (tester) async {

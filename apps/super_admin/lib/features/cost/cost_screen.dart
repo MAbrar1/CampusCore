@@ -556,7 +556,7 @@ class _CostScreenState extends State<CostScreen> {
         return _stateView(
           icon: Icons.lock_outline,
           title: l10n.costDenied,
-          message: _errorMessage ?? l10n.costDenied,
+          message: _errorMessage,
           buttonLabel: l10n.costRecheck,
           onPressed: _load,
         );
@@ -564,7 +564,7 @@ class _CostScreenState extends State<CostScreen> {
         return _stateView(
           icon: Icons.cloud_off_outlined,
           title: l10n.costOffline,
-          message: _errorMessage ?? l10n.costOffline,
+          message: _errorMessage,
           buttonLabel: l10n.costRetry,
           onPressed: _load,
         );
@@ -572,7 +572,7 @@ class _CostScreenState extends State<CostScreen> {
         return _stateView(
           icon: Icons.error_outline,
           title: l10n.costLoadFailed,
-          message: _errorMessage ?? l10n.costLoadFailed,
+          message: _errorMessage,
           buttonLabel: l10n.costRetry,
           onPressed: _load,
         );
@@ -613,7 +613,7 @@ class _CostScreenState extends State<CostScreen> {
   Widget _stateView({
     required IconData icon,
     required String title,
-    required String message,
+    required String? message,
     required String buttonLabel,
     required VoidCallback onPressed,
   }) {
@@ -626,8 +626,10 @@ class _CostScreenState extends State<CostScreen> {
             Icon(icon, size: 40),
             const SizedBox(height: 12),
             Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
+            if (message != null && message.isNotEmpty && message != title) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(message, textAlign: TextAlign.center),
+            ],
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('cost-retry'),

@@ -2408,7 +2408,8 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   simplified the active-student count upsert and mapped a budget insert race
   to a conflict. The Console screen uses one reload helper, passes success
   text directly and falls back to localized offline/denied text when the API
-  sends no detail. OpenAPI records the invoice reference length limit.
+  sends no detail; state screens hide a duplicate message when it matches the
+  title. OpenAPI records the invoice reference length limit.
 * Overlay controls: the universal permission, audit, localized, state,
   migration and catalogue controls apply. The CU module overlay applies:
   estimates are labelled separately from actuals, allocation math and
@@ -2432,8 +2433,11 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   refusal. `./internal/cost` is in `server/scripts/integration.sh` so CI runs
   the same test. Flutter: `flutter gen-l10n`, l10n analyze/parity (2 pass),
   `flutter analyze` on the super_admin app, and `flutter test` on
-  `test/cost_screen_test.dart` (6 pass), shell, app and console API tests
-  (18 total) pass. The local database was PostgreSQL 16.4; CI uses 18.7 and
-  is the version check for the pipeline. Not viewed: the cost screen in a
-  Linux desktop window; this VM has no Linux runner and lacks clang, CMake,
+  `test/cost_screen_test.dart` (7 pass, including Urdu offline/denied fallback),
+  shell, app and console API tests (19 total) pass. The local database was
+  PostgreSQL 16.4; CI uses 18.7 and is the version check for the pipeline.
+  Visual review used temporary golden renders (removed after review) in
+  English and Urdu for ready, empty, offline, denied and conflict states; the
+  review found and fixed the duplicated offline/denied message. Not viewed in
+  a native Linux window: this VM has no Linux runner and lacks clang, CMake,
   ninja and GTK 3 development libraries.
