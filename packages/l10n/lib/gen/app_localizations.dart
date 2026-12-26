@@ -3247,6 +3247,599 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Certificate register has duplicate serials: {serials}.'**
   String lifecycleCertificateDuplicates(String serials);
+
+  /// No description provided for @costTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage & cost'**
+  String get costTitle;
+
+  /// No description provided for @costMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month (YYYY-MM)'**
+  String get costMonth;
+
+  /// No description provided for @costApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Load statement'**
+  String get costApply;
+
+  /// No description provided for @costBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get costBranch;
+
+  /// No description provided for @costAllBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get costAllBranches;
+
+  /// No description provided for @costStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly cost statement'**
+  String get costStatement;
+
+  /// No description provided for @costTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get costTotal;
+
+  /// No description provided for @costActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get costActual;
+
+  /// No description provided for @costEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get costEstimated;
+
+  /// No description provided for @costEstimateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated values are app-side estimates, not provider invoices.'**
+  String get costEstimateNote;
+
+  /// No description provided for @costUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated'**
+  String get costUnallocated;
+
+  /// No description provided for @costActiveStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Active students'**
+  String get costActiveStudents;
+
+  /// No description provided for @costCostPerStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost per active student'**
+  String get costCostPerStudent;
+
+  /// No description provided for @costNoStudentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'No active student count for this scope.'**
+  String get costNoStudentCount;
+
+  /// No description provided for @costEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost lines or budgets for this month.'**
+  String get costEmpty;
+
+  /// No description provided for @costLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the cost statement. Try again.'**
+  String get costLoadFailed;
+
+  /// No description provided for @costOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost center needs a live server connection. Reconnect and retry.'**
+  String get costOffline;
+
+  /// No description provided for @costDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'A platform operator with cost permission is required.'**
+  String get costDenied;
+
+  /// No description provided for @costConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget changed on the server. Reload and try again.'**
+  String get costConflict;
+
+  /// No description provided for @costRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get costRetry;
+
+  /// No description provided for @costRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck access'**
+  String get costRecheck;
+
+  /// No description provided for @costMeterSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter event recorded.'**
+  String get costMeterSaved;
+
+  /// No description provided for @costPoolSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared pool added.'**
+  String get costPoolSaved;
+
+  /// No description provided for @costBudgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget saved.'**
+  String get costBudgetSaved;
+
+  /// No description provided for @costActiveSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Active student count saved.'**
+  String get costActiveSaved;
+
+  /// No description provided for @costSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get costSaveFailed;
+
+  /// No description provided for @costInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount.'**
+  String get costInvalidAmount;
+
+  /// No description provided for @costInvalidQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid quantity.'**
+  String get costInvalidQuantity;
+
+  /// No description provided for @costMissingField.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the required fields first.'**
+  String get costMissingField;
+
+  /// No description provided for @costMeterForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Record in-app meter event'**
+  String get costMeterForm;
+
+  /// No description provided for @costPoolForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add shared cost pool'**
+  String get costPoolForm;
+
+  /// No description provided for @costBudgetForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget, caps and alerts'**
+  String get costBudgetForm;
+
+  /// No description provided for @costActiveForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Active student count'**
+  String get costActiveForm;
+
+  /// No description provided for @costCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get costCategory;
+
+  /// No description provided for @costProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider / source'**
+  String get costProvider;
+
+  /// No description provided for @costMetricKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric key'**
+  String get costMetricKey;
+
+  /// No description provided for @costQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get costQuantity;
+
+  /// No description provided for @costUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get costUnit;
+
+  /// No description provided for @costUnitRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit rate'**
+  String get costUnitRate;
+
+  /// No description provided for @costCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get costCurrency;
+
+  /// No description provided for @costClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'Classification'**
+  String get costClassification;
+
+  /// No description provided for @costAllocationMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation method'**
+  String get costAllocationMethod;
+
+  /// No description provided for @costInvoiceRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice reference'**
+  String get costInvoiceRef;
+
+  /// No description provided for @costReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get costReason;
+
+  /// No description provided for @costRecordMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Record meter event'**
+  String get costRecordMeter;
+
+  /// No description provided for @costPoolDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get costPoolDescription;
+
+  /// No description provided for @costPoolTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get costPoolTotal;
+
+  /// No description provided for @costBasisMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage-share basis metric'**
+  String get costBasisMetric;
+
+  /// No description provided for @costRecordPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Add shared pool'**
+  String get costRecordPool;
+
+  /// No description provided for @costBudgetSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft warning'**
+  String get costBudgetSoft;
+
+  /// No description provided for @costBudgetHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard cap'**
+  String get costBudgetHard;
+
+  /// No description provided for @costBudgetAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-throttle costly channels'**
+  String get costBudgetAuto;
+
+  /// No description provided for @costBudgetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save budget'**
+  String get costBudgetSave;
+
+  /// No description provided for @costBudgetChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels to throttle'**
+  String get costBudgetChannels;
+
+  /// No description provided for @costActiveSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save active count'**
+  String get costActiveSave;
+
+  /// No description provided for @costNoBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget set for this scope.'**
+  String get costNoBudgets;
+
+  /// No description provided for @costLiveMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Live budget meter'**
+  String get costLiveMeter;
+
+  /// No description provided for @costBudgetSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {spent} of {cap}'**
+  String costBudgetSpent(String spent, String cap);
+
+  /// No description provided for @costBudgetOkLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Within budget'**
+  String get costBudgetOkLevel;
+
+  /// No description provided for @costBudgetSoftLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft warning reached'**
+  String get costBudgetSoftLevel;
+
+  /// No description provided for @costBudgetHardLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard cap reached'**
+  String get costBudgetHardLevel;
+
+  /// No description provided for @costThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Throttled channels: {channels}'**
+  String costThrottled(String channels);
+
+  /// No description provided for @costNoThrottle.
+  ///
+  /// In en, this message translates to:
+  /// **'No channel is throttled.'**
+  String get costNoThrottle;
+
+  /// No description provided for @costAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get costAlerts;
+
+  /// No description provided for @costAlertSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft warning alert'**
+  String get costAlertSoft;
+
+  /// No description provided for @costAlertHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard cap alert'**
+  String get costAlertHard;
+
+  /// No description provided for @costLineExplanationMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} · {quantity} {unit} at {rate} per {unit}. {classification} cost, {allocation}.'**
+  String costLineExplanationMeter(
+    String provider,
+    String quantity,
+    String unit,
+    String rate,
+    String classification,
+    String allocation,
+  );
+
+  /// No description provided for @costLineExplanationShared.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider}: shared {category} cost. Allocated by {basis} usage share. {classification}.'**
+  String costLineExplanationShared(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  );
+
+  /// No description provided for @costLineExplanationUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider}: shared {category} cost not allocated because no metered {basis} usage was found or a rounding remainder stayed. {classification}.'**
+  String costLineExplanationUnallocated(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  );
+
+  /// No description provided for @costAllocationDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get costAllocationDirect;
+
+  /// No description provided for @costAllocationUsageShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocated by usage share'**
+  String get costAllocationUsageShare;
+
+  /// No description provided for @costAllocationUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated'**
+  String get costAllocationUnallocated;
+
+  /// No description provided for @costInvoiceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoice reference'**
+  String get costInvoiceNone;
+
+  /// No description provided for @costReconPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation pending'**
+  String get costReconPending;
+
+  /// No description provided for @costReconReconciled.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciled'**
+  String get costReconReconciled;
+
+  /// No description provided for @costReconVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance'**
+  String get costReconVariance;
+
+  /// No description provided for @costChannelSms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get costChannelSms;
+
+  /// No description provided for @costChannelWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get costChannelWhatsapp;
+
+  /// No description provided for @costChannelVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get costChannelVoice;
+
+  /// No description provided for @costChannelAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI / OCR'**
+  String get costChannelAi;
+
+  /// No description provided for @costChannelEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get costChannelEmail;
+
+  /// No description provided for @costCategoryCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud compute / database'**
+  String get costCategoryCloud;
+
+  /// No description provided for @costCategoryNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get costCategoryNetwork;
+
+  /// No description provided for @costCategoryStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage / backup'**
+  String get costCategoryStorage;
+
+  /// No description provided for @costCategorySync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get costCategorySync;
+
+  /// No description provided for @costCategorySms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get costCategorySms;
+
+  /// No description provided for @costCategoryWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get costCategoryWhatsapp;
+
+  /// No description provided for @costCategoryVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get costCategoryVoice;
+
+  /// No description provided for @costCategoryAiOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'AI / OCR'**
+  String get costCategoryAiOcr;
+
+  /// No description provided for @costCategoryEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get costCategoryEmail;
+
+  /// No description provided for @costCategoryPaymentFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment provider fees'**
+  String get costCategoryPaymentFees;
+
+  /// No description provided for @costCategoryHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware / service'**
+  String get costCategoryHardware;
+
+  /// No description provided for @costCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get costCategoryOther;
+
+  /// No description provided for @costSourceMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter event'**
+  String get costSourceMeter;
+
+  /// No description provided for @costSourceShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared allocation'**
+  String get costSourceShared;
+
+  /// No description provided for @costSourceUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated share'**
+  String get costSourceUnallocated;
 }
 
 class _AppLocalizationsDelegate

@@ -1770,4 +1770,323 @@ class AppLocalizationsUr extends AppLocalizations {
   String lifecycleCertificateDuplicates(String serials) {
     return 'سند رجسٹر میں دہرے سیریل: $serials۔';
   }
+
+  @override
+  String get costTitle => 'استعمال اور لاگت';
+
+  @override
+  String get costMonth => 'مہینہ (YYYY-MM)';
+
+  @override
+  String get costApply => 'گوشوارہ دکھائیں';
+
+  @override
+  String get costBranch => 'برانچ';
+
+  @override
+  String get costAllBranches => 'تمام برانچیں';
+
+  @override
+  String get costStatement => 'ماہانہ لاگت گوشوارہ';
+
+  @override
+  String get costTotal => 'کل';
+
+  @override
+  String get costActual => 'حقیقی';
+
+  @override
+  String get costEstimated => 'متوقع';
+
+  @override
+  String get costEstimateNote =>
+      'متوقع اقدار ایپ کے اندازے ہیں، فراہم کنندہ کے انوائس نہیں۔';
+
+  @override
+  String get costUnallocated => 'غیر تقسیم شدہ';
+
+  @override
+  String get costActiveStudents => 'فعال طلبہ';
+
+  @override
+  String get costCostPerStudent => 'فی فعال طالب علم لاگت';
+
+  @override
+  String get costNoStudentCount =>
+      'اس دائرے کے لیے فعال طلبہ کی تعداد درج نہیں۔';
+
+  @override
+  String get costEmpty => 'اس مہینے کوئی لاگت سطر یا بجٹ نہیں۔';
+
+  @override
+  String get costLoadFailed =>
+      'لاگت گوشوارہ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get costOffline =>
+      'لاگت مرکز کو سرور سے لائیو کنکشن چاہیے۔ کنکشن بحال کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get costDenied => 'لاگت کی اجازت والا پلیٹ فارم آپریٹر درکار ہے۔';
+
+  @override
+  String get costConflict => 'سرور پر بجٹ بدل گیا۔ دوبارہ لوڈ کر کے کوشش کریں۔';
+
+  @override
+  String get costRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get costRecheck => 'رسائی دوبارہ دیکھیں';
+
+  @override
+  String get costMeterSaved => 'میٹر واقعہ درج ہو گیا۔';
+
+  @override
+  String get costPoolSaved => 'مشترکہ لاگت پول شامل ہو گیا۔';
+
+  @override
+  String get costBudgetSaved => 'بجٹ محفوظ ہو گیا۔';
+
+  @override
+  String get costActiveSaved => 'فعال طلبہ کی تعداد محفوظ ہو گئی۔';
+
+  @override
+  String get costSaveFailed => 'محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get costInvalidAmount => 'درست رقم درج کریں۔';
+
+  @override
+  String get costInvalidQuantity => 'درست مقدار درج کریں۔';
+
+  @override
+  String get costMissingField => 'پہلے ضروری خانے بھریں۔';
+
+  @override
+  String get costMeterForm => 'ایپ میٹر واقعہ درج کریں';
+
+  @override
+  String get costPoolForm => 'مشترکہ لاگت پول شامل کریں';
+
+  @override
+  String get costBudgetForm => 'بجٹ، حدیں اور انتباہات';
+
+  @override
+  String get costActiveForm => 'فعال طلبہ کی تعداد';
+
+  @override
+  String get costCategory => 'قسم';
+
+  @override
+  String get costProvider => 'فراہم کنندہ / ذریعہ';
+
+  @override
+  String get costMetricKey => 'میٹرک';
+
+  @override
+  String get costQuantity => 'مقدار';
+
+  @override
+  String get costUnit => 'اکائی';
+
+  @override
+  String get costUnitRate => 'فی اکائی نرخ';
+
+  @override
+  String get costCurrency => 'کرنسی';
+
+  @override
+  String get costClassification => 'درجہ بندی';
+
+  @override
+  String get costAllocationMethod => 'تقسیم کا طریقہ';
+
+  @override
+  String get costInvoiceRef => 'انوائس حوالہ';
+
+  @override
+  String get costReason => 'وجہ';
+
+  @override
+  String get costRecordMeter => 'میٹر واقعہ درج کریں';
+
+  @override
+  String get costPoolDescription => 'تفصیل';
+
+  @override
+  String get costPoolTotal => 'کل رقم';
+
+  @override
+  String get costBasisMetric => 'استعمال کے حصے کا میٹرک';
+
+  @override
+  String get costRecordPool => 'مشترکہ پول شامل کریں';
+
+  @override
+  String get costBudgetSoft => 'نرم انتباہ';
+
+  @override
+  String get costBudgetHard => 'سخت حد';
+
+  @override
+  String get costBudgetAuto => 'مہنگے چینلز خودکار بند کریں';
+
+  @override
+  String get costBudgetSave => 'بجٹ محفوظ کریں';
+
+  @override
+  String get costBudgetChannels => 'بند کرنے والے چینلز';
+
+  @override
+  String get costActiveSave => 'فعال تعداد محفوظ کریں';
+
+  @override
+  String get costNoBudgets => 'اس دائرے کے لیے کوئی بجٹ مقرر نہیں۔';
+
+  @override
+  String get costLiveMeter => 'لائیو بجٹ میٹر';
+
+  @override
+  String costBudgetSpent(String spent, String cap) {
+    return 'خرچ $spent از $cap';
+  }
+
+  @override
+  String get costBudgetOkLevel => 'بجٹ کے اندر';
+
+  @override
+  String get costBudgetSoftLevel => 'نرم انتباہ پہنچ گیا';
+
+  @override
+  String get costBudgetHardLevel => 'سخت حد پہنچ گئی';
+
+  @override
+  String costThrottled(String channels) {
+    return 'بند چینلز: $channels';
+  }
+
+  @override
+  String get costNoThrottle => 'کوئی چینل بند نہیں۔';
+
+  @override
+  String get costAlerts => 'انتباہات';
+
+  @override
+  String get costAlertSoft => 'نرم انتباہ';
+
+  @override
+  String get costAlertHard => 'سخت حد انتباہ';
+
+  @override
+  String costLineExplanationMeter(
+    String provider,
+    String quantity,
+    String unit,
+    String rate,
+    String classification,
+    String allocation,
+  ) {
+    return '$provider · $quantity $unit بمطابق $rate فی $unit۔ $classification لاگت، $allocation۔';
+  }
+
+  @override
+  String costLineExplanationShared(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: مشترکہ $category لاگت۔ $basis استعمال کے حصے سے تقسیم۔ $classification۔';
+  }
+
+  @override
+  String costLineExplanationUnallocated(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: مشترکہ $category لاگت تقسیم نہیں ہوئی کیونکہ میٹر شدہ $basis استعمال نہیں ملا یا گولائی کا بقیہ رہ گیا۔ $classification۔';
+  }
+
+  @override
+  String get costAllocationDirect => 'براہ راست';
+
+  @override
+  String get costAllocationUsageShare => 'استعمال کے حصے سے تقسیم';
+
+  @override
+  String get costAllocationUnallocated => 'غیر تقسیم شدہ';
+
+  @override
+  String get costInvoiceNone => 'کوئی انوائس حوالہ نہیں';
+
+  @override
+  String get costReconPending => 'مطابقت باقی';
+
+  @override
+  String get costReconReconciled => 'مطابق';
+
+  @override
+  String get costReconVariance => 'فرق';
+
+  @override
+  String get costChannelSms => 'ایس ایم ایس';
+
+  @override
+  String get costChannelWhatsapp => 'واٹس ایپ';
+
+  @override
+  String get costChannelVoice => 'آواز';
+
+  @override
+  String get costChannelAi => 'اے آئی / او سی آر';
+
+  @override
+  String get costChannelEmail => 'ای میل';
+
+  @override
+  String get costCategoryCloud => 'کلاؤڈ کمپیوٹ / ڈیٹا بیس';
+
+  @override
+  String get costCategoryNetwork => 'نیٹ ورک';
+
+  @override
+  String get costCategoryStorage => 'اسٹوریج / بیک اپ';
+
+  @override
+  String get costCategorySync => 'سنک';
+
+  @override
+  String get costCategorySms => 'ایس ایم ایس';
+
+  @override
+  String get costCategoryWhatsapp => 'واٹس ایپ';
+
+  @override
+  String get costCategoryVoice => 'آواز';
+
+  @override
+  String get costCategoryAiOcr => 'اے آئی / او سی آر';
+
+  @override
+  String get costCategoryEmail => 'ای میل';
+
+  @override
+  String get costCategoryPaymentFees => 'ادائیگی فراہم کنندہ فیس';
+
+  @override
+  String get costCategoryHardware => 'ہارڈویئر / سروس';
+
+  @override
+  String get costCategoryOther => 'دیگر';
+
+  @override
+  String get costSourceMeter => 'میٹر واقعہ';
+
+  @override
+  String get costSourceShared => 'مشترکہ تقسیم';
+
+  @override
+  String get costSourceUnallocated => 'غیر تقسیم شدہ حصہ';
 }

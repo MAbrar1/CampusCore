@@ -1780,4 +1780,323 @@ class AppLocalizationsEn extends AppLocalizations {
   String lifecycleCertificateDuplicates(String serials) {
     return 'Certificate register has duplicate serials: $serials.';
   }
+
+  @override
+  String get costTitle => 'Usage & cost';
+
+  @override
+  String get costMonth => 'Month (YYYY-MM)';
+
+  @override
+  String get costApply => 'Load statement';
+
+  @override
+  String get costBranch => 'Branch';
+
+  @override
+  String get costAllBranches => 'All branches';
+
+  @override
+  String get costStatement => 'Monthly cost statement';
+
+  @override
+  String get costTotal => 'Total';
+
+  @override
+  String get costActual => 'Actual';
+
+  @override
+  String get costEstimated => 'Estimated';
+
+  @override
+  String get costEstimateNote =>
+      'Estimated values are app-side estimates, not provider invoices.';
+
+  @override
+  String get costUnallocated => 'Unallocated';
+
+  @override
+  String get costActiveStudents => 'Active students';
+
+  @override
+  String get costCostPerStudent => 'Cost per active student';
+
+  @override
+  String get costNoStudentCount => 'No active student count for this scope.';
+
+  @override
+  String get costEmpty => 'No cost lines or budgets for this month.';
+
+  @override
+  String get costLoadFailed => 'Could not load the cost statement. Try again.';
+
+  @override
+  String get costOffline =>
+      'The cost center needs a live server connection. Reconnect and retry.';
+
+  @override
+  String get costDenied =>
+      'A platform operator with cost permission is required.';
+
+  @override
+  String get costConflict =>
+      'The budget changed on the server. Reload and try again.';
+
+  @override
+  String get costRetry => 'Retry';
+
+  @override
+  String get costRecheck => 'Recheck access';
+
+  @override
+  String get costMeterSaved => 'Meter event recorded.';
+
+  @override
+  String get costPoolSaved => 'Shared pool added.';
+
+  @override
+  String get costBudgetSaved => 'Budget saved.';
+
+  @override
+  String get costActiveSaved => 'Active student count saved.';
+
+  @override
+  String get costSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get costInvalidAmount => 'Enter a valid amount.';
+
+  @override
+  String get costInvalidQuantity => 'Enter a valid quantity.';
+
+  @override
+  String get costMissingField => 'Fill the required fields first.';
+
+  @override
+  String get costMeterForm => 'Record in-app meter event';
+
+  @override
+  String get costPoolForm => 'Add shared cost pool';
+
+  @override
+  String get costBudgetForm => 'Budget, caps and alerts';
+
+  @override
+  String get costActiveForm => 'Active student count';
+
+  @override
+  String get costCategory => 'Category';
+
+  @override
+  String get costProvider => 'Provider / source';
+
+  @override
+  String get costMetricKey => 'Metric key';
+
+  @override
+  String get costQuantity => 'Quantity';
+
+  @override
+  String get costUnit => 'Unit';
+
+  @override
+  String get costUnitRate => 'Unit rate';
+
+  @override
+  String get costCurrency => 'Currency';
+
+  @override
+  String get costClassification => 'Classification';
+
+  @override
+  String get costAllocationMethod => 'Allocation method';
+
+  @override
+  String get costInvoiceRef => 'Invoice reference';
+
+  @override
+  String get costReason => 'Reason';
+
+  @override
+  String get costRecordMeter => 'Record meter event';
+
+  @override
+  String get costPoolDescription => 'Description';
+
+  @override
+  String get costPoolTotal => 'Total amount';
+
+  @override
+  String get costBasisMetric => 'Usage-share basis metric';
+
+  @override
+  String get costRecordPool => 'Add shared pool';
+
+  @override
+  String get costBudgetSoft => 'Soft warning';
+
+  @override
+  String get costBudgetHard => 'Hard cap';
+
+  @override
+  String get costBudgetAuto => 'Auto-throttle costly channels';
+
+  @override
+  String get costBudgetSave => 'Save budget';
+
+  @override
+  String get costBudgetChannels => 'Channels to throttle';
+
+  @override
+  String get costActiveSave => 'Save active count';
+
+  @override
+  String get costNoBudgets => 'No budget set for this scope.';
+
+  @override
+  String get costLiveMeter => 'Live budget meter';
+
+  @override
+  String costBudgetSpent(String spent, String cap) {
+    return 'Spent $spent of $cap';
+  }
+
+  @override
+  String get costBudgetOkLevel => 'Within budget';
+
+  @override
+  String get costBudgetSoftLevel => 'Soft warning reached';
+
+  @override
+  String get costBudgetHardLevel => 'Hard cap reached';
+
+  @override
+  String costThrottled(String channels) {
+    return 'Throttled channels: $channels';
+  }
+
+  @override
+  String get costNoThrottle => 'No channel is throttled.';
+
+  @override
+  String get costAlerts => 'Alerts';
+
+  @override
+  String get costAlertSoft => 'Soft warning alert';
+
+  @override
+  String get costAlertHard => 'Hard cap alert';
+
+  @override
+  String costLineExplanationMeter(
+    String provider,
+    String quantity,
+    String unit,
+    String rate,
+    String classification,
+    String allocation,
+  ) {
+    return '$provider · $quantity $unit at $rate per $unit. $classification cost, $allocation.';
+  }
+
+  @override
+  String costLineExplanationShared(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: shared $category cost. Allocated by $basis usage share. $classification.';
+  }
+
+  @override
+  String costLineExplanationUnallocated(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: shared $category cost not allocated because no metered $basis usage was found or a rounding remainder stayed. $classification.';
+  }
+
+  @override
+  String get costAllocationDirect => 'Direct';
+
+  @override
+  String get costAllocationUsageShare => 'Allocated by usage share';
+
+  @override
+  String get costAllocationUnallocated => 'Unallocated';
+
+  @override
+  String get costInvoiceNone => 'No invoice reference';
+
+  @override
+  String get costReconPending => 'Reconciliation pending';
+
+  @override
+  String get costReconReconciled => 'Reconciled';
+
+  @override
+  String get costReconVariance => 'Variance';
+
+  @override
+  String get costChannelSms => 'SMS';
+
+  @override
+  String get costChannelWhatsapp => 'WhatsApp';
+
+  @override
+  String get costChannelVoice => 'Voice';
+
+  @override
+  String get costChannelAi => 'AI / OCR';
+
+  @override
+  String get costChannelEmail => 'Email';
+
+  @override
+  String get costCategoryCloud => 'Cloud compute / database';
+
+  @override
+  String get costCategoryNetwork => 'Network';
+
+  @override
+  String get costCategoryStorage => 'Storage / backup';
+
+  @override
+  String get costCategorySync => 'Sync';
+
+  @override
+  String get costCategorySms => 'SMS';
+
+  @override
+  String get costCategoryWhatsapp => 'WhatsApp';
+
+  @override
+  String get costCategoryVoice => 'Voice';
+
+  @override
+  String get costCategoryAiOcr => 'AI / OCR';
+
+  @override
+  String get costCategoryEmail => 'Email';
+
+  @override
+  String get costCategoryPaymentFees => 'Payment provider fees';
+
+  @override
+  String get costCategoryHardware => 'Hardware / service';
+
+  @override
+  String get costCategoryOther => 'Other';
+
+  @override
+  String get costSourceMeter => 'Meter event';
+
+  @override
+  String get costSourceShared => 'Shared allocation';
+
+  @override
+  String get costSourceUnallocated => 'Unallocated share';
 }

@@ -2358,3 +2358,82 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   `server/scripts/integration.sh` because this VM has no Docker, psql or
   PostgreSQL; SQL and PostgreSQL behaviour is STATIC. Not viewed: the lifecycle
   screen in a Linux desktop window.
+
+### 2026-12-26 — FAM-19 cost and usage center (CU-01, CU-02, CU-05)
+
+* Server package `server/internal/cost` adds the platform cost center. Migration
+  `database/platform/007_cost_usage.sql` creates tenant/branch-keyed
+  `cost_meter_events`, `cost_shared_pools`, `cost_budgets`, `cost_alerts` and
+  `cost_active_student_counts` with a branch-belongs-to-tenant trigger and
+  append-only update/delete/truncate triggers. The platform schema remains
+  isolated from the tenant runtime role, so tenant admins never see another
+  tenant's spend or platform margin. `database/tests/cost_tests.sql` checks
+  grants, tenant denial, branch/tenant mismatch, unique budget scope,
+  idempotency and update/delete refusal, plus append-only trigger refusal for
+  the table owner; it is wired into `database/tests/run.sh`.
+* CU-01: `GET /v1/platform/cost/statement` sums metered events into lines with
+  actual/estimated labels, totals, active-student count and cost per active
+  student. A zero-cost pool with no matching usage appears as an unallocated
+  line, and estimated values carry an explicit estimate note. Active-student
+  counts are recorded per tenant or branch/month with an audit reason.
+* CU-02: in-app meter events (`POST /v1/platform/cost/meter-events`) carry
+  provider, metric, quantity, unit, unit rate, currency/FX metadata, invoice
+  reference, reconciliation status, classification and allocation method.
+  Meter and pool writes are idempotent by operation id. Shared pools
+  (`POST /v1/platform/cost/shared-pools`) allocate by usage share with
+  largest-remainder rounding; the remainder stays visible as unallocated cost.
+* CU-05: budgets (`POST /v1/platform/cost/budgets`) support tenant and branch
+  scope, soft warning, hard cap, auto-throttle channel list and optimistic
+  versioning. Saves and meter/pool writes create soft/hard alerts, list views
+  expose the live spent meter, alert level and throttled channels, and
+  `AllowChannel` refuses a throttled costly channel while over the hard cap.
+  Budget changes require a reason and write `platform.cost.budget.set` to the
+  platform audit chain; meter, pool and active-count changes are audited too.
+* Console client `apps/super_admin/lib/features/cost/` is wired as the sixth
+  tab of Tenant 360 (catalogue surface is Super Admin Console, so the Console
+  path allowed by the slice prompt is used). It has loading, empty, error,
+  offline (T3, no queue), permission-denied and budget-conflict states, forms
+  for meter events, shared pools, active counts and budgets, localized
+  line-by-line explanations, actual/estimated pills, live budget meter and
+  English/Urdu strings with RTL support.
+* Permissions `platform.cost.read` and `platform.cost.manage` are documented
+  in `ROLES_AND_PERMISSIONS.md`; six cost paths and their schemas are in
+  `contracts/openapi.yaml`; `database/platform/MIGRATIONS.md` records the
+  rollback path. Catalogue rows CU-01, CU-02 and CU-05 are marked done
+  (169 of 566); `build_catalogue_docs.py`, `validate_catalogue.py`
+  (`566 features, 38 modules, OK`) and `validate_crosscheck.py`
+  (`missing ids []`, `43 screens; 20 pillars; ok`) pass.
+* Review pass: shared scope validation and one statement usage map in the
+  server, removed an unused store branch filter and dead validation,
+  simplified the active-student count upsert and mapped a budget insert race
+  to a conflict. The Console screen uses one reload helper, passes success
+  text directly and falls back to localized offline/denied text when the API
+  sends no detail. OpenAPI records the invoice reference length limit.
+* Overlay controls: the universal permission, audit, localized, state,
+  migration and catalogue controls apply. The CU module overlay applies:
+  estimates are labelled separately from actuals, allocation math and
+  unallocated amounts are visible, and platform schema isolation hides
+  margin from tenant admins.
+* Verified: `gofmt`, `go vet ./internal/cost ./cmd/api`, `go test -count=1
+  ./internal/cost ./internal/identity ./cmd/api ./internal/academics` and the
+  integration-tag compile for `./internal/cost ./cmd/api` pass; cost unit/HTTP
+  tests cover statements, estimates, shared allocation, unallocated remainder,
+  budgets, alerts, auto-throttle, validation, replay and permission/tenant
+  denial. A real PostgreSQL 16.4 instance was started from temporary binaries
+  in `/tmp` because this VM has no PostgreSQL, psql or Docker:
+  `database/tests/run.sh` applied 48 migrations and passed 380 PostgreSQL
+  checks, including the cost grants, tenant isolation, branch mismatch,
+  idempotency and append-only trigger checks, migration idempotence and
+  checksum mismatch. After applying the migrations to a service database,
+  `CAMPUSCORE_TEST_DATABASE_URL=... go test -tags integration -count=1 -v
+  ./internal/cost` passed with the new Postgres store test: statement totals,
+  shared allocation, unallocated line, budget version/replay/conflict,
+  throttle, active-count upsert, tenant runtime denial and append-only
+  refusal. `./internal/cost` is in `server/scripts/integration.sh` so CI runs
+  the same test. Flutter: `flutter gen-l10n`, l10n analyze/parity (2 pass),
+  `flutter analyze` on the super_admin app, and `flutter test` on
+  `test/cost_screen_test.dart` (6 pass), shell, app and console API tests
+  (18 total) pass. The local database was PostgreSQL 16.4; CI uses 18.7 and
+  is the version check for the pipeline. Not viewed: the cost screen in a
+  Linux desktop window; this VM has no Linux runner and lacks clang, CMake,
+  ninja and GTK 3 development libraries.

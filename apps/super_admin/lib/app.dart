@@ -60,6 +60,7 @@ class CampusCoreConsoleApp extends StatelessWidget {
                 trials: api!.trials,
                 devices: api!.devices,
                 support: api!.support,
+                cost: api!.cost,
               ),
             ),
     );

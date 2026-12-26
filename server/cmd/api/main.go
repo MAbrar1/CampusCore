@@ -24,6 +24,7 @@ import (
 	"campuscore/server/internal/brand"
 	"campuscore/server/internal/consent"
 	"campuscore/server/internal/consoleapi"
+	"campuscore/server/internal/cost"
 	"campuscore/server/internal/credential"
 	"campuscore/server/internal/device"
 	"campuscore/server/internal/entitlement"
@@ -116,6 +117,29 @@ func buildMailer(log *slog.Logger) mail.Sender {
 	}
 	log.Info("mail provider configured")
 	return sender
+}
+
+// buildCostAPI mounts the platform cost and usage routes (FAM-19).
+func buildCostAPI(log *slog.Logger) (*cost.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := cost.NewPostgresStore(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	auditStore, err := audit.NewPostgres(dbURL, "platform")
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	svc, err := cost.NewService(store, auditStore)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	return cost.NewServer(svc, log)
 }
 
 // buildConsoleAPI mounts the Super Admin routes when a database is configured.
@@ -1228,6 +1252,13 @@ func run(log *slog.Logger) error {
 	} else if devAPI != nil {
 		devAPI.Mount(mux)
 		log.Info("device routes mounted")
+	}
+
+	if costAPI, err := buildCostAPI(log); err != nil {
+		log.Error("cost routes not mounted", "error", err)
+	} else if costAPI != nil {
+		costAPI.Mount(mux)
+		log.Info("cost routes mounted")
 	}
 
 	if api, err := buildConsoleAPI(log); err != nil {

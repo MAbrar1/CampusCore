@@ -191,6 +191,15 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 | `lifecycle.write` | Register people, apply legal state transitions and undos, run and undo a graduation, issue certificates, record alumni donations, set retention rules, schedule purges and execute an approved purge | principal, branch_manager, registrar |
 | `lifecycle.purge.approve` | Approve a scheduled retention purge; the approver must be a different person from the requester | principal |
 
+## Cost and usage center permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `platform.cost.read` | Read platform cost targets, monthly statements, shared-cost allocations, budgets and alerts | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+| `platform.cost.manage` | Record in-app meter events, shared-cost pools, active-student counts and budgets with a reason | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+
+Cost rows live in the platform schema, where the tenant runtime role has no schema access. Tenant admins never see another tenant's spend or platform margin.
+
 ## Rules
 
 1. A role can only be granted by someone who holds every permission in it.

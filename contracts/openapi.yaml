@@ -5296,6 +5296,124 @@ paths:
       responses:
         '200': { description: Executed purge with purged count and proof hash }
         '409': { description: purge_not_approved, purge_not_due or operation_conflict }
+  /v1/platform/cost/targets:
+    get:
+      summary: List tenants and branches available to the cost center
+      responses:
+        '200':
+          description: Cost targets grouped by tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [targets]
+                properties:
+                  targets: { type: array, items: { $ref: '#/components/schemas/CostTenantTarget' } }
+        '403': { description: platform.cost.read permission required }
+  /v1/platform/cost/statement:
+    get:
+      summary: Produce the monthly cost statement for a tenant or branch
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: month, in: query, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Statement lines, totals, labels, unallocated remainder and cost per active student
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostStatement' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.read permission required }
+        '404': { description: not_found }
+  /v1/platform/cost/budgets:
+    get:
+      summary: List monthly budgets with live spend, alert level and auto-throttle state
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: month, in: query, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Budget views
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [budgets]
+                properties:
+                  budgets: { type: array, items: { $ref: '#/components/schemas/CostBudgetView' } }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.read permission required }
+        '404': { description: not_found }
+    post:
+      summary: Create or update a tenant or branch budget and evaluate alerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostBudgetInput' }
+      responses:
+        '200':
+          description: Saved budget with replay flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostBudgetResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
+        '409': { description: conflict (stale expectedVersion) }
+  /v1/platform/cost/meter-events:
+    post:
+      summary: Record one idempotent in-app usage meter event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostMeterInput' }
+      responses:
+        '200':
+          description: Saved meter event with replay flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostMeterResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
+  /v1/platform/cost/shared-pools:
+    post:
+      summary: Add a shared-cost pool allocated by usage share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostPoolInput' }
+      responses:
+        '200':
+          description: Saved shared pool with replay flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostPoolResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
+  /v1/platform/cost/active-students:
+    post:
+      summary: Record the active student count used for cost per active student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostActiveStudentsInput' }
+      responses:
+        '200':
+          description: Saved active student count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostActiveStudentsResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
 components:
   securitySchemes:
     bearerAuth:
@@ -10438,3 +10556,191 @@ components:
         draft: { $ref: '#/components/schemas/AiDraft' }
         usage: { $ref: '#/components/schemas/AiUsageEntry' }
         budget: { $ref: '#/components/schemas/AiBudgetMeter' }
+    CostBranchTarget:
+      type: object
+      required: [id, code, name]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+    CostTenantTarget:
+      type: object
+      required: [id, code, branches]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        branches: { type: array, items: { $ref: '#/components/schemas/CostBranchTarget' } }
+    CostMeterInput:
+      type: object
+      required: [operationId, tenantId, month, category, provider, metricKey, quantity, unit, unitRateMinor, classification, allocationMethod]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        category: { type: string, enum: [cloud_compute_database, network, storage_backup, sync, sms, whatsapp, voice, ai_ocr, email, payment_fees, hardware_service, other] }
+        provider: { type: string }
+        metricKey: { type: string }
+        quantity: { type: number, exclusiveMinimum: 0 }
+        unit: { type: string }
+        unitRateMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        nativeCurrency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        exchangeRate: { type: number, exclusiveMinimum: 0 }
+        classification: { type: string, enum: [actual, estimated] }
+        allocationMethod: { type: string, enum: [direct, usage_share] }
+        invoiceRef: { type: string, maxLength: 120 }
+        occurredAt: { type: string, format: date-time }
+    CostPoolInput:
+      type: object
+      required: [operationId, tenantId, month, category, provider, description, totalMinor, classification, basisMetricKey]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        category: { type: string, enum: [cloud_compute_database, network, storage_backup, sync, sms, whatsapp, voice, ai_ocr, email, payment_fees, hardware_service, other] }
+        provider: { type: string }
+        description: { type: string }
+        totalMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        classification: { type: string, enum: [actual, estimated] }
+        basisMetricKey: { type: string }
+        invoiceRef: { type: string }
+    CostBudgetInput:
+      type: object
+      required: [operationId, tenantId, month, reason, expectedVersion, softWarningMinor, hardCapMinor, autoThrottle, throttleChannels]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        reason: { type: string, minLength: 3 }
+        expectedVersion: { type: integer, minimum: 0 }
+        softWarningMinor: { type: integer, format: int64, minimum: 0 }
+        hardCapMinor: { type: integer, format: int64, minimum: 1 }
+        autoThrottle: { type: boolean }
+        throttleChannels: { type: array, items: { type: string, enum: [sms, whatsapp, voice, ai_ocr, email] } }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        enabled: { type: boolean }
+    CostActiveStudentsInput:
+      type: object
+      required: [operationId, tenantId, month, reason, activeStudents]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        reason: { type: string, minLength: 3 }
+        activeStudents: { type: integer, minimum: 0 }
+    CostStatementLine:
+      type: object
+      required: [id, source, tenantId, branchId, category, provider, metricKey, description, quantity, unit, unitRateMinor, currency, nativeCurrency, exchangeRate, fxCapturedAt, amountMinor, classification, allocationMethod, invoiceRef, reconciliationStatus, occurredAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        source: { type: string, enum: [meter_event, shared_allocation, unallocated] }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string }
+        category: { type: string }
+        provider: { type: string }
+        metricKey: { type: string }
+        description: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        unitRateMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string }
+        nativeCurrency: { type: string }
+        exchangeRate: { type: number }
+        fxCapturedAt: { type: string, format: date-time }
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        classification: { type: string, enum: [actual, estimated] }
+        allocationMethod: { type: string, enum: [direct, usage_share, unallocated] }
+        invoiceRef: { type: string }
+        reconciliationStatus: { type: string, enum: [pending, reconciled, variance] }
+        occurredAt: { type: string, format: date-time }
+        basisMetricKey: { type: string }
+    CostStatement:
+      type: object
+      required: [month, tenantId, branchId, currency, lines, totalMinor, actualMinor, estimatedMinor, unallocatedMinor, meteredEventCount, activeStudents, costPerActiveStudentMinor, generatedAt]
+      additionalProperties: false
+      properties:
+        month: { type: string }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string }
+        currency: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/CostStatementLine' } }
+        totalMinor: { type: integer, format: int64, minimum: 0 }
+        actualMinor: { type: integer, format: int64, minimum: 0 }
+        estimatedMinor: { type: integer, format: int64, minimum: 0 }
+        unallocatedMinor: { type: integer, format: int64, minimum: 0 }
+        meteredEventCount: { type: integer, minimum: 0 }
+        activeStudents: { type: integer, minimum: 0 }
+        costPerActiveStudentMinor: { type: [integer, 'null'], format: int64, minimum: 0 }
+        generatedAt: { type: string, format: date-time }
+    CostBudgetView:
+      type: object
+      required: [id, tenantId, branchId, softWarningMinor, hardCapMinor, autoThrottle, throttleChannels, currency, enabled, version, lastOperationId, updatedBy, updatedAt, month, spentMinor, level, throttleActive, throttledChannels, alerts]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string }
+        softWarningMinor: { type: integer, format: int64 }
+        hardCapMinor: { type: integer, format: int64 }
+        autoThrottle: { type: boolean }
+        throttleChannels: { type: array, items: { type: string } }
+        currency: { type: string }
+        enabled: { type: boolean }
+        version: { type: integer }
+        lastOperationId: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+        month: { type: string }
+        spentMinor: { type: integer, format: int64 }
+        level: { type: string, enum: [ok, soft, hard] }
+        throttleActive: { type: boolean }
+        throttledChannels: { type: array, items: { type: string } }
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [id, budgetId, tenantId, branchId, month, level, spentMinor, createdAt]
+            properties:
+              id: { type: string }
+              budgetId: { type: string }
+              tenantId: { type: string }
+              branchId: { type: string }
+              month: { type: string }
+              level: { type: string, enum: [soft, hard] }
+              spentMinor: { type: integer, format: int64 }
+              createdAt: { type: string, format: date-time }
+    CostMeterResult:
+      type: object
+      required: [event, replayed]
+      properties:
+        event: { type: object }
+        replayed: { type: boolean }
+    CostPoolResult:
+      type: object
+      required: [pool, replayed]
+      properties:
+        pool: { type: object }
+        replayed: { type: boolean }
+    CostBudgetResult:
+      type: object
+      required: [budget, replayed]
+      properties:
+        budget: { type: object }
+        replayed: { type: boolean }
+    CostActiveStudentsResult:
+      type: object
+      required: [activeStudents]
+      properties:
+        activeStudents: { type: object }

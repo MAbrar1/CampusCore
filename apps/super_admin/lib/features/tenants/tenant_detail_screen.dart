@@ -1,7 +1,10 @@
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../branches/branch_repository.dart';
 import '../branches/branches_screen.dart';
+import '../cost/cost_repository.dart';
+import '../cost/cost_screen.dart';
 import '../devices/device_repository.dart';
 import '../devices/devices_screen.dart';
 import '../invites/invite_repository.dart';
@@ -23,6 +26,7 @@ class TenantDetailScreen extends StatelessWidget {
     required this.trials,
     required this.devices,
     required this.support,
+    this.cost,
     this.canManage = true,
   });
 
@@ -32,24 +36,25 @@ class TenantDetailScreen extends StatelessWidget {
   final TrialRepository trials;
   final DeviceRepository devices;
   final SupportRepository support;
+  final CostRepository? cost;
   final bool canManage;
 
   @override
   Widget build(BuildContext context) {
+    final tabs = <Tab>[
+      const Tab(text: 'Tenant Admin'),
+      const Tab(text: 'Branches'),
+      const Tab(text: 'Trial'),
+      const Tab(text: 'Devices'),
+      const Tab(text: 'Support'),
+      if (cost != null) Tab(text: AppLocalizations.of(context).costTitle),
+    ];
     return DefaultTabController(
-      length: 5,
+      length: tabs.length,
       child: Scaffold(
         appBar: AppBar(
           title: Text(tenant.code),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Tenant Admin'),
-              Tab(text: 'Branches'),
-              Tab(text: 'Trial'),
-              Tab(text: 'Devices'),
-              Tab(text: 'Support'),
-            ],
-          ),
+          bottom: TabBar(tabs: tabs),
         ),
         body: TabBarView(
           children: [
@@ -82,6 +87,12 @@ class TenantDetailScreen extends StatelessWidget {
               tenantId: tenant.id,
               embedded: true,
             ),
+            if (cost != null)
+              CostScreen(
+                repository: cost!,
+                tenantId: tenant.id,
+                embedded: true,
+              ),
           ],
         ),
       ),
