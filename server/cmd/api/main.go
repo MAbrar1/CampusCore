@@ -38,6 +38,7 @@ import (
 	"campuscore/server/internal/library"
 	"campuscore/server/internal/lifecycle"
 	"campuscore/server/internal/mail"
+	"campuscore/server/internal/multi-branch"
 	"campuscore/server/internal/notify"
 	"campuscore/server/internal/parent"
 	"campuscore/server/internal/payroll"
@@ -689,6 +690,20 @@ func buildLifecycleAPI(log *slog.Logger) (*lifecycle.Server, error) {
 	return lifecycle.NewServer(store, log)
 }
 
+// buildMultiBranchAPI mounts the group dashboard, student transfer,
+// inter-branch ledger and group fee structure routes (FAM-20).
+func buildMultiBranchAPI(log *slog.Logger) (*multibranch.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := multibranch.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return multibranch.NewServer(store, log)
+}
+
 // buildStoresAPI mounts the stores, uniform and canteen routes (FAM-11).
 func buildStoresAPI(log *slog.Logger) (*stores.Server, error) {
 	dbURL := databaseURL()
@@ -1238,6 +1253,13 @@ func run(log *slog.Logger) error {
 		lifecycleAPI = api
 		api.Mount(mux)
 		log.Info("lifecycle routes mounted")
+	}
+
+	if api, err := buildMultiBranchAPI(log); err != nil {
+		log.Error("multi-branch routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("multi-branch routes mounted")
 	}
 
 	if ledgerAPI, err := buildLedgerAPI(log); err != nil {

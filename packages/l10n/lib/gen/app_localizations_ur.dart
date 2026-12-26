@@ -101,6 +101,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navLifecycle => 'لائف سائیکل';
 
   @override
+  String get navMultiBranch => 'ملٹی برانچ';
+
+  @override
   String get navAi => 'اے آئی اسسٹنٹ';
 
   @override
@@ -2089,4 +2092,369 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get costSourceUnallocated => 'غیر تقسیم شدہ حصہ';
+
+  @override
+  String get multiBranchTitle => 'ملٹی برانچ آپریشنز';
+
+  @override
+  String get multiBranchCached =>
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ لائیو نہیں؛ تبدیلیاں اس ڈیوائس پر قطار میں ہیں۔';
+
+  @override
+  String get multiBranchReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار گروپ دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String get multiBranchConflict =>
+      'کوئی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String multiBranchQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کے منتظر ہیں۔',
+      one: '1 تبدیلی بھیجنے کے منتظر ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiBranchFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get multiBranchQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get multiBranchStillOffline =>
+      'اب بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+
+  @override
+  String get multiBranchNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String get multiBranchRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get multiBranchDenied =>
+      'آپ کو ملٹی برانچ آپریشنز دیکھنے کی اجازت نہیں۔';
+
+  @override
+  String get multiBranchEmpty =>
+      'ابھی کوئی برانچ اعداد و شمار، منتقلی، بین البرانچ اندراج یا گروپ فیس ڈھانچہ نہیں۔';
+
+  @override
+  String get multiBranchErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ اسنیپ شاٹ موجود نہیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get multiBranchErrorPermission => 'آپ کو اس عمل کی اجازت نہیں۔';
+
+  @override
+  String get multiBranchErrorNotFound => 'کوئی مماثل ریکارڈ نہیں ملا۔';
+
+  @override
+  String get multiBranchErrorConflict => 'کوئی اصول یا تضاد نے تبدیلی روک دی۔';
+
+  @override
+  String get multiBranchErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get multiBranchDashboard => 'گروپ ڈیش بورڈ';
+
+  @override
+  String get multiBranchLiveTotals => 'لائیو مجموعے (صرف تازہ برانچیں)';
+
+  @override
+  String multiBranchFreshBranches(int count) {
+    return 'تازہ برانچیں: $count';
+  }
+
+  @override
+  String multiBranchStaleBranches(int count) {
+    return 'پرانی برانچیں: $count';
+  }
+
+  @override
+  String get multiBranchActiveStudents => 'فعال طلبہ';
+
+  @override
+  String get multiBranchCollected => 'جمع شدہ فیس';
+
+  @override
+  String get multiBranchPerStudent => 'فی طالب علم جمع';
+
+  @override
+  String get multiBranchAttendance => 'حاضری';
+
+  @override
+  String get multiBranchExpenses => 'اخراجات';
+
+  @override
+  String get multiBranchHealth => 'صحت';
+
+  @override
+  String multiBranchRank(int rank) {
+    return 'درجہ $rank';
+  }
+
+  @override
+  String get multiBranchStaleBadge => 'پرانی';
+
+  @override
+  String multiBranchRiskStale(int hours) {
+    return 'پرانی: $hours گھنٹے سے سنک نہیں';
+  }
+
+  @override
+  String get multiBranchRiskLowCollection => 'کم وصولی';
+
+  @override
+  String get multiBranchRiskLowAttendance => 'کم حاضری';
+
+  @override
+  String get multiBranchPendingApproval => 'دوسری منظوری کا منتظر';
+
+  @override
+  String get multiBranchBrief => 'مالک کا صبح کا خلاصہ';
+
+  @override
+  String multiBranchBriefLine(String branch, String issue) {
+    return '$branch — $issue';
+  }
+
+  @override
+  String get multiBranchNoBranches => 'ابھی کوئی برانچ اعداد و شمار نہیں۔';
+
+  @override
+  String get multiBranchRecordBranch => 'برانچ اعداد و شمار محفوظ کریں';
+
+  @override
+  String get multiBranchMinorUnits => 'رقوم چھوٹی اکائیوں (پیسوں) میں ہیں۔';
+
+  @override
+  String get multiBranchBranchId => 'برانچ آئی ڈی';
+
+  @override
+  String get multiBranchBranchName => 'برانچ کا نام';
+
+  @override
+  String get multiBranchAsOfDate => 'تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchFeeCollected => 'جمع شدہ فیس (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchFeeExpected => 'متوقع فیس (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchAttendancePresent => 'حاضر';
+
+  @override
+  String get multiBranchAttendanceTotal => 'کل حاضری';
+
+  @override
+  String get multiBranchCashIn => 'نقد آمد (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchSaveBranch => 'برانچ اعداد و شمار محفوظ کریں';
+
+  @override
+  String get multiBranchBranchSaved => 'برانچ اعداد و شمار محفوظ ہو گئے۔';
+
+  @override
+  String get multiBranchTransfers => 'طلبہ کی منتقلی';
+
+  @override
+  String get multiBranchNoTransfers => 'ابھی کوئی طالب علم منتقلی نہیں۔';
+
+  @override
+  String get multiBranchRequestTransfer => 'طالب علم منتقلی کی درخواست';
+
+  @override
+  String get multiBranchStudentId => 'طالب علم آئی ڈی';
+
+  @override
+  String get multiBranchStudentRef => 'طالب علم حوالہ';
+
+  @override
+  String get multiBranchFromBranch => 'بھیجنے والی برانچ آئی ڈی';
+
+  @override
+  String get multiBranchToBranch => 'وصول کرنے والی برانچ آئی ڈی';
+
+  @override
+  String get multiBranchBalance => 'منتقل بیلنس (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchReason => 'وجہ';
+
+  @override
+  String get multiBranchSubmitTransfer => 'منتقلی کی درخواست کریں';
+
+  @override
+  String get multiBranchTransferRequested =>
+      'منتقلی کی درخواست ہو گئی۔ یہ دوسری منظوری کی منتظر ہے۔';
+
+  @override
+  String get multiBranchTransferApproved =>
+      'منتقلی منظور ہو گئی۔ جوڑے ہوئے لیجر اندراج پوسٹ ہو گئے۔';
+
+  @override
+  String get multiBranchApproveTransfer => 'منتقلی منظور کریں';
+
+  @override
+  String get multiBranchReverseReason => 'واپسی کی وجہ';
+
+  @override
+  String get multiBranchReverseTransfer => 'منتقلی واپس کریں';
+
+  @override
+  String get multiBranchTransferReversed =>
+      'منتقلی واپس ہو گئی۔ جوڑے ہوئے الٹ اندراج پوسٹ ہو گئے۔';
+
+  @override
+  String multiBranchReversibleUntil(String at) {
+    return '$at تک واپسی ممکن ہے';
+  }
+
+  @override
+  String get multiBranchStatusPending => 'زیر التوا';
+
+  @override
+  String get multiBranchStatusApproved => 'منظور شدہ';
+
+  @override
+  String get multiBranchStatusReversed => 'واپس شدہ';
+
+  @override
+  String get multiBranchStatusPosted => 'پوسٹ شدہ';
+
+  @override
+  String get multiBranchStatusDraft => 'مسودہ';
+
+  @override
+  String get multiBranchStatusPublished => 'شائع شدہ';
+
+  @override
+  String get multiBranchHistory => 'تاریخ';
+
+  @override
+  String get multiBranchLedger => 'بین البرانچ لیجر';
+
+  @override
+  String get multiBranchNoInterBranch => 'ابھی کوئی بین البرانچ اندراج نہیں۔';
+
+  @override
+  String get multiBranchPostInterBranch => 'بین البرانچ اندراج درج کریں';
+
+  @override
+  String get multiBranchAmount => 'رقم (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchDescription => 'تفصیل';
+
+  @override
+  String get multiBranchSubmitInterBranch => 'اندراج کی درخواست کریں';
+
+  @override
+  String get multiBranchInterBranchRequested =>
+      'بین البرانچ اندراج کی درخواست ہو گئی۔ یہ دوسری منظوری کی منتظر ہے۔';
+
+  @override
+  String get multiBranchInterBranchApproved =>
+      'بین البرانچ اندراج منظور اور پوسٹ ہو گیا۔';
+
+  @override
+  String get multiBranchApproveInterBranch => 'اندراج منظور کریں';
+
+  @override
+  String get multiBranchConsolidated => 'مجموع کھاتے';
+
+  @override
+  String get multiBranchNetted => 'خالص بیلنس';
+
+  @override
+  String get multiBranchNoNetted => 'ابھی کوئی خالص بیلنس نہیں۔';
+
+  @override
+  String get multiBranchEliminations => 'بین البرانچ خاتمے';
+
+  @override
+  String get multiBranchGroupNet => 'گروپ خالص (صفر ہونا چاہیے)';
+
+  @override
+  String get multiBranchNetPosition => 'خالص پوزیشن';
+
+  @override
+  String get multiBranchFeeStructures => 'گروپ فیس ڈھانچے';
+
+  @override
+  String get multiBranchNoFees => 'ابھی کوئی گروپ فیس ڈھانچہ نہیں۔';
+
+  @override
+  String get multiBranchCreateStructure => 'گروپ فیس ڈھانچہ بنائیں';
+
+  @override
+  String get multiBranchStructureName => 'ڈھانچے کا نام';
+
+  @override
+  String get multiBranchEffectiveFrom => 'نافذ تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchHeadCode => 'مد کا کوڈ';
+
+  @override
+  String get multiBranchHeadLabel => 'مد کا نام';
+
+  @override
+  String get multiBranchHeadAmount => 'مد کی رقم (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchHeadLocked => 'اس مد کو مقفل کریں (برانچ تبدیلی نہیں)';
+
+  @override
+  String get multiBranchPublishNow => 'فوراً شائع کریں';
+
+  @override
+  String get multiBranchCreateStructureAction => 'ڈھانچہ بنائیں';
+
+  @override
+  String get multiBranchStructureCreated => 'گروپ فیس ڈھانچہ بن گیا۔';
+
+  @override
+  String get multiBranchPublishStructure => 'شائع کریں';
+
+  @override
+  String get multiBranchStructurePublished => 'گروپ فیس ڈھانچہ شائع ہو گیا۔';
+
+  @override
+  String get multiBranchAddOverride => 'برانچ تبدیلی شامل کریں';
+
+  @override
+  String get multiBranchOverrideBranch => 'تبدیلی والی برانچ آئی ڈی';
+
+  @override
+  String get multiBranchOverrideAmount => 'تبدیلی کی رقم (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchOverrideSaved => 'برانچ تبدیلی محفوظ ہو گئی۔';
+
+  @override
+  String get multiBranchSaveOverride => 'تبدیلی محفوظ کریں';
+
+  @override
+  String get multiBranchOverrideReason => 'تبدیلی کی وجہ';
+
+  @override
+  String multiBranchVersion(int version) {
+    return 'ورژن $version';
+  }
+
+  @override
+  String get multiBranchLockedHead => 'مقفل';
+
+  @override
+  String get multiBranchOverrides => 'تبدیلیاں';
 }

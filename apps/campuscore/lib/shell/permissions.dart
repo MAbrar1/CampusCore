@@ -69,6 +69,9 @@ enum ShellPermission {
   lifecycleRead('lifecycle.read'),
   lifecycleWrite('lifecycle.write'),
   lifecyclePurgeApprove('lifecycle.purge.approve'),
+  multibranchRead('multibranch.read'),
+  multibranchWrite('multibranch.write'),
+  multibranchApprove('multibranch.approve'),
   parentRead('parent.read'),
   settingsRead('settings.read'),
   settingsWrite('settings.write'),
@@ -267,6 +270,16 @@ enum ShellPermission {
       TenantRole.registrar,
     },
     ShellPermission.lifecyclePurgeApprove: {TenantRole.tenantAdmin, TenantRole.principal},
+    ShellPermission.multibranchRead: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.accountant, TenantRole.auditor,
+    },
+    ShellPermission.multibranchWrite: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
+    },
+    ShellPermission.multibranchApprove: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
+    },
     ShellPermission.parentRead: {TenantRole.tenantAdmin, TenantRole.guardian},
     ShellPermission.settingsRead: {TenantRole.tenantAdmin, TenantRole.branchManager},
     ShellPermission.settingsWrite: {TenantRole.tenantAdmin},

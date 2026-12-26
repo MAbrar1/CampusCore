@@ -33,6 +33,7 @@ out14="$(psql -X -q -d "$db" -f "$here/tests/ai_tests.sql" 2>&1)"; out="$out"$'\
 out15="$(psql -X -q -d "$db" -f "$here/tests/lifecycle_tests.sql" 2>&1)"; out="$out"$'\n'"$out15"
 out16="$(psql -X -q -d "$db" -f "$here/tests/rls_grants_tests.sql" 2>&1)"; out="$out"$'\n'"$out16"
 out17="$(psql -X -q -d "$db" -f "$here/tests/cost_tests.sql" 2>&1)"; out="$out"$'\n'"$out17"
+out18="$(psql -X -q -d "$db" -f "$here/tests/multi_branch_tests.sql" 2>&1)"; out="$out"$'\n'"$out18"
 echo "$out" | grep -E "PASS|FAIL" | sed -E 's/^psql:[^ ]+ NOTICE:  //' || true
 
 # Local SQLite workspace checks. `python3` is not present on every machine (Windows ships

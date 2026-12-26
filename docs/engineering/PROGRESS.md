@@ -157,6 +157,8 @@ Not runnable here: `make go` (OS policy), `make design` brand step (`uharfbuzz`/
 
 | DAY-01 | Student 360 and families (B-01..B-04) | **done** — migration `tenant/016` adds the Urdu name, placement, guardian rights and identity-review table with RLS and immutable decisions; `server/internal/students` has the service, memory store, PostgreSQL store and seven HTTP routes mounted from `cmd/api`; `apps/campuscore` has `HttpStudentRepository`, the `/students` directory and `/students/:studentId` Student 360 route. Student 360 hides write and decision controls for read-only roles, and the decision route refuses a review that does not belong to the student in the path. Verified by Go tests, PostgreSQL integration run (21 migrations at the time), and the Flutter suite; no desktop screen was opened |
 
+| FAM-20 | Multi-branch operations (MB-01, MB-03, MB-05, MB-07) | **done** — migration `tenant/043_multi_branch.sql` adds `school.multi_branch_state` (tenant-scoped RLS, optimistic version); `server/internal/multi-branch` provides the group dashboard with stale branches marked and excluded from live totals, student transfers with two approvals, paired ledger entries, moved student history and a reversal window, inter-branch ledger with netted balances and consolidated eliminations, and group fee structures with locked heads and effective-dated branch overrides. Routes `/v1/multi-branch` require `multibranch.read`, `multibranch.write` or `multibranch.approve` and group scope; `apps/campuscore` adds `/multi-branch` with all six states, offline T2 queue and English/Urdu strings. Verified by Go unit/HTTP tests, Flutter widget tests and catalogue validators; PostgreSQL checks recorded in `VERIFICATION.md` |
+
 ## 6. Decisions taken
 
 | Date | Decision | Reason |

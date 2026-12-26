@@ -4986,6 +4986,196 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PublicVerifyStatus' }
+  /v1/multi-branch:
+    get:
+      summary: Read the group dashboard, branch comparison, transfers, inter-branch ledger, consolidated books and group fee structures
+      responses:
+        '200':
+          description: Group overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchOverview' }
+        '401': { description: unauthenticated }
+        '403': { description: 'Tenant token with group scope and multibranch.read required' }
+  /v1/multi-branch/branches:
+    post:
+      summary: Record the latest figures for one branch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchBranchInput' }
+      responses:
+        '200':
+          description: Stored branch comparison with computed rates, health score, rank and stale marker
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchBranchComparison' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: operation_conflict }
+  /v1/multi-branch/transfers:
+    post:
+      summary: Request a student transfer between two branches (first approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchTransferInput' }
+      responses:
+        '201':
+          description: Pending transfer with moved student history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchTransfer' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: same_branch or operation_conflict }
+  /v1/multi-branch/transfers/{transferId}/approve:
+    post:
+      summary: Approve a pending transfer as a second, different person and post paired ledger entries
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchApproveInput' }
+      responses:
+        '200':
+          description: Approved transfer with paired ledger entries, moved history and reversal window
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchTransfer' }
+        '403': { description: multibranch.approve permission required }
+        '404': { description: not_found }
+        '409': { description: self_approval, invalid_status or operation_conflict }
+  /v1/multi-branch/transfers/{transferId}/reverse:
+    post:
+      summary: Reverse an approved transfer inside its window with paired reversal entries
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchTransferReverseInput' }
+      responses:
+        '200':
+          description: Reversed transfer with mirror entries
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchTransfer' }
+        '403': { description: multibranch.approve permission required }
+        '404': { description: not_found }
+        '409': { description: undo_window_expired, invalid_status or operation_conflict }
+  /v1/multi-branch/inter-branch:
+    post:
+      summary: Request one inter-branch ledger entry (first approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchInterBranchInput' }
+      responses:
+        '201':
+          description: Pending inter-branch entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: same_branch or operation_conflict }
+  /v1/multi-branch/inter-branch/{entryId}/approve:
+    post:
+      summary: Approve a pending inter-branch entry as a second, different person and post paired entries
+      parameters:
+        - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchApproveInput' }
+      responses:
+        '200':
+          description: Posted entry with paired entries on both branch books
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' }
+        '403': { description: multibranch.approve permission required }
+        '404': { description: not_found }
+        '409': { description: self_approval, invalid_status or operation_conflict }
+  /v1/multi-branch/fee-structures:
+    post:
+      summary: Create a versioned group fee structure
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchFeeStructureInput' }
+      responses:
+        '201':
+          description: Created group fee structure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchFeeStructure' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: duplicate_effective_date or operation_conflict }
+  /v1/multi-branch/fee-structures/{structureId}/publish:
+    post:
+      summary: Publish a draft group fee structure so branches may override unlocked heads
+      parameters:
+        - { name: structureId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchOperationInput' }
+      responses:
+        '200':
+          description: Published structure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchFeeStructure' }
+        '403': { description: multibranch.write permission required }
+        '404': { description: not_found }
+        '409': { description: already_published or operation_conflict }
+  /v1/multi-branch/fee-structures/{structureId}/overrides:
+    post:
+      summary: Add a controlled branch override on unlocked heads of a published structure
+      parameters:
+        - { name: structureId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchOverrideInput' }
+      responses:
+        '200':
+          description: Structure with the stored override
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchFeeStructure' }
+        '403': { description: multibranch.write permission required }
+        '404': { description: not_found }
+        '409': { description: structure_not_published, head_locked, override_before_structure, unknown_fee_head, duplicate_override or operation_conflict }
+  /v1/multi-branch/fee-structures/{structureId}/effective:
+    get:
+      summary: Resolve the fee a branch pays on a date after overrides apply
+      parameters:
+        - { name: structureId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Effective fee heads
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchEffectiveFee' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.read permission required }
+        '404': { description: not_found }
   /v1/lifecycle:
     get:
       summary: Read the lifecycle overview (people, graduation runs, certificates, alumni, donations, retention rules and purges)
@@ -10744,3 +10934,235 @@ components:
       required: [activeStudents]
       properties:
         activeStudents: { type: object }
+    MultiBranchBranchInput:
+      type: object
+      required: [operationId, branchId, branchName, asOfDate]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        branchName: { type: string, maxLength: 120 }
+        asOfDate: { type: string, format: date }
+        syncedAt: { type: string, format: date-time }
+        activeStudents: { type: integer, minimum: 0 }
+        feeCollectedMinor: { type: integer, format: int64, minimum: 0 }
+        feeExpectedMinor: { type: integer, format: int64, minimum: 0 }
+        attendancePresent: { type: integer, minimum: 0 }
+        attendanceTotal: { type: integer, minimum: 0 }
+        cashInMinor: { type: integer, format: int64, minimum: 0 }
+        expensesMinor: { type: integer, format: int64, minimum: 0 }
+    MultiBranchBranchComparison:
+      type: object
+      required: [branchId, branchName, asOfDate, syncedAt, activeStudents, feeCollectedMinor, feeExpectedMinor, attendancePresent, attendanceTotal, cashInMinor, expensesMinor, collectionRateBps, attendanceRateBps, collectedPerStudentMinor, healthScore, stale, rank, risks]
+      properties:
+        branchId: { type: string, format: uuid }
+        branchName: { type: string }
+        asOfDate: { type: string, format: date }
+        syncedAt: { type: string, format: date-time }
+        activeStudents: { type: integer, minimum: 0 }
+        feeCollectedMinor: { type: integer, format: int64 }
+        feeExpectedMinor: { type: integer, format: int64 }
+        attendancePresent: { type: integer, minimum: 0 }
+        attendanceTotal: { type: integer, minimum: 0 }
+        cashInMinor: { type: integer, format: int64 }
+        expensesMinor: { type: integer, format: int64 }
+        collectionRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        attendanceRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        collectedPerStudentMinor: { type: integer, format: int64 }
+        healthScore: { type: integer, minimum: 0, maximum: 100 }
+        stale: { type: boolean }
+        rank: { type: integer, minimum: 0 }
+        risks: { type: array, items: { type: string, enum: [stale, low_collection, low_attendance] } }
+    MultiBranchTransferInput:
+      type: object
+      required: [operationId, studentId, studentReference, fromBranchId, toBranchId, reason]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        studentId: { type: string, format: uuid }
+        studentReference: { type: string, maxLength: 80 }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        balanceMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        reason: { type: string, maxLength: 300 }
+    MultiBranchApproveInput:
+      type: object
+      required: [operationId]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+    MultiBranchOperationInput:
+      type: object
+      required: [operationId]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+    MultiBranchTransferReverseInput:
+      type: object
+      required: [operationId, reason]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        reason: { type: string, maxLength: 300 }
+    MultiBranchPairLine:
+      type: object
+      required: [branchId, account, debitMinor, creditMinor]
+      properties:
+        branchId: { type: string, format: uuid }
+        account: { type: string }
+        debitMinor: { type: integer, format: int64, minimum: 0 }
+        creditMinor: { type: integer, format: int64, minimum: 0 }
+    MultiBranchTransfer:
+      type: object
+      required: [id, studentId, studentReference, fromBranchId, toBranchId, balanceMinor, currency, reason, status, requestedBy, requestedAt, approvals, pairedEntries, reversalEntries, history, studentHistory]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        studentReference: { type: string }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        balanceMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [pending, approved, reversed] }
+        requestedBy: { type: string }
+        requestedAt: { type: string, format: date-time }
+        approvals: { type: array, items: { type: object } }
+        approvedBy: { type: string }
+        approvedAt: { type: string }
+        reversibleUntil: { type: string }
+        pairedEntries: { type: array, items: { $ref: '#/components/schemas/MultiBranchPairLine' } }
+        reversalEntries: { type: array, items: { $ref: '#/components/schemas/MultiBranchPairLine' } }
+        history: { type: array, items: { type: object } }
+        studentHistory: { type: array, items: { type: object } }
+        reversedBy: { type: string }
+        reversedAt: { type: string }
+        reversalReason: { type: string }
+    MultiBranchInterBranchInput:
+      type: object
+      required: [operationId, fromBranchId, toBranchId, amountMinor, description]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        description: { type: string, maxLength: 200 }
+    MultiBranchInterBranchEntry:
+      type: object
+      required: [id, fromBranchId, toBranchId, amountMinor, currency, description, status, requestedBy, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [pending, posted] }
+        requestedBy: { type: string }
+        requestedAt: { type: string, format: date-time }
+        approvedBy: { type: string }
+        approvedAt: { type: string }
+        pairedEntries: { type: array, items: { $ref: '#/components/schemas/MultiBranchPairLine' } }
+    MultiBranchFeeStructureInput:
+      type: object
+      required: [operationId, name, effectiveFrom, heads]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        name: { type: string, maxLength: 120 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        effectiveFrom: { type: string, format: date }
+        publish: { type: boolean }
+        heads:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [code, label, amountMinor]
+            properties:
+              code: { type: string, maxLength: 40 }
+              label: { type: string, maxLength: 80 }
+              amountMinor: { type: integer, format: int64, minimum: 0 }
+              locked: { type: boolean }
+    MultiBranchOverrideInput:
+      type: object
+      required: [operationId, branchId, effectiveFrom, reason, heads]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        effectiveFrom: { type: string, format: date }
+        reason: { type: string, maxLength: 300 }
+        heads:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [code, amountMinor]
+            properties:
+              code: { type: string }
+              amountMinor: { type: integer, format: int64, minimum: 0 }
+    MultiBranchFeeStructure:
+      type: object
+      required: [id, name, currency, effectiveFrom, status, version, heads, overrides]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        currency: { type: string }
+        effectiveFrom: { type: string, format: date }
+        status: { type: string, enum: [draft, published] }
+        version: { type: integer, minimum: 1 }
+        heads:
+          type: array
+          items:
+            type: object
+            required: [code, label, amountMinor, locked]
+            properties:
+              code: { type: string }
+              label: { type: string }
+              amountMinor: { type: integer, format: int64 }
+              locked: { type: boolean }
+        overrides: { type: array, items: { type: object } }
+        createdBy: { type: string }
+        createdAt: { type: string }
+        publishedBy: { type: string }
+        publishedAt: { type: string }
+    MultiBranchEffectiveFee:
+      type: object
+      required: [structureId, branchId, onDate, currency, heads]
+      properties:
+        structureId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        onDate: { type: string, format: date }
+        currency: { type: string }
+        heads:
+          type: array
+          items:
+            type: object
+            required: [code, label, amountMinor, locked]
+            properties:
+              code: { type: string }
+              label: { type: string }
+              amountMinor: { type: integer, format: int64 }
+              locked: { type: boolean }
+    MultiBranchOverview:
+      type: object
+      required: [generatedAt, settings, branches, liveTotals, league, brief, transfers, interBranch, consolidated, feeStructures, audit, empty]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        settings: { type: object }
+        branches: { type: array, items: { $ref: '#/components/schemas/MultiBranchBranchComparison' } }
+        liveTotals: { type: object }
+        league: { type: array, items: { type: string, format: uuid } }
+        brief: { type: array, items: { type: object } }
+        transfers: { type: array, items: { $ref: '#/components/schemas/MultiBranchTransfer' } }
+        interBranch: { type: array, items: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' } }
+        consolidated: { type: object }
+        feeStructures: { type: array, items: { $ref: '#/components/schemas/MultiBranchFeeStructure' } }
+        audit: { type: array, items: { type: object } }
+        empty: { type: boolean }

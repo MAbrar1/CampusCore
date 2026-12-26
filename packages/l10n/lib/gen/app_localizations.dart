@@ -278,6 +278,12 @@ abstract class AppLocalizations {
   /// **'Lifecycle'**
   String get navLifecycle;
 
+  /// No description provided for @navMultiBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-branch'**
+  String get navMultiBranch;
+
   /// No description provided for @navAi.
   ///
   /// In en, this message translates to:
@@ -3840,6 +3846,666 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unallocated share'**
   String get costSourceUnallocated;
+
+  /// No description provided for @multiBranchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-branch operations'**
+  String get multiBranchTitle;
+
+  /// No description provided for @multiBranchCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. It is not live; changes are queued on this device.'**
+  String get multiBranchCached;
+
+  /// No description provided for @multiBranchReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: your role can view the group but not change it.'**
+  String get multiBranchReadOnly;
+
+  /// No description provided for @multiBranchConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get multiBranchConflict;
+
+  /// No description provided for @multiBranchQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
+  String multiBranchQueued(int count);
+
+  /// No description provided for @multiBranchFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get multiBranchFlush;
+
+  /// No description provided for @multiBranchQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes sent.'**
+  String get multiBranchQueuedSent;
+
+  /// No description provided for @multiBranchStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still offline. Queued changes stay on this device.'**
+  String get multiBranchStillOffline;
+
+  /// No description provided for @multiBranchNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The change is queued and will retry.'**
+  String get multiBranchNoticeOffline;
+
+  /// No description provided for @multiBranchRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get multiBranchRetry;
+
+  /// No description provided for @multiBranchDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view multi-branch operations.'**
+  String get multiBranchDenied;
+
+  /// No description provided for @multiBranchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No branch figures, transfers, inter-branch entries or group fee structures yet.'**
+  String get multiBranchEmpty;
+
+  /// No description provided for @multiBranchErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved snapshot is available. Reconnect and try again.'**
+  String get multiBranchErrorOffline;
+
+  /// No description provided for @multiBranchErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this action.'**
+  String get multiBranchErrorPermission;
+
+  /// No description provided for @multiBranchErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching record was found.'**
+  String get multiBranchErrorNotFound;
+
+  /// No description provided for @multiBranchErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change.'**
+  String get multiBranchErrorConflict;
+
+  /// No description provided for @multiBranchErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get multiBranchErrorGeneric;
+
+  /// No description provided for @multiBranchDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Group dashboard'**
+  String get multiBranchDashboard;
+
+  /// No description provided for @multiBranchLiveTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Live totals (fresh branches only)'**
+  String get multiBranchLiveTotals;
+
+  /// No description provided for @multiBranchFreshBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh branches: {count}'**
+  String multiBranchFreshBranches(int count);
+
+  /// No description provided for @multiBranchStaleBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale branches: {count}'**
+  String multiBranchStaleBranches(int count);
+
+  /// No description provided for @multiBranchActiveStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Active students'**
+  String get multiBranchActiveStudents;
+
+  /// No description provided for @multiBranchCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees collected'**
+  String get multiBranchCollected;
+
+  /// No description provided for @multiBranchPerStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected per student'**
+  String get multiBranchPerStudent;
+
+  /// No description provided for @multiBranchAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get multiBranchAttendance;
+
+  /// No description provided for @multiBranchExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get multiBranchExpenses;
+
+  /// No description provided for @multiBranchHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get multiBranchHealth;
+
+  /// No description provided for @multiBranchRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank {rank}'**
+  String multiBranchRank(int rank);
+
+  /// No description provided for @multiBranchStaleBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale'**
+  String get multiBranchStaleBadge;
+
+  /// No description provided for @multiBranchRiskStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale: no sync for {hours} hours'**
+  String multiBranchRiskStale(int hours);
+
+  /// No description provided for @multiBranchRiskLowCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Low collection'**
+  String get multiBranchRiskLowCollection;
+
+  /// No description provided for @multiBranchRiskLowAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Low attendance'**
+  String get multiBranchRiskLowAttendance;
+
+  /// No description provided for @multiBranchPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for second approval'**
+  String get multiBranchPendingApproval;
+
+  /// No description provided for @multiBranchBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner morning brief'**
+  String get multiBranchBrief;
+
+  /// No description provided for @multiBranchBriefLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{branch}: {issue}'**
+  String multiBranchBriefLine(String branch, String issue);
+
+  /// No description provided for @multiBranchNoBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'No branch figures yet.'**
+  String get multiBranchNoBranches;
+
+  /// No description provided for @multiBranchRecordBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Record branch figures'**
+  String get multiBranchRecordBranch;
+
+  /// No description provided for @multiBranchMinorUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts are in minor units (paisa).'**
+  String get multiBranchMinorUnits;
+
+  /// No description provided for @multiBranchBranchId.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch ID'**
+  String get multiBranchBranchId;
+
+  /// No description provided for @multiBranchBranchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch name'**
+  String get multiBranchBranchName;
+
+  /// No description provided for @multiBranchAsOfDate.
+  ///
+  /// In en, this message translates to:
+  /// **'As-of date (YYYY-MM-DD)'**
+  String get multiBranchAsOfDate;
+
+  /// No description provided for @multiBranchFeeCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees collected (minor)'**
+  String get multiBranchFeeCollected;
+
+  /// No description provided for @multiBranchFeeExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees expected (minor)'**
+  String get multiBranchFeeExpected;
+
+  /// No description provided for @multiBranchAttendancePresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance present'**
+  String get multiBranchAttendancePresent;
+
+  /// No description provided for @multiBranchAttendanceTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance total'**
+  String get multiBranchAttendanceTotal;
+
+  /// No description provided for @multiBranchCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in (minor)'**
+  String get multiBranchCashIn;
+
+  /// No description provided for @multiBranchSaveBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Save branch figures'**
+  String get multiBranchSaveBranch;
+
+  /// No description provided for @multiBranchBranchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch figures saved.'**
+  String get multiBranchBranchSaved;
+
+  /// No description provided for @multiBranchTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Student transfers'**
+  String get multiBranchTransfers;
+
+  /// No description provided for @multiBranchNoTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'No student transfers yet.'**
+  String get multiBranchNoTransfers;
+
+  /// No description provided for @multiBranchRequestTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Request student transfer'**
+  String get multiBranchRequestTransfer;
+
+  /// No description provided for @multiBranchStudentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get multiBranchStudentId;
+
+  /// No description provided for @multiBranchStudentRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Student reference'**
+  String get multiBranchStudentRef;
+
+  /// No description provided for @multiBranchFromBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'From branch ID'**
+  String get multiBranchFromBranch;
+
+  /// No description provided for @multiBranchToBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'To branch ID'**
+  String get multiBranchToBranch;
+
+  /// No description provided for @multiBranchBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Carried balance (minor)'**
+  String get multiBranchBalance;
+
+  /// No description provided for @multiBranchReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get multiBranchReason;
+
+  /// No description provided for @multiBranchSubmitTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Request transfer'**
+  String get multiBranchSubmitTransfer;
+
+  /// No description provided for @multiBranchTransferRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer requested. It waits for a second approval.'**
+  String get multiBranchTransferRequested;
+
+  /// No description provided for @multiBranchTransferApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer approved. Paired ledger entries posted.'**
+  String get multiBranchTransferApproved;
+
+  /// No description provided for @multiBranchApproveTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve transfer'**
+  String get multiBranchApproveTransfer;
+
+  /// No description provided for @multiBranchReverseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal reason'**
+  String get multiBranchReverseReason;
+
+  /// No description provided for @multiBranchReverseTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse transfer'**
+  String get multiBranchReverseTransfer;
+
+  /// No description provided for @multiBranchTransferReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer reversed. Paired reversal entries posted.'**
+  String get multiBranchTransferReversed;
+
+  /// No description provided for @multiBranchReversibleUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversible until {at}'**
+  String multiBranchReversibleUntil(String at);
+
+  /// No description provided for @multiBranchStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get multiBranchStatusPending;
+
+  /// No description provided for @multiBranchStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get multiBranchStatusApproved;
+
+  /// No description provided for @multiBranchStatusReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get multiBranchStatusReversed;
+
+  /// No description provided for @multiBranchStatusPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted'**
+  String get multiBranchStatusPosted;
+
+  /// No description provided for @multiBranchStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get multiBranchStatusDraft;
+
+  /// No description provided for @multiBranchStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get multiBranchStatusPublished;
+
+  /// No description provided for @multiBranchHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get multiBranchHistory;
+
+  /// No description provided for @multiBranchLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch ledger'**
+  String get multiBranchLedger;
+
+  /// No description provided for @multiBranchNoInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'No inter-branch entries yet.'**
+  String get multiBranchNoInterBranch;
+
+  /// No description provided for @multiBranchPostInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Post inter-branch entry'**
+  String get multiBranchPostInterBranch;
+
+  /// No description provided for @multiBranchAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (minor)'**
+  String get multiBranchAmount;
+
+  /// No description provided for @multiBranchDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get multiBranchDescription;
+
+  /// No description provided for @multiBranchSubmitInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Request entry'**
+  String get multiBranchSubmitInterBranch;
+
+  /// No description provided for @multiBranchInterBranchRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch entry requested. It waits for a second approval.'**
+  String get multiBranchInterBranchRequested;
+
+  /// No description provided for @multiBranchInterBranchApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch entry approved and posted.'**
+  String get multiBranchInterBranchApproved;
+
+  /// No description provided for @multiBranchApproveInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve entry'**
+  String get multiBranchApproveInterBranch;
+
+  /// No description provided for @multiBranchConsolidated.
+  ///
+  /// In en, this message translates to:
+  /// **'Consolidated books'**
+  String get multiBranchConsolidated;
+
+  /// No description provided for @multiBranchNetted.
+  ///
+  /// In en, this message translates to:
+  /// **'Netted balances'**
+  String get multiBranchNetted;
+
+  /// No description provided for @multiBranchNoNetted.
+  ///
+  /// In en, this message translates to:
+  /// **'No netted balances yet.'**
+  String get multiBranchNoNetted;
+
+  /// No description provided for @multiBranchEliminations.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch eliminations'**
+  String get multiBranchEliminations;
+
+  /// No description provided for @multiBranchGroupNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Group net (must be zero)'**
+  String get multiBranchGroupNet;
+
+  /// No description provided for @multiBranchNetPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Net position'**
+  String get multiBranchNetPosition;
+
+  /// No description provided for @multiBranchFeeStructures.
+  ///
+  /// In en, this message translates to:
+  /// **'Group fee structures'**
+  String get multiBranchFeeStructures;
+
+  /// No description provided for @multiBranchNoFees.
+  ///
+  /// In en, this message translates to:
+  /// **'No group fee structures yet.'**
+  String get multiBranchNoFees;
+
+  /// No description provided for @multiBranchCreateStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group fee structure'**
+  String get multiBranchCreateStructure;
+
+  /// No description provided for @multiBranchStructureName.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure name'**
+  String get multiBranchStructureName;
+
+  /// No description provided for @multiBranchEffectiveFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective from (YYYY-MM-DD)'**
+  String get multiBranchEffectiveFrom;
+
+  /// No description provided for @multiBranchHeadCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Head code'**
+  String get multiBranchHeadCode;
+
+  /// No description provided for @multiBranchHeadLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Head label'**
+  String get multiBranchHeadLabel;
+
+  /// No description provided for @multiBranchHeadAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Head amount (minor)'**
+  String get multiBranchHeadAmount;
+
+  /// No description provided for @multiBranchHeadLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock this head (no branch override)'**
+  String get multiBranchHeadLocked;
+
+  /// No description provided for @multiBranchPublishNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish now'**
+  String get multiBranchPublishNow;
+
+  /// No description provided for @multiBranchCreateStructureAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create structure'**
+  String get multiBranchCreateStructureAction;
+
+  /// No description provided for @multiBranchStructureCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Group fee structure created.'**
+  String get multiBranchStructureCreated;
+
+  /// No description provided for @multiBranchPublishStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get multiBranchPublishStructure;
+
+  /// No description provided for @multiBranchStructurePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Group fee structure published.'**
+  String get multiBranchStructurePublished;
+
+  /// No description provided for @multiBranchAddOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Add branch override'**
+  String get multiBranchAddOverride;
+
+  /// No description provided for @multiBranchOverrideBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Override branch ID'**
+  String get multiBranchOverrideBranch;
+
+  /// No description provided for @multiBranchOverrideAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Override amount (minor)'**
+  String get multiBranchOverrideAmount;
+
+  /// No description provided for @multiBranchOverrideSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch override saved.'**
+  String get multiBranchOverrideSaved;
+
+  /// No description provided for @multiBranchSaveOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Save override'**
+  String get multiBranchSaveOverride;
+
+  /// No description provided for @multiBranchOverrideReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Override reason'**
+  String get multiBranchOverrideReason;
+
+  /// No description provided for @multiBranchVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String multiBranchVersion(int version);
+
+  /// No description provided for @multiBranchLockedHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get multiBranchLockedHead;
+
+  /// No description provided for @multiBranchOverrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides'**
+  String get multiBranchOverrides;
 }
 
 class _AppLocalizationsDelegate

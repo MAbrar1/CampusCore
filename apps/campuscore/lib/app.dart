@@ -19,6 +19,7 @@ import 'features/gate/gate_repository.dart';
 import 'features/academics/academics_repository.dart';
 import 'features/ai/ai_repository.dart';
 import 'features/lifecycle/lifecycle_repository.dart';
+import 'features/multi-branch/multi_branch_repository.dart';
 import 'features/admissions/admissions_repository.dart';
 import 'features/import/import_repository.dart';
 import 'features/parent/parent_repository.dart';
@@ -83,6 +84,7 @@ class CampusCoreApp extends StatefulWidget {
     this.publicRepository,
     this.aiRepository,
     this.lifecycleRepository,
+    this.multiBranchRepository,
     this.admissionsQuoteCache,
     this.importRepository,
     this.attendanceRepository,
@@ -199,6 +201,9 @@ class CampusCoreApp extends StatefulWidget {
   /// The lifecycle, graduation, alumni donation and retention routes (FAM-18).
   final LifecycleRepository? lifecycleRepository;
 
+  /// The multi-branch group routes (FAM-20).
+  final MultiBranchRepository? multiBranchRepository;
+
   /// The student bulk import routes. Null shows an honest not-connected state.
   final StudentImportRepository? importRepository;
 
@@ -280,6 +285,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     publicRepository: widget.publicRepository,
     aiRepository: widget.aiRepository,
     lifecycleRepository: widget.lifecycleRepository,
+    multiBranchRepository: widget.multiBranchRepository,
     importRepository: widget.importRepository,
     attendanceRepository: widget.attendanceRepository,
     gateRepository: widget.gateRepository,

@@ -101,6 +101,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navLifecycle => 'Lifecycle';
 
   @override
+  String get navMultiBranch => 'Multi-branch';
+
+  @override
   String get navAi => 'AI Assistants';
 
   @override
@@ -2099,4 +2102,371 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costSourceUnallocated => 'Unallocated share';
+
+  @override
+  String get multiBranchTitle => 'Multi-branch operations';
+
+  @override
+  String get multiBranchCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String get multiBranchReadOnly =>
+      'Read-only: your role can view the group but not change it.';
+
+  @override
+  String get multiBranchConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String multiBranchQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiBranchFlush => 'Send queued changes';
+
+  @override
+  String get multiBranchQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get multiBranchStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get multiBranchNoticeOffline =>
+      'This device is offline. The change is queued and will retry.';
+
+  @override
+  String get multiBranchRetry => 'Try again';
+
+  @override
+  String get multiBranchDenied =>
+      'You do not have permission to view multi-branch operations.';
+
+  @override
+  String get multiBranchEmpty =>
+      'No branch figures, transfers, inter-branch entries or group fee structures yet.';
+
+  @override
+  String get multiBranchErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get multiBranchErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get multiBranchErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get multiBranchErrorConflict =>
+      'A rule or conflict stopped that change.';
+
+  @override
+  String get multiBranchErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get multiBranchDashboard => 'Group dashboard';
+
+  @override
+  String get multiBranchLiveTotals => 'Live totals (fresh branches only)';
+
+  @override
+  String multiBranchFreshBranches(int count) {
+    return 'Fresh branches: $count';
+  }
+
+  @override
+  String multiBranchStaleBranches(int count) {
+    return 'Stale branches: $count';
+  }
+
+  @override
+  String get multiBranchActiveStudents => 'Active students';
+
+  @override
+  String get multiBranchCollected => 'Fees collected';
+
+  @override
+  String get multiBranchPerStudent => 'Collected per student';
+
+  @override
+  String get multiBranchAttendance => 'Attendance';
+
+  @override
+  String get multiBranchExpenses => 'Expenses';
+
+  @override
+  String get multiBranchHealth => 'Health';
+
+  @override
+  String multiBranchRank(int rank) {
+    return 'Rank $rank';
+  }
+
+  @override
+  String get multiBranchStaleBadge => 'Stale';
+
+  @override
+  String multiBranchRiskStale(int hours) {
+    return 'Stale: no sync for $hours hours';
+  }
+
+  @override
+  String get multiBranchRiskLowCollection => 'Low collection';
+
+  @override
+  String get multiBranchRiskLowAttendance => 'Low attendance';
+
+  @override
+  String get multiBranchPendingApproval => 'Waiting for second approval';
+
+  @override
+  String get multiBranchBrief => 'Owner morning brief';
+
+  @override
+  String multiBranchBriefLine(String branch, String issue) {
+    return '$branch: $issue';
+  }
+
+  @override
+  String get multiBranchNoBranches => 'No branch figures yet.';
+
+  @override
+  String get multiBranchRecordBranch => 'Record branch figures';
+
+  @override
+  String get multiBranchMinorUnits => 'Amounts are in minor units (paisa).';
+
+  @override
+  String get multiBranchBranchId => 'Branch ID';
+
+  @override
+  String get multiBranchBranchName => 'Branch name';
+
+  @override
+  String get multiBranchAsOfDate => 'As-of date (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchFeeCollected => 'Fees collected (minor)';
+
+  @override
+  String get multiBranchFeeExpected => 'Fees expected (minor)';
+
+  @override
+  String get multiBranchAttendancePresent => 'Attendance present';
+
+  @override
+  String get multiBranchAttendanceTotal => 'Attendance total';
+
+  @override
+  String get multiBranchCashIn => 'Cash in (minor)';
+
+  @override
+  String get multiBranchSaveBranch => 'Save branch figures';
+
+  @override
+  String get multiBranchBranchSaved => 'Branch figures saved.';
+
+  @override
+  String get multiBranchTransfers => 'Student transfers';
+
+  @override
+  String get multiBranchNoTransfers => 'No student transfers yet.';
+
+  @override
+  String get multiBranchRequestTransfer => 'Request student transfer';
+
+  @override
+  String get multiBranchStudentId => 'Student ID';
+
+  @override
+  String get multiBranchStudentRef => 'Student reference';
+
+  @override
+  String get multiBranchFromBranch => 'From branch ID';
+
+  @override
+  String get multiBranchToBranch => 'To branch ID';
+
+  @override
+  String get multiBranchBalance => 'Carried balance (minor)';
+
+  @override
+  String get multiBranchReason => 'Reason';
+
+  @override
+  String get multiBranchSubmitTransfer => 'Request transfer';
+
+  @override
+  String get multiBranchTransferRequested =>
+      'Transfer requested. It waits for a second approval.';
+
+  @override
+  String get multiBranchTransferApproved =>
+      'Transfer approved. Paired ledger entries posted.';
+
+  @override
+  String get multiBranchApproveTransfer => 'Approve transfer';
+
+  @override
+  String get multiBranchReverseReason => 'Reversal reason';
+
+  @override
+  String get multiBranchReverseTransfer => 'Reverse transfer';
+
+  @override
+  String get multiBranchTransferReversed =>
+      'Transfer reversed. Paired reversal entries posted.';
+
+  @override
+  String multiBranchReversibleUntil(String at) {
+    return 'Reversible until $at';
+  }
+
+  @override
+  String get multiBranchStatusPending => 'Pending';
+
+  @override
+  String get multiBranchStatusApproved => 'Approved';
+
+  @override
+  String get multiBranchStatusReversed => 'Reversed';
+
+  @override
+  String get multiBranchStatusPosted => 'Posted';
+
+  @override
+  String get multiBranchStatusDraft => 'Draft';
+
+  @override
+  String get multiBranchStatusPublished => 'Published';
+
+  @override
+  String get multiBranchHistory => 'History';
+
+  @override
+  String get multiBranchLedger => 'Inter-branch ledger';
+
+  @override
+  String get multiBranchNoInterBranch => 'No inter-branch entries yet.';
+
+  @override
+  String get multiBranchPostInterBranch => 'Post inter-branch entry';
+
+  @override
+  String get multiBranchAmount => 'Amount (minor)';
+
+  @override
+  String get multiBranchDescription => 'Description';
+
+  @override
+  String get multiBranchSubmitInterBranch => 'Request entry';
+
+  @override
+  String get multiBranchInterBranchRequested =>
+      'Inter-branch entry requested. It waits for a second approval.';
+
+  @override
+  String get multiBranchInterBranchApproved =>
+      'Inter-branch entry approved and posted.';
+
+  @override
+  String get multiBranchApproveInterBranch => 'Approve entry';
+
+  @override
+  String get multiBranchConsolidated => 'Consolidated books';
+
+  @override
+  String get multiBranchNetted => 'Netted balances';
+
+  @override
+  String get multiBranchNoNetted => 'No netted balances yet.';
+
+  @override
+  String get multiBranchEliminations => 'Inter-branch eliminations';
+
+  @override
+  String get multiBranchGroupNet => 'Group net (must be zero)';
+
+  @override
+  String get multiBranchNetPosition => 'Net position';
+
+  @override
+  String get multiBranchFeeStructures => 'Group fee structures';
+
+  @override
+  String get multiBranchNoFees => 'No group fee structures yet.';
+
+  @override
+  String get multiBranchCreateStructure => 'Create group fee structure';
+
+  @override
+  String get multiBranchStructureName => 'Structure name';
+
+  @override
+  String get multiBranchEffectiveFrom => 'Effective from (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchHeadCode => 'Head code';
+
+  @override
+  String get multiBranchHeadLabel => 'Head label';
+
+  @override
+  String get multiBranchHeadAmount => 'Head amount (minor)';
+
+  @override
+  String get multiBranchHeadLocked => 'Lock this head (no branch override)';
+
+  @override
+  String get multiBranchPublishNow => 'Publish now';
+
+  @override
+  String get multiBranchCreateStructureAction => 'Create structure';
+
+  @override
+  String get multiBranchStructureCreated => 'Group fee structure created.';
+
+  @override
+  String get multiBranchPublishStructure => 'Publish';
+
+  @override
+  String get multiBranchStructurePublished => 'Group fee structure published.';
+
+  @override
+  String get multiBranchAddOverride => 'Add branch override';
+
+  @override
+  String get multiBranchOverrideBranch => 'Override branch ID';
+
+  @override
+  String get multiBranchOverrideAmount => 'Override amount (minor)';
+
+  @override
+  String get multiBranchOverrideSaved => 'Branch override saved.';
+
+  @override
+  String get multiBranchSaveOverride => 'Save override';
+
+  @override
+  String get multiBranchOverrideReason => 'Override reason';
+
+  @override
+  String multiBranchVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get multiBranchLockedHead => 'Locked';
+
+  @override
+  String get multiBranchOverrides => 'Overrides';
 }

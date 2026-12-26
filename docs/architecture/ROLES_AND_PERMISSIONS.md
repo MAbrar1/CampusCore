@@ -200,6 +200,16 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 
 Cost rows live in the platform schema, where the tenant runtime role has no schema access. Tenant admins never see another tenant's spend or platform margin.
 
+## Multi-branch operations permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `multibranch.read` | Read the group dashboard and branch comparison, transfers, inter-branch ledger and consolidated books, and group fee structures | tenant_admin through `*`; principal, branch_manager, accountant, auditor |
+| `multibranch.write` | Record branch figures, request student transfers and inter-branch entries, create and publish group fee structures and add branch overrides | tenant_admin through `*`; principal, accountant |
+| `multibranch.approve` | Approve a pending student transfer or inter-branch entry as a second, different person, and reverse an approved transfer inside its window | tenant_admin through `*`; principal, accountant |
+
+Multi-branch routes need a group-scoped token: a token limited to a branch list is refused with `branch_scope`, unless it is a tenant admin (`*` permission) or carries the wildcard branch.
+
 ## Rules
 
 1. A role can only be granted by someone who holds every permission in it.
