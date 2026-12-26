@@ -315,6 +315,7 @@ type AuditEvent struct {
 type OperationRecord struct {
 	Kind     string `json:"kind"`
 	Hash     string `json:"hash"`
+	Actor    string `json:"actor,omitempty"`
 	ResultID string `json:"resultId"`
 }
 

@@ -13,6 +13,13 @@ INSERT INTO school.multi_branch_state(tenant_id,state,version,updated_by) VALUES
  ('00000000-0000-0000-0000-00000000f0a1','{"settings":{"staleAfterHours":72,"undoHours":72},"transfers":[]}',1,'group-owner-1'),
  ('00000000-0000-0000-0000-00000000f0a2','{"settings":{"staleAfterHours":72,"undoHours":72},"transfers":[]}',1,'group-owner-1');
 
+INSERT INTO platform.platform_users (id, subject_id, email_normalized, display_name, status, mfa_level)
+VALUES ('00000000-0000-0000-0000-00000000f9a1','sql-owner','sql-owner@example.invalid','SQL Owner','active','mfa');
+INSERT INTO platform.tenants (id, tenant_code, status, created_by_platform_user_id)
+VALUES ('00000000-0000-0000-0000-00000000f0a1','mb-sql','active','00000000-0000-0000-0000-00000000f9a1');
+INSERT INTO platform.tenant_entitlements (tenant_id, entitlement_key, value_json, source_type)
+VALUES ('00000000-0000-0000-0000-00000000f0a1','branches','{"limit": 3}','plan');
+
 SET ROLE cc_api_runtime;
 SELECT pg_temp.expect_eq('multi-branch no tenant context returns 0 rows', (SELECT count(*) FROM school.multi_branch_state), 0);
 
@@ -21,6 +28,10 @@ SELECT set_config('app.tenant_id','00000000-0000-0000-0000-00000000f0a1',false),
        set_config('app.branch_ids','',false);
 SELECT pg_temp.expect_eq('multi-branch tenant context sees own group row only', (SELECT count(*) FROM school.multi_branch_state), 1);
 SELECT pg_temp.expect_eq('multi-branch other tenant group row hidden', (SELECT count(*) FROM school.multi_branch_state WHERE tenant_id='00000000-0000-0000-0000-00000000f0a2'), 0);
+SELECT pg_temp.expect_eq('multi-branch runtime reads own branch entitlement', (SELECT (school.tenant_branch_entitlement()->>'limit')::int), 3);
+SELECT set_config('app.tenant_id','00000000-0000-0000-0000-00000000f0a2',false);
+SELECT pg_temp.expect_eq('multi-branch runtime cannot read another tenant branch entitlement', COALESCE((SELECT (school.tenant_branch_entitlement()->>'limit')::int), 0), 0);
+SELECT set_config('app.tenant_id','00000000-0000-0000-0000-00000000f0a1',false);
 
 SELECT pg_temp.expect_fail('multi-branch forged tenant insert rejected', $$INSERT INTO school.multi_branch_state(tenant_id,state,version,updated_by) VALUES ('00000000-0000-0000-0000-00000000f0a2','{}',1,'x')$$);
 SELECT pg_temp.expect_fail('multi-branch duplicate tenant row rejected', $$INSERT INTO school.multi_branch_state(tenant_id,state,version,updated_by) VALUES ('00000000-0000-0000-0000-00000000f0a1','{}',1,'x')$$);

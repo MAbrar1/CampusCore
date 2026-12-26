@@ -2225,6 +2225,11 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String multiBranchFromTo(String from, String to) {
+    return '$from سے $to';
+  }
+
+  @override
   String get multiBranchNoBranches => 'ابھی کوئی برانچ اعداد و شمار نہیں۔';
 
   @override
@@ -2457,4 +2462,330 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get multiBranchOverrides => 'تبدیلیاں';
+
+  @override
+  String get navHostel => 'ہاسٹل';
+
+  @override
+  String get hostelTitle => 'ہاسٹل اور بورڈنگ';
+
+  @override
+  String get hostelCached =>
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ لائیو نہیں؛ تبدیلیاں اس ڈیوائس پر قطار میں ہیں۔';
+
+  @override
+  String get hostelReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار ہاسٹل دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String get hostelConflict =>
+      'کوئی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String hostelQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کے منتظر ہیں۔',
+      one: '1 تبدیلی بھیجنے کے منتظر ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostelFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get hostelStillOffline =>
+      'ابھی بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+
+  @override
+  String get hostelNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String get hostelQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get hostelRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get hostelDenied => 'آپ کو ہاسٹل آپریشنز دیکھنے کی اجازت نہیں۔';
+
+  @override
+  String get hostelEmpty => 'ابھی کوئی کمرہ، رہائشی، رول کال یا پاس نہیں۔';
+
+  @override
+  String get hostelErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ اسنیپ شاٹ موجود نہیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get hostelErrorPermission => 'آپ کو اس عمل کی اجازت نہیں۔';
+
+  @override
+  String get hostelErrorNotFound => 'کوئی مماثل ریکارڈ نہیں ملا۔';
+
+  @override
+  String get hostelErrorConflict => 'کوئی اصول یا تضاد نے تبدیلی روک دی۔';
+
+  @override
+  String get hostelErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get hostelRooms => 'کمرے اور بستر';
+
+  @override
+  String get hostelNoRooms => 'ابھی کوئی ہاسٹل کمرہ نہیں۔';
+
+  @override
+  String get hostelRoomId => 'کمرہ آئی ڈی (صرف ترمیم)';
+
+  @override
+  String get hostelRoomName => 'کمرے کا نام';
+
+  @override
+  String get hostelCapacity => 'گنجائش';
+
+  @override
+  String get hostelWarden => 'وارڈن';
+
+  @override
+  String get hostelWing => 'وِنگ';
+
+  @override
+  String get hostelRoomActive => 'کمرہ فعال ہے';
+
+  @override
+  String get hostelSaveRoom => 'کمرہ محفوظ کریں';
+
+  @override
+  String get hostelRoomSaved => 'کمرہ محفوظ ہو گیا۔';
+
+  @override
+  String hostelOccupied(int count, int capacity) {
+    return '$capacity میں سے $count بھرے';
+  }
+
+  @override
+  String get hostelResidents => 'رہائشی';
+
+  @override
+  String get hostelNoResidents => 'ابھی کوئی رہائشی نہیں۔';
+
+  @override
+  String get hostelStudentId => 'طالب علم آئی ڈی';
+
+  @override
+  String get hostelStudentReference => 'طالب علم حوالہ';
+
+  @override
+  String get hostelRoomIdField => 'کمرہ آئی ڈی';
+
+  @override
+  String get hostelBedCode => 'بستر کوڈ';
+
+  @override
+  String get hostelGuardianRef => 'سرپرست حوالہ';
+
+  @override
+  String get hostelReason => 'وجہ';
+
+  @override
+  String get hostelSaveResident => 'مختصی محفوظ کریں';
+
+  @override
+  String get hostelResidentSaved => 'مختصی محفوظ ہو گئی۔';
+
+  @override
+  String get hostelTransfer => 'منتقلی';
+
+  @override
+  String get hostelHistory => 'تاریخ';
+
+  @override
+  String get hostelStatusActive => 'فعال';
+
+  @override
+  String get hostelStatusOnLeave => 'چھٹی پر';
+
+  @override
+  String get hostelStatusCheckedOut => 'چیک آؤٹ';
+
+  @override
+  String get hostelRollCalls => 'رات کی رول کال اور لائٹس آؤٹ';
+
+  @override
+  String get hostelNoRollCalls => 'ابھی کوئی رول کال ریکارڈ نہیں۔';
+
+  @override
+  String get hostelRollDate => 'رول کال تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get hostelSession => 'سیشن';
+
+  @override
+  String get hostelSessionEvening => 'شام';
+
+  @override
+  String get hostelSessionNight => 'رات';
+
+  @override
+  String get hostelResidentId => 'رہائشی آئی ڈی';
+
+  @override
+  String get hostelRollStatus => 'رول کال حیثیت';
+
+  @override
+  String get hostelRollPresent => 'حاضر';
+
+  @override
+  String get hostelRollAbsent => 'غیر حاضر';
+
+  @override
+  String get hostelRollOnLeave => 'چھٹی پر';
+
+  @override
+  String get hostelLightsOut => 'لائٹس آؤٹ وقت (HH:MM)';
+
+  @override
+  String get hostelNote => 'نوٹ';
+
+  @override
+  String get hostelRecordRollCall => 'رول کال درج کریں';
+
+  @override
+  String get hostelRollSaved => 'رول کال درج ہو گئی۔';
+
+  @override
+  String get hostelAlerts => 'سرپرست الرٹس';
+
+  @override
+  String get hostelNoAlerts => 'ابھی کوئی سرپرست الرٹ نہیں۔';
+
+  @override
+  String hostelAlertBody(String reference, String message) {
+    return '$reference — $message';
+  }
+
+  @override
+  String get hostelPasses => 'چھٹی اور مہمان پاس';
+
+  @override
+  String get hostelNoPasses => 'ابھی کوئی پاس نہیں۔';
+
+  @override
+  String get hostelPassType => 'پاس کی قسم';
+
+  @override
+  String get hostelPassLeave => 'چھٹی';
+
+  @override
+  String get hostelPassVisitor => 'مہمان';
+
+  @override
+  String get hostelFromDate => 'سے تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get hostelToDate => 'تک تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get hostelVisitorName => 'مہمان کا نام';
+
+  @override
+  String get hostelVisitorContact => 'مہمان کا رابطہ';
+
+  @override
+  String get hostelPurpose => 'مقصد';
+
+  @override
+  String get hostelRequestPass => 'پاس کی درخواست کریں';
+
+  @override
+  String get hostelPassRequested => 'پاس کی درخواست ہو گئی۔';
+
+  @override
+  String hostelPassCode(String code) {
+    return 'پاس کوڈ $code — محفوظ رکھیں؛ صرف ایک بار دکھتا ہے۔';
+  }
+
+  @override
+  String get hostelApprovePass => 'سرپرست منظوری';
+
+  @override
+  String get hostelExitPass => 'چیک آؤٹ';
+
+  @override
+  String get hostelReturnPass => 'واپسی درج کریں';
+
+  @override
+  String get hostelVisitorCheckin => 'مہمان چیک اِن';
+
+  @override
+  String get hostelVisitorCheckout => 'مہمان چیک آؤٹ';
+
+  @override
+  String get hostelPassApproved => 'پاس منظور ہو گیا۔';
+
+  @override
+  String get hostelPassExited => 'چھٹی کا چیک آؤٹ درج ہو گیا۔';
+
+  @override
+  String get hostelPassReturned => 'واپسی درج ہو گئی۔';
+
+  @override
+  String get hostelVisitorIn => 'مہمان چیک اِن ہو گیا۔';
+
+  @override
+  String get hostelVisitorOut => 'مہمان چیک آؤٹ ہو گیا۔';
+
+  @override
+  String get hostelPassCodeField => 'مہمان او ٹی پی کوڈ';
+
+  @override
+  String get hostelPassStatusPendingGuardian => 'سرپرست کی منظوری کا منتظر';
+
+  @override
+  String get hostelPassStatusApproved => 'منظور شدہ';
+
+  @override
+  String get hostelPassStatusCheckedOut => 'چیک آؤٹ';
+
+  @override
+  String get hostelPassStatusReturned => 'واپس شدہ';
+
+  @override
+  String get hostelPassStatusPending => 'زیر التوا';
+
+  @override
+  String get hostelPassStatusCheckedIn => 'چیک اِن';
+
+  @override
+  String get hostelPassStatusVisitorOut => 'چیک آؤٹ';
+
+  @override
+  String get hostelLateReturn => 'تاخیر سے واپسی';
+
+  @override
+  String get hostelMovements => 'حرکت کا ریکارڈ';
+
+  @override
+  String get hostelNoMovements => 'ابھی کوئی حرکت درج نہیں۔';
+
+  @override
+  String get hostelMoveLeaveExit => 'چھٹی روانگی';
+
+  @override
+  String get hostelMoveLeaveReturn => 'چھٹی واپسی';
+
+  @override
+  String get hostelMoveVisitorIn => 'مہمان آمد';
+
+  @override
+  String get hostelMoveVisitorOut => 'مہمان روانگی';
+
+  @override
+  String get hostelMoveBedTransfer => 'بستر منتقلی';
+
+  @override
+  String get hostelMoveBedAllocation => 'بستر مختصی';
 }

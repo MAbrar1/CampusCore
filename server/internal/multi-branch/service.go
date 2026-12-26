@@ -17,10 +17,18 @@ type Store interface {
 	Save(ctx context.Context, tenantID, actorID string, expectedVersion int64, state State) (State, error)
 }
 
+// Directory checks that a branch belongs to the tenant and returns the
+// tenant's branch-limit entitlement.
+type Directory interface {
+	BranchBelongs(ctx context.Context, tenantID, branchID string) (bool, error)
+	BranchLimit(ctx context.Context, tenantID string) (int, error)
+}
+
 // Service applies the multi-branch rules for one tenant.
 type Service struct {
-	Store Store
-	Now   func() time.Time
+	Store     Store
+	Directory Directory
+	Now       func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -35,6 +43,34 @@ func (s *Service) requireStore() error {
 		return ErrStore
 	}
 	return nil
+}
+
+func (s *Service) branchAllowed(ctx context.Context, tenant, branchID string) error {
+	if s == nil || s.Directory == nil {
+		return ErrStore
+	}
+	ok, err := s.Directory.BranchBelongs(ctx, tenant, branchID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return rule("unknown_branch", "The branch does not belong to this tenant.")
+	}
+	return nil
+}
+
+func (s *Service) branchLimit(ctx context.Context, tenant string) (int, error) {
+	if s == nil || s.Directory == nil {
+		return 0, ErrStore
+	}
+	limit, err := s.Directory.BranchLimit(ctx, tenant)
+	if err != nil {
+		return 0, err
+	}
+	if limit <= 0 {
+		return 1, nil
+	}
+	return limit, nil
 }
 
 func (s *Service) update(ctx context.Context, tenant, actor string, apply func(*State, time.Time) (bool, error)) (State, error) {
@@ -85,21 +121,22 @@ func opHash(payload any) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// beginOp reports a replay for a repeated operation id with the same payload,
-// refuses a reused id with a different payload, and otherwise reports new.
-func beginOp(state *State, op, kind, hash string) (replayed bool, resultID string, err error) {
+// beginOp reports a replay for a repeated operation id with the same payload
+// and actor, refuses a reused id with different data or actor, and otherwise
+// reports new. Records written before actors were stored never replay.
+func beginOp(state *State, op, kind, hash, actor string) (replayed bool, resultID string, err error) {
 	record, ok := state.Operations[op]
 	if !ok {
 		return false, "", nil
 	}
-	if record.Kind != kind || record.Hash != hash {
+	if record.Kind != kind || record.Hash != hash || record.Actor != actor {
 		return false, "", ErrOpConflict
 	}
 	return true, record.ResultID, nil
 }
 
-func rememberOp(state *State, op, kind, hash, resultID string) {
-	state.Operations[op] = OperationRecord{Kind: kind, Hash: hash, ResultID: resultID}
+func rememberOp(state *State, op, kind, hash, actor, resultID string) {
+	state.Operations[op] = OperationRecord{Kind: kind, Hash: hash, Actor: actor, ResultID: resultID}
 }
 
 func appendAudit(state *State, now time.Time, actor, action, branchID, targetType, targetID, reason, detail string) {
@@ -194,6 +231,13 @@ func (s *Service) RecordBranch(ctx context.Context, tenantID, actorID string, in
 	if !isUUID(branchID) {
 		return BranchComparison{}, fmt.Errorf("%w: branchId must be a UUID", ErrInvalid)
 	}
+	if err := s.branchAllowed(ctx, tenant, branchID); err != nil {
+		return BranchComparison{}, err
+	}
+	limit, err := s.branchLimit(ctx, tenant)
+	if err != nil {
+		return BranchComparison{}, err
+	}
 	name, err := textOf(in.BranchName, 120, "branchName", true)
 	if err != nil {
 		return BranchComparison{}, err
@@ -225,7 +269,7 @@ func (s *Service) RecordBranch(ctx context.Context, tenantID, actorID string, in
 	kind := "branch_snapshot"
 	hash := opHash(snapshot)
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, _, err := beginOp(state, op, kind, hash)
+		replayed, _, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -241,9 +285,12 @@ func (s *Service) RecordBranch(ctx context.Context, tenantID, actorID string, in
 			}
 		}
 		if !replaced {
+			if len(state.Branches) >= limit {
+				return false, rule("branch_limit", fmt.Sprintf("This plan allows %d active branch(es) in the group.", limit))
+			}
 			state.Branches = append(state.Branches, snapshot)
 		}
-		rememberOp(state, op, kind, hash, branchID)
+		rememberOp(state, op, kind, hash, actor, branchID)
 		appendAudit(state, now, actor, "branch_snapshot_recorded", branchID, "branch", branchID, "", "figures refreshed")
 		return true, nil
 	})
@@ -292,6 +339,16 @@ func (s *Service) RequestTransfer(ctx context.Context, tenantID, actorID string,
 	if from == to {
 		return Transfer{}, rule("same_branch", "The sending and receiving branches must be different.")
 	}
+	if err := s.branchAllowed(ctx, tenant, from); err != nil {
+		return Transfer{}, err
+	}
+	if err := s.branchAllowed(ctx, tenant, to); err != nil {
+		return Transfer{}, err
+	}
+	limit, err := s.branchLimit(ctx, tenant)
+	if err != nil {
+		return Transfer{}, err
+	}
 	if in.BalanceMinor < 0 {
 		return Transfer{}, fmt.Errorf("%w: balanceMinor cannot be negative", ErrInvalid)
 	}
@@ -314,13 +371,16 @@ func (s *Service) RequestTransfer(ctx context.Context, tenantID, actorID string,
 	hash := opHash(payload)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
 		if replayed {
 			resultID = existingID
 			return false, nil
+		}
+		if limit < 2 {
+			return false, rule("branch_limit", fmt.Sprintf("This plan allows %d active branch(es); a transfer needs two.", limit))
 		}
 		id := newID()
 		event := historyEvent(now, actor, "requested", from, reason)
@@ -333,7 +393,7 @@ func (s *Service) RequestTransfer(ctx context.Context, tenantID, actorID string,
 			Approvals: []Approval{{By: actor, At: stamp(now)}},
 			History:   []TransferEvent{event}, StudentHistory: studentHistory,
 		})
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "transfer_requested", from, "transfer", id, reason, "first approval recorded")
 		resultID = id
 		return true, nil
@@ -375,7 +435,7 @@ func (s *Service) ApproveTransfer(ctx context.Context, tenantID, actorID, transf
 	hash := opHash(id)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -412,7 +472,7 @@ func (s *Service) ApproveTransfer(ctx context.Context, tenantID, actorID, transf
 		received := historyEvent(now, actor, "received", transfer.ToBranchID, "student history moved to the receiving branch")
 		transfer.History = append(transfer.History, approved, received)
 		transfer.StudentHistory = append(transfer.StudentHistory, approved, received)
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "transfer_approved", transfer.FromBranchID, "transfer", id, transfer.Reason, "paired ledger entries posted; sending branch record kept")
 		appendAudit(state, now, actor, "transfer_received", transfer.ToBranchID, "transfer", id, transfer.Reason, "student history moved in")
 		resultID = id
@@ -458,7 +518,7 @@ func (s *Service) ReverseTransfer(ctx context.Context, tenantID, actorID, transf
 	hash := opHash(struct{ ID, Reason string }{id, reason})
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -496,7 +556,7 @@ func (s *Service) ReverseTransfer(ctx context.Context, tenantID, actorID, transf
 		event := historyEvent(now, actor, "reversed", transfer.FromBranchID, reason)
 		transfer.History = append(transfer.History, event)
 		transfer.StudentHistory = append(transfer.StudentHistory, event)
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "transfer_reversed", transfer.FromBranchID, "transfer", id, reason, "paired reversal entries posted")
 		appendAudit(state, now, actor, "transfer_reversed", transfer.ToBranchID, "transfer", id, reason, "receiving branch record updated")
 		resultID = id
@@ -537,6 +597,16 @@ func (s *Service) RequestInterBranch(ctx context.Context, tenantID, actorID stri
 	if from == to {
 		return InterBranchEntry{}, rule("same_branch", "The sending and receiving branches must be different.")
 	}
+	if err := s.branchAllowed(ctx, tenant, from); err != nil {
+		return InterBranchEntry{}, err
+	}
+	if err := s.branchAllowed(ctx, tenant, to); err != nil {
+		return InterBranchEntry{}, err
+	}
+	limit, err := s.branchLimit(ctx, tenant)
+	if err != nil {
+		return InterBranchEntry{}, err
+	}
 	if in.AmountMinor <= 0 {
 		return InterBranchEntry{}, fmt.Errorf("%w: amountMinor must be positive", ErrInvalid)
 	}
@@ -559,7 +629,7 @@ func (s *Service) RequestInterBranch(ctx context.Context, tenantID, actorID stri
 	hash := opHash(payload)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -567,13 +637,16 @@ func (s *Service) RequestInterBranch(ctx context.Context, tenantID, actorID stri
 			resultID = existingID
 			return false, nil
 		}
+		if limit < 2 {
+			return false, rule("branch_limit", fmt.Sprintf("This plan allows %d active branch(es); an inter-branch entry needs two.", limit))
+		}
 		id := newID()
 		state.InterBranch = append(state.InterBranch, InterBranchEntry{
 			ID: id, FromBranchID: from, ToBranchID: to, AmountMinor: in.AmountMinor,
 			Currency: currency, Description: description, Status: InterBranchPending,
 			RequestedBy: actor, RequestedAt: stamp(now),
 		})
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "inter_branch_requested", from, "inter_branch_entry", id, description, "first approval recorded")
 		resultID = id
 		return true, nil
@@ -614,7 +687,7 @@ func (s *Service) ApproveInterBranch(ctx context.Context, tenantID, actorID, ent
 	hash := opHash(id)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -642,7 +715,7 @@ func (s *Service) ApproveInterBranch(ctx context.Context, tenantID, actorID, ent
 			{BranchID: entry.ToBranchID, Account: AccountReceivable2, DebitMinor: entry.AmountMinor},
 			{BranchID: entry.ToBranchID, Account: AccountIncome, CreditMinor: entry.AmountMinor},
 		}
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "inter_branch_posted", entry.FromBranchID, "inter_branch_entry", id, entry.Description, "paired entries posted")
 		appendAudit(state, now, actor, "inter_branch_posted", entry.ToBranchID, "inter_branch_entry", id, entry.Description, "paired entries posted")
 		resultID = id
@@ -723,7 +796,7 @@ func (s *Service) CreateFeeStructure(ctx context.Context, tenantID, actorID stri
 	hash := opHash(payload)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -755,7 +828,7 @@ func (s *Service) CreateFeeStructure(ctx context.Context, tenantID, actorID stri
 			structure.PublishedAt = nowText
 		}
 		state.FeeStructures = append(state.FeeStructures, structure)
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "fee_structure_created", "", "fee_structure", id, "", name+" effective "+effectiveFrom)
 		if in.Publish {
 			appendAudit(state, now, actor, "fee_structure_published", "", "fee_structure", id, "", "version "+fmt.Sprintf("%d", version))
@@ -798,7 +871,7 @@ func (s *Service) PublishFeeStructure(ctx context.Context, tenantID, actorID, st
 	hash := opHash(id)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -816,7 +889,7 @@ func (s *Service) PublishFeeStructure(ctx context.Context, tenantID, actorID, st
 		state.FeeStructures[index].Status = FeePublished
 		state.FeeStructures[index].PublishedBy = actor
 		state.FeeStructures[index].PublishedAt = stamp(now)
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "fee_structure_published", "", "fee_structure", id, "", "published")
 		resultID = id
 		return true, nil
@@ -857,6 +930,9 @@ func (s *Service) SetFeeOverride(ctx context.Context, tenantID, actorID, structu
 	if !isUUID(branchID) {
 		return FeeStructure{}, fmt.Errorf("%w: branchId must be a UUID", ErrInvalid)
 	}
+	if err := s.branchAllowed(ctx, tenant, branchID); err != nil {
+		return FeeStructure{}, err
+	}
 	effectiveFrom := strings.TrimSpace(in.EffectiveFrom)
 	if !validDate(effectiveFrom) {
 		return FeeStructure{}, fmt.Errorf("%w: effectiveFrom must be YYYY-MM-DD", ErrInvalid)
@@ -892,7 +968,7 @@ func (s *Service) SetFeeOverride(ctx context.Context, tenantID, actorID, structu
 	hash := opHash(payload)
 	var resultID string
 	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
-		replayed, existingID, err := beginOp(state, op, kind, hash)
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
 		}
@@ -934,7 +1010,7 @@ func (s *Service) SetFeeOverride(ctx context.Context, tenantID, actorID, structu
 			ID: overrideID, BranchID: branchID, EffectiveFrom: effectiveFrom,
 			Reason: reason, Heads: overrideHeads, CreatedBy: actor, CreatedAt: stamp(now),
 		})
-		rememberOp(state, op, kind, hash, id)
+		rememberOp(state, op, kind, hash, actor, id)
 		appendAudit(state, now, actor, "fee_override_added", branchID, "fee_structure", id, reason, "override effective "+effectiveFrom+" ("+overrideID+")")
 		resultID = id
 		return true, nil
@@ -965,6 +1041,9 @@ func (s *Service) ResolveFee(ctx context.Context, tenantID, structureID, branchI
 	branch := strings.TrimSpace(branchID)
 	if !isUUID(branch) {
 		return EffectiveFee{}, fmt.Errorf("%w: branchId must be a UUID", ErrInvalid)
+	}
+	if err := s.branchAllowed(ctx, tenant, branch); err != nil {
+		return EffectiveFee{}, err
 	}
 	date := strings.TrimSpace(onDate)
 	if date == "" {

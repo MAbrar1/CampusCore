@@ -13,6 +13,8 @@ import '../lifecycle/lifecycle_repository.dart';
 import '../lifecycle/workspace_lifecycle_outbox_store.dart';
 import '../multi-branch/multi_branch_repository.dart';
 import '../multi-branch/workspace_multi_branch_outbox_store.dart';
+import '../hostel/hostel_repository.dart';
+import '../hostel/workspace_hostel_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
@@ -91,7 +93,7 @@ class WorkspaceServices {
     this.feeVoidRepository,
     this.cashRepository,
     this.cashCloseQueue,
-    		this.cashExpenseQueue,
+    this.cashExpenseQueue,
     this.studentRepository,
     this.admissionsRepository,
     this.admissionsQueue,
@@ -113,6 +115,7 @@ class WorkspaceServices {
     this.aiRepository,
     this.lifecycleRepository,
     this.multiBranchRepository,
+    this.hostelRepository,
     this.importRepository,
     this.attendanceRepository,
     this.gateRepository,
@@ -122,8 +125,8 @@ class WorkspaceServices {
     this.tenantBrand,
     this.blockError,
     required FeeCounterPrinting? Function() buildPrinting,
-  })  : _buildPrinting = buildPrinting,
-        _printing = buildPrinting();
+  }) : _buildPrinting = buildPrinting,
+       _printing = buildPrinting();
 
   /// Enrols this workspace and asks the server for signed receipt numbers.
   final DeviceEnrolmentService enrolment;
@@ -161,7 +164,7 @@ class WorkspaceServices {
   /// Closes made without a connection, kept in `workspace_meta`.
   final CashCloseQueue? cashCloseQueue;
 
-  	/// Expenses made without a connection, with their photos, kept in
+  /// Expenses made without a connection, with their photos, kept in
   /// `workspace_meta`.
   final CashExpenseQueue? cashExpenseQueue;
 
@@ -240,6 +243,10 @@ class WorkspaceServices {
   /// (FAM-20).
   final MultiBranchRepository? multiBranchRepository;
 
+  /// The hostel and boarding routes with the pending outbox in `workspace_meta`
+  /// (FAM-21).
+  final HostelRepository? hostelRepository;
+
   /// The student bulk import routes over the server. Null without a device
   /// token and a server address.
   final StudentImportRepository? importRepository;
@@ -298,14 +305,20 @@ Future<void> _refreshWorkspaceBrand(
   }
 }
 
-ParentRepository _buildParentRepository(WorkspaceDatabase database, String apiBase) {
+ParentRepository _buildParentRepository(
+  WorkspaceDatabase database,
+  String apiBase,
+) {
   final base = apiBase.trim();
   final cache = WorkspaceParentCacheStore(
     execute: database.execute,
     select: database.select,
   );
   if (base.isEmpty) {
-    return ParentRepository(source: const UnavailableParentDataSource(), cache: cache);
+    return ParentRepository(
+      source: const UnavailableParentDataSource(),
+      cache: cache,
+    );
   }
   return ParentRepository(
     source: HttpParentDataSource(baseUrl: Uri.parse(base)),
@@ -347,7 +360,11 @@ Future<void> _pullStudents({
         bearerToken: token,
       );
       final parsed = StudentProjectionPage.fromJson(json);
-      await applier.applyPage(tenantId: tenantId, branchId: branchId, page: parsed);
+      await applier.applyPage(
+        tenantId: tenantId,
+        branchId: branchId,
+        page: parsed,
+      );
       if (!parsed.hasMore) break;
       cursor = applier.readCursor();
     }
@@ -381,7 +398,9 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   const apiBaseSetting = String.fromEnvironment('CAMPUSCORE_API_BASE');
   const deviceToken = String.fromEnvironment('CAMPUSCORE_DEVICE_TOKEN');
   final session = SessionIdentity.fromToken(deviceToken);
-  final actorId = actorSetting.trim().isEmpty ? session.subject : actorSetting.trim();
+  final actorId = actorSetting.trim().isEmpty
+      ? session.subject
+      : actorSetting.trim();
   if (root.trim().isEmpty || actorId.isEmpty) {
     throw const WorkspaceNotOpenException();
   }
@@ -390,7 +409,10 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   final paths = WorkspacePaths(Directory(root));
   await paths.ensureLayout();
   final key = await OsSecureKeyStore().readOrCreateKey();
-  final database = await WorkspaceDatabase.open(file: paths.databaseFile, key: key);
+  final database = await WorkspaceDatabase.open(
+    file: paths.databaseFile,
+    key: key,
+  );
 
   final tenantIdentity = TenantIdentityStore(
     execute: database.execute,
@@ -422,7 +444,9 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     );
   }
 
-  final branchId = branchSetting.trim().isEmpty ? device.branchId : branchSetting.trim();
+  final branchId = branchSetting.trim().isEmpty
+      ? device.branchId
+      : branchSetting.trim();
   final context = OutboxWriteContext(
     tenantId: device.tenantId,
     branchId: branchId.isEmpty ? device.tenantId : branchId,
@@ -476,19 +500,23 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     final apiBase = Uri.parse(
       apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim(),
     );
-    unawaited(_pullStudents(
-      database: database,
-      apiBase: apiBase,
-      token: deviceToken,
-      tenantId: device.tenantId,
-      branchId: context.branchId,
-      deviceId: device.deviceId,
-    ));
+    unawaited(
+      _pullStudents(
+        database: database,
+        apiBase: apiBase,
+        token: deviceToken,
+        tenantId: device.tenantId,
+        branchId: context.branchId,
+        deviceId: device.deviceId,
+      ),
+    );
   }
 
   // The cash and void routes need a bearer token and a server address. Without
   // them the screens show their not-configured state and invent nothing.
-  final cashBase = apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim();
+  final cashBase = apiBaseSetting.trim().isEmpty
+      ? device.apiBase
+      : apiBaseSetting.trim();
   final brandCache = WorkspaceTenantBrandCache(
     execute: database.execute,
     select: database.select,
@@ -497,7 +525,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   BrandingRepository? brandingRepository;
   CashRepository? cashRepository;
   CashCloseQueue? cashCloseQueue;
-  	CashExpenseQueue? cashExpenseQueue;
+  CashExpenseQueue? cashExpenseQueue;
   StudentRepository? studentRepository;
   AdmissionsRepository? admissionsRepository;
   AdmissionsQueue? admissionsQueue;
@@ -519,6 +547,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   AiRepository? aiRepository;
   LifecycleRepository? lifecycleRepository;
   MultiBranchRepository? multiBranchRepository;
+  HostelRepository? hostelRepository;
   StudentImportRepository? importRepository;
   AttendanceRepository? attendanceRepository;
   GateRepository? gateRepository;
@@ -543,7 +572,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         select: database.select,
       ),
     );
-    		cashExpenseQueue = CashExpenseQueue(
+    cashExpenseQueue = CashExpenseQueue(
       repository: repository,
       store: WorkspaceCashExpenseQueueStore(
         execute: database.execute,
@@ -751,6 +780,17 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         select: database.select,
       ),
     );
+    hostelRepository = HostelRepository(
+      source: HttpHostelDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceHostelOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
     importRepository = HttpStudentImportRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
@@ -808,7 +848,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     feeVoidRepository: feeVoidRepository,
     cashRepository: cashRepository,
     cashCloseQueue: cashCloseQueue,
-    		cashExpenseQueue: cashExpenseQueue,
+    cashExpenseQueue: cashExpenseQueue,
     studentRepository: studentRepository,
     admissionsRepository: admissionsRepository,
     admissionsQueue: admissionsQueue,
@@ -830,6 +870,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     aiRepository: aiRepository,
     lifecycleRepository: lifecycleRepository,
     multiBranchRepository: multiBranchRepository,
+    hostelRepository: hostelRepository,
     importRepository: importRepository,
     attendanceRepository: attendanceRepository,
     gateRepository: gateRepository,

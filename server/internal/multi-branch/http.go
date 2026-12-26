@@ -2,9 +2,9 @@
 // MB-07).
 //
 // The group document spans the tenant's branches, so every route needs a
-// tenant token with an explicit permission and a group scope: the token must
-// not be limited to a branch list unless it carries the wildcard permission or
-// branch scope. Tenant identity comes from the verified principal.
+// tenant token with an explicit permission and a group scope: an admin token,
+// a wildcard branch in the branch list or the wildcard permission (with a
+// branch list present). Tenant identity comes from the verified principal.
 package multibranch
 
 import (
@@ -35,7 +35,11 @@ func NewServer(store Store, logger *slog.Logger) (*Server, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Server{Service: &Service{Store: store}, log: logger}, nil
+	service := &Service{Store: store}
+	if directory, ok := store.(Directory); ok {
+		service.Directory = directory
+	}
+	return &Server{Service: service, log: logger}, nil
 }
 
 // Mount registers the authenticated multi-branch routes on the API mux.
@@ -263,7 +267,11 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request, action string
 		writeProblem(w, http.StatusForbidden, decision.Reason, "You do not have permission for this action.")
 		return "", false
 	}
-	if !p.Admin && len(p.Branches) > 0 {
+	if !p.Admin {
+		if len(p.Branches) == 0 {
+			writeProblem(w, http.StatusForbidden, "branch_scope", "Multi-branch operations need a token with an explicit branch list.")
+			return "", false
+		}
 		group := false
 		for _, branch := range p.Branches {
 			if strings.TrimSpace(branch) == "*" {

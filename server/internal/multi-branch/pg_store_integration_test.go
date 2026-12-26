@@ -29,6 +29,16 @@ func seedGroupTenant(t *testing.T, db *sql.DB, tenant string) {
 	}
 }
 
+func seedGroupBranch(t *testing.T, db *sql.DB, tenant, branch string) {
+	t.Helper()
+	if _, err := db.Exec(`INSERT INTO school.branches
+		(id, tenant_id, branch_code, branch_name, timezone_id, status)
+		VALUES ($1::uuid, $2::uuid, $3, 'Group Campus', 'Asia/Karachi', 'active')`,
+		branch, tenant, "mb-"+branch[:7]); err != nil {
+		t.Fatalf("seed branch: %v", err)
+	}
+}
+
 func TestPostgresMultiBranchPersistenceReplayAndRLS(t *testing.T) {
 	rawURL := testsupport.URL(t)
 	owner := testsupport.Open(t, rawURL)
@@ -43,9 +53,23 @@ func TestPostgresMultiBranchPersistenceReplayAndRLS(t *testing.T) {
 	}
 	defer store.Close()
 	clock := &testClock{t: time.Date(2027, 4, 10, 8, 0, 0, 0, time.UTC)}
-	svc := &Service{Store: store, Now: clock.now}
+	svc := &Service{Store: store, Directory: store, Now: clock.now}
 	ctx := context.Background()
-	branchA, branchB := testsupport.UUID(), testsupport.UUID()
+	branchA, branchB, branchC := testsupport.UUID(), testsupport.UUID(), testsupport.UUID()
+	for _, branch := range []string{branchA, branchB, branchC} {
+		seedGroupBranch(t, owner, tenant, branch)
+	}
+	otherBranch := testsupport.UUID()
+	seedGroupBranch(t, owner, otherTenant, otherBranch)
+	testsupport.SeedEntitlement(t, owner, tenant, "branches", `{"limit": 2}`)
+
+	// Unknown or another tenant's branch is refused.
+	if _, err := svc.RecordBranch(ctx, tenant, "owner-1", BranchSnapshotInput{
+		OperationID: "pg-snap-outside", BranchID: otherBranch, BranchName: "Outside",
+		AsOfDate: "2027-04-10", SyncedAt: stamp(clock.t), ActiveStudents: 1,
+	}); err == nil || asRule(t, err).Code != "unknown_branch" {
+		t.Fatalf("branch outside tenant: %v", err)
+	}
 
 	// Branch A is fresh; branch B has not synced for four days.
 	if _, err := svc.RecordBranch(ctx, tenant, "owner-1", BranchSnapshotInput{
@@ -71,6 +95,20 @@ func TestPostgresMultiBranchPersistenceReplayAndRLS(t *testing.T) {
 		AttendancePresent: 380, AttendanceTotal: 400,
 	}); err != nil {
 		t.Fatalf("snapshot replay: %v", err)
+	}
+	if _, err := svc.RecordBranch(ctx, tenant, "principal-2", BranchSnapshotInput{
+		OperationID: "pg-snap-a", BranchID: branchA, BranchName: "Group Campus A",
+		AsOfDate: "2027-04-10", SyncedAt: stamp(clock.t), ActiveStudents: 400,
+		FeeCollectedMinor: 3_600_000, FeeExpectedMinor: 4_000_000,
+		AttendancePresent: 380, AttendanceTotal: 400,
+	}); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("actor replay: %v", err)
+	}
+	if _, err := svc.RecordBranch(ctx, tenant, "owner-1", BranchSnapshotInput{
+		OperationID: "pg-snap-c", BranchID: branchC, BranchName: "Group Campus C",
+		AsOfDate: "2027-04-10", SyncedAt: stamp(clock.t), ActiveStudents: 1,
+	}); err == nil || asRule(t, err).Code != "branch_limit" {
+		t.Fatalf("branch limit: %v", err)
 	}
 	overview, err := svc.Overview(ctx, tenant)
 	if err != nil {

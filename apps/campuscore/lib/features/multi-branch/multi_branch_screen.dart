@@ -31,9 +31,13 @@ class MultiBranchScreen extends StatefulWidget {
 }
 
 class _MultiBranchScreenState extends State<MultiBranchScreen> {
-  final Map<String, TextEditingController> _controls = <String, TextEditingController>{};
+  final Map<String, TextEditingController> _controls =
+      <String, TextEditingController>{};
   final Map<String, String> _ops = <String, String>{};
-  final Map<String, bool> _flags = <String, bool>{'fLocked': false, 'fPublish': false};
+  final Map<String, bool> _flags = <String, bool>{
+    'fLocked': false,
+    'fPublish': false,
+  };
 
   MultiBranchOverview _overview = const MultiBranchOverview();
   bool _loading = true;
@@ -49,7 +53,9 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
     super.initState();
     final now = DateTime.now().toUtc();
     String two(int n) => n.toString().padLeft(2, '0');
-    _controls['bAsOf'] = TextEditingController(text: '${now.year}-${two(now.month)}-${two(now.day)}');
+    _controls['bAsOf'] = TextEditingController(
+      text: '${now.year}-${two(now.month)}-${two(now.day)}',
+    );
     _load();
   }
 
@@ -85,8 +91,11 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
       'stale' => _l10n.multiBranchRiskStale(_overview.settings.staleAfterHours),
       'low_collection' => _l10n.multiBranchRiskLowCollection,
       'low_attendance' => _l10n.multiBranchRiskLowAttendance,
-      'stale_branch' => _l10n.multiBranchRiskStale(_overview.settings.staleAfterHours),
-      'pending_transfer' || 'pending_inter_branch' => _l10n.multiBranchPendingApproval,
+      'stale_branch' => _l10n.multiBranchRiskStale(
+        _overview.settings.staleAfterHours,
+      ),
+      'pending_transfer' ||
+      'pending_inter_branch' => _l10n.multiBranchPendingApproval,
       _ => _ltr(code),
     };
   }
@@ -113,12 +122,19 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
     return _ltr(branchId);
   }
 
-  TextEditingController _ctl(String key) => _controls.putIfAbsent(key, () => TextEditingController());
+  /// Localized "from to" route with both branch names bidi-isolated.
+  String _fromTo(String fromId, String toId) => _l10n.multiBranchFromTo(
+    _ltr(_branchName(fromId)),
+    _ltr(_branchName(toId)),
+  );
+
+  TextEditingController _ctl(String key) =>
+      _controls.putIfAbsent(key, () => TextEditingController());
 
   String _opId(String key) => _ops.putIfAbsent(
-        key,
-        () => '$key-${DateTime.now().microsecondsSinceEpoch}-${_controls.length}',
-      );
+    key,
+    () => '$key-${DateTime.now().microsecondsSinceEpoch}-${_controls.length}',
+  );
 
   Future<void> _load() async {
     if (!widget.canRead) {
@@ -271,6 +287,37 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
     );
   }
 
+  /// Lays form fields in one row on desktop and stacks them on narrow screens,
+  /// so long English or Urdu labels stay readable and controls stay usable.
+  Widget _formRow(List<Widget> children, {List<int>? flex}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 700) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (var i = 0; i < children.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: 8),
+                children[i],
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            for (var i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                flex: flex != null && i < flex.length ? flex[i] : 1,
+                child: children[i],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.canRead) {
@@ -295,10 +342,20 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
             _banner('multi-branch-cached', _l10n.multiBranchCached),
           if (!widget.canWrite && !_loading && _error == null)
             _banner('multi-branch-read-only', _l10n.multiBranchReadOnly),
-          if (_actionError != null)
-            _banner('multi-branch-action-error', _errorText(_actionError!), error: true),
-          if (_conflict) _banner('multi-branch-conflict', _l10n.multiBranchConflict, error: true),
-          if (queued > 0) _banner('multi-branch-queued', _l10n.multiBranchQueued(queued)),
+          if (_actionError != null && !_conflict)
+            _banner(
+              'multi-branch-action-error',
+              _errorText(_actionError!),
+              error: true,
+            ),
+          if (_actionError != null && _conflict)
+            _banner(
+              'multi-branch-conflict',
+              _errorText(_actionError!),
+              error: true,
+            ),
+          if (queued > 0)
+            _banner('multi-branch-queued', _l10n.multiBranchQueued(queued)),
           if (_notice != null) _banner('multi-branch-notice', _notice!),
           if (_loading) const LinearProgressIndicator(),
           if (_error != null)
@@ -364,7 +421,10 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
     final totals = _overview.liveTotals;
     final percent = (int bps) => '${(bps / 100).toStringAsFixed(1)}%';
     return _section(_l10n.multiBranchDashboard, <Widget>[
-      Text(_l10n.multiBranchLiveTotals, style: Theme.of(context).textTheme.titleSmall),
+      Text(
+        _l10n.multiBranchLiveTotals,
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
       Text(
         key: const Key('multi-branch-totals'),
         '${_l10n.multiBranchFreshBranches(totals.freshBranches)} · '
@@ -377,13 +437,16 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
       ),
       if (_overview.brief.isNotEmpty) ...<Widget>[
         const SizedBox(height: 8),
-        Text(_l10n.multiBranchBrief, style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          _l10n.multiBranchBrief,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         for (var i = 0; i < _overview.brief.length; i++)
           Text(
             key: Key('multi-branch-brief-$i'),
             _l10n.multiBranchBriefLine(
               _overview.brief[i].ref.isEmpty
-                  ? _branchName(_overview.brief[i].branchId)
+                  ? _ltr(_branchName(_overview.brief[i].branchId))
                   : _ltr(_overview.brief[i].ref),
               _riskLabel(_overview.brief[i].code),
             ),
@@ -400,8 +463,8 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${branch.branchName}${branch.stale ? ' · ${_l10n.multiBranchStaleBadge}' : ''}'
-                  '${branch.rank > 0 ? ' · ${_l10n.multiBranchRank(branch.rank)}' : ''}',
+                  '${_ltr(branch.branchName)}${branch.stale ? ' · ${_ltr(_l10n.multiBranchStaleBadge)}' : ''}'
+                  '${branch.rank > 0 ? ' · ${_ltr(_l10n.multiBranchRank(branch.rank))}' : ''}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 Text(
@@ -411,43 +474,51 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                   '${_l10n.multiBranchAttendance}: ${_ltr(percent(branch.attendanceRateBps))}',
                 ),
                 if (branch.risks.isNotEmpty)
-                  Text(branch.risks.map(_riskLabel).join(' · '), key: Key('multi-branch-risks-${branch.branchId}')),
+                  Text(
+                    branch.risks.map(_riskLabel).join(' · '),
+                    key: Key('multi-branch-risks-${branch.branchId}'),
+                  ),
               ],
             ),
           ),
         ),
       const Divider(),
-      Text(_l10n.multiBranchRecordBranch, style: Theme.of(context).textTheme.titleSmall),
-      Text(_l10n.multiBranchMinorUnits, style: Theme.of(context).textTheme.bodySmall),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-branch-id', 'bId', _l10n.multiBranchBranchId)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-name', 'bName', _l10n.multiBranchBranchName)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-asof', 'bAsOf', _l10n.multiBranchAsOfDate)),
-        ],
+      Text(
+        _l10n.multiBranchRecordBranch,
+        style: Theme.of(context).textTheme.titleSmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-branch-students', 'bStudents', _l10n.multiBranchActiveStudents)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-collected', 'bCollected', _l10n.multiBranchFeeCollected)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-expected', 'bExpected', _l10n.multiBranchFeeExpected)),
-        ],
+      Text(
+        _l10n.multiBranchMinorUnits,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-branch-present', 'bPresent', _l10n.multiBranchAttendancePresent)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-total', 'bTotal', _l10n.multiBranchAttendanceTotal)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-cashin', 'bCashIn', _l10n.multiBranchCashIn)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-branch-expenses', 'bExpenses', _l10n.multiBranchExpenses)),
-        ],
-      ),
+      _formRow(<Widget>[
+        _field('mb-branch-id', 'bId', _l10n.multiBranchBranchId),
+        _field('mb-branch-name', 'bName', _l10n.multiBranchBranchName),
+        _field('mb-branch-asof', 'bAsOf', _l10n.multiBranchAsOfDate),
+      ]),
+      _formRow(<Widget>[
+        _field(
+          'mb-branch-students',
+          'bStudents',
+          _l10n.multiBranchActiveStudents,
+        ),
+        _field(
+          'mb-branch-collected',
+          'bCollected',
+          _l10n.multiBranchFeeCollected,
+        ),
+        _field('mb-branch-expected', 'bExpected', _l10n.multiBranchFeeExpected),
+      ]),
+      _formRow(<Widget>[
+        _field(
+          'mb-branch-present',
+          'bPresent',
+          _l10n.multiBranchAttendancePresent,
+        ),
+        _field('mb-branch-total', 'bTotal', _l10n.multiBranchAttendanceTotal),
+        _field('mb-branch-cashin', 'bCashIn', _l10n.multiBranchCashIn),
+        _field('mb-branch-expenses', 'bExpenses', _l10n.multiBranchExpenses),
+      ]),
       const SizedBox(height: 8),
       _button('mb-branch-save', _l10n.multiBranchSaveBranch, () {
         final op = _opId('mb-branch-save');
@@ -458,7 +529,8 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
             branchName: _ctl('bName').text,
             asOfDate: _ctl('bAsOf').text,
             activeStudents: int.tryParse(_ctl('bStudents').text.trim()) ?? 0,
-            feeCollectedMinor: int.tryParse(_ctl('bCollected').text.trim()) ?? 0,
+            feeCollectedMinor:
+                int.tryParse(_ctl('bCollected').text.trim()) ?? 0,
             feeExpectedMinor: int.tryParse(_ctl('bExpected').text.trim()) ?? 0,
             attendancePresent: int.tryParse(_ctl('bPresent').text.trim()) ?? 0,
             attendanceTotal: int.tryParse(_ctl('bTotal').text.trim()) ?? 0,
@@ -485,18 +557,18 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${_ltr(transfer.studentReference)} · ${_statusLabel(transfer.status)} · '
-                  '${_branchName(transfer.fromBranchId)} → ${_branchName(transfer.toBranchId)}',
+                  '${_ltr(transfer.studentReference)} · ${_ltr(_statusLabel(transfer.status))} · '
+                  '${_fromTo(transfer.fromBranchId, transfer.toBranchId)}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 Text(
-                  '${_l10n.multiBranchBalance}: ${_ltr(transfer.balanceMinor)} ${_ltr(transfer.currency)}'
+                  '${_l10n.multiBranchBalance}: ${_ltr('${transfer.balanceMinor} ${transfer.currency}')}'
                   '${transfer.reversibleUntil.isEmpty ? '' : ' · ${_l10n.multiBranchReversibleUntil(_ltr(transfer.reversibleUntil))}'}',
                 ),
                 if (transfer.studentHistory.isNotEmpty)
                   Text(
                     '${_l10n.multiBranchHistory}: '
-                    '${transfer.studentHistory.map((e) => '${_ltr(e.action)}@${_branchName(e.branchId)}').join(' | ')}',
+                    '${transfer.studentHistory.map((e) => _ltr('${e.action} — ${_branchName(e.branchId)}')).join(' | ')}',
                   ),
                 Row(
                   children: <Widget>[
@@ -506,7 +578,9 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                         onPressed: _busy
                             ? null
                             : () {
-                                final op = _opId('mb-transfer-approve-${transfer.id}');
+                                final op = _opId(
+                                  'mb-transfer-approve-${transfer.id}',
+                                );
                                 _perform(
                                   () => widget.repository.approveTransfer(
                                     operationId: op,
@@ -514,7 +588,10 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                                   ),
                                   _l10n.multiBranchTransferApproved,
                                 ).then((_) {
-                                  if (_actionError == null) _ops.remove('mb-transfer-approve-${transfer.id}');
+                                  if (_actionError == null)
+                                    _ops.remove(
+                                      'mb-transfer-approve-${transfer.id}',
+                                    );
                                 });
                               },
                         child: Text(_l10n.multiBranchApproveTransfer),
@@ -525,7 +602,9 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                         onPressed: _busy
                             ? null
                             : () {
-                                final op = _opId('mb-transfer-reverse-${transfer.id}');
+                                final op = _opId(
+                                  'mb-transfer-reverse-${transfer.id}',
+                                );
                                 _perform(
                                   () => widget.repository.reverseTransfer(
                                     operationId: op,
@@ -534,7 +613,10 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                                   ),
                                   _l10n.multiBranchTransferReversed,
                                 ).then((_) {
-                                  if (_actionError == null) _ops.remove('mb-transfer-reverse-${transfer.id}');
+                                  if (_actionError == null)
+                                    _ops.remove(
+                                      'mb-transfer-reverse-${transfer.id}',
+                                    );
                                 });
                               },
                         child: Text(_l10n.multiBranchReverseTransfer),
@@ -546,49 +628,49 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
           ),
         ),
       if (_overview.transfers.any((transfer) => transfer.status == 'approved'))
-        _field('mb-reverse-reason', 'revReason', _l10n.multiBranchReverseReason),
+        _field(
+          'mb-reverse-reason',
+          'revReason',
+          _l10n.multiBranchReverseReason,
+        ),
       const Divider(),
-      Text(_l10n.multiBranchRequestTransfer, style: Theme.of(context).textTheme.titleSmall),
-      Text(_l10n.multiBranchMinorUnits, style: Theme.of(context).textTheme.bodySmall),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-tr-student', 'tStudent', _l10n.multiBranchStudentId)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-tr-ref', 'tRef', _l10n.multiBranchStudentRef)),
-        ],
+      Text(
+        _l10n.multiBranchRequestTransfer,
+        style: Theme.of(context).textTheme.titleSmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-tr-from', 'tFrom', _l10n.multiBranchFromBranch)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-tr-to', 'tTo', _l10n.multiBranchToBranch)),
-        ],
+      Text(
+        _l10n.multiBranchMinorUnits,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-tr-balance', 'tBalance', _l10n.multiBranchBalance)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-tr-reason', 'tReason', _l10n.multiBranchReason)),
-          const SizedBox(width: 8),
-          _button('mb-tr-save', _l10n.multiBranchSubmitTransfer, () {
-            final op = _opId('mb-tr-save');
-            _perform(
-              () => widget.repository.requestTransfer(
-                operationId: op,
-                studentId: _ctl('tStudent').text,
-                studentReference: _ctl('tRef').text,
-                fromBranchId: _ctl('tFrom').text,
-                toBranchId: _ctl('tTo').text,
-                balanceMinor: int.tryParse(_ctl('tBalance').text.trim()) ?? 0,
-                reason: _ctl('tReason').text,
-              ),
-              _l10n.multiBranchTransferRequested,
-            ).then((_) {
-              if (_actionError == null) _ops.remove('mb-tr-save');
-            });
-          }),
-        ],
-      ),
+      _formRow(<Widget>[
+        _field('mb-tr-student', 'tStudent', _l10n.multiBranchStudentId),
+        _field('mb-tr-ref', 'tRef', _l10n.multiBranchStudentRef),
+      ]),
+      _formRow(<Widget>[
+        _field('mb-tr-from', 'tFrom', _l10n.multiBranchFromBranch),
+        _field('mb-tr-to', 'tTo', _l10n.multiBranchToBranch),
+      ]),
+      _formRow(<Widget>[
+        _field('mb-tr-balance', 'tBalance', _l10n.multiBranchBalance),
+        _field('mb-tr-reason', 'tReason', _l10n.multiBranchReason),
+        _button('mb-tr-save', _l10n.multiBranchSubmitTransfer, () {
+          final op = _opId('mb-tr-save');
+          _perform(
+            () => widget.repository.requestTransfer(
+              operationId: op,
+              studentId: _ctl('tStudent').text,
+              studentReference: _ctl('tRef').text,
+              fromBranchId: _ctl('tFrom').text,
+              toBranchId: _ctl('tTo').text,
+              balanceMinor: int.tryParse(_ctl('tBalance').text.trim()) ?? 0,
+              reason: _ctl('tReason').text,
+            ),
+            _l10n.multiBranchTransferRequested,
+          ).then((_) {
+            if (_actionError == null) _ops.remove('mb-tr-save');
+          });
+        }),
+      ]),
     ]);
   }
 
@@ -605,8 +687,8 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${_branchName(entry.fromBranchId)} → ${_branchName(entry.toBranchId)} · '
-                  '${_ltr(entry.amountMinor)} ${_ltr(entry.currency)} · ${_statusLabel(entry.status)}',
+                  '${_fromTo(entry.fromBranchId, entry.toBranchId)} · '
+                  '${_ltr('${entry.amountMinor} ${entry.currency}')} · ${_ltr(_statusLabel(entry.status))}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 Text(entry.description),
@@ -624,7 +706,8 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                               ),
                               _l10n.multiBranchInterBranchApproved,
                             ).then((_) {
-                              if (_actionError == null) _ops.remove('mb-ib-approve-${entry.id}');
+                              if (_actionError == null)
+                                _ops.remove('mb-ib-approve-${entry.id}');
                             });
                           },
                     child: Text(_l10n.multiBranchApproveInterBranch),
@@ -634,7 +717,10 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
           ),
         ),
       const Divider(),
-      Text(_l10n.multiBranchConsolidated, style: Theme.of(context).textTheme.titleSmall),
+      Text(
+        _l10n.multiBranchConsolidated,
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
       Text(
         key: const Key('mb-consolidated'),
         '${_l10n.multiBranchEliminations}: ${_ltr(books.eliminationsMinor)} · '
@@ -644,29 +730,30 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
       for (final pair in books.netted)
         Text(
           key: Key('mb-netted-${pair.fromBranchId}-${pair.toBranchId}'),
-          '${_branchName(pair.fromBranchId)} → ${_branchName(pair.toBranchId)}: ${_ltr(pair.netMinor)}',
+          '${_fromTo(pair.fromBranchId, pair.toBranchId)}: ${_ltr(pair.netMinor)}',
         ),
       for (final position in books.positions)
         Text(
           key: Key('mb-position-${position.branchId}'),
-          '${_branchName(position.branchId)} · ${_l10n.multiBranchNetPosition}: ${_ltr(position.netMinor)}',
+          '${_ltr(_branchName(position.branchId))} · ${_l10n.multiBranchNetPosition}: ${_ltr(position.netMinor)}',
         ),
       const Divider(),
-      Text(_l10n.multiBranchPostInterBranch, style: Theme.of(context).textTheme.titleSmall),
-      Text(_l10n.multiBranchMinorUnits, style: Theme.of(context).textTheme.bodySmall),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-ib-from', 'iFrom', _l10n.multiBranchFromBranch)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-ib-to', 'iTo', _l10n.multiBranchToBranch)),
-        ],
+      Text(
+        _l10n.multiBranchPostInterBranch,
+        style: Theme.of(context).textTheme.titleSmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-ib-amount', 'iAmount', _l10n.multiBranchAmount)),
-          const SizedBox(width: 8),
-          Expanded(flex: 2, child: _field('mb-ib-desc', 'iDesc', _l10n.multiBranchDescription)),
-          const SizedBox(width: 8),
+      Text(
+        _l10n.multiBranchMinorUnits,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      _formRow(<Widget>[
+        _field('mb-ib-from', 'iFrom', _l10n.multiBranchFromBranch),
+        _field('mb-ib-to', 'iTo', _l10n.multiBranchToBranch),
+      ]),
+      _formRow(
+        <Widget>[
+          _field('mb-ib-amount', 'iAmount', _l10n.multiBranchAmount),
+          _field('mb-ib-desc', 'iDesc', _l10n.multiBranchDescription),
           _button('mb-ib-save', _l10n.multiBranchSubmitInterBranch, () {
             final op = _opId('mb-ib-save');
             _perform(
@@ -683,6 +770,7 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
             });
           }),
         ],
+        flex: <int>[1, 2, 1],
       ),
     ]);
   }
@@ -699,20 +787,25 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${structure.name} · ${_l10n.multiBranchVersion(structure.version)} · '
-                  '${_statusLabel(structure.status)} · ${_ltr(structure.effectiveFrom)}',
+                  '${_ltr(structure.name)} · ${_ltr(_l10n.multiBranchVersion(structure.version))} · '
+                  '${_ltr(_statusLabel(structure.status))} · ${_ltr(structure.effectiveFrom)}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
-                Text(
-                  structure.heads
-                      .map((h) => '${h.code} ${h.label}: ${h.amountMinor}${h.locked ? ' (${_l10n.multiBranchLockedHead})' : ''}')
-                      .join(' · '),
-                ),
-                if (structure.overrides.isNotEmpty)
+                for (final head in structure.heads)
                   Text(
-                    '${_l10n.multiBranchOverrides}: '
-                    '${structure.overrides.map((o) => '${_branchName(o.branchId)} ${o.effectiveFrom} ${o.heads.map((h) => '${h.code}=${h.amountMinor}').join(',')}').join(' | ')}',
+                    '${_ltr('${head.code} ${head.label}: ${head.amountMinor}')}'
+                    '${head.locked ? ' (${_l10n.multiBranchLockedHead})' : ''}',
                   ),
+                if (structure.overrides.isNotEmpty) ...<Widget>[
+                  Text('${_l10n.multiBranchOverrides}:'),
+                  for (final override in structure.overrides)
+                    Text(
+                      _ltr(
+                        '${_branchName(override.branchId)} ${override.effectiveFrom} '
+                        '${override.heads.map((h) => '${h.code}=${h.amountMinor}').join(',')}',
+                      ),
+                    ),
+                ],
                 if (structure.status == 'draft' && widget.canWrite)
                   TextButton(
                     key: Key('mb-fee-publish-${structure.id}'),
@@ -727,7 +820,8 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                               ),
                               _l10n.multiBranchStructurePublished,
                             ).then((_) {
-                              if (_actionError == null) _ops.remove('mb-fee-publish-${structure.id}');
+                              if (_actionError == null)
+                                _ops.remove('mb-fee-publish-${structure.id}');
                             });
                           },
                     child: Text(_l10n.multiBranchPublishStructure),
@@ -737,114 +831,101 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
           ),
         ),
       const Divider(),
-      Text(_l10n.multiBranchCreateStructure, style: Theme.of(context).textTheme.titleSmall),
-      Text(_l10n.multiBranchMinorUnits, style: Theme.of(context).textTheme.bodySmall),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-fee-name', 'fName', _l10n.multiBranchStructureName)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-fee-from', 'fFrom', _l10n.multiBranchEffectiveFrom)),
-        ],
+      Text(
+        _l10n.multiBranchCreateStructure,
+        style: Theme.of(context).textTheme.titleSmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-fee-code', 'fCode', _l10n.multiBranchHeadCode)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-fee-label', 'fLabel', _l10n.multiBranchHeadLabel)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-fee-amount', 'fAmount', _l10n.multiBranchHeadAmount)),
-        ],
+      Text(
+        _l10n.multiBranchMinorUnits,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(
-            child: CheckboxListTile(
-              key: const Key('mb-fee-locked'),
-              value: _flags['fLocked'] ?? false,
-              onChanged: widget.canWrite && !_busy
-                  ? (value) => setState(() => _flags['fLocked'] = value ?? false)
-                  : null,
-              title: Text(_l10n.multiBranchHeadLocked),
-              dense: true,
+      _formRow(<Widget>[
+        _field('mb-fee-name', 'fName', _l10n.multiBranchStructureName),
+        _field('mb-fee-from', 'fFrom', _l10n.multiBranchEffectiveFrom),
+      ]),
+      _formRow(<Widget>[
+        _field('mb-fee-code', 'fCode', _l10n.multiBranchHeadCode),
+        _field('mb-fee-label', 'fLabel', _l10n.multiBranchHeadLabel),
+        _field('mb-fee-amount', 'fAmount', _l10n.multiBranchHeadAmount),
+      ]),
+      _formRow(<Widget>[
+        CheckboxListTile(
+          key: const Key('mb-fee-locked'),
+          value: _flags['fLocked'] ?? false,
+          onChanged: widget.canWrite && !_busy
+              ? (value) => setState(() => _flags['fLocked'] = value ?? false)
+              : null,
+          title: Text(_l10n.multiBranchHeadLocked),
+          dense: true,
+        ),
+        CheckboxListTile(
+          key: const Key('mb-fee-publish'),
+          value: _flags['fPublish'] ?? false,
+          onChanged: widget.canWrite && !_busy
+              ? (value) => setState(() => _flags['fPublish'] = value ?? false)
+              : null,
+          title: Text(_l10n.multiBranchPublishNow),
+          dense: true,
+        ),
+        _button('mb-fee-create', _l10n.multiBranchCreateStructureAction, () {
+          final op = _opId('mb-fee-create');
+          _perform(
+            () => widget.repository.createFeeStructure(
+              operationId: op,
+              name: _ctl('fName').text,
+              effectiveFrom: _ctl('fFrom').text,
+              heads: <Map<String, Object?>>[
+                <String, Object?>{
+                  'code': _ctl('fCode').text.trim(),
+                  'label': _ctl('fLabel').text.trim(),
+                  'amountMinor': int.tryParse(_ctl('fAmount').text.trim()) ?? 0,
+                  'locked': _flags['fLocked'] ?? false,
+                },
+              ],
+              publish: _flags['fPublish'] ?? false,
             ),
-          ),
-          Expanded(
-            child: CheckboxListTile(
-              key: const Key('mb-fee-publish'),
-              value: _flags['fPublish'] ?? false,
-              onChanged: widget.canWrite && !_busy
-                  ? (value) => setState(() => _flags['fPublish'] = value ?? false)
-                  : null,
-              title: Text(_l10n.multiBranchPublishNow),
-              dense: true,
-            ),
-          ),
-          _button('mb-fee-create', _l10n.multiBranchCreateStructureAction, () {
-            final op = _opId('mb-fee-create');
-            _perform(
-              () => widget.repository.createFeeStructure(
-                operationId: op,
-                name: _ctl('fName').text,
-                effectiveFrom: _ctl('fFrom').text,
-                heads: <Map<String, Object?>>[
-                  <String, Object?>{
-                    'code': _ctl('fCode').text.trim(),
-                    'label': _ctl('fLabel').text.trim(),
-                    'amountMinor': int.tryParse(_ctl('fAmount').text.trim()) ?? 0,
-                    'locked': _flags['fLocked'] ?? false,
-                  },
-                ],
-                publish: _flags['fPublish'] ?? false,
-              ),
-              _l10n.multiBranchStructureCreated,
-            ).then((_) {
-              if (_actionError == null) _ops.remove('mb-fee-create');
-            });
-          }),
-        ],
-      ),
+            _l10n.multiBranchStructureCreated,
+          ).then((_) {
+            if (_actionError == null) _ops.remove('mb-fee-create');
+          });
+        }),
+      ]),
       const Divider(),
-      Text(_l10n.multiBranchAddOverride, style: Theme.of(context).textTheme.titleSmall),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-ov-structure', 'oStructure', _l10n.multiBranchFeeStructures)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-ov-branch', 'oBranch', _l10n.multiBranchOverrideBranch)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-ov-from', 'oFrom', _l10n.multiBranchEffectiveFrom)),
-        ],
+      Text(
+        _l10n.multiBranchAddOverride,
+        style: Theme.of(context).textTheme.titleSmall,
       ),
-      Row(
-        children: <Widget>[
-          Expanded(child: _field('mb-ov-code', 'oCode', _l10n.multiBranchHeadCode)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-ov-amount', 'oAmount', _l10n.multiBranchOverrideAmount)),
-          const SizedBox(width: 8),
-          Expanded(child: _field('mb-ov-reason', 'oReason', _l10n.multiBranchOverrideReason)),
-          const SizedBox(width: 8),
-          _button('mb-ov-save', _l10n.multiBranchSaveOverride, () {
-            final op = _opId('mb-ov-save');
-            _perform(
-              () => widget.repository.setFeeOverride(
-                operationId: op,
-                structureId: _ctl('oStructure').text,
-                branchId: _ctl('oBranch').text,
-                effectiveFrom: _ctl('oFrom').text,
-                reason: _ctl('oReason').text,
-                heads: <Map<String, Object?>>[
-                  <String, Object?>{
-                    'code': _ctl('oCode').text.trim(),
-                    'amountMinor': int.tryParse(_ctl('oAmount').text.trim()) ?? 0,
-                  },
-                ],
-              ),
-              _l10n.multiBranchOverrideSaved,
-            ).then((_) {
-              if (_actionError == null) _ops.remove('mb-ov-save');
-            });
-          }),
-        ],
-      ),
+      _formRow(<Widget>[
+        _field('mb-ov-structure', 'oStructure', _l10n.multiBranchFeeStructures),
+        _field('mb-ov-branch', 'oBranch', _l10n.multiBranchOverrideBranch),
+        _field('mb-ov-from', 'oFrom', _l10n.multiBranchEffectiveFrom),
+      ]),
+      _formRow(<Widget>[
+        _field('mb-ov-code', 'oCode', _l10n.multiBranchHeadCode),
+        _field('mb-ov-amount', 'oAmount', _l10n.multiBranchOverrideAmount),
+        _field('mb-ov-reason', 'oReason', _l10n.multiBranchOverrideReason),
+        _button('mb-ov-save', _l10n.multiBranchSaveOverride, () {
+          final op = _opId('mb-ov-save');
+          _perform(
+            () => widget.repository.setFeeOverride(
+              operationId: op,
+              structureId: _ctl('oStructure').text,
+              branchId: _ctl('oBranch').text,
+              effectiveFrom: _ctl('oFrom').text,
+              reason: _ctl('oReason').text,
+              heads: <Map<String, Object?>>[
+                <String, Object?>{
+                  'code': _ctl('oCode').text.trim(),
+                  'amountMinor': int.tryParse(_ctl('oAmount').text.trim()) ?? 0,
+                },
+              ],
+            ),
+            _l10n.multiBranchOverrideSaved,
+          ).then((_) {
+            if (_actionError == null) _ops.remove('mb-ov-save');
+          });
+        }),
+      ]),
     ]);
   }
 }

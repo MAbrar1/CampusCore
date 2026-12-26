@@ -2237,6 +2237,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String multiBranchFromTo(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
   String get multiBranchNoBranches => 'No branch figures yet.';
 
   @override
@@ -2469,4 +2474,332 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multiBranchOverrides => 'Overrides';
+
+  @override
+  String get navHostel => 'Hostel';
+
+  @override
+  String get hostelTitle => 'Hostel and boarding';
+
+  @override
+  String get hostelCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String get hostelReadOnly =>
+      'Read-only: your role can view the hostel but not change it.';
+
+  @override
+  String get hostelConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String hostelQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostelFlush => 'Send queued changes';
+
+  @override
+  String get hostelStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get hostelNoticeOffline =>
+      'This device is offline. The change is queued and will retry.';
+
+  @override
+  String get hostelQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get hostelRetry => 'Try again';
+
+  @override
+  String get hostelDenied =>
+      'You do not have permission to view hostel operations.';
+
+  @override
+  String get hostelEmpty => 'No rooms, residents, roll calls or passes yet.';
+
+  @override
+  String get hostelErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get hostelErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get hostelErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get hostelErrorConflict => 'A rule or conflict stopped that change.';
+
+  @override
+  String get hostelErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get hostelRooms => 'Rooms and beds';
+
+  @override
+  String get hostelNoRooms => 'No hostel rooms yet.';
+
+  @override
+  String get hostelRoomId => 'Room ID (edit only)';
+
+  @override
+  String get hostelRoomName => 'Room name';
+
+  @override
+  String get hostelCapacity => 'Capacity';
+
+  @override
+  String get hostelWarden => 'Warden';
+
+  @override
+  String get hostelWing => 'Wing';
+
+  @override
+  String get hostelRoomActive => 'Room is active';
+
+  @override
+  String get hostelSaveRoom => 'Save room';
+
+  @override
+  String get hostelRoomSaved => 'Room saved.';
+
+  @override
+  String hostelOccupied(int count, int capacity) {
+    return 'Occupied $count of $capacity';
+  }
+
+  @override
+  String get hostelResidents => 'Residents';
+
+  @override
+  String get hostelNoResidents => 'No residents yet.';
+
+  @override
+  String get hostelStudentId => 'Student ID';
+
+  @override
+  String get hostelStudentReference => 'Student reference';
+
+  @override
+  String get hostelRoomIdField => 'Room ID';
+
+  @override
+  String get hostelBedCode => 'Bed code';
+
+  @override
+  String get hostelGuardianRef => 'Guardian reference';
+
+  @override
+  String get hostelReason => 'Reason';
+
+  @override
+  String get hostelSaveResident => 'Save allocation';
+
+  @override
+  String get hostelResidentSaved => 'Allocation saved.';
+
+  @override
+  String get hostelTransfer => 'Transfer';
+
+  @override
+  String get hostelHistory => 'History';
+
+  @override
+  String get hostelStatusActive => 'Active';
+
+  @override
+  String get hostelStatusOnLeave => 'On leave';
+
+  @override
+  String get hostelStatusCheckedOut => 'Checked out';
+
+  @override
+  String get hostelRollCalls => 'Night roll call and lights-out';
+
+  @override
+  String get hostelNoRollCalls => 'No roll-call records yet.';
+
+  @override
+  String get hostelRollDate => 'Roll-call date (YYYY-MM-DD)';
+
+  @override
+  String get hostelSession => 'Session';
+
+  @override
+  String get hostelSessionEvening => 'Evening';
+
+  @override
+  String get hostelSessionNight => 'Night';
+
+  @override
+  String get hostelResidentId => 'Resident ID';
+
+  @override
+  String get hostelRollStatus => 'Roll status';
+
+  @override
+  String get hostelRollPresent => 'Present';
+
+  @override
+  String get hostelRollAbsent => 'Absent';
+
+  @override
+  String get hostelRollOnLeave => 'On leave';
+
+  @override
+  String get hostelLightsOut => 'Lights-out time (HH:MM)';
+
+  @override
+  String get hostelNote => 'Note';
+
+  @override
+  String get hostelRecordRollCall => 'Record roll call';
+
+  @override
+  String get hostelRollSaved => 'Roll call recorded.';
+
+  @override
+  String get hostelAlerts => 'Guardian alerts';
+
+  @override
+  String get hostelNoAlerts => 'No guardian alerts yet.';
+
+  @override
+  String hostelAlertBody(String reference, String message) {
+    return '$reference: $message';
+  }
+
+  @override
+  String get hostelPasses => 'Leave-out and visitor passes';
+
+  @override
+  String get hostelNoPasses => 'No passes yet.';
+
+  @override
+  String get hostelPassType => 'Pass type';
+
+  @override
+  String get hostelPassLeave => 'Leave-out';
+
+  @override
+  String get hostelPassVisitor => 'Visitor';
+
+  @override
+  String get hostelFromDate => 'From date (YYYY-MM-DD)';
+
+  @override
+  String get hostelToDate => 'To date (YYYY-MM-DD)';
+
+  @override
+  String get hostelVisitorName => 'Visitor name';
+
+  @override
+  String get hostelVisitorContact => 'Visitor contact';
+
+  @override
+  String get hostelPurpose => 'Purpose';
+
+  @override
+  String get hostelRequestPass => 'Request pass';
+
+  @override
+  String get hostelPassRequested => 'Pass requested.';
+
+  @override
+  String hostelPassCode(String code) {
+    return 'Pass code $code — keep it safe; shown once.';
+  }
+
+  @override
+  String get hostelApprovePass => 'Guardian approve';
+
+  @override
+  String get hostelExitPass => 'Check out';
+
+  @override
+  String get hostelReturnPass => 'Record return';
+
+  @override
+  String get hostelVisitorCheckin => 'Visitor check in';
+
+  @override
+  String get hostelVisitorCheckout => 'Visitor check out';
+
+  @override
+  String get hostelPassApproved => 'Pass approved.';
+
+  @override
+  String get hostelPassExited => 'Leave checkout recorded.';
+
+  @override
+  String get hostelPassReturned => 'Return recorded.';
+
+  @override
+  String get hostelVisitorIn => 'Visitor checked in.';
+
+  @override
+  String get hostelVisitorOut => 'Visitor checked out.';
+
+  @override
+  String get hostelPassCodeField => 'Visitor OTP code';
+
+  @override
+  String get hostelPassStatusPendingGuardian => 'Pending guardian';
+
+  @override
+  String get hostelPassStatusApproved => 'Approved';
+
+  @override
+  String get hostelPassStatusCheckedOut => 'Checked out';
+
+  @override
+  String get hostelPassStatusReturned => 'Returned';
+
+  @override
+  String get hostelPassStatusPending => 'Pending';
+
+  @override
+  String get hostelPassStatusCheckedIn => 'Checked in';
+
+  @override
+  String get hostelPassStatusVisitorOut => 'Checked out';
+
+  @override
+  String get hostelLateReturn => 'Late return';
+
+  @override
+  String get hostelMovements => 'Movement log';
+
+  @override
+  String get hostelNoMovements => 'No movements yet.';
+
+  @override
+  String get hostelMoveLeaveExit => 'Leave exit';
+
+  @override
+  String get hostelMoveLeaveReturn => 'Leave return';
+
+  @override
+  String get hostelMoveVisitorIn => 'Visitor in';
+
+  @override
+  String get hostelMoveVisitorOut => 'Visitor out';
+
+  @override
+  String get hostelMoveBedTransfer => 'Bed transfer';
+
+  @override
+  String get hostelMoveBedAllocation => 'Bed allocation';
 }

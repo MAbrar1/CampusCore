@@ -210,6 +210,18 @@ Cost rows live in the platform schema, where the tenant runtime role has no sche
 
 Multi-branch routes need a group-scoped token: a token limited to a branch list is refused with `branch_scope`, unless it is a tenant admin (`*` permission) or carries the wildcard branch.
 
+## Hostel and boarding permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `hostel.read` | Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement logs | tenant_admin through `*`; principal, branch_manager, vice_principal, gate_officer, auditor, guardian |
+| `hostel.write` | Create and update rooms, allocate or transfer residents, record roll calls, request passes and record leave exits, returns and visitor check-in/out | tenant_admin through `*`; principal, branch_manager, vice_principal |
+| `hostel.approve` | Record guardian approval for a leave-out pass as a person other than the requester | tenant_admin through `*`; principal, branch_manager, guardian |
+
+The guardian role holds `hostel.read` and `hostel.approve` only, so a guardian can open the hostel screen, see the pending leave pass and approve it in the app without any write permission.
+
+The catalogue names Warden as the primary role for module Y. CampusCore has no separate tenant `warden` role; branch managers and principals hold the warden duties, and the guardian role holds read and approval permissions only.
+
 ## Rules
 
 1. A role can only be granted by someone who holds every permission in it.

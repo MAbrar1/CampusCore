@@ -31,6 +31,7 @@ import (
 	"campuscore/server/internal/exam"
 	"campuscore/server/internal/fees"
 	"campuscore/server/internal/gate"
+	"campuscore/server/internal/hostel"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/identity"
 	"campuscore/server/internal/imports"
@@ -704,6 +705,19 @@ func buildMultiBranchAPI(log *slog.Logger) (*multibranch.Server, error) {
 	return multibranch.NewServer(store, log)
 }
 
+// buildHostelAPI mounts the hostel room, roll-call and pass routes (FAM-21).
+func buildHostelAPI(log *slog.Logger) (*hostel.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := hostel.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return hostel.NewServer(store, log)
+}
+
 // buildStoresAPI mounts the stores, uniform and canteen routes (FAM-11).
 func buildStoresAPI(log *slog.Logger) (*stores.Server, error) {
 	dbURL := databaseURL()
@@ -1260,6 +1274,13 @@ func run(log *slog.Logger) error {
 	} else if api != nil {
 		api.Mount(mux)
 		log.Info("multi-branch routes mounted")
+	}
+
+	if api, err := buildHostelAPI(log); err != nil {
+		log.Error("hostel routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("hostel routes mounted")
 	}
 
 	if ledgerAPI, err := buildLedgerAPI(log); err != nil {

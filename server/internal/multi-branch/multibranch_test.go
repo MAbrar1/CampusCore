@@ -33,8 +33,12 @@ func (c *testClock) now() time.Time { return c.t }
 
 func newService() (*MemoryStore, *Service, *testClock) {
 	store := NewMemoryStore()
+	store.setBranchLimit(testTenant, 3)
+	for _, branch := range []string{testBranchA, testBranchB, testBranchC} {
+		store.seedBranch(testTenant, branch)
+	}
 	clock := &testClock{t: time.Date(2027, 4, 10, 8, 0, 0, 0, time.UTC)}
-	return store, &Service{Store: store, Now: clock.now}, clock
+	return store, &Service{Store: store, Directory: store, Now: clock.now}, clock
 }
 
 func asRule(t *testing.T, err error) *RuleError {
@@ -44,6 +48,12 @@ func asRule(t *testing.T, err error) *RuleError {
 		t.Fatalf("want RuleError, got %v", err)
 	}
 	return ruleErr
+}
+
+func isRule(t *testing.T, err error, code string) bool {
+	t.Helper()
+	var ruleErr *RuleError
+	return errors.As(err, &ruleErr) && ruleErr.Code == code
 }
 
 func snapshot(branch, name, asOf string, synced time.Time, students int, collected, expected int64, present, total int) BranchSnapshotInput {
@@ -82,14 +92,44 @@ func TestBranchComparisonStaleExcludedFromLiveTotals(t *testing.T) {
 			t.Fatalf("record %s: %v", in.BranchName, err)
 		}
 	}
-	// Replay is a no-op; reusing the operation id with new data is refused.
+	// Replay is a no-op; reusing the operation id with new data or another actor is refused.
 	if _, err := svc.RecordBranch(ctx, testTenant, testOwner, inputs[0]); err != nil {
 		t.Fatalf("replay: %v", err)
+	}
+	if _, err := svc.RecordBranch(ctx, testTenant, testApprover, inputs[0]); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("actor replay: %v", err)
 	}
 	changed := inputs[0]
 	changed.FeeCollectedMinor = 1
 	if _, err := svc.RecordBranch(ctx, testTenant, testOwner, changed); !errors.Is(err, ErrOpConflict) {
 		t.Fatalf("operation conflict: %v", err)
+	}
+	// A branch from another tenant or a branch outside the plan is refused.
+	otherBranch := snapshot("44444444-4444-4444-8444-444444444444", "Other", "2027-04-10", now, 1, 1, 1, 1, 1)
+	otherBranch.OperationID = "snap-other"
+	if _, err := svc.RecordBranch(ctx, testTenant, testOwner, otherBranch); !isRule(t, err, "unknown_branch") {
+		t.Fatalf("branch outside tenant: %v", err)
+	}
+	limitedStore := NewMemoryStore()
+	limitedStore.setBranchLimit(testTenant, 1)
+	limitedStore.seedBranch(testTenant, testBranchA)
+	limitedStore.seedBranch(testTenant, testBranchB)
+	limited := &Service{Store: limitedStore, Directory: limitedStore, Now: clock.now}
+	first := snapshot(testBranchA, "Campus A", "2027-04-10", now, 1, 1, 1, 1, 1)
+	first.OperationID = "limit-a"
+	if _, err := limited.RecordBranch(ctx, testTenant, testOwner, first); err != nil {
+		t.Fatalf("first branch under limit: %v", err)
+	}
+	second := snapshot(testBranchB, "Campus B", "2027-04-10", now, 1, 1, 1, 1, 1)
+	second.OperationID = "limit-b"
+	if _, err := limited.RecordBranch(ctx, testTenant, testOwner, second); !isRule(t, err, "branch_limit") {
+		t.Fatalf("second branch over limit: %v", err)
+	}
+	if _, err := limited.RequestTransfer(ctx, testTenant, testOwner, TransferInput{
+		OperationID: "limit-tr", StudentID: testStudentID, StudentReference: "STU-1",
+		FromBranchID: testBranchA, ToBranchID: testBranchB, BalanceMinor: 100, Reason: "x",
+	}); !isRule(t, err, "branch_limit") {
+		t.Fatalf("transfer over branch limit: %v", err)
 	}
 
 	overview, err := svc.Overview(ctx, testTenant)
@@ -205,6 +245,9 @@ func TestTransferTwoApprovalsPairedLedgerHistoryAndReversal(t *testing.T) {
 	replay, err := svc.RequestTransfer(ctx, testTenant, testOwner, in)
 	if err != nil || replay.ID != requested.ID {
 		t.Fatalf("request replay: %v", err)
+	}
+	if _, err := svc.RequestTransfer(ctx, testTenant, testApprover, in); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("request replay by another actor: %v", err)
 	}
 	clash := in
 	clash.BalanceMinor = 1
@@ -587,18 +630,28 @@ func call(t *testing.T, h http.Handler, method, path, body string) (int, map[str
 
 func TestMultiBranchRoutesPermissionsTenantScopeAndReplay(t *testing.T) {
 	store := NewMemoryStore()
+	store.setBranchLimit(testTenant, 2)
+	for _, branch := range []string{testBranchA, testBranchB, testBranchC} {
+		store.seedBranch(testTenant, branch)
+	}
 	anonymous := groupHandler(t, nil, store)
 	platform := groupHandler(t, &httpx.Principal{Subject: "super-1", Platform: true, Permissions: []string{"*"}}, store)
-	reader := groupHandler(t, groupPrincipal(testTenant, "auditor-1", false, nil, ActionRead), store)
+	reader := groupHandler(t, groupPrincipal(testTenant, "auditor-1", false, []string{"*"}, ActionRead), store)
+	noBranches := groupHandler(t, groupPrincipal(testTenant, "no-branches", false, nil, ActionRead, ActionWrite), store)
 	writer := groupHandler(t, groupPrincipal(testTenant, testOwner, true, []string{testBranchA}, ActionRead, ActionWrite), store)
+	writer2 := groupHandler(t, groupPrincipal(testTenant, "owner-2", true, []string{"*"}, ActionRead, ActionWrite), store)
 	approver := groupHandler(t, groupPrincipal(testTenant, testApprover, true, nil, ActionRead, ActionApprove), store)
 	branchOnly := groupHandler(t, groupPrincipal(testTenant, "branch-user", false, []string{testBranchA}, ActionRead, ActionWrite), store)
+	otherBranch := "44444444-4444-4444-8444-444444444444"
 
 	if code, _ := call(t, anonymous, http.MethodGet, "/v1/multi-branch", ""); code != http.StatusUnauthorized {
 		t.Fatalf("anonymous status %d", code)
 	}
 	if code, _ := call(t, platform, http.MethodGet, "/v1/multi-branch", ""); code != http.StatusForbidden {
 		t.Fatalf("platform status %d", code)
+	}
+	if code, _ := call(t, noBranches, http.MethodGet, "/v1/multi-branch", ""); code != http.StatusForbidden {
+		t.Fatalf("missing branch list group status %d", code)
 	}
 	if code, _ := call(t, branchOnly, http.MethodGet, "/v1/multi-branch", ""); code != http.StatusForbidden {
 		t.Fatalf("branch-limited group status %d", code)
@@ -618,12 +671,33 @@ func TestMultiBranchRoutesPermissionsTenantScopeAndReplay(t *testing.T) {
 	if code, body := call(t, writer, http.MethodPost, "/v1/multi-branch/branches", snapshotBody); code != http.StatusOK || body["branchId"] != testBranchA {
 		t.Fatalf("record branch replay %d %+v", code, body)
 	}
+	if code, _ := call(t, writer2, http.MethodPost, "/v1/multi-branch/branches", snapshotBody); code != http.StatusConflict {
+		t.Fatalf("actor operation conflict status %d", code)
+	}
 	if code, _ := call(t, writer, http.MethodPost, "/v1/multi-branch/branches",
 		strings.Replace(snapshotBody, `"activeStudents":100`, `"activeStudents":101`, 1)); code != http.StatusConflict {
 		t.Fatalf("operation conflict status %d", code)
 	}
 	if code, _ := call(t, writer, http.MethodPost, "/v1/multi-branch/branches", `{"operationId":"bad","branchId":"nope"}`); code != http.StatusBadRequest {
 		t.Fatalf("invalid branch status %d", code)
+	}
+	unknown := strings.Replace(snapshotBody, `"operationId":"http-snap-1"`, `"operationId":"http-snap-unknown"`, 1)
+	unknown = strings.Replace(unknown, testBranchA, otherBranch, 1)
+	if code, body := call(t, writer, http.MethodPost, "/v1/multi-branch/branches", unknown); code != http.StatusConflict || body["code"] != "unknown_branch" {
+		t.Fatalf("unknown branch body %d %+v", code, body)
+	}
+	limitedStore := NewMemoryStore()
+	limitedStore.setBranchLimit(testTenant, 1)
+	limitedStore.seedBranch(testTenant, testBranchA)
+	limitedStore.seedBranch(testTenant, testBranchB)
+	limitedWriter := groupHandler(t, groupPrincipal(testTenant, testOwner, true, []string{"*"}, ActionRead, ActionWrite), limitedStore)
+	if code, body := call(t, limitedWriter, http.MethodPost, "/v1/multi-branch/branches", snapshotBody); code != http.StatusOK {
+		t.Fatalf("limited first branch %d %+v", code, body)
+	}
+	secondBranch := strings.Replace(snapshotBody, `"operationId":"http-snap-1"`, `"operationId":"http-snap-2"`, 1)
+	secondBranch = strings.Replace(secondBranch, testBranchA, testBranchB, 1)
+	if code, body := call(t, limitedWriter, http.MethodPost, "/v1/multi-branch/branches", secondBranch); code != http.StatusConflict || body["code"] != "branch_limit" {
+		t.Fatalf("branch limit body %d %+v", code, body)
 	}
 
 	transferBody := `{"operationId":"http-tr-1","studentId":"` + testStudentID +

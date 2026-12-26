@@ -42,6 +42,8 @@ import '../features/stores/stores_repository.dart';
 import '../features/stores/stores_screen.dart';
 import '../features/library/library_repository.dart';
 import '../features/library/library_screen.dart';
+import '../features/hostel/hostel_repository.dart';
+import '../features/hostel/hostel_screen.dart';
 import '../features/consent/consent_repository.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/principal/principal_repository.dart';
@@ -84,9 +86,9 @@ abstract final class CampusCorePaths {
   static const admissions = '/admissions';
   static const academics = '/academics';
   static const timetable = '/timetable';
-  	static const exam = '/exam';
-	static const quran = '/quran';
-	static const staff = '/staff';
+  static const exam = '/exam';
+  static const quran = '/quran';
+  static const staff = '/staff';
   static const workload = '/workload';
   static const payroll = '/payroll';
   static const transport = '/transport';
@@ -99,7 +101,8 @@ abstract final class CampusCorePaths {
   static const ai = '/ai';
   static const lifecycle = '/lifecycle';
   static const multiBranch = '/multi-branch';
-	static const studentImport = '/students/import';
+  static const hostel = '/hostel';
+  static const studentImport = '/students/import';
   static String student360(String studentId) => '$students/$studentId';
   static const fees = '/fees';
   static const cash = '/cash';
@@ -119,9 +122,9 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.admissions: ShellPermission.admissionsRead,
   CampusCorePaths.academics: ShellPermission.marksRead,
   CampusCorePaths.timetable: ShellPermission.marksRead,
-  	CampusCorePaths.exam: ShellPermission.marksRead,
-	CampusCorePaths.quran: ShellPermission.marksRead,
-	CampusCorePaths.staff: ShellPermission.staffRead,
+  CampusCorePaths.exam: ShellPermission.marksRead,
+  CampusCorePaths.quran: ShellPermission.marksRead,
+  CampusCorePaths.staff: ShellPermission.staffRead,
   CampusCorePaths.workload: ShellPermission.staffRead,
   CampusCorePaths.payroll: ShellPermission.payrollRead,
   CampusCorePaths.transport: ShellPermission.transportRead,
@@ -134,7 +137,8 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.ai: ShellPermission.aiRead,
   CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
   CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
-	CampusCorePaths.studentImport: ShellPermission.studentsWrite,
+  CampusCorePaths.hostel: ShellPermission.hostelRead,
+  CampusCorePaths.studentImport: ShellPermission.studentsWrite,
   CampusCorePaths.fees: ShellPermission.feesRead,
   CampusCorePaths.cash: ShellPermission.feesRead,
   CampusCorePaths.attendance: ShellPermission.attendanceRead,
@@ -171,187 +175,194 @@ bool _routeAllowed(String path, Set<ShellPermission> permissions) {
 }
 
 List<ShellDestination> _destinations() => [
-      ShellDestination(
-        path: CampusCorePaths.home,
-        label: (l10n) => l10n.navHome,
-        icon: Icons.space_dashboard_outlined,
-        selectedIcon: Icons.space_dashboard,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.students,
-        label: (l10n) => l10n.navStudents,
-        icon: Icons.groups_outlined,
-        selectedIcon: Icons.groups,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.admissions,
-        label: (l10n) => l10n.navAdmissions,
-        icon: Icons.person_search_outlined,
-        selectedIcon: Icons.person_search,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.academics,
-        label: (l10n) => l10n.navAcademics,
-        icon: Icons.school_outlined,
-        selectedIcon: Icons.school,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.timetable,
-        label: (l10n) => l10n.navTimetable,
-        icon: Icons.calendar_month_outlined,
-        selectedIcon: Icons.calendar_month,
-      ),
-      	  ShellDestination(
-		path: CampusCorePaths.exam,
-		label: (l10n) => l10n.navExam,
-		icon: Icons.fact_check_outlined,
-		selectedIcon: Icons.fact_check,
-	  ),
-	  ShellDestination(
-		path: CampusCorePaths.quran,
-		label: (l10n) => l10n.navQuran,
-		icon: Icons.menu_book_outlined,
-		selectedIcon: Icons.menu_book,
-	  ),
-	  ShellDestination(
-		path: CampusCorePaths.staff,
-		label: (l10n) => l10n.navStaff,
-		icon: Icons.badge_outlined,
-		selectedIcon: Icons.badge,
-	  ),
-	        ShellDestination(
-        path: CampusCorePaths.workload,
-        label: (l10n) => l10n.navWorkload,
-        icon: Icons.calendar_view_week_outlined,
-        selectedIcon: Icons.calendar_view_week,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.payroll,
-        label: (l10n) => l10n.navPayroll,
-        icon: Icons.payments_outlined,
-        selectedIcon: Icons.payments,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.transport,
-        label: (l10n) => l10n.navTransport,
-        icon: Icons.directions_bus_outlined,
-        selectedIcon: Icons.directions_bus,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.stores,
-        label: (l10n) => l10n.navStores,
-        icon: Icons.storefront_outlined,
-        selectedIcon: Icons.storefront,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.library,
-        label: (l10n) => l10n.navLibrary,
-        icon: Icons.local_library_outlined,
-        selectedIcon: Icons.local_library,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.safety,
-        label: (l10n) => l10n.navSafety,
-        icon: Icons.health_and_safety_outlined,
-        selectedIcon: Icons.health_and_safety,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.consent,
-        label: (l10n) => l10n.navConsent,
-        icon: Icons.privacy_tip_outlined,
-        selectedIcon: Icons.privacy_tip,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.principal,
-        label: (l10n) => l10n.navPrincipal,
-        icon: Icons.insights_outlined,
-        selectedIcon: Icons.insights,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.public,
-        label: (l10n) => l10n.navPublic,
-        icon: Icons.public_outlined,
-        selectedIcon: Icons.public,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.ai,
-        label: (l10n) => l10n.navAi,
-        icon: Icons.auto_awesome_outlined,
-        selectedIcon: Icons.auto_awesome,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.lifecycle,
-        label: (l10n) => l10n.navLifecycle,
-        icon: Icons.workspace_premium_outlined,
-        selectedIcon: Icons.workspace_premium,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.multiBranch,
-        label: (l10n) => l10n.navMultiBranch,
-        icon: Icons.account_tree_outlined,
-        selectedIcon: Icons.account_tree,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.fees,
-        label: (l10n) => l10n.navFees,
-        icon: Icons.receipt_long_outlined,
-        selectedIcon: Icons.receipt_long,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.cash,
-        label: (l10n) => l10n.navCash,
-        icon: Icons.account_balance_wallet_outlined,
-        selectedIcon: Icons.account_balance_wallet,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.attendance,
-        label: (l10n) => l10n.navAttendance,
-        icon: Icons.fact_check_outlined,
-        selectedIcon: Icons.fact_check,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.gate,
-        label: (l10n) => l10n.navGate,
-        icon: Icons.qr_code_scanner_outlined,
-        selectedIcon: Icons.qr_code_scanner,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.teacher,
-        label: (l10n) => l10n.navTeacher,
-        icon: Icons.edit_note_outlined,
-        selectedIcon: Icons.edit_note,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.parent,
-        label: (l10n) => l10n.navParent,
-        icon: Icons.family_restroom_outlined,
-        selectedIcon: Icons.family_restroom,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.sync,
-        label: (l10n) => l10n.navSync,
-        icon: Icons.sync_outlined,
-        selectedIcon: Icons.sync,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.lateEntries,
-        label: (l10n) => l10n.navLateEntries,
-        icon: Icons.history_outlined,
-        selectedIcon: Icons.history,
-      ),
-      ShellDestination(
-        path: CampusCorePaths.settings,
-        label: (l10n) => l10n.navSettings,
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings,
-      ),
-    ];
+  ShellDestination(
+    path: CampusCorePaths.home,
+    label: (l10n) => l10n.navHome,
+    icon: Icons.space_dashboard_outlined,
+    selectedIcon: Icons.space_dashboard,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.students,
+    label: (l10n) => l10n.navStudents,
+    icon: Icons.groups_outlined,
+    selectedIcon: Icons.groups,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.admissions,
+    label: (l10n) => l10n.navAdmissions,
+    icon: Icons.person_search_outlined,
+    selectedIcon: Icons.person_search,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.academics,
+    label: (l10n) => l10n.navAcademics,
+    icon: Icons.school_outlined,
+    selectedIcon: Icons.school,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.timetable,
+    label: (l10n) => l10n.navTimetable,
+    icon: Icons.calendar_month_outlined,
+    selectedIcon: Icons.calendar_month,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.exam,
+    label: (l10n) => l10n.navExam,
+    icon: Icons.fact_check_outlined,
+    selectedIcon: Icons.fact_check,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.quran,
+    label: (l10n) => l10n.navQuran,
+    icon: Icons.menu_book_outlined,
+    selectedIcon: Icons.menu_book,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.staff,
+    label: (l10n) => l10n.navStaff,
+    icon: Icons.badge_outlined,
+    selectedIcon: Icons.badge,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.workload,
+    label: (l10n) => l10n.navWorkload,
+    icon: Icons.calendar_view_week_outlined,
+    selectedIcon: Icons.calendar_view_week,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.payroll,
+    label: (l10n) => l10n.navPayroll,
+    icon: Icons.payments_outlined,
+    selectedIcon: Icons.payments,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.transport,
+    label: (l10n) => l10n.navTransport,
+    icon: Icons.directions_bus_outlined,
+    selectedIcon: Icons.directions_bus,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.stores,
+    label: (l10n) => l10n.navStores,
+    icon: Icons.storefront_outlined,
+    selectedIcon: Icons.storefront,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.library,
+    label: (l10n) => l10n.navLibrary,
+    icon: Icons.local_library_outlined,
+    selectedIcon: Icons.local_library,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.safety,
+    label: (l10n) => l10n.navSafety,
+    icon: Icons.health_and_safety_outlined,
+    selectedIcon: Icons.health_and_safety,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.consent,
+    label: (l10n) => l10n.navConsent,
+    icon: Icons.privacy_tip_outlined,
+    selectedIcon: Icons.privacy_tip,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.principal,
+    label: (l10n) => l10n.navPrincipal,
+    icon: Icons.insights_outlined,
+    selectedIcon: Icons.insights,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.public,
+    label: (l10n) => l10n.navPublic,
+    icon: Icons.public_outlined,
+    selectedIcon: Icons.public,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.ai,
+    label: (l10n) => l10n.navAi,
+    icon: Icons.auto_awesome_outlined,
+    selectedIcon: Icons.auto_awesome,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.lifecycle,
+    label: (l10n) => l10n.navLifecycle,
+    icon: Icons.workspace_premium_outlined,
+    selectedIcon: Icons.workspace_premium,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.multiBranch,
+    label: (l10n) => l10n.navMultiBranch,
+    icon: Icons.account_tree_outlined,
+    selectedIcon: Icons.account_tree,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.hostel,
+    label: (l10n) => l10n.navHostel,
+    icon: Icons.hotel_outlined,
+    selectedIcon: Icons.hotel,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.fees,
+    label: (l10n) => l10n.navFees,
+    icon: Icons.receipt_long_outlined,
+    selectedIcon: Icons.receipt_long,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.cash,
+    label: (l10n) => l10n.navCash,
+    icon: Icons.account_balance_wallet_outlined,
+    selectedIcon: Icons.account_balance_wallet,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.attendance,
+    label: (l10n) => l10n.navAttendance,
+    icon: Icons.fact_check_outlined,
+    selectedIcon: Icons.fact_check,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.gate,
+    label: (l10n) => l10n.navGate,
+    icon: Icons.qr_code_scanner_outlined,
+    selectedIcon: Icons.qr_code_scanner,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.teacher,
+    label: (l10n) => l10n.navTeacher,
+    icon: Icons.edit_note_outlined,
+    selectedIcon: Icons.edit_note,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.parent,
+    label: (l10n) => l10n.navParent,
+    icon: Icons.family_restroom_outlined,
+    selectedIcon: Icons.family_restroom,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.sync,
+    label: (l10n) => l10n.navSync,
+    icon: Icons.sync_outlined,
+    selectedIcon: Icons.sync,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.lateEntries,
+    label: (l10n) => l10n.navLateEntries,
+    icon: Icons.history_outlined,
+    selectedIcon: Icons.history,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.settings,
+    label: (l10n) => l10n.navSettings,
+    icon: Icons.settings_outlined,
+    selectedIcon: Icons.settings,
+  ),
+];
 
 /// The first route the signed-in roles may open. Roles without dashboard access
 /// land on their first permitted destination instead of the denied home page.
 String defaultRouteForRoles(Set<TenantRole> roles) {
   final permissions = permissionsForRoles(roles);
-  if (permissions.allows(ShellPermission.dashboardRead)) return CampusCorePaths.home;
+  if (permissions.allows(ShellPermission.dashboardRead))
+    return CampusCorePaths.home;
   for (final destination in _destinations()) {
     if (_routeAllowed(destination.path, permissions)) return destination.path;
   }
@@ -374,7 +385,7 @@ GoRouter campusCoreRouter({
   String? actorId,
   CashRepository? cashRepository,
   CashCloseQueue? cashCloseQueue,
-  	CashExpenseQueue? cashExpenseQueue,
+  CashExpenseQueue? cashExpenseQueue,
   StudentRepository? studentRepository,
   AdmissionsRepository? admissionsRepository,
   AdmissionsQueue? admissionsQueue,
@@ -396,6 +407,7 @@ GoRouter campusCoreRouter({
   AiRepository? aiRepository,
   LifecycleRepository? lifecycleRepository,
   MultiBranchRepository? multiBranchRepository,
+  HostelRepository? hostelRepository,
   StudentImportRepository? importRepository,
   AttendanceRepository? attendanceRepository,
   GateRepository? gateRepository,
@@ -418,48 +430,91 @@ GoRouter campusCoreRouter({
     userId: (actorId ?? '').trim(),
     roles: [for (final role in roles) role.wire],
   );
-  	final cashRepo = cashRepository ?? const UnavailableCashRepository();
+  final cashRepo = cashRepository ?? const UnavailableCashRepository();
   final studentRepo = studentRepository ?? const UnavailableStudentRepository();
-  final admissionsRepo = admissionsRepository ?? const UnavailableAdmissionsRepository();
-  final admissionsWait = admissionsQueue ??
-      AdmissionsQueue(repository: admissionsRepo, store: MemoryAdmissionsQueueStore());
-  final academicsRepo = academicsRepository ??
+  final admissionsRepo =
+      admissionsRepository ?? const UnavailableAdmissionsRepository();
+  final admissionsWait =
+      admissionsQueue ??
+      AdmissionsQueue(
+        repository: admissionsRepo,
+        store: MemoryAdmissionsQueueStore(),
+      );
+  final academicsRepo =
+      academicsRepository ??
       AcademicsRepository(source: const UnavailableAcademicsDataSource());
-  final timetableRepo = timetableRepository ??
+  final timetableRepo =
+      timetableRepository ??
       TimetableRepository(source: const UnavailableTimetableDataSource());
-  final examRepo = examRepository ??
+  final examRepo =
+      examRepository ??
       ExamRepository(source: const UnavailableExamDataSource());
-  final quranRepo = quranRepository ??
+  final quranRepo =
+      quranRepository ??
       QuranRepository(source: const UnavailableQuranDataSource());
-  final staffRepo = staffRepository ??
+  final staffRepo =
+      staffRepository ??
       StaffRepository(source: const UnavailableStaffDataSource());
-  final workloadRepo = workloadRepository ??
+  final workloadRepo =
+      workloadRepository ??
       WorkloadRepository(source: const UnavailableWorkloadDataSource());
-  final payrollRepo = payrollRepository ??
+  final payrollRepo =
+      payrollRepository ??
       PayrollRepository(source: const UnavailablePayrollDataSource());
-  final transportRepo = transportRepository ??
+  final transportRepo =
+      transportRepository ??
       TransportRepository(source: const UnavailableTransportDataSource());
-  final storesRepo = storesRepository ?? StoresRepository(source: const UnavailableStoresDataSource());
-  final libraryRepo = libraryRepository ?? LibraryRepository(source: const UnavailableLibraryDataSource());
-  final safetyRepo = safetyRepository ?? SafetyRepository(source: const UnavailableSafetyDataSource());
-  final consentRepo = consentRepository ?? ConsentRepository(source: const UnavailableConsentDataSource());
-  final principalRepo = principalRepository ?? PrincipalRepository(source: const UnavailablePrincipalDataSource());
-  final publicRepo = publicRepository ?? PublicRepository(source: const UnavailablePublicDataSource());
-  final aiRepo = aiRepository ?? AiRepository(source: const UnavailableAiDataSource());
-  final lifecycleRepo = lifecycleRepository ?? LifecycleRepository(source: const UnavailableLifecycleDataSource());
-  final multiBranchRepo = multiBranchRepository ?? MultiBranchRepository(source: const UnavailableMultiBranchDataSource());
-  final importRepo = importRepository ?? const UnavailableStudentImportRepository();
-  final attendanceRepo = attendanceRepository ?? const UnavailableAttendanceRepository();
+  final storesRepo =
+      storesRepository ??
+      StoresRepository(source: const UnavailableStoresDataSource());
+  final libraryRepo =
+      libraryRepository ??
+      LibraryRepository(source: const UnavailableLibraryDataSource());
+  final safetyRepo =
+      safetyRepository ??
+      SafetyRepository(source: const UnavailableSafetyDataSource());
+  final consentRepo =
+      consentRepository ??
+      ConsentRepository(source: const UnavailableConsentDataSource());
+  final principalRepo =
+      principalRepository ??
+      PrincipalRepository(source: const UnavailablePrincipalDataSource());
+  final publicRepo =
+      publicRepository ??
+      PublicRepository(source: const UnavailablePublicDataSource());
+  final aiRepo =
+      aiRepository ?? AiRepository(source: const UnavailableAiDataSource());
+  final lifecycleRepo =
+      lifecycleRepository ??
+      LifecycleRepository(source: const UnavailableLifecycleDataSource());
+  final multiBranchRepo =
+      multiBranchRepository ??
+      MultiBranchRepository(source: const UnavailableMultiBranchDataSource());
+  final hostelRepo =
+      hostelRepository ??
+      HostelRepository(source: const UnavailableHostelDataSource());
+  final importRepo =
+      importRepository ?? const UnavailableStudentImportRepository();
+  final attendanceRepo =
+      attendanceRepository ?? const UnavailableAttendanceRepository();
   final gateRepo = gateRepository ?? const UnavailableGateRepository();
-  final teacherRepo = teacherRepository ??
+  final teacherRepo =
+      teacherRepository ??
       TeacherRepository(source: const UnavailableTeacherDataSource());
-  final parentRepo = parentRepository ??
+  final parentRepo =
+      parentRepository ??
       ParentRepository(source: const UnavailableParentDataSource());
-  final brandingRepo = brandingRepository ?? const UnavailableBrandingRepository();
-  final cashQueue = cashCloseQueue ??
+  final brandingRepo =
+      brandingRepository ?? const UnavailableBrandingRepository();
+  final cashQueue =
+      cashCloseQueue ??
       CashCloseQueue(repository: cashRepo, store: MemoryCashCloseQueueStore());
-  final cashExpenses = cashExpenseQueue ??
-      CashExpenseQueue(repository: cashRepo, store: MemoryCashExpenseQueueStore());
+  final cashExpenses =
+      cashExpenseQueue ??
+      CashExpenseQueue(
+        repository: cashRepo,
+        store: MemoryCashExpenseQueueStore(),
+      );
 
   return GoRouter(
     initialLocation: initialLocation,
@@ -478,11 +533,12 @@ GoRouter campusCoreRouter({
       ShellRoute(
         builder: (context, state, child) => CampusCoreShell(
           destinations: visible,
-          selectedPath: state.uri.path.startsWith('${CampusCorePaths.students}/')
+          selectedPath:
+              state.uri.path.startsWith('${CampusCorePaths.students}/')
               ? CampusCorePaths.students
               : state.uri.path.startsWith('${CampusCorePaths.admissions}/')
-                  ? CampusCorePaths.admissions
-                  : state.uri.path,
+              ? CampusCorePaths.admissions
+              : state.uri.path,
           onSelect: (path) => context.go(path),
           child: child,
         ),
@@ -496,165 +552,234 @@ GoRouter campusCoreRouter({
                 anyOf: _routeAnyPermissions[path],
                 child: switch (path) {
                   CampusCorePaths.sync => SyncCentreScreen(
-                      repository: syncRepository ?? const WorkspaceNotOpenRepository(),
-                    ),
+                    repository:
+                        syncRepository ?? const WorkspaceNotOpenRepository(),
+                  ),
                   CampusCorePaths.lateEntries => LateEntriesScreen(
-                      repository: lateEntriesRepository ??
-                          const UnavailableLateEntriesRepository(),
-                    ),
+                    repository:
+                        lateEntriesRepository ??
+                        const UnavailableLateEntriesRepository(),
+                  ),
                   CampusCorePaths.cash => CashCloseScreen(
-                      repository: cashRepo,
-                      queue: cashQueue,
-                      expenseQueue: cashExpenses,
-                      // One value object, built from the real wire codes: the
-                      // screen never compares permission strings itself.
-                      permissions: CashPermissions.fromCodes(
-                        permissions.map((permission) => permission.code),
-                      ),
+                    repository: cashRepo,
+                    queue: cashQueue,
+                    expenseQueue: cashExpenses,
+                    // One value object, built from the real wire codes: the
+                    // screen never compares permission strings itself.
+                    permissions: CashPermissions.fromCodes(
+                      permissions.map((permission) => permission.code),
                     ),
+                  ),
                   CampusCorePaths.students => StudentDirectoryScreen(
-                      repository: studentRepo,
-                      onOpen: (studentId) => context.go(CampusCorePaths.student360(studentId)),
-                      onImport: permissions.allows(ShellPermission.studentsWrite)
-                          ? () => context.go(CampusCorePaths.studentImport)
-                          : null,
-                    ),
+                    repository: studentRepo,
+                    onOpen: (studentId) =>
+                        context.go(CampusCorePaths.student360(studentId)),
+                    onImport: permissions.allows(ShellPermission.studentsWrite)
+                        ? () => context.go(CampusCorePaths.studentImport)
+                        : null,
+                  ),
                   CampusCorePaths.admissions => AdmissionsScreen(
-                      repository: admissionsRepo,
-                      queue: admissionsWait,
-                      canWrite: permissions.allows(ShellPermission.admissionsWrite),
-                      deviceId: actorId ?? '',
-                      quoteCache: admissionsQuoteCache,
-                      printService: feePrinting?.value?.service,
-                      tenant: tenantIdentity?.read(),
+                    repository: admissionsRepo,
+                    queue: admissionsWait,
+                    canWrite: permissions.allows(
+                      ShellPermission.admissionsWrite,
                     ),
+                    deviceId: actorId ?? '',
+                    quoteCache: admissionsQuoteCache,
+                    printService: feePrinting?.value?.service,
+                    tenant: tenantIdentity?.read(),
+                  ),
                   CampusCorePaths.academics => AcademicsScreen(
-                      repository: academicsRepo,
-                      canWrite: permissions.allows(ShellPermission.marksWrite),
-                      printService: feePrinting?.value?.service,
-                      tenant: tenantIdentity?.read(),
-                    ),
+                    repository: academicsRepo,
+                    canWrite: permissions.allows(ShellPermission.marksWrite),
+                    printService: feePrinting?.value?.service,
+                    tenant: tenantIdentity?.read(),
+                  ),
                   CampusCorePaths.timetable => TimetableScreen(
-                      repository: timetableRepo,
-                      canWrite: permissions.allows(ShellPermission.marksWrite),
-                    ),
+                    repository: timetableRepo,
+                    canWrite: permissions.allows(ShellPermission.marksWrite),
+                  ),
                   CampusCorePaths.exam => ExamScreen(
-                      repository: examRepo,
-                      canWrite: permissions.allows(ShellPermission.marksWrite),
-                    ),
+                    repository: examRepo,
+                    canWrite: permissions.allows(ShellPermission.marksWrite),
+                  ),
                   CampusCorePaths.quran => QuranScreen(
-                      repository: quranRepo,
-                      canWrite: permissions.allows(ShellPermission.marksWrite),
-                    ),
+                    repository: quranRepo,
+                    canWrite: permissions.allows(ShellPermission.marksWrite),
+                  ),
                   CampusCorePaths.staff => StaffScreen(
-                      repository: staffRepo,
-                      canWrite: permissions.allows(ShellPermission.staffWrite),
-                    ),
+                    repository: staffRepo,
+                    canWrite: permissions.allows(ShellPermission.staffWrite),
+                  ),
                   CampusCorePaths.workload => WorkloadScreen(
-                      repository: workloadRepo,
-                      canWrite: permissions.allows(ShellPermission.staffWrite),
-                    ),
+                    repository: workloadRepo,
+                    canWrite: permissions.allows(ShellPermission.staffWrite),
+                  ),
                   CampusCorePaths.payroll => PayrollScreen(
-                      repository: payrollRepo,
-                      canWrite: permissions.allows(ShellPermission.payrollWrite),
-                      canApprove: permissions.allows(ShellPermission.payrollApprove),
+                    repository: payrollRepo,
+                    canWrite: permissions.allows(ShellPermission.payrollWrite),
+                    canApprove: permissions.allows(
+                      ShellPermission.payrollApprove,
                     ),
+                  ),
                   CampusCorePaths.transport => TransportScreen(
-                      repository: transportRepo,
-                      canWrite: permissions.allows(ShellPermission.transportWrite),
-                      canTrack: permissions.allows(ShellPermission.transportTrack),
-                      canScan: permissions.allows(ShellPermission.transportScan),
+                    repository: transportRepo,
+                    canWrite: permissions.allows(
+                      ShellPermission.transportWrite,
                     ),
+                    canTrack: permissions.allows(
+                      ShellPermission.transportTrack,
+                    ),
+                    canScan: permissions.allows(ShellPermission.transportScan),
+                  ),
                   CampusCorePaths.stores => StoresScreen(
-                      repository: storesRepo,
-                      canWrite: permissions.allows(ShellPermission.storesWrite),
-                      canSell: permissions.allows(ShellPermission.storesSell),
-                      canWallet: permissions.allows(ShellPermission.storesWallet),
-                      canOverride: permissions.allows(ShellPermission.storesOverride),
+                    repository: storesRepo,
+                    canWrite: permissions.allows(ShellPermission.storesWrite),
+                    canSell: permissions.allows(ShellPermission.storesSell),
+                    canWallet: permissions.allows(ShellPermission.storesWallet),
+                    canOverride: permissions.allows(
+                      ShellPermission.storesOverride,
                     ),
+                  ),
                   CampusCorePaths.library => LibraryScreen(
-                      repository: libraryRepo,
-                      canWrite: permissions.allows(ShellPermission.libraryWrite),
-                      canVisitors: permissions.allows(ShellPermission.visitorsRead),
-                      canVisitorWrite: permissions.allows(ShellPermission.visitorsWrite),
+                    repository: libraryRepo,
+                    canWrite: permissions.allows(ShellPermission.libraryWrite),
+                    canVisitors: permissions.allows(
+                      ShellPermission.visitorsRead,
                     ),
+                    canVisitorWrite: permissions.allows(
+                      ShellPermission.visitorsWrite,
+                    ),
+                  ),
                   CampusCorePaths.safety => SafetyScreen(
-                      repository: safetyRepo,
-                      canIncidents: permissions.allows(ShellPermission.safetyIncidentsRead),
-                      canIncidentsWrite: permissions.allows(ShellPermission.safetyIncidentsWrite),
-                      canProtection: permissions.allows(ShellPermission.safetyProtectionRead),
-                      canProtectionWrite: permissions.allows(ShellPermission.safetyProtectionWrite),
-                      canCounselling: permissions.allows(ShellPermission.safetyCounsellingRead),
-                      canCounsellingWrite: permissions.allows(ShellPermission.safetyCounsellingWrite),
-                      canHealth: permissions.allows(ShellPermission.safetyHealthRead),
-                      canHealthWrite: permissions.allows(ShellPermission.safetyHealthWrite),
+                    repository: safetyRepo,
+                    canIncidents: permissions.allows(
+                      ShellPermission.safetyIncidentsRead,
                     ),
+                    canIncidentsWrite: permissions.allows(
+                      ShellPermission.safetyIncidentsWrite,
+                    ),
+                    canProtection: permissions.allows(
+                      ShellPermission.safetyProtectionRead,
+                    ),
+                    canProtectionWrite: permissions.allows(
+                      ShellPermission.safetyProtectionWrite,
+                    ),
+                    canCounselling: permissions.allows(
+                      ShellPermission.safetyCounsellingRead,
+                    ),
+                    canCounsellingWrite: permissions.allows(
+                      ShellPermission.safetyCounsellingWrite,
+                    ),
+                    canHealth: permissions.allows(
+                      ShellPermission.safetyHealthRead,
+                    ),
+                    canHealthWrite: permissions.allows(
+                      ShellPermission.safetyHealthWrite,
+                    ),
+                  ),
                   CampusCorePaths.consent => ConsentScreen(
-                      repository: consentRepo,
-                      canConsent: permissions.allows(ShellPermission.consentRead),
-                      canConsentWrite: permissions.allows(ShellPermission.consentWrite),
-                      canDSR: permissions.allows(ShellPermission.dsrRead),
-                      canDSRWrite: permissions.allows(ShellPermission.dsrWrite),
-                      canPolicy: permissions.allows(ShellPermission.policyRead),
-                      canPolicyWrite: permissions.allows(ShellPermission.policyWrite),
-                      canLegal: permissions.allows(ShellPermission.legalRead),
-                      canLegalWrite: permissions.allows(ShellPermission.legalWrite),
+                    repository: consentRepo,
+                    canConsent: permissions.allows(ShellPermission.consentRead),
+                    canConsentWrite: permissions.allows(
+                      ShellPermission.consentWrite,
                     ),
+                    canDSR: permissions.allows(ShellPermission.dsrRead),
+                    canDSRWrite: permissions.allows(ShellPermission.dsrWrite),
+                    canPolicy: permissions.allows(ShellPermission.policyRead),
+                    canPolicyWrite: permissions.allows(
+                      ShellPermission.policyWrite,
+                    ),
+                    canLegal: permissions.allows(ShellPermission.legalRead),
+                    canLegalWrite: permissions.allows(
+                      ShellPermission.legalWrite,
+                    ),
+                  ),
                   CampusCorePaths.principal => PrincipalScreen(
-                      repository: principalRepo,
-                      canWrite: permissions.allows(ShellPermission.principalWrite),
+                    repository: principalRepo,
+                    canWrite: permissions.allows(
+                      ShellPermission.principalWrite,
                     ),
+                  ),
                   CampusCorePaths.public => PublicScreen(
-                      repository: publicRepo,
-                      canWrite: permissions.allows(ShellPermission.publicWrite),
-                    ),
+                    repository: publicRepo,
+                    canWrite: permissions.allows(ShellPermission.publicWrite),
+                  ),
                   CampusCorePaths.ai => AiScreen(
-                      repository: aiRepo,
-                      canUse: permissions.allows(ShellPermission.aiUse),
-                      canReview: permissions.allows(ShellPermission.aiReview),
-                      canManage: permissions.allows(ShellPermission.aiManage),
-                    ),
+                    repository: aiRepo,
+                    canUse: permissions.allows(ShellPermission.aiUse),
+                    canReview: permissions.allows(ShellPermission.aiReview),
+                    canManage: permissions.allows(ShellPermission.aiManage),
+                  ),
                   CampusCorePaths.lifecycle => LifecycleScreen(
-                      repository: lifecycleRepo,
-                      canWrite: permissions.allows(ShellPermission.lifecycleWrite),
-                      canApprove: permissions.allows(ShellPermission.lifecyclePurgeApprove),
+                    repository: lifecycleRepo,
+                    canWrite: permissions.allows(
+                      ShellPermission.lifecycleWrite,
                     ),
+                    canApprove: permissions.allows(
+                      ShellPermission.lifecyclePurgeApprove,
+                    ),
+                  ),
                   CampusCorePaths.multiBranch => MultiBranchScreen(
-                      repository: multiBranchRepo,
-                      canWrite: permissions.allows(ShellPermission.multibranchWrite),
-                      canApprove: permissions.allows(ShellPermission.multibranchApprove),
+                    repository: multiBranchRepo,
+                    canWrite: permissions.allows(
+                      ShellPermission.multibranchWrite,
                     ),
-                  CampusCorePaths.studentImport => ImportWizardScreen(repository: importRepo),
+                    canApprove: permissions.allows(
+                      ShellPermission.multibranchApprove,
+                    ),
+                  ),
+                  CampusCorePaths.hostel => HostelScreen(
+                    repository: hostelRepo,
+                    canWrite: permissions.allows(ShellPermission.hostelWrite),
+                    canApprove: permissions.allows(
+                      ShellPermission.hostelApprove,
+                    ),
+                  ),
+                  CampusCorePaths.studentImport => ImportWizardScreen(
+                    repository: importRepo,
+                  ),
                   CampusCorePaths.attendance => AttendanceRegisterScreen(
-                      repository: attendanceRepo,
-                      classGroupId: state.uri.queryParameters['classGroupId'] ?? '',
-                      sessionDate: _attendanceDate(state.uri.queryParameters['sessionDate']),
-                      sessionCode: state.uri.queryParameters['sessionCode'] ?? 'morning',
-                      classLabel: state.uri.queryParameters['classLabel'] ?? '',
-                      sessionId: state.uri.queryParameters['sessionId'] ?? '',
-                      canMark: permissions.allows(ShellPermission.attendanceWrite),
+                    repository: attendanceRepo,
+                    classGroupId:
+                        state.uri.queryParameters['classGroupId'] ?? '',
+                    sessionDate: _attendanceDate(
+                      state.uri.queryParameters['sessionDate'],
                     ),
+                    sessionCode:
+                        state.uri.queryParameters['sessionCode'] ?? 'morning',
+                    classLabel: state.uri.queryParameters['classLabel'] ?? '',
+                    sessionId: state.uri.queryParameters['sessionId'] ?? '',
+                    canMark: permissions.allows(
+                      ShellPermission.attendanceWrite,
+                    ),
+                  ),
                   CampusCorePaths.gate => GateScanScreen(
-                      repository: gateRepo,
-                      gateDeviceId: state.uri.queryParameters['gateDeviceId'] ?? '',
-                    ),
+                    repository: gateRepo,
+                    gateDeviceId:
+                        state.uri.queryParameters['gateDeviceId'] ?? '',
+                  ),
                   CampusCorePaths.teacher => TeacherTodayScreen(
-                      repository: teacherRepo,
-                      actorId: (actorId ?? '').trim(),
-                      canWrite: permissions.allows(ShellPermission.marksWrite),
-                    ),
-                  CampusCorePaths.parent => ParentAppScreen(repository: parentRepo),
+                    repository: teacherRepo,
+                    actorId: (actorId ?? '').trim(),
+                    canWrite: permissions.allows(ShellPermission.marksWrite),
+                  ),
+                  CampusCorePaths.parent => ParentAppScreen(
+                    repository: parentRepo,
+                  ),
                   CampusCorePaths.settings => BrandingScreen(
-                      repository: brandingRepo,
-                      actorId: (actorId ?? '').trim(),
-                    ),
+                    repository: brandingRepo,
+                    actorId: (actorId ?? '').trim(),
+                  ),
                   CampusCorePaths.fees => _FeeCounterRoute(
-                      repository: feeRepository ?? const UnavailableFeeCounterRepository(),
-                      history: reversalHistory,
-                      printing: feePrinting,
-                      voidRepository: feeVoidRepository,
-                      voidApprover: voidApprover,
-                    ),
+                    repository:
+                        feeRepository ??
+                        const UnavailableFeeCounterRepository(),
+                    history: reversalHistory,
+                    printing: feePrinting,
+                    voidRepository: feeVoidRepository,
+                    voidApprover: voidApprover,
+                  ),
                   _ => _ModulePlaceholder(path: path),
                 },
               ),
@@ -733,7 +858,9 @@ Widget _guarded({
   List<ShellPermission>? anyOf,
   required Widget child,
 }) {
-  final allowed = anyOf == null ? permissions.allows(required) : anyOf.any(permissions.allows);
+  final allowed = anyOf == null
+      ? permissions.allows(required)
+      : anyOf.any(permissions.allows);
   if (allowed) return child;
   return CampusCoreDeniedScreen(permission: required);
 }
@@ -790,7 +917,9 @@ class CampusCoreDeniedScreen extends StatelessWidget {
       padding: const EdgeInsets.all(CampusCoreSpacing.x6),
       child: CampusCoreEmptyState(
         title: l10n.deniedTitle,
-        description: roles.isEmpty ? l10n.deniedTitle : l10n.deniedBody(describeRoles(roles)),
+        description: roles.isEmpty
+            ? l10n.deniedTitle
+            : l10n.deniedBody(describeRoles(roles)),
         icon: Icons.lock_outline,
       ),
     );

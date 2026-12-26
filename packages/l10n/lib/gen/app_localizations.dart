@@ -4057,6 +4057,12 @@ abstract class AppLocalizations {
   /// **'{branch}: {issue}'**
   String multiBranchBriefLine(String branch, String issue);
 
+  /// No description provided for @multiBranchFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String multiBranchFromTo(String from, String to);
+
   /// No description provided for @multiBranchNoBranches.
   ///
   /// In en, this message translates to:
@@ -4506,6 +4512,618 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overrides'**
   String get multiBranchOverrides;
+
+  /// No description provided for @navHostel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get navHostel;
+
+  /// No description provided for @hostelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel and boarding'**
+  String get hostelTitle;
+
+  /// No description provided for @hostelCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. It is not live; changes are queued on this device.'**
+  String get hostelCached;
+
+  /// No description provided for @hostelReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: your role can view the hostel but not change it.'**
+  String get hostelReadOnly;
+
+  /// No description provided for @hostelConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get hostelConflict;
+
+  /// No description provided for @hostelQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
+  String hostelQueued(int count);
+
+  /// No description provided for @hostelFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get hostelFlush;
+
+  /// No description provided for @hostelStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still offline. Queued changes stay on this device.'**
+  String get hostelStillOffline;
+
+  /// No description provided for @hostelNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The change is queued and will retry.'**
+  String get hostelNoticeOffline;
+
+  /// No description provided for @hostelQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes sent.'**
+  String get hostelQueuedSent;
+
+  /// No description provided for @hostelRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostelRetry;
+
+  /// No description provided for @hostelDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view hostel operations.'**
+  String get hostelDenied;
+
+  /// No description provided for @hostelEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms, residents, roll calls or passes yet.'**
+  String get hostelEmpty;
+
+  /// No description provided for @hostelErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved snapshot is available. Reconnect and try again.'**
+  String get hostelErrorOffline;
+
+  /// No description provided for @hostelErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this action.'**
+  String get hostelErrorPermission;
+
+  /// No description provided for @hostelErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching record was found.'**
+  String get hostelErrorNotFound;
+
+  /// No description provided for @hostelErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change.'**
+  String get hostelErrorConflict;
+
+  /// No description provided for @hostelErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get hostelErrorGeneric;
+
+  /// No description provided for @hostelRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms and beds'**
+  String get hostelRooms;
+
+  /// No description provided for @hostelNoRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'No hostel rooms yet.'**
+  String get hostelNoRooms;
+
+  /// No description provided for @hostelRoomId.
+  ///
+  /// In en, this message translates to:
+  /// **'Room ID (edit only)'**
+  String get hostelRoomId;
+
+  /// No description provided for @hostelRoomName.
+  ///
+  /// In en, this message translates to:
+  /// **'Room name'**
+  String get hostelRoomName;
+
+  /// No description provided for @hostelCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get hostelCapacity;
+
+  /// No description provided for @hostelWarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Warden'**
+  String get hostelWarden;
+
+  /// No description provided for @hostelWing.
+  ///
+  /// In en, this message translates to:
+  /// **'Wing'**
+  String get hostelWing;
+
+  /// No description provided for @hostelRoomActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Room is active'**
+  String get hostelRoomActive;
+
+  /// No description provided for @hostelSaveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Save room'**
+  String get hostelSaveRoom;
+
+  /// No description provided for @hostelRoomSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Room saved.'**
+  String get hostelRoomSaved;
+
+  /// No description provided for @hostelOccupied.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupied {count} of {capacity}'**
+  String hostelOccupied(int count, int capacity);
+
+  /// No description provided for @hostelResidents.
+  ///
+  /// In en, this message translates to:
+  /// **'Residents'**
+  String get hostelResidents;
+
+  /// No description provided for @hostelNoResidents.
+  ///
+  /// In en, this message translates to:
+  /// **'No residents yet.'**
+  String get hostelNoResidents;
+
+  /// No description provided for @hostelStudentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get hostelStudentId;
+
+  /// No description provided for @hostelStudentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Student reference'**
+  String get hostelStudentReference;
+
+  /// No description provided for @hostelRoomIdField.
+  ///
+  /// In en, this message translates to:
+  /// **'Room ID'**
+  String get hostelRoomIdField;
+
+  /// No description provided for @hostelBedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed code'**
+  String get hostelBedCode;
+
+  /// No description provided for @hostelGuardianRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian reference'**
+  String get hostelGuardianRef;
+
+  /// No description provided for @hostelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get hostelReason;
+
+  /// No description provided for @hostelSaveResident.
+  ///
+  /// In en, this message translates to:
+  /// **'Save allocation'**
+  String get hostelSaveResident;
+
+  /// No description provided for @hostelResidentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation saved.'**
+  String get hostelResidentSaved;
+
+  /// No description provided for @hostelTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get hostelTransfer;
+
+  /// No description provided for @hostelHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get hostelHistory;
+
+  /// No description provided for @hostelStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get hostelStatusActive;
+
+  /// No description provided for @hostelStatusOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave'**
+  String get hostelStatusOnLeave;
+
+  /// No description provided for @hostelStatusCheckedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out'**
+  String get hostelStatusCheckedOut;
+
+  /// No description provided for @hostelRollCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Night roll call and lights-out'**
+  String get hostelRollCalls;
+
+  /// No description provided for @hostelNoRollCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'No roll-call records yet.'**
+  String get hostelNoRollCalls;
+
+  /// No description provided for @hostelRollDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll-call date (YYYY-MM-DD)'**
+  String get hostelRollDate;
+
+  /// No description provided for @hostelSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get hostelSession;
+
+  /// No description provided for @hostelSessionEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get hostelSessionEvening;
+
+  /// No description provided for @hostelSessionNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get hostelSessionNight;
+
+  /// No description provided for @hostelResidentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident ID'**
+  String get hostelResidentId;
+
+  /// No description provided for @hostelRollStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll status'**
+  String get hostelRollStatus;
+
+  /// No description provided for @hostelRollPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get hostelRollPresent;
+
+  /// No description provided for @hostelRollAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get hostelRollAbsent;
+
+  /// No description provided for @hostelRollOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave'**
+  String get hostelRollOnLeave;
+
+  /// No description provided for @hostelLightsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights-out time (HH:MM)'**
+  String get hostelLightsOut;
+
+  /// No description provided for @hostelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get hostelNote;
+
+  /// No description provided for @hostelRecordRollCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Record roll call'**
+  String get hostelRecordRollCall;
+
+  /// No description provided for @hostelRollSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll call recorded.'**
+  String get hostelRollSaved;
+
+  /// No description provided for @hostelAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian alerts'**
+  String get hostelAlerts;
+
+  /// No description provided for @hostelNoAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'No guardian alerts yet.'**
+  String get hostelNoAlerts;
+
+  /// No description provided for @hostelAlertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{reference}: {message}'**
+  String hostelAlertBody(String reference, String message);
+
+  /// No description provided for @hostelPasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-out and visitor passes'**
+  String get hostelPasses;
+
+  /// No description provided for @hostelNoPasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No passes yet.'**
+  String get hostelNoPasses;
+
+  /// No description provided for @hostelPassType.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass type'**
+  String get hostelPassType;
+
+  /// No description provided for @hostelPassLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-out'**
+  String get hostelPassLeave;
+
+  /// No description provided for @hostelPassVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor'**
+  String get hostelPassVisitor;
+
+  /// No description provided for @hostelFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From date (YYYY-MM-DD)'**
+  String get hostelFromDate;
+
+  /// No description provided for @hostelToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'To date (YYYY-MM-DD)'**
+  String get hostelToDate;
+
+  /// No description provided for @hostelVisitorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor name'**
+  String get hostelVisitorName;
+
+  /// No description provided for @hostelVisitorContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor contact'**
+  String get hostelVisitorContact;
+
+  /// No description provided for @hostelPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get hostelPurpose;
+
+  /// No description provided for @hostelRequestPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Request pass'**
+  String get hostelRequestPass;
+
+  /// No description provided for @hostelPassRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass requested.'**
+  String get hostelPassRequested;
+
+  /// No description provided for @hostelPassCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass code {code} — keep it safe; shown once.'**
+  String hostelPassCode(String code);
+
+  /// No description provided for @hostelApprovePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian approve'**
+  String get hostelApprovePass;
+
+  /// No description provided for @hostelExitPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Check out'**
+  String get hostelExitPass;
+
+  /// No description provided for @hostelReturnPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Record return'**
+  String get hostelReturnPass;
+
+  /// No description provided for @hostelVisitorCheckin.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor check in'**
+  String get hostelVisitorCheckin;
+
+  /// No description provided for @hostelVisitorCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor check out'**
+  String get hostelVisitorCheckout;
+
+  /// No description provided for @hostelPassApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass approved.'**
+  String get hostelPassApproved;
+
+  /// No description provided for @hostelPassExited.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave checkout recorded.'**
+  String get hostelPassExited;
+
+  /// No description provided for @hostelPassReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Return recorded.'**
+  String get hostelPassReturned;
+
+  /// No description provided for @hostelVisitorIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor checked in.'**
+  String get hostelVisitorIn;
+
+  /// No description provided for @hostelVisitorOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor checked out.'**
+  String get hostelVisitorOut;
+
+  /// No description provided for @hostelPassCodeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor OTP code'**
+  String get hostelPassCodeField;
+
+  /// No description provided for @hostelPassStatusPendingGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending guardian'**
+  String get hostelPassStatusPendingGuardian;
+
+  /// No description provided for @hostelPassStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get hostelPassStatusApproved;
+
+  /// No description provided for @hostelPassStatusCheckedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out'**
+  String get hostelPassStatusCheckedOut;
+
+  /// No description provided for @hostelPassStatusReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get hostelPassStatusReturned;
+
+  /// No description provided for @hostelPassStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get hostelPassStatusPending;
+
+  /// No description provided for @hostelPassStatusCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get hostelPassStatusCheckedIn;
+
+  /// No description provided for @hostelPassStatusVisitorOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out'**
+  String get hostelPassStatusVisitorOut;
+
+  /// No description provided for @hostelLateReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Late return'**
+  String get hostelLateReturn;
+
+  /// No description provided for @hostelMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement log'**
+  String get hostelMovements;
+
+  /// No description provided for @hostelNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No movements yet.'**
+  String get hostelNoMovements;
+
+  /// No description provided for @hostelMoveLeaveExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave exit'**
+  String get hostelMoveLeaveExit;
+
+  /// No description provided for @hostelMoveLeaveReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave return'**
+  String get hostelMoveLeaveReturn;
+
+  /// No description provided for @hostelMoveVisitorIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor in'**
+  String get hostelMoveVisitorIn;
+
+  /// No description provided for @hostelMoveVisitorOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor out'**
+  String get hostelMoveVisitorOut;
+
+  /// No description provided for @hostelMoveBedTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed transfer'**
+  String get hostelMoveBedTransfer;
+
+  /// No description provided for @hostelMoveBedAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed allocation'**
+  String get hostelMoveBedAllocation;
 }
 
 class _AppLocalizationsDelegate

@@ -311,7 +311,8 @@ void main() {
     expect(find.byKey(const Key('mb-netted-$_branchA-$_branchB')), findsOneWidget);
     expect(find.byKey(const Key('mb-fee-structure-1')), findsOneWidget);
     expect(find.textContaining('Version 1'), findsOneWidget);
-    expect(find.textContaining('TUITION Tuition: 120000 (Locked)'), findsOneWidget);
+    expect(find.textContaining('TUITION Tuition: 120000'), findsOneWidget);
+    expect(find.textContaining('(Locked)'), findsOneWidget);
   });
 
   testWidgets('shows a progress indicator while the overview loads', (tester) async {
@@ -370,7 +371,7 @@ void main() {
     await tester.tap(find.byKey(const Key('mb-transfer-approve-transfer-1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('multi-branch-conflict')), findsOneWidget);
-    expect(find.byKey(const Key('multi-branch-action-error')), findsOneWidget);
+    expect(find.byKey(const Key('multi-branch-action-error')), findsNothing);
     expect(find.textContaining('different person'), findsOneWidget);
   });
 

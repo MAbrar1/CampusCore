@@ -4986,6 +4986,187 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PublicVerifyStatus' }
+  /v1/hostel:
+    get:
+      summary: Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement log
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Hostel overview with code hashes removed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelOverview' }
+        '401': { description: unauthenticated }
+        '403': { description: 'hostel.read permission required and branch scope checked' }
+  /v1/hostel/rooms:
+    post:
+      summary: Create or update a hostel room and bed capacity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelRoomInput' }
+      responses:
+        '201':
+          description: Saved room
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelRoom' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/residents:
+    post:
+      summary: Allocate or transfer a resident to a room and bed, appending history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelResidentInput' }
+      responses:
+        '201':
+          description: Resident with history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelResident' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/roll-calls:
+    post:
+      summary: Record one resident roll-call entry and queue a guardian alert on absence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelRollCallInput' }
+      responses:
+        '201':
+          description: Roll-call entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelRollCall' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/passes:
+    post:
+      summary: Request a leave-out pass awaiting guardian approval or a visitor pass with a one-time code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassInput' }
+      responses:
+        '201':
+          description: Pass with plaintext code shown once
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/passes/{passId}/approve:
+    post:
+      summary: Record guardian approval for a pending leave-out pass; the requester cannot self-approve
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Approved pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.approve permission required }
+        '404': { description: not_found }
+        '409': { description: 'self_approval, invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/exit:
+    post:
+      summary: Record leave checkout, mark the resident on leave and append a movement
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Checked-out pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/return:
+    post:
+      summary: Record leave return, restore the resident and flag a late return
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Returned pass with late marker
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/visitor-checkin:
+    post:
+      summary: Verify the visitor one-time code and record visitor entry
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Checked-in visitor pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_code, invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/visitor-checkout:
+    post:
+      summary: Close a checked-in visitor pass and append a movement
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Checked-out visitor pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_status or operation_conflict' }
   /v1/multi-branch:
     get:
       summary: Read the group dashboard, branch comparison, transfers, inter-branch ledger, consolidated books and group fee structures
@@ -11165,4 +11346,119 @@ components:
         consolidated: { type: object }
         feeStructures: { type: array, items: { $ref: '#/components/schemas/MultiBranchFeeStructure' } }
         audit: { type: array, items: { type: object } }
+        empty: { type: boolean }
+    HostelRoom:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        capacity: { type: integer }
+        warden: { type: string }
+        wing: { type: string }
+        active: { type: boolean }
+    HostelRoomInput:
+      type: object
+      required: [operationId, branchId, name, capacity, warden]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        name: { type: string }
+        capacity: { type: integer }
+        warden: { type: string }
+        wing: { type: string }
+        active: { type: boolean }
+    HostelResident:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string }
+        studentReference: { type: string }
+        roomId: { type: string, format: uuid }
+        bedCode: { type: string }
+        guardianRef: { type: string }
+        status: { type: string }
+        allocatedAt: { type: string, format: date-time }
+        history: { type: array, items: { type: object } }
+    HostelResidentInput:
+      type: object
+      required: [operationId, branchId, studentId, studentReference, roomId, bedCode, guardianRef]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        studentId: { type: string }
+        studentReference: { type: string }
+        roomId: { type: string, format: uuid }
+        bedCode: { type: string }
+        guardianRef: { type: string }
+        reason: { type: string }
+    HostelRollCall:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        rollDate: { type: string, format: date }
+        session: { type: string }
+        residentId: { type: string, format: uuid }
+        status: { type: string }
+        lightsOutAt: { type: string }
+    HostelRollCallInput:
+      type: object
+      required: [operationId, branchId, rollDate, session, residentId, status]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        rollDate: { type: string, format: date }
+        session: { type: string }
+        residentId: { type: string, format: uuid }
+        status: { type: string }
+        note: { type: string }
+        lightsOutAt: { type: string }
+        notes: { type: string }
+    HostelPass:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        residentId: { type: string, format: uuid }
+        studentReference: { type: string }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        status: { type: string }
+        guardianApproved: { type: boolean }
+        lateReturn: { type: boolean }
+        code: { type: string, description: Shown once on request only }
+    HostelPassInput:
+      type: object
+      required: [operationId, branchId, type, residentId, fromDate]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        type: { type: string }
+        residentId: { type: string, format: uuid }
+        studentReference: { type: string }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        reason: { type: string }
+        visitorName: { type: string }
+        visitorContact: { type: string }
+        purpose: { type: string }
+    HostelPassActionInput:
+      type: object
+      required: [operationId, branchId]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        code: { type: string }
+    HostelOverview:
+      type: object
+      required: [generatedAt, rooms, residents, rollCalls, alerts, passes, movements, auditCount, empty]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        rooms: { type: array, items: { $ref: '#/components/schemas/HostelRoom' } }
+        residents: { type: array, items: { $ref: '#/components/schemas/HostelResident' } }
+        rollCalls: { type: array, items: { $ref: '#/components/schemas/HostelRollCall' } }
+        alerts: { type: array, items: { type: object } }
+        passes: { type: array, items: { $ref: '#/components/schemas/HostelPass' } }
+        movements: { type: array, items: { type: object } }
+        auditCount: { type: integer }
         empty: { type: boolean }
