@@ -52,6 +52,9 @@ class _HostelScreenState extends State<HostelScreen> {
     String two(int n) => n.toString().padLeft(2, '0');
     final today = '${now.year}-${two(now.month)}-${two(now.day)}';
     _ctl('fRollDate').text = today;
+    _ctl('fRollSession').text = 'night';
+    _ctl('fRollStatus').text = 'present';
+    _ctl('fPassType').text = 'leave';
     _ctl('fPassFrom').text = today;
     _load();
   }
@@ -264,6 +267,7 @@ class _HostelScreenState extends State<HostelScreen> {
       }
     } on HostelRepositoryException catch (error) {
       if (!mounted) return;
+      if (!error.isOffline) _ops.clear();
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
@@ -328,7 +332,6 @@ class _HostelScreenState extends State<HostelScreen> {
         status: _text('fRollStatus'),
         note: _text('fRollNote'),
         lightsOutAt: _text('fRollLightsOut'),
-        notes: _text('fRollNotes'),
       ),
       _l10n.hostelRollSaved,
       opKey: key,
@@ -394,18 +397,16 @@ class _HostelScreenState extends State<HostelScreen> {
     );
   }
 
-  Widget _button(String key, String label, VoidCallback? onPressed) {
+  Widget _button(
+    String key,
+    String label,
+    VoidCallback? onPressed, {
+    bool approve = false,
+  }) {
+    final allowed = approve ? widget.canApprove : widget.canWrite;
     return FilledButton(
       key: Key(key),
-      onPressed: widget.canWrite && !_busy ? onPressed : null,
-      child: Text(label),
-    );
-  }
-
-  Widget _approveButton(String key, String label, VoidCallback? onPressed) {
-    return FilledButton(
-      key: Key(key),
-      onPressed: widget.canApprove && !_busy ? onPressed : null,
+      onPressed: allowed && !_busy ? onPressed : null,
       child: Text(label),
     );
   }
@@ -582,7 +583,7 @@ class _HostelScreenState extends State<HostelScreen> {
           _field(
             'hostel-resident-reason',
             'fResidentReason',
-            _l10n.hostelTransfer,
+            _l10n.hostelReason,
           ),
         ]),
       );
@@ -658,12 +659,6 @@ class _HostelScreenState extends State<HostelScreen> {
       );
       rows.add(const SizedBox(height: 8));
       rows.add(
-        _formRow(<Widget>[
-          _field('hostel-roll-notes', 'fRollNotes', _l10n.hostelNote),
-        ]),
-      );
-      rows.add(const SizedBox(height: 8));
-      rows.add(
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: _button(
@@ -726,13 +721,21 @@ class _HostelScreenState extends State<HostelScreen> {
                   _l10n.hostelLateReturn,
                   key: Key('hostel-pass-late-${pass.id}'),
                 ),
+              if (widget.canWrite &&
+                  pass.type == 'visitor' &&
+                  pass.status == 'pending')
+                _field(
+                  'hostel-pass-code-${pass.id}',
+                  'fPassCode-${pass.id}',
+                  _l10n.hostelPassCodeField,
+                ),
               if (_canApprovePass(pass) || _canActOnPass(pass))
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
                   children: <Widget>[
                     if (_canApprovePass(pass))
-                      _approveButton(
+                      _button(
                         'hostel-pass-approve-${pass.id}',
                         _l10n.hostelApprovePass,
                         () => _perform(
@@ -743,6 +746,7 @@ class _HostelScreenState extends State<HostelScreen> {
                           _l10n.hostelPassApproved,
                           opKey: 'approve-${pass.id}',
                         ),
+                        approve: true,
                       ),
                     if (_canActOnPass(pass))
                       _button(
@@ -751,14 +755,6 @@ class _HostelScreenState extends State<HostelScreen> {
                         () => _runPassAction(pass),
                       ),
                   ],
-                ),
-              if (widget.canWrite &&
-                  pass.type == 'visitor' &&
-                  pass.status == 'pending')
-                _field(
-                  'hostel-pass-code',
-                  'fPassCode',
-                  _l10n.hostelPassCodeField,
                 ),
             ],
           ),
@@ -876,7 +872,7 @@ class _HostelScreenState extends State<HostelScreen> {
         () => widget.repository.visitorCheckIn(
           operationId: _opId(key),
           passId: pass.id,
-          code: _text('fPassCode'),
+          code: _text('fPassCode-${pass.id}'),
         ),
         _l10n.hostelVisitorIn,
         opKey: key,

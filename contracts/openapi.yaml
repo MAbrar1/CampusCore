@@ -11413,7 +11413,6 @@ components:
         status: { type: string }
         note: { type: string }
         lightsOutAt: { type: string }
-        notes: { type: string }
     HostelPass:
       type: object
       properties:

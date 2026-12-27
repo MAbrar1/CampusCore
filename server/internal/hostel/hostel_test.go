@@ -164,7 +164,7 @@ func TestHostelRoomsAllocationTransferRollCallAndAlerts(t *testing.T) {
 	// Night roll call: present for s1, absent for s2 raises one guardian alert.
 	if _, err := svc.RecordRollCall(ctx, testTenant, testBranch, "warden-1", RollCallInput{
 		OperationID: "roll-1", RollDate: "2027-05-12", Session: SessionNight, ResidentID: s1.ID,
-		Status: RollPresent, LightsOutAt: "22:00", Notes: "Lights out on time",
+		Status: RollPresent, LightsOutAt: "22:00", Note: "Lights out on time",
 	}); err != nil {
 		t.Fatalf("roll present: %v", err)
 	}
@@ -227,6 +227,13 @@ func TestHostelAcceptanceWeekendLeaveApprovalOfflineReplayAndMovements(t *testin
 	})
 	if err != nil {
 		t.Fatalf("boarder: %v", err)
+	}
+	// A resident who is not on leave cannot be marked on leave.
+	if _, err := svc.RecordRollCall(ctx, testTenant, testBranch, "warden-1", RollCallInput{
+		OperationID: "acc-roll-notleave", RollDate: "2027-05-12", Session: SessionEvening,
+		ResidentID: boarder.ID, Status: RollOnLeave,
+	}); !isRule(err, "invalid_status") {
+		t.Fatalf("on-leave status without leave = %v", err)
 	}
 	request := PassInput{
 		OperationID: "acc-leave", Type: PassTypeLeave, ResidentID: boarder.ID,
@@ -293,6 +300,11 @@ func TestHostelAcceptanceWeekendLeaveApprovalOfflineReplayAndMovements(t *testin
 		OperationID: "acc-roll", RollDate: "2027-05-14", Session: SessionNight, ResidentID: boarder.ID, Status: RollAbsent,
 	}); !isRule(err, "resident_on_leave") {
 		t.Fatalf("absence on leave = %v", err)
+	}
+	if _, err := svc.RecordRollCall(ctx, testTenant, testBranch, "warden-1", RollCallInput{
+		OperationID: "acc-roll-present", RollDate: "2027-05-14", Session: SessionNight, ResidentID: boarder.ID, Status: RollPresent,
+	}); !isRule(err, "resident_on_leave") {
+		t.Fatalf("presence on leave = %v", err)
 	}
 
 	// Return after the pass end date plus 24h is flagged late and restores the resident.
@@ -403,6 +415,22 @@ func TestHostelVisitorPassOTPAndStorage(t *testing.T) {
 	}
 	if visitorMoves != 3 {
 		t.Fatalf("visitor movements = %d, want 3, all = %+v", visitorMoves, view.Movements)
+	}
+}
+
+func TestHostelCommandsNeedStore(t *testing.T) {
+	var svc Service
+	ctx := context.Background()
+	if _, err := svc.SaveRoom(ctx, testTenant, testBranch, "warden-1", RoomInput{
+		OperationID: "no-store", Name: "Hall", Capacity: 1, Warden: "Mr Tariq",
+	}); !errors.Is(err, ErrStore) {
+		t.Fatalf("save room without store = %v", err)
+	}
+	if _, err := svc.RecordRollCall(ctx, testTenant, testBranch, "warden-1", RollCallInput{
+		OperationID: "no-store-roll", RollDate: "2027-05-12", Session: SessionNight,
+		ResidentID: testTenant, Status: RollPresent,
+	}); !errors.Is(err, ErrStore) {
+		t.Fatalf("roll call without store = %v", err)
 	}
 }
 

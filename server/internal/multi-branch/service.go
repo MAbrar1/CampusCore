@@ -447,6 +447,12 @@ func (s *Service) ApproveTransfer(ctx context.Context, tenantID, actorID, transf
 		if index < 0 {
 			return false, ErrNotFound
 		}
+		if err := s.branchAllowed(ctx, tenant, state.Transfers[index].FromBranchID); err != nil {
+			return false, err
+		}
+		if err := s.branchAllowed(ctx, tenant, state.Transfers[index].ToBranchID); err != nil {
+			return false, err
+		}
 		if state.Transfers[index].Status != TransferPending {
 			return false, rule("invalid_status", "Only a pending transfer can be approved.")
 		}
@@ -698,6 +704,12 @@ func (s *Service) ApproveInterBranch(ctx context.Context, tenantID, actorID, ent
 		index := findInterBranch(*state, id)
 		if index < 0 {
 			return false, ErrNotFound
+		}
+		if err := s.branchAllowed(ctx, tenant, state.InterBranch[index].FromBranchID); err != nil {
+			return false, err
+		}
+		if err := s.branchAllowed(ctx, tenant, state.InterBranch[index].ToBranchID); err != nil {
+			return false, err
 		}
 		entry := &state.InterBranch[index]
 		if entry.Status != InterBranchPending {

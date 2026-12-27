@@ -4537,12 +4537,6 @@ abstract class AppLocalizations {
   /// **'Read-only: your role can view the hostel but not change it.'**
   String get hostelReadOnly;
 
-  /// No description provided for @hostelConflict.
-  ///
-  /// In en, this message translates to:
-  /// **'A rule or conflict stopped that change. Review the record and try again.'**
-  String get hostelConflict;
-
   /// No description provided for @hostelQueued.
   ///
   /// In en, this message translates to:
@@ -4663,12 +4657,6 @@ abstract class AppLocalizations {
   /// **'Wing'**
   String get hostelWing;
 
-  /// No description provided for @hostelRoomActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Room is active'**
-  String get hostelRoomActive;
-
   /// No description provided for @hostelSaveRoom.
   ///
   /// In en, this message translates to:
@@ -4746,12 +4734,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allocation saved.'**
   String get hostelResidentSaved;
-
-  /// No description provided for @hostelTransfer.
-  ///
-  /// In en, this message translates to:
-  /// **'Transfer'**
-  String get hostelTransfer;
 
   /// No description provided for @hostelHistory.
   ///
@@ -5064,12 +5046,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checked in'**
   String get hostelPassStatusCheckedIn;
-
-  /// No description provided for @hostelPassStatusVisitorOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Checked out'**
-  String get hostelPassStatusVisitorOut;
 
   /// No description provided for @hostelLateReturn.
   ///

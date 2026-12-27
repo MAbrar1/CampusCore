@@ -65,7 +65,7 @@ class CampusCoreApp extends StatefulWidget {
     this.actorId,
     this.cashRepository,
     this.cashCloseQueue,
-    this.cashExpenseQueue,
+    	this.cashExpenseQueue,
     this.studentRepository,
     this.admissionsRepository,
     this.admissionsQueue,
@@ -143,7 +143,7 @@ class CampusCoreApp extends StatefulWidget {
   /// Expenses made without a connection, with their photos, kept across a restart.
   final CashExpenseQueue? cashExpenseQueue;
 
-  /// The student 360 and identity review routes. Null shows an honest not-connected state.
+  	/// The student 360 and identity review routes. Null shows an honest not-connected state.
   final StudentRepository? studentRepository;
 
   /// The admissions pipeline routes over the server.
@@ -269,7 +269,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     actorId: widget.actorId,
     cashRepository: widget.cashRepository,
     cashCloseQueue: widget.cashCloseQueue,
-    cashExpenseQueue: widget.cashExpenseQueue,
+    		cashExpenseQueue: widget.cashExpenseQueue,
     studentRepository: widget.studentRepository,
     admissionsRepository: widget.admissionsRepository,
     admissionsQueue: widget.admissionsQueue,
@@ -332,20 +332,13 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
           return TenantBrandScope(
             brand: brand,
             child: MaterialApp.router(
-              onGenerateTitle: (context) =>
-                  AppLocalizations.of(context).appTitle,
+              onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
               debugShowCheckedModeBanner: false,
               theme: CampusCoreTheme.light(
-                tenantScheme: tenantBrandColorScheme(
-                  lightBase.colorScheme,
-                  brand,
-                ),
+                tenantScheme: tenantBrandColorScheme(lightBase.colorScheme, brand),
               ),
               darkTheme: CampusCoreTheme.dark(
-                tenantScheme: tenantBrandColorScheme(
-                  darkBase.colorScheme,
-                  brand,
-                ),
+                tenantScheme: tenantBrandColorScheme(darkBase.colorScheme, brand),
               ),
               themeMode: widget.themeMode,
               locale: widget.localeOverride,
@@ -353,10 +346,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,
               builder: (context, child) => Theme(
-                data: CampusCoreTheme.forLocale(
-                  Theme.of(context),
-                  Localizations.localeOf(context),
-                ),
+                data: CampusCoreTheme.forLocale(Theme.of(context), Localizations.localeOf(context)),
                 child: child ?? const SizedBox.shrink(),
               ),
             ),

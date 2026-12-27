@@ -16,7 +16,6 @@ class HostelRoom {
     this.capacity = 0,
     this.warden = '',
     this.wing = '',
-    this.active = true,
   });
 
   final String id;
@@ -24,7 +23,6 @@ class HostelRoom {
   final int capacity;
   final String warden;
   final String wing;
-  final bool active;
 
   factory HostelRoom.fromJson(Map<String, Object?> json) => HostelRoom(
     id: '${json['id'] ?? ''}',
@@ -32,20 +30,17 @@ class HostelRoom {
     capacity: _intOf(json['capacity']),
     warden: '${json['warden'] ?? ''}',
     wing: '${json['wing'] ?? ''}',
-    active: _boolOf(json['active']),
   );
 }
 
 class ResidentHistory {
   const ResidentHistory({
-    this.id = '',
     this.action = '',
     this.roomId = '',
     this.bedCode = '',
     this.at = '',
   });
 
-  final String id;
   final String action;
   final String roomId;
   final String bedCode;
@@ -53,7 +48,6 @@ class ResidentHistory {
 
   factory ResidentHistory.fromJson(Map<String, Object?> json) =>
       ResidentHistory(
-        id: '${json['id'] ?? ''}',
         action: '${json['action'] ?? ''}',
         roomId: '${json['roomId'] ?? ''}',
         bedCode: '${json['bedCode'] ?? ''}',
@@ -152,7 +146,6 @@ class HostelPass {
   const HostelPass({
     this.id = '',
     this.type = '',
-    this.residentId = '',
     this.studentReference = '',
     this.fromDate = '',
     this.toDate = '',
@@ -164,7 +157,6 @@ class HostelPass {
 
   final String id;
   final String type;
-  final String residentId;
   final String studentReference;
   final String fromDate;
   final String toDate;
@@ -176,7 +168,6 @@ class HostelPass {
   factory HostelPass.fromJson(Map<String, Object?> json) => HostelPass(
     id: '${json['id'] ?? ''}',
     type: '${json['type'] ?? ''}',
-    residentId: '${json['residentId'] ?? ''}',
     studentReference: '${json['studentReference'] ?? ''}',
     fromDate: '${json['fromDate'] ?? ''}',
     toDate: '${json['toDate'] ?? ''}',
@@ -219,25 +210,21 @@ class HostelMovement {
 
 class HostelOverview {
   const HostelOverview({
-    this.generatedAt = '',
     this.rooms = const <HostelRoom>[],
     this.residents = const <HostelResident>[],
     this.rollCalls = const <HostelRollCall>[],
     this.alerts = const <GuardianAlert>[],
     this.passes = const <HostelPass>[],
     this.movements = const <HostelMovement>[],
-    this.auditCount = 0,
     this.empty = true,
   });
 
-  final String generatedAt;
   final List<HostelRoom> rooms;
   final List<HostelResident> residents;
   final List<HostelRollCall> rollCalls;
   final List<GuardianAlert> alerts;
   final List<HostelPass> passes;
   final List<HostelMovement> movements;
-  final int auditCount;
   final bool empty;
 
   int occupiedIn(String roomId) => residents
@@ -245,7 +232,6 @@ class HostelOverview {
       .length;
 
   factory HostelOverview.fromJson(Map<String, Object?> json) => HostelOverview(
-    generatedAt: '${json['generatedAt'] ?? ''}',
     rooms: <HostelRoom>[
       for (final item in _mapList(json['rooms'])) HostelRoom.fromJson(item),
     ],
@@ -267,7 +253,6 @@ class HostelOverview {
       for (final item in _mapList(json['movements']))
         HostelMovement.fromJson(item),
     ],
-    auditCount: _intOf(json['auditCount']),
     empty: _boolOf(json['empty']),
   );
 }

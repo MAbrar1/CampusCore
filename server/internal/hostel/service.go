@@ -2,6 +2,7 @@ package hostel
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"strings"
@@ -35,6 +36,9 @@ func (s *Service) requireStore() error {
 }
 
 func (s *Service) update(ctx context.Context, tenant, branch, actor string, apply func(*State, time.Time) (bool, error)) (State, error) {
+	if err := s.requireStore(); err != nil {
+		return State{}, err
+	}
 	for attempt := 0; attempt < 3; attempt++ {
 		state, err := s.Store.Load(ctx, tenant, branch)
 		if err != nil {
@@ -435,10 +439,6 @@ func (s *Service) RecordRollCall(ctx context.Context, tenantID, branchID, actorI
 	if err != nil {
 		return RollCall{}, err
 	}
-	notes, err := textOf(in.Notes, 300, "notes", false)
-	if err != nil {
-		return RollCall{}, err
-	}
 	lightsOut := strings.TrimSpace(in.LightsOutAt)
 	if lightsOut != "" && !validTime(lightsOut) {
 		return RollCall{}, fmt.Errorf("%w: lightsOutAt must be HH:MM", ErrInvalid)
@@ -464,8 +464,12 @@ func (s *Service) RecordRollCall(ctx context.Context, tenantID, branchID, actorI
 		if resident.Status == ResidentCheckedOut {
 			return false, rule("resident_checked_out", "The resident has checked out of the hostel.")
 		}
-		if status == RollAbsent && resident.Status == ResidentOnLeave {
-			return false, rule("resident_on_leave", "This resident is on approved leave.")
+		if resident.Status == ResidentOnLeave {
+			if status != RollOnLeave {
+				return false, rule("resident_on_leave", "This resident is on approved leave.")
+			}
+		} else if status == RollOnLeave {
+			return false, rule("invalid_status", "Only a resident on approved leave can be marked on leave.")
 		}
 		for _, call := range state.RollCalls {
 			if call.RollDate == rollDate && call.Session == session && call.ResidentID == residentID {
@@ -477,7 +481,7 @@ func (s *Service) RecordRollCall(ctx context.Context, tenantID, branchID, actorI
 			ID: newID(), RollDate: rollDate, Session: session,
 			ResidentID: resident.ID, StudentReference: resident.StudentReference,
 			RoomID: resident.RoomID, BedCode: resident.BedCode,
-			Status: status, Note: note, LightsOutAt: lightsOut, Notes: notes,
+			Status: status, Note: note, LightsOutAt: lightsOut,
 			TakenBy: actor, TakenAt: stamp,
 		}
 		state.RollCalls = append(state.RollCalls, call)
@@ -837,7 +841,7 @@ func (s *Service) VisitorCheckIn(ctx context.Context, tenantID, branchID, actorI
 		if pass.Status != VisitorPending {
 			return false, rule("invalid_status", "Only a pending visitor pass can check in.")
 		}
-		if codeHash(code) != pass.CodeHash {
+		if subtle.ConstantTimeCompare([]byte(codeHash(code)), []byte(pass.CodeHash)) != 1 {
 			return false, rule("invalid_code", "The visitor pass code does not match.")
 		}
 		stamp := now.UTC().Format(time.RFC3339)

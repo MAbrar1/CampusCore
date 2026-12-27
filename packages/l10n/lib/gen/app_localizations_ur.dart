@@ -2478,10 +2478,6 @@ class AppLocalizationsUr extends AppLocalizations {
       'صرف پڑھنے کی اجازت: آپ کا کردار ہاسٹل دیکھ سکتا ہے، بدل نہیں سکتا۔';
 
   @override
-  String get hostelConflict =>
-      'کوئی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
-
-  @override
   String hostelQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2553,9 +2549,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get hostelWing => 'وِنگ';
 
   @override
-  String get hostelRoomActive => 'کمرہ فعال ہے';
-
-  @override
   String get hostelSaveRoom => 'کمرہ محفوظ کریں';
 
   @override
@@ -2595,9 +2588,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get hostelResidentSaved => 'مختصی محفوظ ہو گئی۔';
-
-  @override
-  String get hostelTransfer => 'منتقلی';
 
   @override
   String get hostelHistory => 'تاریخ';
@@ -2758,9 +2748,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get hostelPassStatusCheckedIn => 'چیک اِن';
-
-  @override
-  String get hostelPassStatusVisitorOut => 'چیک آؤٹ';
 
   @override
   String get hostelLateReturn => 'تاخیر سے واپسی';

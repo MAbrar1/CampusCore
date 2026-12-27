@@ -230,16 +230,11 @@ class HostelCommandResult {
 /// id and replay in order with the same id. The last good overview is shown
 /// offline, marked as not live.
 class HostelRepository {
-  HostelRepository({
-    required this.source,
-    HostelOutboxStore? outbox,
-    DateTime Function()? clock,
-  }) : _outbox = outbox ?? MemoryHostelOutboxStore(),
-       _clock = clock ?? DateTime.now;
+  HostelRepository({required this.source, HostelOutboxStore? outbox})
+    : _outbox = outbox ?? MemoryHostelOutboxStore();
 
   final HostelDataSource source;
   final HostelOutboxStore _outbox;
-  final DateTime Function() _clock;
 
   HostelOverview? _cached;
   bool servedFromCache = false;
@@ -285,22 +280,40 @@ class HostelRepository {
     Map<String, Object?> payload,
   ) async {
     final opId = '${payload['operationId'] ?? ''}'.trim();
-    final entries = _entries();
     if (opId.isEmpty) {
       throw const HostelRepositoryException(
         'invalid_request',
         'An operation id is required.',
       );
     }
-    if (!entries.any((entry) => '${entry['opId']}' == opId)) {
+    final entries = _entries();
+    final existing = entries.indexWhere((entry) => '${entry['opId']}' == opId);
+    if (existing >= 0) {
+      final entry = entries[existing];
+      if ('${entry['kind']}' != kind ||
+          jsonEncode(_payloadOf(entry)) != jsonEncode(payload)) {
+        throw const HostelRepositoryException(
+          'operation_conflict',
+          'This operation id was already queued with different data.',
+        );
+      }
+    } else {
       entries.add(<String, Object?>{
         'opId': opId,
         'kind': kind,
         'payload': payload,
-        'queuedAt': _clock().toUtc().toIso8601String(),
       });
       _writeEntries(entries);
     }
+    return _drain(stopOp: opId);
+  }
+
+  /// Sends queued operations in order. A network failure stops the queue and
+  /// keeps the remaining entries; a rule conflict drops that entry and throws.
+  Future<HostelCommandResult> flushQueued() => _drain();
+
+  Future<HostelCommandResult> _drain({String? stopOp}) async {
+    final entries = _entries();
     var index = 0;
     while (index < entries.length) {
       final entry = entries[index];
@@ -312,31 +325,9 @@ class HostelRepository {
         );
         entries.removeAt(index);
         _writeEntries(entries);
-        if (entryOp == opId)
+        if (entryOp == stopOp) {
           return HostelCommandResult(queued: false, data: result);
-      } on HostelRepositoryException catch (error) {
-        if (error.isOffline) {
-          return const HostelCommandResult(queued: true);
         }
-        entries.removeAt(index);
-        _writeEntries(entries);
-        rethrow;
-      }
-    }
-    return const HostelCommandResult();
-  }
-
-  /// Sends queued operations in order. A network failure stops the queue and
-  /// keeps the remaining entries; a rule conflict drops that entry and throws.
-  Future<HostelCommandResult> flushQueued() async {
-    final entries = _entries();
-    var index = 0;
-    while (index < entries.length) {
-      final entry = entries[index];
-      try {
-        await source.execute('${entry['kind']}', _payloadOf(entry));
-        entries.removeAt(index);
-        _writeEntries(entries);
       } on HostelRepositoryException catch (error) {
         if (error.isOffline) {
           return HostelCommandResult(
@@ -396,7 +387,6 @@ class HostelRepository {
     String status = 'present',
     String note = '',
     String lightsOutAt = '',
-    String notes = '',
   }) => _send('roll_call_record', <String, Object?>{
     'operationId': operationId,
     'rollDate': rollDate.trim(),
@@ -405,7 +395,6 @@ class HostelRepository {
     'status': status.trim(),
     'note': note.trim(),
     'lightsOutAt': lightsOutAt.trim(),
-    'notes': notes.trim(),
   });
 
   Future<HostelCommandResult> requestPass({

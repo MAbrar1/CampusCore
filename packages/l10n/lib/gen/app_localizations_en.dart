@@ -2490,10 +2490,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read-only: your role can view the hostel but not change it.';
 
   @override
-  String get hostelConflict =>
-      'A rule or conflict stopped that change. Review the record and try again.';
-
-  @override
   String hostelQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2567,9 +2563,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostelWing => 'Wing';
 
   @override
-  String get hostelRoomActive => 'Room is active';
-
-  @override
   String get hostelSaveRoom => 'Save room';
 
   @override
@@ -2609,9 +2602,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostelResidentSaved => 'Allocation saved.';
-
-  @override
-  String get hostelTransfer => 'Transfer';
 
   @override
   String get hostelHistory => 'History';
@@ -2772,9 +2762,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostelPassStatusCheckedIn => 'Checked in';
-
-  @override
-  String get hostelPassStatusVisitorOut => 'Checked out';
 
   @override
   String get hostelLateReturn => 'Late return';
