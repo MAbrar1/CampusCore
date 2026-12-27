@@ -272,6 +272,18 @@ abstract class AppLocalizations {
   /// **'Public website'**
   String get navPublic;
 
+  /// No description provided for @navLifecycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifecycle'**
+  String get navLifecycle;
+
+  /// No description provided for @navMultiBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-branch'**
+  String get navMultiBranch;
+
   /// No description provided for @navAi.
   ///
   /// In en, this message translates to:
@@ -2383,6 +2395,2711 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Previous school'**
   String get admissionsPreviousSchool;
+
+  /// No description provided for @lifecycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifecycle, graduation and alumni'**
+  String get lifecycleTitle;
+
+  /// No description provided for @lifecycleCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. It is not live; changes are queued on this device.'**
+  String get lifecycleCached;
+
+  /// No description provided for @lifecycleCachedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot from {at}. It is not live; changes are queued on this device.'**
+  String lifecycleCachedFrom(String at);
+
+  /// No description provided for @lifecycleReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: your role can view lifecycle records but not change them.'**
+  String get lifecycleReadOnly;
+
+  /// No description provided for @lifecycleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get lifecycleConflict;
+
+  /// No description provided for @lifecycleQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
+  String lifecycleQueued(int count);
+
+  /// No description provided for @lifecycleNoticeQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will be sent in order when the connection returns.'**
+  String get lifecycleNoticeQueued;
+
+  /// No description provided for @lifecycleNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. The change is kept in the outbox and will be sent later.'**
+  String get lifecycleNoticeOffline;
+
+  /// No description provided for @lifecycleNoticeStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still no connection. The queued changes stay on this device.'**
+  String get lifecycleNoticeStillOffline;
+
+  /// No description provided for @lifecycleNoticeQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes sent.'**
+  String get lifecycleNoticeQueuedSent;
+
+  /// No description provided for @lifecycleRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get lifecycleRetry;
+
+  /// No description provided for @lifecycleFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get lifecycleFlush;
+
+  /// No description provided for @lifecycleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lifecycle records yet. Register a person to start.'**
+  String get lifecycleEmpty;
+
+  /// No description provided for @lifecycleWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows'**
+  String get lifecycleWindows;
+
+  /// No description provided for @lifecycleWindowsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace window: {grace} days. Undo window: {undo} days.'**
+  String lifecycleWindowsSummary(int grace, int undo);
+
+  /// No description provided for @lifecycleGraceDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days'**
+  String get lifecycleGraceDays;
+
+  /// No description provided for @lifecycleUndoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo days'**
+  String get lifecycleUndoDays;
+
+  /// No description provided for @lifecycleSaveWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Save windows'**
+  String get lifecycleSaveWindows;
+
+  /// No description provided for @lifecyclePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People lifecycle'**
+  String get lifecyclePeople;
+
+  /// No description provided for @lifecycleNoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'No people yet.'**
+  String get lifecycleNoPeople;
+
+  /// No description provided for @lifecycleCohort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cohort'**
+  String get lifecycleCohort;
+
+  /// No description provided for @lifecycleEffective.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective'**
+  String get lifecycleEffective;
+
+  /// No description provided for @lifecycleGraceUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace until'**
+  String get lifecycleGraceUntil;
+
+  /// No description provided for @lifecycleLoginBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Login access banned.'**
+  String get lifecycleLoginBanned;
+
+  /// No description provided for @lifecycleIdentifierRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Student identifier retired.'**
+  String get lifecycleIdentifierRetired;
+
+  /// No description provided for @lifecycleParentAccessEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent access ended.'**
+  String get lifecycleParentAccessEnded;
+
+  /// No description provided for @lifecycleClearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearance'**
+  String get lifecycleClearance;
+
+  /// No description provided for @lifecycleDuesPending.
+  ///
+  /// In en, this message translates to:
+  /// **'dues pending'**
+  String get lifecycleDuesPending;
+
+  /// No description provided for @lifecycleHold.
+  ///
+  /// In en, this message translates to:
+  /// **'hold'**
+  String get lifecycleHold;
+
+  /// No description provided for @lifecycleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get lifecycleHistory;
+
+  /// No description provided for @lifecycleRegisterPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Register person'**
+  String get lifecycleRegisterPerson;
+
+  /// No description provided for @lifecycleKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind (student/staff)'**
+  String get lifecycleKind;
+
+  /// No description provided for @lifecycleReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get lifecycleReference;
+
+  /// No description provided for @lifecycleDuesOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Dues outstanding (minor)'**
+  String get lifecycleDuesOutstanding;
+
+  /// No description provided for @lifecycleClearanceHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearance hold'**
+  String get lifecycleClearanceHold;
+
+  /// No description provided for @lifecycleRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get lifecycleRegister;
+
+  /// No description provided for @lifecycleApplyTransitionHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply transition or undo'**
+  String get lifecycleApplyTransitionHeading;
+
+  /// No description provided for @lifecyclePersonId.
+  ///
+  /// In en, this message translates to:
+  /// **'Person id'**
+  String get lifecyclePersonId;
+
+  /// No description provided for @lifecycleToState.
+  ///
+  /// In en, this message translates to:
+  /// **'To state'**
+  String get lifecycleToState;
+
+  /// No description provided for @lifecycleEffectiveDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective date (YYYY-MM-DD)'**
+  String get lifecycleEffectiveDate;
+
+  /// No description provided for @lifecycleReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get lifecycleReason;
+
+  /// No description provided for @lifecycleApplyTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply transition'**
+  String get lifecycleApplyTransition;
+
+  /// No description provided for @lifecycleTransitionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition id'**
+  String get lifecycleTransitionId;
+
+  /// No description provided for @lifecycleUndoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo reason'**
+  String get lifecycleUndoReason;
+
+  /// No description provided for @lifecycleUndoTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo transition'**
+  String get lifecycleUndoTransition;
+
+  /// No description provided for @lifecycleSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows saved.'**
+  String get lifecycleSettingsSaved;
+
+  /// No description provided for @lifecyclePersonRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Person registered.'**
+  String get lifecyclePersonRegistered;
+
+  /// No description provided for @lifecycleTransitionApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition applied. Its history entry is kept.'**
+  String get lifecycleTransitionApplied;
+
+  /// No description provided for @lifecycleTransitionUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition undone; a correction entry was appended.'**
+  String get lifecycleTransitionUndone;
+
+  /// No description provided for @lifecycleGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation'**
+  String get lifecycleGraduation;
+
+  /// No description provided for @lifecyclePreviewDryRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview dry run'**
+  String get lifecyclePreviewDryRun;
+
+  /// No description provided for @lifecycleDryRunSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run saved. Nothing was changed.'**
+  String get lifecycleDryRunSaved;
+
+  /// No description provided for @lifecycleDryRunResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run {id}: {ready} ready, {blocked} blocked.'**
+  String lifecycleDryRunResult(String id, int ready, int blocked);
+
+  /// No description provided for @lifecycleDryRunId.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry run id'**
+  String get lifecycleDryRunId;
+
+  /// No description provided for @lifecycleCommitReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit reason'**
+  String get lifecycleCommitReason;
+
+  /// No description provided for @lifecycleCommitGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit graduation'**
+  String get lifecycleCommitGraduation;
+
+  /// No description provided for @lifecycleGraduationCommitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation committed. People are passed out and alumni invites were created.'**
+  String get lifecycleGraduationCommitted;
+
+  /// No description provided for @lifecycleOverrideBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearance override by (second person)'**
+  String get lifecycleOverrideBy;
+
+  /// No description provided for @lifecycleOverrideReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Override reason'**
+  String get lifecycleOverrideReason;
+
+  /// No description provided for @lifecyclePeopleUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'people'**
+  String get lifecyclePeopleUnit;
+
+  /// No description provided for @lifecycleUndoUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'undo until'**
+  String get lifecycleUndoUntil;
+
+  /// No description provided for @lifecycleClearanceOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'clearance override'**
+  String get lifecycleClearanceOverride;
+
+  /// No description provided for @lifecycleGraduationRunId.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation run id'**
+  String get lifecycleGraduationRunId;
+
+  /// No description provided for @lifecycleUndoGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo graduation'**
+  String get lifecycleUndoGraduation;
+
+  /// No description provided for @lifecycleGraduationUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation undone inside its undo window.'**
+  String get lifecycleGraduationUndone;
+
+  /// No description provided for @lifecycleCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificates'**
+  String get lifecycleCertificates;
+
+  /// No description provided for @lifecycleNoCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'No certificates issued yet.'**
+  String get lifecycleNoCertificates;
+
+  /// No description provided for @lifecycleDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'DUPLICATE'**
+  String get lifecycleDuplicate;
+
+  /// No description provided for @lifecycleCertificateType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type (leaving/character/graduation)'**
+  String get lifecycleCertificateType;
+
+  /// No description provided for @lifecycleDuplicateApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate approved by'**
+  String get lifecycleDuplicateApprovedBy;
+
+  /// No description provided for @lifecycleDuplicateReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate reason'**
+  String get lifecycleDuplicateReason;
+
+  /// No description provided for @lifecycleIssueCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue certificate'**
+  String get lifecycleIssueCertificate;
+
+  /// No description provided for @lifecycleCertificateIssued.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate issued with a branch-unique serial.'**
+  String get lifecycleCertificateIssued;
+
+  /// No description provided for @lifecycleVerifyToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify token (shown once): {token}. QR: {qr}'**
+  String lifecycleVerifyToken(String token, String qr);
+
+  /// No description provided for @lifecycleAlumni.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni and donations'**
+  String get lifecycleAlumni;
+
+  /// No description provided for @lifecycleNoAlumni.
+  ///
+  /// In en, this message translates to:
+  /// **'No alumni records yet.'**
+  String get lifecycleNoAlumni;
+
+  /// No description provided for @lifecycleAlumniId.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni id'**
+  String get lifecycleAlumniId;
+
+  /// No description provided for @lifecycleAmountMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (minor)'**
+  String get lifecycleAmountMinor;
+
+  /// No description provided for @lifecycleCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get lifecycleCurrency;
+
+  /// No description provided for @lifecycleRecordDonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Record donation'**
+  String get lifecycleRecordDonation;
+
+  /// No description provided for @lifecycleDonationRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Donation posted to the ledger with a receipt; fee totals exclude it.'**
+  String get lifecycleDonationRecorded;
+
+  /// No description provided for @lifecycleFeeTotalsExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'fee totals excluded'**
+  String get lifecycleFeeTotalsExcluded;
+
+  /// No description provided for @lifecycleJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'journal'**
+  String get lifecycleJournal;
+
+  /// No description provided for @lifecycleRetentionRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention rules'**
+  String get lifecycleRetentionRules;
+
+  /// No description provided for @lifecycleNoRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'No retention rules set yet.'**
+  String get lifecycleNoRetention;
+
+  /// No description provided for @lifecycleDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get lifecycleDays;
+
+  /// No description provided for @lifecycleDataClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Data class'**
+  String get lifecycleDataClass;
+
+  /// No description provided for @lifecycleRetentionDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention days'**
+  String get lifecycleRetentionDays;
+
+  /// No description provided for @lifecycleSaveRetention.
+  ///
+  /// In en, this message translates to:
+  /// **'Save retention'**
+  String get lifecycleSaveRetention;
+
+  /// No description provided for @lifecycleRetentionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention rule saved.'**
+  String get lifecycleRetentionSaved;
+
+  /// No description provided for @lifecyclePurges.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention purges'**
+  String get lifecyclePurges;
+
+  /// No description provided for @lifecycleNoPurges.
+  ///
+  /// In en, this message translates to:
+  /// **'No purge requests yet.'**
+  String get lifecycleNoPurges;
+
+  /// No description provided for @lifecycleScheduledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'scheduled for'**
+  String get lifecycleScheduledFor;
+
+  /// No description provided for @lifecycleExportOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'export offered'**
+  String get lifecycleExportOffered;
+
+  /// No description provided for @lifecycleProof.
+  ///
+  /// In en, this message translates to:
+  /// **'proof'**
+  String get lifecycleProof;
+
+  /// No description provided for @lifecycleApprovePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve purge'**
+  String get lifecycleApprovePurge;
+
+  /// No description provided for @lifecyclePurgeApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge approved by a second person.'**
+  String get lifecyclePurgeApproved;
+
+  /// No description provided for @lifecycleExecutePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Execute purge'**
+  String get lifecycleExecutePurge;
+
+  /// No description provided for @lifecyclePurgeExecuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge executed with a recorded proof hash.'**
+  String get lifecyclePurgeExecuted;
+
+  /// No description provided for @lifecycleExportBeforePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Export offered before purge'**
+  String get lifecycleExportBeforePurge;
+
+  /// No description provided for @lifecycleSchedulePurge.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule purge'**
+  String get lifecycleSchedulePurge;
+
+  /// No description provided for @lifecyclePurgeScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge scheduled. It needs a second-person approval and runs only when due.'**
+  String get lifecyclePurgeScheduled;
+
+  /// No description provided for @lifecycleDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission denied: your role cannot view the lifecycle records.'**
+  String get lifecycleDenied;
+
+  /// No description provided for @lifecycleYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get lifecycleYes;
+
+  /// No description provided for @lifecycleNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get lifecycleNo;
+
+  /// No description provided for @lifecycleErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot reach the server. Check the connection and try again.'**
+  String get lifecycleErrorOffline;
+
+  /// No description provided for @lifecycleErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role cannot do that in this branch.'**
+  String get lifecycleErrorPermission;
+
+  /// No description provided for @lifecycleErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the change because a rule was not met. Review the record and try again.'**
+  String get lifecycleErrorConflict;
+
+  /// No description provided for @lifecycleErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The record was not found. Refresh and try again.'**
+  String get lifecycleErrorNotFound;
+
+  /// No description provided for @lifecycleErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The lifecycle request failed. Try again.'**
+  String get lifecycleErrorGeneric;
+
+  /// No description provided for @lifecycleKindStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get lifecycleKindStudent;
+
+  /// No description provided for @lifecycleKindStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get lifecycleKindStaff;
+
+  /// No description provided for @lifecycleStateActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get lifecycleStateActive;
+
+  /// No description provided for @lifecycleStateGraduating.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduating'**
+  String get lifecycleStateGraduating;
+
+  /// No description provided for @lifecycleStatePassedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed out'**
+  String get lifecycleStatePassedOut;
+
+  /// No description provided for @lifecycleStateGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace'**
+  String get lifecycleStateGrace;
+
+  /// No description provided for @lifecycleStateDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivated'**
+  String get lifecycleStateDeactivated;
+
+  /// No description provided for @lifecycleStateArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get lifecycleStateArchived;
+
+  /// No description provided for @lifecycleStateVerificationOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification only'**
+  String get lifecycleStateVerificationOnly;
+
+  /// No description provided for @lifecycleStateWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get lifecycleStateWithdrawn;
+
+  /// No description provided for @lifecycleStateTransferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferred'**
+  String get lifecycleStateTransferred;
+
+  /// No description provided for @lifecycleGradStatusCommitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Committed'**
+  String get lifecycleGradStatusCommitted;
+
+  /// No description provided for @lifecycleGradStatusUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone'**
+  String get lifecycleGradStatusUndone;
+
+  /// No description provided for @lifecycleCertTypeLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving'**
+  String get lifecycleCertTypeLeaving;
+
+  /// No description provided for @lifecycleCertTypeCharacter.
+  ///
+  /// In en, this message translates to:
+  /// **'Character'**
+  String get lifecycleCertTypeCharacter;
+
+  /// No description provided for @lifecycleCertTypeGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation'**
+  String get lifecycleCertTypeGraduation;
+
+  /// No description provided for @lifecycleCertTypeBonafide.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonafide'**
+  String get lifecycleCertTypeBonafide;
+
+  /// No description provided for @lifecycleCertTypeFeeClearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee clearance'**
+  String get lifecycleCertTypeFeeClearance;
+
+  /// No description provided for @lifecycleCertTypeTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get lifecycleCertTypeTransfer;
+
+  /// No description provided for @lifecycleCertStatusValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get lifecycleCertStatusValid;
+
+  /// No description provided for @lifecycleCertStatusRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get lifecycleCertStatusRevoked;
+
+  /// No description provided for @lifecycleAlumniStatusInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get lifecycleAlumniStatusInvited;
+
+  /// No description provided for @lifecyclePurgeStatusScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get lifecyclePurgeStatusScheduled;
+
+  /// No description provided for @lifecyclePurgeStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get lifecyclePurgeStatusApproved;
+
+  /// No description provided for @lifecyclePurgeStatusExecuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Executed'**
+  String get lifecyclePurgeStatusExecuted;
+
+  /// No description provided for @lifecycleDataClassCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificates'**
+  String get lifecycleDataClassCertificates;
+
+  /// No description provided for @lifecycleDataClassGraduationPreviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation previews'**
+  String get lifecycleDataClassGraduationPreviews;
+
+  /// No description provided for @lifecycleDataClassAlumniRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Alumni records'**
+  String get lifecycleDataClassAlumniRecords;
+
+  /// No description provided for @lifecycleCertificateRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate revoked. Public verification now shows revoked status.'**
+  String get lifecycleCertificateRevoked;
+
+  /// No description provided for @lifecycleRevokeCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke certificate'**
+  String get lifecycleRevokeCertificate;
+
+  /// No description provided for @lifecycleRevokeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Revocation reason'**
+  String get lifecycleRevokeReason;
+
+  /// No description provided for @lifecycleCertificateGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate register is missing serials: {serials}.'**
+  String lifecycleCertificateGaps(String serials);
+
+  /// No description provided for @lifecycleCertificateDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate register has duplicate serials: {serials}.'**
+  String lifecycleCertificateDuplicates(String serials);
+
+  /// No description provided for @costTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage & cost'**
+  String get costTitle;
+
+  /// No description provided for @costMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month (YYYY-MM)'**
+  String get costMonth;
+
+  /// No description provided for @costApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Load statement'**
+  String get costApply;
+
+  /// No description provided for @costBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get costBranch;
+
+  /// No description provided for @costAllBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get costAllBranches;
+
+  /// No description provided for @costStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly cost statement'**
+  String get costStatement;
+
+  /// No description provided for @costTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get costTotal;
+
+  /// No description provided for @costActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get costActual;
+
+  /// No description provided for @costEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get costEstimated;
+
+  /// No description provided for @costEstimateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated values are app-side estimates, not provider invoices.'**
+  String get costEstimateNote;
+
+  /// No description provided for @costUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated'**
+  String get costUnallocated;
+
+  /// No description provided for @costActiveStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Active students'**
+  String get costActiveStudents;
+
+  /// No description provided for @costCostPerStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost per active student'**
+  String get costCostPerStudent;
+
+  /// No description provided for @costNoStudentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'No active student count for this scope.'**
+  String get costNoStudentCount;
+
+  /// No description provided for @costEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost lines or budgets for this month.'**
+  String get costEmpty;
+
+  /// No description provided for @costLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the cost statement. Try again.'**
+  String get costLoadFailed;
+
+  /// No description provided for @costOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The cost center needs a live server connection. Reconnect and retry.'**
+  String get costOffline;
+
+  /// No description provided for @costDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'A platform operator with cost permission is required.'**
+  String get costDenied;
+
+  /// No description provided for @costConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget changed on the server. Reload and try again.'**
+  String get costConflict;
+
+  /// No description provided for @costRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get costRetry;
+
+  /// No description provided for @costRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck access'**
+  String get costRecheck;
+
+  /// No description provided for @costMeterSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter event recorded.'**
+  String get costMeterSaved;
+
+  /// No description provided for @costPoolSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared pool added.'**
+  String get costPoolSaved;
+
+  /// No description provided for @costBudgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget saved.'**
+  String get costBudgetSaved;
+
+  /// No description provided for @costActiveSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Active student count saved.'**
+  String get costActiveSaved;
+
+  /// No description provided for @costSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get costSaveFailed;
+
+  /// No description provided for @costInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount.'**
+  String get costInvalidAmount;
+
+  /// No description provided for @costInvalidQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid quantity.'**
+  String get costInvalidQuantity;
+
+  /// No description provided for @costMissingField.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the required fields first.'**
+  String get costMissingField;
+
+  /// No description provided for @costMeterForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Record in-app meter event'**
+  String get costMeterForm;
+
+  /// No description provided for @costPoolForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add shared cost pool'**
+  String get costPoolForm;
+
+  /// No description provided for @costBudgetForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget, caps and alerts'**
+  String get costBudgetForm;
+
+  /// No description provided for @costActiveForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Active student count'**
+  String get costActiveForm;
+
+  /// No description provided for @costCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get costCategory;
+
+  /// No description provided for @costProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider / source'**
+  String get costProvider;
+
+  /// No description provided for @costMetricKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric key'**
+  String get costMetricKey;
+
+  /// No description provided for @costQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get costQuantity;
+
+  /// No description provided for @costUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get costUnit;
+
+  /// No description provided for @costUnitRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit rate'**
+  String get costUnitRate;
+
+  /// No description provided for @costCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get costCurrency;
+
+  /// No description provided for @costClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'Classification'**
+  String get costClassification;
+
+  /// No description provided for @costAllocationMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation method'**
+  String get costAllocationMethod;
+
+  /// No description provided for @costInvoiceRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice reference'**
+  String get costInvoiceRef;
+
+  /// No description provided for @costReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get costReason;
+
+  /// No description provided for @costRecordMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Record meter event'**
+  String get costRecordMeter;
+
+  /// No description provided for @costPoolDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get costPoolDescription;
+
+  /// No description provided for @costPoolTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get costPoolTotal;
+
+  /// No description provided for @costBasisMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage-share basis metric'**
+  String get costBasisMetric;
+
+  /// No description provided for @costRecordPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Add shared pool'**
+  String get costRecordPool;
+
+  /// No description provided for @costBudgetSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft warning'**
+  String get costBudgetSoft;
+
+  /// No description provided for @costBudgetHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard cap'**
+  String get costBudgetHard;
+
+  /// No description provided for @costBudgetAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-throttle costly channels'**
+  String get costBudgetAuto;
+
+  /// No description provided for @costBudgetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save budget'**
+  String get costBudgetSave;
+
+  /// No description provided for @costBudgetChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels to throttle'**
+  String get costBudgetChannels;
+
+  /// No description provided for @costActiveSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save active count'**
+  String get costActiveSave;
+
+  /// No description provided for @costNoBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget set for this scope.'**
+  String get costNoBudgets;
+
+  /// No description provided for @costLiveMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Live budget meter'**
+  String get costLiveMeter;
+
+  /// No description provided for @costBudgetSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {spent} of {cap}'**
+  String costBudgetSpent(String spent, String cap);
+
+  /// No description provided for @costBudgetOkLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Within budget'**
+  String get costBudgetOkLevel;
+
+  /// No description provided for @costBudgetSoftLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft warning reached'**
+  String get costBudgetSoftLevel;
+
+  /// No description provided for @costBudgetHardLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard cap reached'**
+  String get costBudgetHardLevel;
+
+  /// No description provided for @costThrottled.
+  ///
+  /// In en, this message translates to:
+  /// **'Throttled channels: {channels}'**
+  String costThrottled(String channels);
+
+  /// No description provided for @costNoThrottle.
+  ///
+  /// In en, this message translates to:
+  /// **'No channel is throttled.'**
+  String get costNoThrottle;
+
+  /// No description provided for @costAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get costAlerts;
+
+  /// No description provided for @costAlertSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft warning alert'**
+  String get costAlertSoft;
+
+  /// No description provided for @costAlertHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard cap alert'**
+  String get costAlertHard;
+
+  /// No description provided for @costLineExplanationMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} · {quantity} {unit} at {rate} per {unit}. {classification} cost, {allocation}.'**
+  String costLineExplanationMeter(
+    String provider,
+    String quantity,
+    String unit,
+    String rate,
+    String classification,
+    String allocation,
+  );
+
+  /// No description provided for @costLineExplanationShared.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider}: shared {category} cost. Allocated by {basis} usage share. {classification}.'**
+  String costLineExplanationShared(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  );
+
+  /// No description provided for @costLineExplanationUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider}: shared {category} cost not allocated because no metered {basis} usage was found or a rounding remainder stayed. {classification}.'**
+  String costLineExplanationUnallocated(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  );
+
+  /// No description provided for @costAllocationDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get costAllocationDirect;
+
+  /// No description provided for @costAllocationUsageShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocated by usage share'**
+  String get costAllocationUsageShare;
+
+  /// No description provided for @costAllocationUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated'**
+  String get costAllocationUnallocated;
+
+  /// No description provided for @costInvoiceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoice reference'**
+  String get costInvoiceNone;
+
+  /// No description provided for @costReconPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation pending'**
+  String get costReconPending;
+
+  /// No description provided for @costReconReconciled.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciled'**
+  String get costReconReconciled;
+
+  /// No description provided for @costReconVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Variance'**
+  String get costReconVariance;
+
+  /// No description provided for @costChannelSms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get costChannelSms;
+
+  /// No description provided for @costChannelWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get costChannelWhatsapp;
+
+  /// No description provided for @costChannelVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get costChannelVoice;
+
+  /// No description provided for @costChannelAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI / OCR'**
+  String get costChannelAi;
+
+  /// No description provided for @costChannelEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get costChannelEmail;
+
+  /// No description provided for @costCategoryCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud compute / database'**
+  String get costCategoryCloud;
+
+  /// No description provided for @costCategoryNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get costCategoryNetwork;
+
+  /// No description provided for @costCategoryStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage / backup'**
+  String get costCategoryStorage;
+
+  /// No description provided for @costCategorySync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get costCategorySync;
+
+  /// No description provided for @costCategorySms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get costCategorySms;
+
+  /// No description provided for @costCategoryWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get costCategoryWhatsapp;
+
+  /// No description provided for @costCategoryVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get costCategoryVoice;
+
+  /// No description provided for @costCategoryAiOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'AI / OCR'**
+  String get costCategoryAiOcr;
+
+  /// No description provided for @costCategoryEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get costCategoryEmail;
+
+  /// No description provided for @costCategoryPaymentFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment provider fees'**
+  String get costCategoryPaymentFees;
+
+  /// No description provided for @costCategoryHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware / service'**
+  String get costCategoryHardware;
+
+  /// No description provided for @costCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get costCategoryOther;
+
+  /// No description provided for @costSourceMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter event'**
+  String get costSourceMeter;
+
+  /// No description provided for @costSourceShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared allocation'**
+  String get costSourceShared;
+
+  /// No description provided for @costSourceUnallocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unallocated share'**
+  String get costSourceUnallocated;
+
+  /// No description provided for @multiBranchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-branch operations'**
+  String get multiBranchTitle;
+
+  /// No description provided for @multiBranchCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. It is not live; changes are queued on this device.'**
+  String get multiBranchCached;
+
+  /// No description provided for @multiBranchReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: your role can view the group but not change it.'**
+  String get multiBranchReadOnly;
+
+  /// No description provided for @multiBranchConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get multiBranchConflict;
+
+  /// No description provided for @multiBranchQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
+  String multiBranchQueued(int count);
+
+  /// No description provided for @multiBranchFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get multiBranchFlush;
+
+  /// No description provided for @multiBranchQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes sent.'**
+  String get multiBranchQueuedSent;
+
+  /// No description provided for @multiBranchStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still offline. Queued changes stay on this device.'**
+  String get multiBranchStillOffline;
+
+  /// No description provided for @multiBranchNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The change is queued and will retry.'**
+  String get multiBranchNoticeOffline;
+
+  /// No description provided for @multiBranchRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get multiBranchRetry;
+
+  /// No description provided for @multiBranchDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view multi-branch operations.'**
+  String get multiBranchDenied;
+
+  /// No description provided for @multiBranchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No branch figures, transfers, inter-branch entries or group fee structures yet.'**
+  String get multiBranchEmpty;
+
+  /// No description provided for @multiBranchErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved snapshot is available. Reconnect and try again.'**
+  String get multiBranchErrorOffline;
+
+  /// No description provided for @multiBranchErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this action.'**
+  String get multiBranchErrorPermission;
+
+  /// No description provided for @multiBranchErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching record was found.'**
+  String get multiBranchErrorNotFound;
+
+  /// No description provided for @multiBranchErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change.'**
+  String get multiBranchErrorConflict;
+
+  /// No description provided for @multiBranchErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get multiBranchErrorGeneric;
+
+  /// No description provided for @multiBranchDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Group dashboard'**
+  String get multiBranchDashboard;
+
+  /// No description provided for @multiBranchLiveTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Live totals (fresh branches only)'**
+  String get multiBranchLiveTotals;
+
+  /// No description provided for @multiBranchFreshBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh branches: {count}'**
+  String multiBranchFreshBranches(int count);
+
+  /// No description provided for @multiBranchStaleBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale branches: {count}'**
+  String multiBranchStaleBranches(int count);
+
+  /// No description provided for @multiBranchActiveStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Active students'**
+  String get multiBranchActiveStudents;
+
+  /// No description provided for @multiBranchCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees collected'**
+  String get multiBranchCollected;
+
+  /// No description provided for @multiBranchPerStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected per student'**
+  String get multiBranchPerStudent;
+
+  /// No description provided for @multiBranchAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get multiBranchAttendance;
+
+  /// No description provided for @multiBranchExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get multiBranchExpenses;
+
+  /// No description provided for @multiBranchHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get multiBranchHealth;
+
+  /// No description provided for @multiBranchRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank {rank}'**
+  String multiBranchRank(int rank);
+
+  /// No description provided for @multiBranchStaleBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale'**
+  String get multiBranchStaleBadge;
+
+  /// No description provided for @multiBranchRiskStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale: no sync for {hours} hours'**
+  String multiBranchRiskStale(int hours);
+
+  /// No description provided for @multiBranchRiskLowCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Low collection'**
+  String get multiBranchRiskLowCollection;
+
+  /// No description provided for @multiBranchRiskLowAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Low attendance'**
+  String get multiBranchRiskLowAttendance;
+
+  /// No description provided for @multiBranchPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for second approval'**
+  String get multiBranchPendingApproval;
+
+  /// No description provided for @multiBranchBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner morning brief'**
+  String get multiBranchBrief;
+
+  /// No description provided for @multiBranchBriefLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{branch}: {issue}'**
+  String multiBranchBriefLine(String branch, String issue);
+
+  /// No description provided for @multiBranchFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String multiBranchFromTo(String from, String to);
+
+  /// No description provided for @multiBranchNoBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'No branch figures yet.'**
+  String get multiBranchNoBranches;
+
+  /// No description provided for @multiBranchRecordBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Record branch figures'**
+  String get multiBranchRecordBranch;
+
+  /// No description provided for @multiBranchMinorUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts are in minor units (paisa).'**
+  String get multiBranchMinorUnits;
+
+  /// No description provided for @multiBranchBranchId.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch ID'**
+  String get multiBranchBranchId;
+
+  /// No description provided for @multiBranchBranchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch name'**
+  String get multiBranchBranchName;
+
+  /// No description provided for @multiBranchAsOfDate.
+  ///
+  /// In en, this message translates to:
+  /// **'As-of date (YYYY-MM-DD)'**
+  String get multiBranchAsOfDate;
+
+  /// No description provided for @multiBranchFeeCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees collected (minor)'**
+  String get multiBranchFeeCollected;
+
+  /// No description provided for @multiBranchFeeExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees expected (minor)'**
+  String get multiBranchFeeExpected;
+
+  /// No description provided for @multiBranchAttendancePresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance present'**
+  String get multiBranchAttendancePresent;
+
+  /// No description provided for @multiBranchAttendanceTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance total'**
+  String get multiBranchAttendanceTotal;
+
+  /// No description provided for @multiBranchCashIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash in (minor)'**
+  String get multiBranchCashIn;
+
+  /// No description provided for @multiBranchSaveBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Save branch figures'**
+  String get multiBranchSaveBranch;
+
+  /// No description provided for @multiBranchBranchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch figures saved.'**
+  String get multiBranchBranchSaved;
+
+  /// No description provided for @multiBranchTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Student transfers'**
+  String get multiBranchTransfers;
+
+  /// No description provided for @multiBranchNoTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'No student transfers yet.'**
+  String get multiBranchNoTransfers;
+
+  /// No description provided for @multiBranchRequestTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Request student transfer'**
+  String get multiBranchRequestTransfer;
+
+  /// No description provided for @multiBranchStudentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get multiBranchStudentId;
+
+  /// No description provided for @multiBranchStudentRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Student reference'**
+  String get multiBranchStudentRef;
+
+  /// No description provided for @multiBranchFromBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'From branch ID'**
+  String get multiBranchFromBranch;
+
+  /// No description provided for @multiBranchToBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'To branch ID'**
+  String get multiBranchToBranch;
+
+  /// No description provided for @multiBranchBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Carried balance (minor)'**
+  String get multiBranchBalance;
+
+  /// No description provided for @multiBranchReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get multiBranchReason;
+
+  /// No description provided for @multiBranchSubmitTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Request transfer'**
+  String get multiBranchSubmitTransfer;
+
+  /// No description provided for @multiBranchTransferRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer requested. It waits for a second approval.'**
+  String get multiBranchTransferRequested;
+
+  /// No description provided for @multiBranchTransferApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer approved. Paired ledger entries posted.'**
+  String get multiBranchTransferApproved;
+
+  /// No description provided for @multiBranchApproveTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve transfer'**
+  String get multiBranchApproveTransfer;
+
+  /// No description provided for @multiBranchReverseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal reason'**
+  String get multiBranchReverseReason;
+
+  /// No description provided for @multiBranchReverseTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse transfer'**
+  String get multiBranchReverseTransfer;
+
+  /// No description provided for @multiBranchTransferReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer reversed. Paired reversal entries posted.'**
+  String get multiBranchTransferReversed;
+
+  /// No description provided for @multiBranchReversibleUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversible until {at}'**
+  String multiBranchReversibleUntil(String at);
+
+  /// No description provided for @multiBranchStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get multiBranchStatusPending;
+
+  /// No description provided for @multiBranchStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get multiBranchStatusApproved;
+
+  /// No description provided for @multiBranchStatusReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get multiBranchStatusReversed;
+
+  /// No description provided for @multiBranchStatusPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted'**
+  String get multiBranchStatusPosted;
+
+  /// No description provided for @multiBranchStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get multiBranchStatusDraft;
+
+  /// No description provided for @multiBranchStatusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get multiBranchStatusPublished;
+
+  /// No description provided for @multiBranchHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get multiBranchHistory;
+
+  /// No description provided for @multiBranchLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch ledger'**
+  String get multiBranchLedger;
+
+  /// No description provided for @multiBranchNoInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'No inter-branch entries yet.'**
+  String get multiBranchNoInterBranch;
+
+  /// No description provided for @multiBranchPostInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Post inter-branch entry'**
+  String get multiBranchPostInterBranch;
+
+  /// No description provided for @multiBranchAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (minor)'**
+  String get multiBranchAmount;
+
+  /// No description provided for @multiBranchDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get multiBranchDescription;
+
+  /// No description provided for @multiBranchSubmitInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Request entry'**
+  String get multiBranchSubmitInterBranch;
+
+  /// No description provided for @multiBranchInterBranchRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch entry requested. It waits for a second approval.'**
+  String get multiBranchInterBranchRequested;
+
+  /// No description provided for @multiBranchInterBranchApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch entry approved and posted.'**
+  String get multiBranchInterBranchApproved;
+
+  /// No description provided for @multiBranchApproveInterBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve entry'**
+  String get multiBranchApproveInterBranch;
+
+  /// No description provided for @multiBranchConsolidated.
+  ///
+  /// In en, this message translates to:
+  /// **'Consolidated books'**
+  String get multiBranchConsolidated;
+
+  /// No description provided for @multiBranchNetted.
+  ///
+  /// In en, this message translates to:
+  /// **'Netted balances'**
+  String get multiBranchNetted;
+
+  /// No description provided for @multiBranchNoNetted.
+  ///
+  /// In en, this message translates to:
+  /// **'No netted balances yet.'**
+  String get multiBranchNoNetted;
+
+  /// No description provided for @multiBranchEliminations.
+  ///
+  /// In en, this message translates to:
+  /// **'Inter-branch eliminations'**
+  String get multiBranchEliminations;
+
+  /// No description provided for @multiBranchGroupNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Group net (must be zero)'**
+  String get multiBranchGroupNet;
+
+  /// No description provided for @multiBranchNetPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Net position'**
+  String get multiBranchNetPosition;
+
+  /// No description provided for @multiBranchFeeStructures.
+  ///
+  /// In en, this message translates to:
+  /// **'Group fee structures'**
+  String get multiBranchFeeStructures;
+
+  /// No description provided for @multiBranchNoFees.
+  ///
+  /// In en, this message translates to:
+  /// **'No group fee structures yet.'**
+  String get multiBranchNoFees;
+
+  /// No description provided for @multiBranchCreateStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group fee structure'**
+  String get multiBranchCreateStructure;
+
+  /// No description provided for @multiBranchStructureName.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure name'**
+  String get multiBranchStructureName;
+
+  /// No description provided for @multiBranchEffectiveFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective from (YYYY-MM-DD)'**
+  String get multiBranchEffectiveFrom;
+
+  /// No description provided for @multiBranchHeadCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Head code'**
+  String get multiBranchHeadCode;
+
+  /// No description provided for @multiBranchHeadLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Head label'**
+  String get multiBranchHeadLabel;
+
+  /// No description provided for @multiBranchHeadAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Head amount (minor)'**
+  String get multiBranchHeadAmount;
+
+  /// No description provided for @multiBranchHeadLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock this head (no branch override)'**
+  String get multiBranchHeadLocked;
+
+  /// No description provided for @multiBranchPublishNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish now'**
+  String get multiBranchPublishNow;
+
+  /// No description provided for @multiBranchCreateStructureAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create structure'**
+  String get multiBranchCreateStructureAction;
+
+  /// No description provided for @multiBranchStructureCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Group fee structure created.'**
+  String get multiBranchStructureCreated;
+
+  /// No description provided for @multiBranchPublishStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get multiBranchPublishStructure;
+
+  /// No description provided for @multiBranchStructurePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Group fee structure published.'**
+  String get multiBranchStructurePublished;
+
+  /// No description provided for @multiBranchAddOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Add branch override'**
+  String get multiBranchAddOverride;
+
+  /// No description provided for @multiBranchOverrideBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Override branch ID'**
+  String get multiBranchOverrideBranch;
+
+  /// No description provided for @multiBranchOverrideAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Override amount (minor)'**
+  String get multiBranchOverrideAmount;
+
+  /// No description provided for @multiBranchOverrideSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch override saved.'**
+  String get multiBranchOverrideSaved;
+
+  /// No description provided for @multiBranchSaveOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Save override'**
+  String get multiBranchSaveOverride;
+
+  /// No description provided for @multiBranchOverrideReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Override reason'**
+  String get multiBranchOverrideReason;
+
+  /// No description provided for @multiBranchVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String multiBranchVersion(int version);
+
+  /// No description provided for @multiBranchLockedHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get multiBranchLockedHead;
+
+  /// No description provided for @multiBranchOverrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides'**
+  String get multiBranchOverrides;
+
+  /// No description provided for @navHostel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get navHostel;
+
+  /// No description provided for @hostelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel and boarding'**
+  String get hostelTitle;
+
+  /// No description provided for @hostelCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. It is not live; changes are queued on this device.'**
+  String get hostelCached;
+
+  /// No description provided for @hostelReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: your role can view the hostel but not change it.'**
+  String get hostelReadOnly;
+
+  /// No description provided for @hostelQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
+  String hostelQueued(int count);
+
+  /// No description provided for @hostelFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get hostelFlush;
+
+  /// No description provided for @hostelStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still offline. Queued changes stay on this device.'**
+  String get hostelStillOffline;
+
+  /// No description provided for @hostelNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The change is queued and will retry.'**
+  String get hostelNoticeOffline;
+
+  /// No description provided for @hostelQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes sent.'**
+  String get hostelQueuedSent;
+
+  /// No description provided for @hostelRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostelRetry;
+
+  /// No description provided for @hostelDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view hostel operations.'**
+  String get hostelDenied;
+
+  /// No description provided for @hostelEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms, residents, roll calls or passes yet.'**
+  String get hostelEmpty;
+
+  /// No description provided for @hostelErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved snapshot is available. Reconnect and try again.'**
+  String get hostelErrorOffline;
+
+  /// No description provided for @hostelErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this action.'**
+  String get hostelErrorPermission;
+
+  /// No description provided for @hostelErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching record was found.'**
+  String get hostelErrorNotFound;
+
+  /// No description provided for @hostelErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change.'**
+  String get hostelErrorConflict;
+
+  /// No description provided for @hostelErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get hostelErrorGeneric;
+
+  /// No description provided for @hostelRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms and beds'**
+  String get hostelRooms;
+
+  /// No description provided for @hostelNoRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'No hostel rooms yet.'**
+  String get hostelNoRooms;
+
+  /// No description provided for @hostelRoomId.
+  ///
+  /// In en, this message translates to:
+  /// **'Room ID (edit only)'**
+  String get hostelRoomId;
+
+  /// No description provided for @hostelRoomName.
+  ///
+  /// In en, this message translates to:
+  /// **'Room name'**
+  String get hostelRoomName;
+
+  /// No description provided for @hostelCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get hostelCapacity;
+
+  /// No description provided for @hostelWarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Warden'**
+  String get hostelWarden;
+
+  /// No description provided for @hostelWing.
+  ///
+  /// In en, this message translates to:
+  /// **'Wing'**
+  String get hostelWing;
+
+  /// No description provided for @hostelSaveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Save room'**
+  String get hostelSaveRoom;
+
+  /// No description provided for @hostelRoomSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Room saved.'**
+  String get hostelRoomSaved;
+
+  /// No description provided for @hostelOccupied.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupied {count} of {capacity}'**
+  String hostelOccupied(int count, int capacity);
+
+  /// No description provided for @hostelResidents.
+  ///
+  /// In en, this message translates to:
+  /// **'Residents'**
+  String get hostelResidents;
+
+  /// No description provided for @hostelNoResidents.
+  ///
+  /// In en, this message translates to:
+  /// **'No residents yet.'**
+  String get hostelNoResidents;
+
+  /// No description provided for @hostelStudentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get hostelStudentId;
+
+  /// No description provided for @hostelStudentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Student reference'**
+  String get hostelStudentReference;
+
+  /// No description provided for @hostelRoomIdField.
+  ///
+  /// In en, this message translates to:
+  /// **'Room ID'**
+  String get hostelRoomIdField;
+
+  /// No description provided for @hostelBedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed code'**
+  String get hostelBedCode;
+
+  /// No description provided for @hostelGuardianRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian reference'**
+  String get hostelGuardianRef;
+
+  /// No description provided for @hostelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get hostelReason;
+
+  /// No description provided for @hostelSaveResident.
+  ///
+  /// In en, this message translates to:
+  /// **'Save allocation'**
+  String get hostelSaveResident;
+
+  /// No description provided for @hostelResidentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocation saved.'**
+  String get hostelResidentSaved;
+
+  /// No description provided for @hostelHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get hostelHistory;
+
+  /// No description provided for @hostelStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get hostelStatusActive;
+
+  /// No description provided for @hostelStatusOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave'**
+  String get hostelStatusOnLeave;
+
+  /// No description provided for @hostelStatusCheckedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out'**
+  String get hostelStatusCheckedOut;
+
+  /// No description provided for @hostelRollCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Night roll call and lights-out'**
+  String get hostelRollCalls;
+
+  /// No description provided for @hostelNoRollCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'No roll-call records yet.'**
+  String get hostelNoRollCalls;
+
+  /// No description provided for @hostelRollDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll-call date (YYYY-MM-DD)'**
+  String get hostelRollDate;
+
+  /// No description provided for @hostelSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get hostelSession;
+
+  /// No description provided for @hostelSessionEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get hostelSessionEvening;
+
+  /// No description provided for @hostelSessionNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get hostelSessionNight;
+
+  /// No description provided for @hostelResidentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident ID'**
+  String get hostelResidentId;
+
+  /// No description provided for @hostelRollStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll status'**
+  String get hostelRollStatus;
+
+  /// No description provided for @hostelRollPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Present'**
+  String get hostelRollPresent;
+
+  /// No description provided for @hostelRollAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get hostelRollAbsent;
+
+  /// No description provided for @hostelRollOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave'**
+  String get hostelRollOnLeave;
+
+  /// No description provided for @hostelLightsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights-out time (HH:MM)'**
+  String get hostelLightsOut;
+
+  /// No description provided for @hostelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get hostelNote;
+
+  /// No description provided for @hostelRecordRollCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Record roll call'**
+  String get hostelRecordRollCall;
+
+  /// No description provided for @hostelRollSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll call recorded.'**
+  String get hostelRollSaved;
+
+  /// No description provided for @hostelAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian alerts'**
+  String get hostelAlerts;
+
+  /// No description provided for @hostelNoAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'No guardian alerts yet.'**
+  String get hostelNoAlerts;
+
+  /// No description provided for @hostelAlertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{reference}: {message}'**
+  String hostelAlertBody(String reference, String message);
+
+  /// No description provided for @hostelPasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-out and visitor passes'**
+  String get hostelPasses;
+
+  /// No description provided for @hostelNoPasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No passes yet.'**
+  String get hostelNoPasses;
+
+  /// No description provided for @hostelPassType.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass type'**
+  String get hostelPassType;
+
+  /// No description provided for @hostelPassLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave-out'**
+  String get hostelPassLeave;
+
+  /// No description provided for @hostelPassVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor'**
+  String get hostelPassVisitor;
+
+  /// No description provided for @hostelFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From date (YYYY-MM-DD)'**
+  String get hostelFromDate;
+
+  /// No description provided for @hostelToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'To date (YYYY-MM-DD)'**
+  String get hostelToDate;
+
+  /// No description provided for @hostelVisitorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor name'**
+  String get hostelVisitorName;
+
+  /// No description provided for @hostelVisitorContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor contact'**
+  String get hostelVisitorContact;
+
+  /// No description provided for @hostelPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get hostelPurpose;
+
+  /// No description provided for @hostelRequestPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Request pass'**
+  String get hostelRequestPass;
+
+  /// No description provided for @hostelPassRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass requested.'**
+  String get hostelPassRequested;
+
+  /// No description provided for @hostelPassCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass code {code} — keep it safe; shown once.'**
+  String hostelPassCode(String code);
+
+  /// No description provided for @hostelApprovePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian approve'**
+  String get hostelApprovePass;
+
+  /// No description provided for @hostelExitPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Check out'**
+  String get hostelExitPass;
+
+  /// No description provided for @hostelReturnPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Record return'**
+  String get hostelReturnPass;
+
+  /// No description provided for @hostelVisitorCheckin.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor check in'**
+  String get hostelVisitorCheckin;
+
+  /// No description provided for @hostelVisitorCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor check out'**
+  String get hostelVisitorCheckout;
+
+  /// No description provided for @hostelPassApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass approved.'**
+  String get hostelPassApproved;
+
+  /// No description provided for @hostelPassExited.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave checkout recorded.'**
+  String get hostelPassExited;
+
+  /// No description provided for @hostelPassReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Return recorded.'**
+  String get hostelPassReturned;
+
+  /// No description provided for @hostelVisitorIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor checked in.'**
+  String get hostelVisitorIn;
+
+  /// No description provided for @hostelVisitorOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor checked out.'**
+  String get hostelVisitorOut;
+
+  /// No description provided for @hostelPassCodeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor OTP code'**
+  String get hostelPassCodeField;
+
+  /// No description provided for @hostelPassStatusPendingGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending guardian'**
+  String get hostelPassStatusPendingGuardian;
+
+  /// No description provided for @hostelPassStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get hostelPassStatusApproved;
+
+  /// No description provided for @hostelPassStatusCheckedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out'**
+  String get hostelPassStatusCheckedOut;
+
+  /// No description provided for @hostelPassStatusReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get hostelPassStatusReturned;
+
+  /// No description provided for @hostelPassStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get hostelPassStatusPending;
+
+  /// No description provided for @hostelPassStatusCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get hostelPassStatusCheckedIn;
+
+  /// No description provided for @hostelLateReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Late return'**
+  String get hostelLateReturn;
+
+  /// No description provided for @hostelMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement log'**
+  String get hostelMovements;
+
+  /// No description provided for @hostelNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No movements yet.'**
+  String get hostelNoMovements;
+
+  /// No description provided for @hostelMoveLeaveExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave exit'**
+  String get hostelMoveLeaveExit;
+
+  /// No description provided for @hostelMoveLeaveReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave return'**
+  String get hostelMoveLeaveReturn;
+
+  /// No description provided for @hostelMoveVisitorIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor in'**
+  String get hostelMoveVisitorIn;
+
+  /// No description provided for @hostelMoveVisitorOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor out'**
+  String get hostelMoveVisitorOut;
+
+  /// No description provided for @hostelMoveBedTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed transfer'**
+  String get hostelMoveBedTransfer;
+
+  /// No description provided for @hostelMoveBedAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed allocation'**
+  String get hostelMoveBedAllocation;
 }
 
 class _AppLocalizationsDelegate

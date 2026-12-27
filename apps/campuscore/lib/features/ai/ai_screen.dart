@@ -14,7 +14,6 @@ class AiScreen extends StatefulWidget {
   const AiScreen({
     super.key,
     required this.repository,
-    this.canRead = true,
     this.canUse = true,
     this.canReview = true,
     this.canManage = true,
@@ -22,7 +21,6 @@ class AiScreen extends StatefulWidget {
   });
 
   final AiRepository repository;
-  final bool canRead;
   final bool canUse;
   final bool canReview;
   final bool canManage;
@@ -218,9 +216,16 @@ class _AiScreenState extends State<AiScreen> {
 
   Widget _statusSection(BuildContext context) {
     final status = _overview.status;
+    // The fallback sentence is localised here; the server message stays English.
+    final level = switch (status.fallback) {
+      'off' => _t(context, 'AI is switched off for this school. Screens work without AI.', 'اس اسکول کے لیے اے آئی بند ہے۔ اسکرینیں اے آئی کے بغیر کام کرتی ہیں۔'),
+      'local' => _t(context, 'Local rules fallback is active. No data leaves the device.', 'لوکل رولز فال بیک فعال ہے۔ کوئی ڈیٹا ڈیوائس سے باہر نہیں جاتا۔'),
+      'cloud' => _t(context, 'Cloud provider fallback is active.', 'کلاؤڈ فراہم کنندہ فال بیک فعال ہے۔'),
+      _ => _t(context, 'No AI provider is enabled. Screens work without AI.', 'کوئی اے آئی فراہم کنندہ فعال نہیں۔ اسکرینیں اے آئی کے بغیر کام کرتی ہیں۔'),
+    };
     final fallback = _cached
         ? _t(context, 'Offline fallback level: ${status.fallback}. Saved AI records are shown; calls and reviews need a connection.', 'آف لائن فال بیک لیول: ${status.fallback}۔ محفوظ اے آئی ریکارڈ دکھائے جا رہے ہیں؛ کال اور جائزے کے لیے کنکشن درکار ہے۔')
-        : _t(context, '${status.message} Fallback level: ${status.fallback}.', '${status.message} فال بیک لیول: ${status.fallback}۔');
+        : _t(context, '$level Fallback level: ${status.fallback}.', '$level فال بیک لیول: ${status.fallback}۔');
     return _banner('ai-fallback', fallback);
   }
 

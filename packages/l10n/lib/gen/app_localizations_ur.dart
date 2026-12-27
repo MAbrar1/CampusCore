@@ -98,6 +98,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navPublic => 'عوامی ویب سائٹ';
 
   @override
+  String get navLifecycle => 'لائف سائیکل';
+
+  @override
+  String get navMultiBranch => 'ملٹی برانچ';
+
+  @override
   String get navAi => 'اے آئی اسسٹنٹ';
 
   @override
@@ -1296,4 +1302,1477 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get admissionsPreviousSchool => 'پچھلا اسکول';
+
+  @override
+  String get lifecycleTitle => 'لائف سائیکل، گریجویشن اور ایلومنی';
+
+  @override
+  String get lifecycleCached =>
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ براہ راست نہیں؛ تبدیلیاں اسی ڈیوائس پر قطار میں ہیں۔';
+
+  @override
+  String lifecycleCachedFrom(String at) {
+    return 'محفوظ اسنیپ شاٹ $at سے دکھایا جا رہا ہے۔ یہ براہ راست نہیں؛ تبدیلیاں اسی ڈیوائس پر قطار میں ہیں۔';
+  }
+
+  @override
+  String get lifecycleReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار ریکارڈ دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String get lifecycleConflict =>
+      'کسی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String lifecycleQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کے انتظار میں ہیں۔',
+      one: '1 تبدیلی بھیجنے کے انتظار میں ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lifecycleNoticeQueued =>
+      'اس ڈیوائس پر محفوظ ہو گیا۔ کنکشن آنے پر ترتیب سے بھیجا جائے گا۔';
+
+  @override
+  String get lifecycleNoticeOffline =>
+      'کنکشن نہیں۔ تبدیلی آؤٹ باکس میں محفوظ ہے اور بعد میں بھیجی جائے گی۔';
+
+  @override
+  String get lifecycleNoticeStillOffline =>
+      'ابھی بھی کنکشن نہیں۔ قطار میں تبدیلیاں اس ڈیوائس پر محفوظ ہیں۔';
+
+  @override
+  String get lifecycleNoticeQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get lifecycleRetry => 'دوبارہ کوشش';
+
+  @override
+  String get lifecycleFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get lifecycleEmpty =>
+      'ابھی کوئی لائف سائیکل ریکارڈ نہیں۔ شروع کرنے کے لیے ایک شخص درج کریں۔';
+
+  @override
+  String get lifecycleWindows => 'ونڈوز';
+
+  @override
+  String lifecycleWindowsSummary(int grace, int undo) {
+    return 'گریس ونڈو: $grace دن۔ انڈو ونڈو: $undo دن۔';
+  }
+
+  @override
+  String get lifecycleGraceDays => 'گریس دن';
+
+  @override
+  String get lifecycleUndoDays => 'انڈو دن';
+
+  @override
+  String get lifecycleSaveWindows => 'ونڈوز محفوظ کریں';
+
+  @override
+  String get lifecyclePeople => 'افراد کی لائف سائیکل';
+
+  @override
+  String get lifecycleNoPeople => 'ابھی کوئی شخص نہیں۔';
+
+  @override
+  String get lifecycleCohort => 'کوہورٹ';
+
+  @override
+  String get lifecycleEffective => 'مؤثر';
+
+  @override
+  String get lifecycleGraceUntil => 'گریس تک';
+
+  @override
+  String get lifecycleLoginBanned => 'لاگ ان رسائی بند ہے۔';
+
+  @override
+  String get lifecycleIdentifierRetired => 'طالب علم شناخت نمبر ریٹائر ہو گیا۔';
+
+  @override
+  String get lifecycleParentAccessEnded => 'والدین کی رسائی ختم ہو گئی۔';
+
+  @override
+  String get lifecycleClearance => 'کلیئرنس';
+
+  @override
+  String get lifecycleDuesPending => 'بقایا واجبات';
+
+  @override
+  String get lifecycleHold => 'ہولڈ';
+
+  @override
+  String get lifecycleHistory => 'تاریخ';
+
+  @override
+  String get lifecycleRegisterPerson => 'شخص درج کریں';
+
+  @override
+  String get lifecycleKind => 'قسم (طالب علم/عملہ)';
+
+  @override
+  String get lifecycleReference => 'حوالہ';
+
+  @override
+  String get lifecycleDuesOutstanding => 'بقایا واجبات (معمولی رقم)';
+
+  @override
+  String get lifecycleClearanceHold => 'کلیئرنس ہولڈ';
+
+  @override
+  String get lifecycleRegister => 'درج کریں';
+
+  @override
+  String get lifecycleApplyTransitionHeading => 'منتقلی یا انڈو کریں';
+
+  @override
+  String get lifecyclePersonId => 'شخص آئی ڈی';
+
+  @override
+  String get lifecycleToState => 'نئی حالت';
+
+  @override
+  String get lifecycleEffectiveDate => 'مؤثر تاریخ';
+
+  @override
+  String get lifecycleReason => 'وجہ';
+
+  @override
+  String get lifecycleApplyTransition => 'منتقلی نافذ کریں';
+
+  @override
+  String get lifecycleTransitionId => 'منتقلی آئی ڈی';
+
+  @override
+  String get lifecycleUndoReason => 'انڈو کی وجہ';
+
+  @override
+  String get lifecycleUndoTransition => 'منتقلی واپس کریں';
+
+  @override
+  String get lifecycleSettingsSaved => 'ونڈوز محفوظ ہو گئیں۔';
+
+  @override
+  String get lifecyclePersonRegistered => 'شخص درج ہو گیا۔';
+
+  @override
+  String get lifecycleTransitionApplied =>
+      'منتقلی نافذ ہو گئی۔ تاریخ کا اندراج محفوظ ہے۔';
+
+  @override
+  String get lifecycleTransitionUndone =>
+      'منتقلی واپس ہو گئی؛ تصحیح کا اندراج شامل ہو گیا۔';
+
+  @override
+  String get lifecycleGraduation => 'گریجویشن';
+
+  @override
+  String get lifecyclePreviewDryRun => 'ڈرائی رن پیش منظر';
+
+  @override
+  String get lifecycleDryRunSaved =>
+      'ڈرائی رن محفوظ ہو گیا۔ کچھ تبدیل نہیں ہوا۔';
+
+  @override
+  String lifecycleDryRunResult(String id, int ready, int blocked) {
+    return 'ڈرائی رن $id: $ready تیار، $blocked رکے ہوئے۔';
+  }
+
+  @override
+  String get lifecycleDryRunId => 'ڈرائی رن آئی ڈی';
+
+  @override
+  String get lifecycleCommitReason => 'کمیٹ کی وجہ';
+
+  @override
+  String get lifecycleCommitGraduation => 'گریجویشن مکمل کریں';
+
+  @override
+  String get lifecycleGraduationCommitted =>
+      'گریجویشن مکمل ہو گئی۔ افراد پاس آؤٹ ہوئے اور ایلومنی دعوتیں بن گئیں۔';
+
+  @override
+  String get lifecycleOverrideBy => 'کلیئرنس اوور رائیڈ (دوسرا شخص)';
+
+  @override
+  String get lifecycleOverrideReason => 'اوور رائیڈ کی وجہ';
+
+  @override
+  String get lifecyclePeopleUnit => 'افراد';
+
+  @override
+  String get lifecycleUndoUntil => 'انڈو تک';
+
+  @override
+  String get lifecycleClearanceOverride => 'کلیئرنس اوور رائیڈ';
+
+  @override
+  String get lifecycleGraduationRunId => 'گریجویشن رن آئی ڈی';
+
+  @override
+  String get lifecycleUndoGraduation => 'گریجویشن واپس کریں';
+
+  @override
+  String get lifecycleGraduationUndone =>
+      'گریجویشن انڈو ونڈو میں واپس کر دی گئی۔';
+
+  @override
+  String get lifecycleCertificates => 'اسناد';
+
+  @override
+  String get lifecycleNoCertificates => 'ابھی کوئی سند جاری نہیں ہوئی۔';
+
+  @override
+  String get lifecycleDuplicate => 'نقل';
+
+  @override
+  String get lifecycleCertificateType => 'قسم (چھٹی، کردار، گریجویشن)';
+
+  @override
+  String get lifecycleDuplicateApprovedBy => 'نقل کی منظوری دہندہ';
+
+  @override
+  String get lifecycleDuplicateReason => 'نقل کی وجہ';
+
+  @override
+  String get lifecycleIssueCertificate => 'سند جاری کریں';
+
+  @override
+  String get lifecycleCertificateIssued =>
+      'سند شاخ کے منفرد سیریل کے ساتھ جاری ہو گئی۔';
+
+  @override
+  String lifecycleVerifyToken(String token, String qr) {
+    return 'تصدیقی ٹوکن (ایک بار دکھایا گیا): $token۔ کیو آر: $qr';
+  }
+
+  @override
+  String get lifecycleAlumni => 'ایلومنی اور عطیات';
+
+  @override
+  String get lifecycleNoAlumni => 'ابھی کوئی ایلومنی ریکارڈ نہیں۔';
+
+  @override
+  String get lifecycleAlumniId => 'ایلومنی آئی ڈی';
+
+  @override
+  String get lifecycleAmountMinor => 'رقم (معمولی)';
+
+  @override
+  String get lifecycleCurrency => 'کرنسی';
+
+  @override
+  String get lifecycleRecordDonation => 'عطیہ درج کریں';
+
+  @override
+  String get lifecycleDonationRecorded =>
+      'عطیہ رسید کے ساتھ کھاتے میں درج ہو گیا؛ فیس کے مجموعے میں شامل نہیں۔';
+
+  @override
+  String get lifecycleFeeTotalsExcluded => 'فیس مجموعے سے خارج';
+
+  @override
+  String get lifecycleJournal => 'جرنل';
+
+  @override
+  String get lifecycleRetentionRules => 'برقراری کے اصول';
+
+  @override
+  String get lifecycleNoRetention => 'ابھی کوئی برقراری اصول نہیں۔';
+
+  @override
+  String get lifecycleDays => 'دن';
+
+  @override
+  String get lifecycleDataClass => 'ڈیٹا کلاس';
+
+  @override
+  String get lifecycleRetentionDays => 'برقراری کے دن';
+
+  @override
+  String get lifecycleSaveRetention => 'برقراری محفوظ کریں';
+
+  @override
+  String get lifecycleRetentionSaved => 'برقراری اصول محفوظ ہو گیا۔';
+
+  @override
+  String get lifecyclePurges => 'برقراری کی صفائی';
+
+  @override
+  String get lifecycleNoPurges => 'ابھی کوئی صفائی درخواست نہیں۔';
+
+  @override
+  String get lifecycleScheduledFor => 'شیڈول';
+
+  @override
+  String get lifecycleExportOffered => 'ایکسپورٹ پیشکش';
+
+  @override
+  String get lifecycleProof => 'ثبوت';
+
+  @override
+  String get lifecycleApprovePurge => 'صفائی منظور کریں';
+
+  @override
+  String get lifecyclePurgeApproved => 'صفائی کی منظوری دوسرے شخص نے دی۔';
+
+  @override
+  String get lifecycleExecutePurge => 'صفائی نافذ کریں';
+
+  @override
+  String get lifecyclePurgeExecuted => 'صفائی ثبوت ہیش کے ساتھ مکمل ہوئی۔';
+
+  @override
+  String get lifecycleExportBeforePurge => 'صفائی سے پہلے ایکسپورٹ پیش کی گئی';
+
+  @override
+  String get lifecycleSchedulePurge => 'صفائی شیڈول کریں';
+
+  @override
+  String get lifecyclePurgeScheduled =>
+      'صفائی شیڈول ہو گئی۔ اسے دوسرے شخص کی منظوری درکار ہے اور یہ مقررہ وقت پر ہی چلے گی۔';
+
+  @override
+  String get lifecycleDenied =>
+      'اجازت نہیں: آپ کا کردار لائف سائیکل ریکارڈ نہیں دیکھ سکتا۔';
+
+  @override
+  String get lifecycleYes => 'ہاں';
+
+  @override
+  String get lifecycleNo => 'نہیں';
+
+  @override
+  String get lifecycleErrorOffline =>
+      'یہ ڈیوائس سرور تک نہیں پہنچ سکتی۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleErrorPermission =>
+      'آپ کا کردار اس برانچ میں یہ کام نہیں کر سکتا۔';
+
+  @override
+  String get lifecycleErrorConflict =>
+      'سرور نے تبدیلی روک دی کیونکہ کوئی اصول پورا نہیں ہوا۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleErrorNotFound =>
+      'ریکارڈ نہیں ملا۔ تازہ کریں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleErrorGeneric =>
+      'لائف سائیکل کی درخواست ناکام ہو گئی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get lifecycleKindStudent => 'طالب علم';
+
+  @override
+  String get lifecycleKindStaff => 'عملہ';
+
+  @override
+  String get lifecycleStateActive => 'فعال';
+
+  @override
+  String get lifecycleStateGraduating => 'گریجویشن میں';
+
+  @override
+  String get lifecycleStatePassedOut => 'پاس آؤٹ';
+
+  @override
+  String get lifecycleStateGrace => 'گریس';
+
+  @override
+  String get lifecycleStateDeactivated => 'غیر فعال';
+
+  @override
+  String get lifecycleStateArchived => 'محفوظ شدہ';
+
+  @override
+  String get lifecycleStateVerificationOnly => 'صرف تصدیق';
+
+  @override
+  String get lifecycleStateWithdrawn => 'دستبردار';
+
+  @override
+  String get lifecycleStateTransferred => 'منتقل';
+
+  @override
+  String get lifecycleGradStatusCommitted => 'مکمل';
+
+  @override
+  String get lifecycleGradStatusUndone => 'واپس شدہ';
+
+  @override
+  String get lifecycleCertTypeLeaving => 'چھٹی';
+
+  @override
+  String get lifecycleCertTypeCharacter => 'کردار';
+
+  @override
+  String get lifecycleCertTypeGraduation => 'گریجویشن';
+
+  @override
+  String get lifecycleCertTypeBonafide => 'تصدیق نامہ';
+
+  @override
+  String get lifecycleCertTypeFeeClearance => 'فیس کلیئرنس';
+
+  @override
+  String get lifecycleCertTypeTransfer => 'منتقلی سند';
+
+  @override
+  String get lifecycleCertStatusValid => 'درست';
+
+  @override
+  String get lifecycleCertStatusRevoked => 'منسوخ';
+
+  @override
+  String get lifecycleAlumniStatusInvited => 'مدعو';
+
+  @override
+  String get lifecyclePurgeStatusScheduled => 'شیڈول شدہ';
+
+  @override
+  String get lifecyclePurgeStatusApproved => 'منظور شدہ';
+
+  @override
+  String get lifecyclePurgeStatusExecuted => 'مکمل شدہ';
+
+  @override
+  String get lifecycleDataClassCertificates => 'اسناد';
+
+  @override
+  String get lifecycleDataClassGraduationPreviews => 'گریجویشن پیش منظر';
+
+  @override
+  String get lifecycleDataClassAlumniRecords => 'ایلومنی ریکارڈز';
+
+  @override
+  String get lifecycleCertificateRevoked =>
+      'سند منسوخ ہو گئی۔ عوامی تصدیق اب منسوخ حیثیت دکھاتی ہے۔';
+
+  @override
+  String get lifecycleRevokeCertificate => 'سند منسوخ کریں';
+
+  @override
+  String get lifecycleRevokeReason => 'منسوخی کی وجہ';
+
+  @override
+  String lifecycleCertificateGaps(String serials) {
+    return 'سند رجسٹر میں غائب سیریل: $serials۔';
+  }
+
+  @override
+  String lifecycleCertificateDuplicates(String serials) {
+    return 'سند رجسٹر میں دہرے سیریل: $serials۔';
+  }
+
+  @override
+  String get costTitle => 'استعمال اور لاگت';
+
+  @override
+  String get costMonth => 'مہینہ (YYYY-MM)';
+
+  @override
+  String get costApply => 'گوشوارہ دکھائیں';
+
+  @override
+  String get costBranch => 'برانچ';
+
+  @override
+  String get costAllBranches => 'تمام برانچیں';
+
+  @override
+  String get costStatement => 'ماہانہ لاگت گوشوارہ';
+
+  @override
+  String get costTotal => 'کل';
+
+  @override
+  String get costActual => 'حقیقی';
+
+  @override
+  String get costEstimated => 'متوقع';
+
+  @override
+  String get costEstimateNote =>
+      'متوقع اقدار ایپ کے اندازے ہیں، فراہم کنندہ کے انوائس نہیں۔';
+
+  @override
+  String get costUnallocated => 'غیر تقسیم شدہ';
+
+  @override
+  String get costActiveStudents => 'فعال طلبہ';
+
+  @override
+  String get costCostPerStudent => 'فی فعال طالب علم لاگت';
+
+  @override
+  String get costNoStudentCount =>
+      'اس دائرے کے لیے فعال طلبہ کی تعداد درج نہیں۔';
+
+  @override
+  String get costEmpty => 'اس مہینے کوئی لاگت سطر یا بجٹ نہیں۔';
+
+  @override
+  String get costLoadFailed =>
+      'لاگت گوشوارہ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get costOffline =>
+      'لاگت مرکز کو سرور سے لائیو کنکشن چاہیے۔ کنکشن بحال کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get costDenied => 'لاگت کی اجازت والا پلیٹ فارم آپریٹر درکار ہے۔';
+
+  @override
+  String get costConflict => 'سرور پر بجٹ بدل گیا۔ دوبارہ لوڈ کر کے کوشش کریں۔';
+
+  @override
+  String get costRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get costRecheck => 'رسائی دوبارہ دیکھیں';
+
+  @override
+  String get costMeterSaved => 'میٹر واقعہ درج ہو گیا۔';
+
+  @override
+  String get costPoolSaved => 'مشترکہ لاگت پول شامل ہو گیا۔';
+
+  @override
+  String get costBudgetSaved => 'بجٹ محفوظ ہو گیا۔';
+
+  @override
+  String get costActiveSaved => 'فعال طلبہ کی تعداد محفوظ ہو گئی۔';
+
+  @override
+  String get costSaveFailed => 'محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get costInvalidAmount => 'درست رقم درج کریں۔';
+
+  @override
+  String get costInvalidQuantity => 'درست مقدار درج کریں۔';
+
+  @override
+  String get costMissingField => 'پہلے ضروری خانے بھریں۔';
+
+  @override
+  String get costMeterForm => 'ایپ میٹر واقعہ درج کریں';
+
+  @override
+  String get costPoolForm => 'مشترکہ لاگت پول شامل کریں';
+
+  @override
+  String get costBudgetForm => 'بجٹ، حدیں اور انتباہات';
+
+  @override
+  String get costActiveForm => 'فعال طلبہ کی تعداد';
+
+  @override
+  String get costCategory => 'قسم';
+
+  @override
+  String get costProvider => 'فراہم کنندہ / ذریعہ';
+
+  @override
+  String get costMetricKey => 'میٹرک';
+
+  @override
+  String get costQuantity => 'مقدار';
+
+  @override
+  String get costUnit => 'اکائی';
+
+  @override
+  String get costUnitRate => 'فی اکائی نرخ';
+
+  @override
+  String get costCurrency => 'کرنسی';
+
+  @override
+  String get costClassification => 'درجہ بندی';
+
+  @override
+  String get costAllocationMethod => 'تقسیم کا طریقہ';
+
+  @override
+  String get costInvoiceRef => 'انوائس حوالہ';
+
+  @override
+  String get costReason => 'وجہ';
+
+  @override
+  String get costRecordMeter => 'میٹر واقعہ درج کریں';
+
+  @override
+  String get costPoolDescription => 'تفصیل';
+
+  @override
+  String get costPoolTotal => 'کل رقم';
+
+  @override
+  String get costBasisMetric => 'استعمال کے حصے کا میٹرک';
+
+  @override
+  String get costRecordPool => 'مشترکہ پول شامل کریں';
+
+  @override
+  String get costBudgetSoft => 'نرم انتباہ';
+
+  @override
+  String get costBudgetHard => 'سخت حد';
+
+  @override
+  String get costBudgetAuto => 'مہنگے چینلز خودکار بند کریں';
+
+  @override
+  String get costBudgetSave => 'بجٹ محفوظ کریں';
+
+  @override
+  String get costBudgetChannels => 'بند کرنے والے چینلز';
+
+  @override
+  String get costActiveSave => 'فعال تعداد محفوظ کریں';
+
+  @override
+  String get costNoBudgets => 'اس دائرے کے لیے کوئی بجٹ مقرر نہیں۔';
+
+  @override
+  String get costLiveMeter => 'لائیو بجٹ میٹر';
+
+  @override
+  String costBudgetSpent(String spent, String cap) {
+    return 'خرچ $spent از $cap';
+  }
+
+  @override
+  String get costBudgetOkLevel => 'بجٹ کے اندر';
+
+  @override
+  String get costBudgetSoftLevel => 'نرم انتباہ پہنچ گیا';
+
+  @override
+  String get costBudgetHardLevel => 'سخت حد پہنچ گئی';
+
+  @override
+  String costThrottled(String channels) {
+    return 'بند چینلز: $channels';
+  }
+
+  @override
+  String get costNoThrottle => 'کوئی چینل بند نہیں۔';
+
+  @override
+  String get costAlerts => 'انتباہات';
+
+  @override
+  String get costAlertSoft => 'نرم انتباہ';
+
+  @override
+  String get costAlertHard => 'سخت حد انتباہ';
+
+  @override
+  String costLineExplanationMeter(
+    String provider,
+    String quantity,
+    String unit,
+    String rate,
+    String classification,
+    String allocation,
+  ) {
+    return '$provider · $quantity $unit بمطابق $rate فی $unit۔ $classification لاگت، $allocation۔';
+  }
+
+  @override
+  String costLineExplanationShared(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: مشترکہ $category لاگت۔ $basis استعمال کے حصے سے تقسیم۔ $classification۔';
+  }
+
+  @override
+  String costLineExplanationUnallocated(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: مشترکہ $category لاگت تقسیم نہیں ہوئی کیونکہ میٹر شدہ $basis استعمال نہیں ملا یا گولائی کا بقیہ رہ گیا۔ $classification۔';
+  }
+
+  @override
+  String get costAllocationDirect => 'براہ راست';
+
+  @override
+  String get costAllocationUsageShare => 'استعمال کے حصے سے تقسیم';
+
+  @override
+  String get costAllocationUnallocated => 'غیر تقسیم شدہ';
+
+  @override
+  String get costInvoiceNone => 'کوئی انوائس حوالہ نہیں';
+
+  @override
+  String get costReconPending => 'مطابقت باقی';
+
+  @override
+  String get costReconReconciled => 'مطابق';
+
+  @override
+  String get costReconVariance => 'فرق';
+
+  @override
+  String get costChannelSms => 'ایس ایم ایس';
+
+  @override
+  String get costChannelWhatsapp => 'واٹس ایپ';
+
+  @override
+  String get costChannelVoice => 'آواز';
+
+  @override
+  String get costChannelAi => 'اے آئی / او سی آر';
+
+  @override
+  String get costChannelEmail => 'ای میل';
+
+  @override
+  String get costCategoryCloud => 'کلاؤڈ کمپیوٹ / ڈیٹا بیس';
+
+  @override
+  String get costCategoryNetwork => 'نیٹ ورک';
+
+  @override
+  String get costCategoryStorage => 'اسٹوریج / بیک اپ';
+
+  @override
+  String get costCategorySync => 'سنک';
+
+  @override
+  String get costCategorySms => 'ایس ایم ایس';
+
+  @override
+  String get costCategoryWhatsapp => 'واٹس ایپ';
+
+  @override
+  String get costCategoryVoice => 'آواز';
+
+  @override
+  String get costCategoryAiOcr => 'اے آئی / او سی آر';
+
+  @override
+  String get costCategoryEmail => 'ای میل';
+
+  @override
+  String get costCategoryPaymentFees => 'ادائیگی فراہم کنندہ فیس';
+
+  @override
+  String get costCategoryHardware => 'ہارڈویئر / سروس';
+
+  @override
+  String get costCategoryOther => 'دیگر';
+
+  @override
+  String get costSourceMeter => 'میٹر واقعہ';
+
+  @override
+  String get costSourceShared => 'مشترکہ تقسیم';
+
+  @override
+  String get costSourceUnallocated => 'غیر تقسیم شدہ حصہ';
+
+  @override
+  String get multiBranchTitle => 'ملٹی برانچ آپریشنز';
+
+  @override
+  String get multiBranchCached =>
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ لائیو نہیں؛ تبدیلیاں اس ڈیوائس پر قطار میں ہیں۔';
+
+  @override
+  String get multiBranchReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار گروپ دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String get multiBranchConflict =>
+      'کوئی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String multiBranchQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کے منتظر ہیں۔',
+      one: '1 تبدیلی بھیجنے کے منتظر ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiBranchFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get multiBranchQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get multiBranchStillOffline =>
+      'اب بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+
+  @override
+  String get multiBranchNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String get multiBranchRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get multiBranchDenied =>
+      'آپ کو ملٹی برانچ آپریشنز دیکھنے کی اجازت نہیں۔';
+
+  @override
+  String get multiBranchEmpty =>
+      'ابھی کوئی برانچ اعداد و شمار، منتقلی، بین البرانچ اندراج یا گروپ فیس ڈھانچہ نہیں۔';
+
+  @override
+  String get multiBranchErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ اسنیپ شاٹ موجود نہیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get multiBranchErrorPermission => 'آپ کو اس عمل کی اجازت نہیں۔';
+
+  @override
+  String get multiBranchErrorNotFound => 'کوئی مماثل ریکارڈ نہیں ملا۔';
+
+  @override
+  String get multiBranchErrorConflict => 'کوئی اصول یا تضاد نے تبدیلی روک دی۔';
+
+  @override
+  String get multiBranchErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get multiBranchDashboard => 'گروپ ڈیش بورڈ';
+
+  @override
+  String get multiBranchLiveTotals => 'لائیو مجموعے (صرف تازہ برانچیں)';
+
+  @override
+  String multiBranchFreshBranches(int count) {
+    return 'تازہ برانچیں: $count';
+  }
+
+  @override
+  String multiBranchStaleBranches(int count) {
+    return 'پرانی برانچیں: $count';
+  }
+
+  @override
+  String get multiBranchActiveStudents => 'فعال طلبہ';
+
+  @override
+  String get multiBranchCollected => 'جمع شدہ فیس';
+
+  @override
+  String get multiBranchPerStudent => 'فی طالب علم جمع';
+
+  @override
+  String get multiBranchAttendance => 'حاضری';
+
+  @override
+  String get multiBranchExpenses => 'اخراجات';
+
+  @override
+  String get multiBranchHealth => 'صحت';
+
+  @override
+  String multiBranchRank(int rank) {
+    return 'درجہ $rank';
+  }
+
+  @override
+  String get multiBranchStaleBadge => 'پرانی';
+
+  @override
+  String multiBranchRiskStale(int hours) {
+    return 'پرانی: $hours گھنٹے سے سنک نہیں';
+  }
+
+  @override
+  String get multiBranchRiskLowCollection => 'کم وصولی';
+
+  @override
+  String get multiBranchRiskLowAttendance => 'کم حاضری';
+
+  @override
+  String get multiBranchPendingApproval => 'دوسری منظوری کا منتظر';
+
+  @override
+  String get multiBranchBrief => 'مالک کا صبح کا خلاصہ';
+
+  @override
+  String multiBranchBriefLine(String branch, String issue) {
+    return '$branch — $issue';
+  }
+
+  @override
+  String multiBranchFromTo(String from, String to) {
+    return '$from سے $to';
+  }
+
+  @override
+  String get multiBranchNoBranches => 'ابھی کوئی برانچ اعداد و شمار نہیں۔';
+
+  @override
+  String get multiBranchRecordBranch => 'برانچ اعداد و شمار محفوظ کریں';
+
+  @override
+  String get multiBranchMinorUnits => 'رقوم چھوٹی اکائیوں (پیسوں) میں ہیں۔';
+
+  @override
+  String get multiBranchBranchId => 'برانچ آئی ڈی';
+
+  @override
+  String get multiBranchBranchName => 'برانچ کا نام';
+
+  @override
+  String get multiBranchAsOfDate => 'تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchFeeCollected => 'جمع شدہ فیس (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchFeeExpected => 'متوقع فیس (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchAttendancePresent => 'حاضر';
+
+  @override
+  String get multiBranchAttendanceTotal => 'کل حاضری';
+
+  @override
+  String get multiBranchCashIn => 'نقد آمد (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchSaveBranch => 'برانچ اعداد و شمار محفوظ کریں';
+
+  @override
+  String get multiBranchBranchSaved => 'برانچ اعداد و شمار محفوظ ہو گئے۔';
+
+  @override
+  String get multiBranchTransfers => 'طلبہ کی منتقلی';
+
+  @override
+  String get multiBranchNoTransfers => 'ابھی کوئی طالب علم منتقلی نہیں۔';
+
+  @override
+  String get multiBranchRequestTransfer => 'طالب علم منتقلی کی درخواست';
+
+  @override
+  String get multiBranchStudentId => 'طالب علم آئی ڈی';
+
+  @override
+  String get multiBranchStudentRef => 'طالب علم حوالہ';
+
+  @override
+  String get multiBranchFromBranch => 'بھیجنے والی برانچ آئی ڈی';
+
+  @override
+  String get multiBranchToBranch => 'وصول کرنے والی برانچ آئی ڈی';
+
+  @override
+  String get multiBranchBalance => 'منتقل بیلنس (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchReason => 'وجہ';
+
+  @override
+  String get multiBranchSubmitTransfer => 'منتقلی کی درخواست کریں';
+
+  @override
+  String get multiBranchTransferRequested =>
+      'منتقلی کی درخواست ہو گئی۔ یہ دوسری منظوری کی منتظر ہے۔';
+
+  @override
+  String get multiBranchTransferApproved =>
+      'منتقلی منظور ہو گئی۔ جوڑے ہوئے لیجر اندراج پوسٹ ہو گئے۔';
+
+  @override
+  String get multiBranchApproveTransfer => 'منتقلی منظور کریں';
+
+  @override
+  String get multiBranchReverseReason => 'واپسی کی وجہ';
+
+  @override
+  String get multiBranchReverseTransfer => 'منتقلی واپس کریں';
+
+  @override
+  String get multiBranchTransferReversed =>
+      'منتقلی واپس ہو گئی۔ جوڑے ہوئے الٹ اندراج پوسٹ ہو گئے۔';
+
+  @override
+  String multiBranchReversibleUntil(String at) {
+    return '$at تک واپسی ممکن ہے';
+  }
+
+  @override
+  String get multiBranchStatusPending => 'زیر التوا';
+
+  @override
+  String get multiBranchStatusApproved => 'منظور شدہ';
+
+  @override
+  String get multiBranchStatusReversed => 'واپس شدہ';
+
+  @override
+  String get multiBranchStatusPosted => 'پوسٹ شدہ';
+
+  @override
+  String get multiBranchStatusDraft => 'مسودہ';
+
+  @override
+  String get multiBranchStatusPublished => 'شائع شدہ';
+
+  @override
+  String get multiBranchHistory => 'تاریخ';
+
+  @override
+  String get multiBranchLedger => 'بین البرانچ لیجر';
+
+  @override
+  String get multiBranchNoInterBranch => 'ابھی کوئی بین البرانچ اندراج نہیں۔';
+
+  @override
+  String get multiBranchPostInterBranch => 'بین البرانچ اندراج درج کریں';
+
+  @override
+  String get multiBranchAmount => 'رقم (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchDescription => 'تفصیل';
+
+  @override
+  String get multiBranchSubmitInterBranch => 'اندراج کی درخواست کریں';
+
+  @override
+  String get multiBranchInterBranchRequested =>
+      'بین البرانچ اندراج کی درخواست ہو گئی۔ یہ دوسری منظوری کی منتظر ہے۔';
+
+  @override
+  String get multiBranchInterBranchApproved =>
+      'بین البرانچ اندراج منظور اور پوسٹ ہو گیا۔';
+
+  @override
+  String get multiBranchApproveInterBranch => 'اندراج منظور کریں';
+
+  @override
+  String get multiBranchConsolidated => 'مجموع کھاتے';
+
+  @override
+  String get multiBranchNetted => 'خالص بیلنس';
+
+  @override
+  String get multiBranchNoNetted => 'ابھی کوئی خالص بیلنس نہیں۔';
+
+  @override
+  String get multiBranchEliminations => 'بین البرانچ خاتمے';
+
+  @override
+  String get multiBranchGroupNet => 'گروپ خالص (صفر ہونا چاہیے)';
+
+  @override
+  String get multiBranchNetPosition => 'خالص پوزیشن';
+
+  @override
+  String get multiBranchFeeStructures => 'گروپ فیس ڈھانچے';
+
+  @override
+  String get multiBranchNoFees => 'ابھی کوئی گروپ فیس ڈھانچہ نہیں۔';
+
+  @override
+  String get multiBranchCreateStructure => 'گروپ فیس ڈھانچہ بنائیں';
+
+  @override
+  String get multiBranchStructureName => 'ڈھانچے کا نام';
+
+  @override
+  String get multiBranchEffectiveFrom => 'نافذ تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchHeadCode => 'مد کا کوڈ';
+
+  @override
+  String get multiBranchHeadLabel => 'مد کا نام';
+
+  @override
+  String get multiBranchHeadAmount => 'مد کی رقم (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchHeadLocked => 'اس مد کو مقفل کریں (برانچ تبدیلی نہیں)';
+
+  @override
+  String get multiBranchPublishNow => 'فوراً شائع کریں';
+
+  @override
+  String get multiBranchCreateStructureAction => 'ڈھانچہ بنائیں';
+
+  @override
+  String get multiBranchStructureCreated => 'گروپ فیس ڈھانچہ بن گیا۔';
+
+  @override
+  String get multiBranchPublishStructure => 'شائع کریں';
+
+  @override
+  String get multiBranchStructurePublished => 'گروپ فیس ڈھانچہ شائع ہو گیا۔';
+
+  @override
+  String get multiBranchAddOverride => 'برانچ تبدیلی شامل کریں';
+
+  @override
+  String get multiBranchOverrideBranch => 'تبدیلی والی برانچ آئی ڈی';
+
+  @override
+  String get multiBranchOverrideAmount => 'تبدیلی کی رقم (چھوٹی اکائی)';
+
+  @override
+  String get multiBranchOverrideSaved => 'برانچ تبدیلی محفوظ ہو گئی۔';
+
+  @override
+  String get multiBranchSaveOverride => 'تبدیلی محفوظ کریں';
+
+  @override
+  String get multiBranchOverrideReason => 'تبدیلی کی وجہ';
+
+  @override
+  String multiBranchVersion(int version) {
+    return 'ورژن $version';
+  }
+
+  @override
+  String get multiBranchLockedHead => 'مقفل';
+
+  @override
+  String get multiBranchOverrides => 'تبدیلیاں';
+
+  @override
+  String get navHostel => 'ہاسٹل';
+
+  @override
+  String get hostelTitle => 'ہاسٹل اور بورڈنگ';
+
+  @override
+  String get hostelCached =>
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ لائیو نہیں؛ تبدیلیاں اس ڈیوائس پر قطار میں ہیں۔';
+
+  @override
+  String get hostelReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار ہاسٹل دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String hostelQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کے منتظر ہیں۔',
+      one: '1 تبدیلی بھیجنے کے منتظر ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostelFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get hostelStillOffline =>
+      'ابھی بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+
+  @override
+  String get hostelNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String get hostelQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get hostelRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get hostelDenied => 'آپ کو ہاسٹل آپریشنز دیکھنے کی اجازت نہیں۔';
+
+  @override
+  String get hostelEmpty => 'ابھی کوئی کمرہ، رہائشی، رول کال یا پاس نہیں۔';
+
+  @override
+  String get hostelErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ اسنیپ شاٹ موجود نہیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get hostelErrorPermission => 'آپ کو اس عمل کی اجازت نہیں۔';
+
+  @override
+  String get hostelErrorNotFound => 'کوئی مماثل ریکارڈ نہیں ملا۔';
+
+  @override
+  String get hostelErrorConflict => 'کوئی اصول یا تضاد نے تبدیلی روک دی۔';
+
+  @override
+  String get hostelErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get hostelRooms => 'کمرے اور بستر';
+
+  @override
+  String get hostelNoRooms => 'ابھی کوئی ہاسٹل کمرہ نہیں۔';
+
+  @override
+  String get hostelRoomId => 'کمرہ آئی ڈی (صرف ترمیم)';
+
+  @override
+  String get hostelRoomName => 'کمرے کا نام';
+
+  @override
+  String get hostelCapacity => 'گنجائش';
+
+  @override
+  String get hostelWarden => 'وارڈن';
+
+  @override
+  String get hostelWing => 'وِنگ';
+
+  @override
+  String get hostelSaveRoom => 'کمرہ محفوظ کریں';
+
+  @override
+  String get hostelRoomSaved => 'کمرہ محفوظ ہو گیا۔';
+
+  @override
+  String hostelOccupied(int count, int capacity) {
+    return '$capacity میں سے $count بھرے';
+  }
+
+  @override
+  String get hostelResidents => 'رہائشی';
+
+  @override
+  String get hostelNoResidents => 'ابھی کوئی رہائشی نہیں۔';
+
+  @override
+  String get hostelStudentId => 'طالب علم آئی ڈی';
+
+  @override
+  String get hostelStudentReference => 'طالب علم حوالہ';
+
+  @override
+  String get hostelRoomIdField => 'کمرہ آئی ڈی';
+
+  @override
+  String get hostelBedCode => 'بستر کوڈ';
+
+  @override
+  String get hostelGuardianRef => 'سرپرست حوالہ';
+
+  @override
+  String get hostelReason => 'وجہ';
+
+  @override
+  String get hostelSaveResident => 'مختصی محفوظ کریں';
+
+  @override
+  String get hostelResidentSaved => 'مختصی محفوظ ہو گئی۔';
+
+  @override
+  String get hostelHistory => 'تاریخ';
+
+  @override
+  String get hostelStatusActive => 'فعال';
+
+  @override
+  String get hostelStatusOnLeave => 'چھٹی پر';
+
+  @override
+  String get hostelStatusCheckedOut => 'چیک آؤٹ';
+
+  @override
+  String get hostelRollCalls => 'رات کی رول کال اور لائٹس آؤٹ';
+
+  @override
+  String get hostelNoRollCalls => 'ابھی کوئی رول کال ریکارڈ نہیں۔';
+
+  @override
+  String get hostelRollDate => 'رول کال تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get hostelSession => 'سیشن';
+
+  @override
+  String get hostelSessionEvening => 'شام';
+
+  @override
+  String get hostelSessionNight => 'رات';
+
+  @override
+  String get hostelResidentId => 'رہائشی آئی ڈی';
+
+  @override
+  String get hostelRollStatus => 'رول کال حیثیت';
+
+  @override
+  String get hostelRollPresent => 'حاضر';
+
+  @override
+  String get hostelRollAbsent => 'غیر حاضر';
+
+  @override
+  String get hostelRollOnLeave => 'چھٹی پر';
+
+  @override
+  String get hostelLightsOut => 'لائٹس آؤٹ وقت (HH:MM)';
+
+  @override
+  String get hostelNote => 'نوٹ';
+
+  @override
+  String get hostelRecordRollCall => 'رول کال درج کریں';
+
+  @override
+  String get hostelRollSaved => 'رول کال درج ہو گئی۔';
+
+  @override
+  String get hostelAlerts => 'سرپرست الرٹس';
+
+  @override
+  String get hostelNoAlerts => 'ابھی کوئی سرپرست الرٹ نہیں۔';
+
+  @override
+  String hostelAlertBody(String reference, String message) {
+    return '$reference — $message';
+  }
+
+  @override
+  String get hostelPasses => 'چھٹی اور مہمان پاس';
+
+  @override
+  String get hostelNoPasses => 'ابھی کوئی پاس نہیں۔';
+
+  @override
+  String get hostelPassType => 'پاس کی قسم';
+
+  @override
+  String get hostelPassLeave => 'چھٹی';
+
+  @override
+  String get hostelPassVisitor => 'مہمان';
+
+  @override
+  String get hostelFromDate => 'سے تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get hostelToDate => 'تک تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get hostelVisitorName => 'مہمان کا نام';
+
+  @override
+  String get hostelVisitorContact => 'مہمان کا رابطہ';
+
+  @override
+  String get hostelPurpose => 'مقصد';
+
+  @override
+  String get hostelRequestPass => 'پاس کی درخواست کریں';
+
+  @override
+  String get hostelPassRequested => 'پاس کی درخواست ہو گئی۔';
+
+  @override
+  String hostelPassCode(String code) {
+    return 'پاس کوڈ $code — محفوظ رکھیں؛ صرف ایک بار دکھتا ہے۔';
+  }
+
+  @override
+  String get hostelApprovePass => 'سرپرست منظوری';
+
+  @override
+  String get hostelExitPass => 'چیک آؤٹ';
+
+  @override
+  String get hostelReturnPass => 'واپسی درج کریں';
+
+  @override
+  String get hostelVisitorCheckin => 'مہمان چیک اِن';
+
+  @override
+  String get hostelVisitorCheckout => 'مہمان چیک آؤٹ';
+
+  @override
+  String get hostelPassApproved => 'پاس منظور ہو گیا۔';
+
+  @override
+  String get hostelPassExited => 'چھٹی کا چیک آؤٹ درج ہو گیا۔';
+
+  @override
+  String get hostelPassReturned => 'واپسی درج ہو گئی۔';
+
+  @override
+  String get hostelVisitorIn => 'مہمان چیک اِن ہو گیا۔';
+
+  @override
+  String get hostelVisitorOut => 'مہمان چیک آؤٹ ہو گیا۔';
+
+  @override
+  String get hostelPassCodeField => 'مہمان او ٹی پی کوڈ';
+
+  @override
+  String get hostelPassStatusPendingGuardian => 'سرپرست کی منظوری کا منتظر';
+
+  @override
+  String get hostelPassStatusApproved => 'منظور شدہ';
+
+  @override
+  String get hostelPassStatusCheckedOut => 'چیک آؤٹ';
+
+  @override
+  String get hostelPassStatusReturned => 'واپس شدہ';
+
+  @override
+  String get hostelPassStatusPending => 'زیر التوا';
+
+  @override
+  String get hostelPassStatusCheckedIn => 'چیک اِن';
+
+  @override
+  String get hostelLateReturn => 'تاخیر سے واپسی';
+
+  @override
+  String get hostelMovements => 'حرکت کا ریکارڈ';
+
+  @override
+  String get hostelNoMovements => 'ابھی کوئی حرکت درج نہیں۔';
+
+  @override
+  String get hostelMoveLeaveExit => 'چھٹی روانگی';
+
+  @override
+  String get hostelMoveLeaveReturn => 'چھٹی واپسی';
+
+  @override
+  String get hostelMoveVisitorIn => 'مہمان آمد';
+
+  @override
+  String get hostelMoveVisitorOut => 'مہمان روانگی';
+
+  @override
+  String get hostelMoveBedTransfer => 'بستر منتقلی';
+
+  @override
+  String get hostelMoveBedAllocation => 'بستر مختصی';
 }

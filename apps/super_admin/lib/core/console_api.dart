@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../features/branches/branch_repository.dart';
+import '../features/cost/cost_repository.dart';
 import '../features/devices/device_repository.dart';
 import '../features/releases/release_repository.dart';
 import '../features/support/support_repository.dart';
@@ -113,6 +114,7 @@ class ConsoleApi {
   DeviceRepository get devices => _DeviceHttp(this);
   SupportRepository get support => _SupportHttp(this);
   ReleaseRepository get releases => _ReleaseHttp(this);
+  CostRepository get cost => _CostHttp(this);
 
   Uri uri(String path, [Map<String, String>? query]) {
     final prefix = baseUrl.path.endsWith('/')
@@ -678,5 +680,126 @@ class _ReleaseHttp implements ReleaseRepository {
       body: {'tenantId': tenantId, 'percent': percent},
     );
     _guard(response);
+  }
+}
+
+// -------------------------------- cost --------------------------------
+
+class _CostHttp implements CostRepository {
+  _CostHttp(this.api);
+
+  final ConsoleApi api;
+
+  Future<ConsoleResponse> _send(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? query,
+  }) async {
+    try {
+      return await api.send(method, path, body: body, query: query);
+    } on ConsoleTransportException {
+      throw const CostOfflineException();
+    }
+  }
+
+  void _guardCost(ConsoleResponse response) {
+    if (response.status == 401 || response.status == 403) {
+      throw CostAccessDeniedException(api.problemDetail(response));
+    }
+    if (response.status >= 400) {
+      final code = api.problemCode(response);
+      final detail = api.problemDetail(response);
+      if (response.status == 409 || code == 'conflict') {
+        throw CostConflictException(detail);
+      }
+      throw CostRequestException(
+        detail.isEmpty ? 'The request failed (${response.status}).' : detail,
+        code: code,
+      );
+    }
+  }
+
+  Map<String, String> _scopeQuery(String tenantId, String branchId, String month) {
+    final query = <String, String>{'tenantId': tenantId, 'month': month};
+    if (branchId.isNotEmpty) query['branchId'] = branchId;
+    return query;
+  }
+
+  @override
+  Future<List<CostTenantTarget>> fetchTargets() async {
+    final response = await _send('GET', '/v1/platform/cost/targets');
+    _guardCost(response);
+    return api.decodeList(response, 'targets').map(CostTenantTarget.fromJson).toList();
+  }
+
+  @override
+  Future<CostStatement> fetchStatement({
+    required String tenantId,
+    String branchId = '',
+    required String month,
+  }) async {
+    final response = await _send(
+      'GET',
+      '/v1/platform/cost/statement',
+      query: _scopeQuery(tenantId, branchId, month),
+    );
+    _guardCost(response);
+    return CostStatement.fromJson(api.decodeObject(response));
+  }
+
+  @override
+  Future<List<CostBudgetView>> fetchBudgets({
+    required String tenantId,
+    String branchId = '',
+    required String month,
+  }) async {
+    final response = await _send(
+      'GET',
+      '/v1/platform/cost/budgets',
+      query: _scopeQuery(tenantId, branchId, month),
+    );
+    _guardCost(response);
+    return api.decodeList(response, 'budgets').map(CostBudgetView.fromJson).toList();
+  }
+
+  @override
+  Future<void> recordMeter(CostMeterInput input) async {
+    final response = await _send(
+      'POST',
+      '/v1/platform/cost/meter-events',
+      body: input.toJson(),
+    );
+    _guardCost(response);
+  }
+
+  @override
+  Future<void> createPool(CostPoolInput input) async {
+    final response = await _send(
+      'POST',
+      '/v1/platform/cost/shared-pools',
+      body: input.toJson(),
+    );
+    _guardCost(response);
+  }
+
+  @override
+  Future<void> saveBudget(CostBudgetInput input) async {
+    final response = await _send(
+      'POST',
+      '/v1/platform/cost/budgets',
+      body: input.toJson(),
+    );
+    _guardCost(response);
+  }
+
+  @override
+  Future<void> saveActiveStudents(CostActiveStudentsInput input) async {
+    final response = await _send(
+      'POST',
+      '/v1/platform/cost/active-students',
+      body: input.toJson(),
+    );
+    _guardCost(response);
   }
 }

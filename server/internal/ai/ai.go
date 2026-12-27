@@ -95,6 +95,7 @@ func hashOf(value any) string {
 }
 
 type OperationRecord struct {
+	ID       string `json:"-"`
 	Kind     string `json:"kind"`
 	Hash     string `json:"hash"`
 	ResultID string `json:"resultId"`
@@ -128,8 +129,6 @@ type Provider struct {
 	InputMinorPer1k  int64  `json:"inputMinorPer1k"`
 	OutputMinorPer1k int64  `json:"outputMinorPer1k"`
 	Enabled          bool   `json:"enabled"`
-	UpdatedAt        string `json:"updatedAt"`
-	UpdatedBy        string `json:"updatedBy"`
 }
 
 // Skill declares which roles may use it, which data scopes it may read, and
@@ -143,8 +142,6 @@ type Skill struct {
 	MonthlyBudgetMinor int64    `json:"monthlyBudgetMinor"`
 	Enabled            bool     `json:"enabled"`
 	Private            bool     `json:"private"`
-	UpdatedAt          string   `json:"updatedAt"`
-	UpdatedBy          string   `json:"updatedBy"`
 }
 
 // Document is one uploaded document for a gateway call. Its text is treated as
@@ -204,29 +201,22 @@ type UsageEntry struct {
 	Private      bool   `json:"private"`
 }
 
-// UsageEntryView is the public view of a non-private usage row.
-type UsageEntryView struct {
-	ID           string `json:"id"`
-	DraftID      string `json:"draftId"`
-	Skill        string `json:"skill"`
-	ActorID      string `json:"actorId"`
-	ProviderID   string `json:"providerId"`
-	Month        string `json:"month"`
-	At           string `json:"at"`
-	InputTokens  int64  `json:"inputTokens"`
-	OutputTokens int64  `json:"outputTokens"`
-	CostMinor    int64  `json:"costMinor"`
+// State is the branch AI configuration document stored in school.ai_state.
+// Drafts, usage, operations and audit live in their own tables.
+type State struct {
+	Version   int64      `json:"-"`
+	Settings  Settings   `json:"settings"`
+	Providers []Provider `json:"providers"`
+	Skills    []Skill    `json:"skills"`
 }
 
-type State struct {
-	Version     int64                      `json:"-"`
-	Settings    Settings                   `json:"settings"`
-	Providers   []Provider                 `json:"providers"`
-	Skills      []Skill                    `json:"skills"`
-	Drafts      []Draft                    `json:"drafts"`
-	Usage       []UsageEntry               `json:"usage"`
-	Audit       []AuditEvent               `json:"audit"`
-	Operations  map[string]OperationRecord `json:"operations"`
+// OverviewData is the branch read model assembled from the configuration row
+// and the ledger tables.
+type OverviewData struct {
+	State      State
+	Drafts     []Draft
+	Usage      []UsageEntry
+	AuditCount int
 }
 
 func defaultProvider() Provider {
@@ -263,38 +253,15 @@ func ensureState(state *State) {
 	if len(state.Skills) == 0 {
 		state.Skills = defaultSkills()
 	}
-	if state.Drafts == nil {
-		state.Drafts = []Draft{}
-	}
-	for i := range state.Drafts {
-		if state.Drafts[i].Sources == nil {
-			state.Drafts[i].Sources = []Source{}
-		}
-		if state.Drafts[i].Plan == nil {
-			state.Drafts[i].Plan = []string{}
-		}
-		if state.Drafts[i].RedactionCounts == nil {
-			state.Drafts[i].RedactionCounts = map[string]int{}
-		}
-	}
-	if state.Usage == nil {
-		state.Usage = []UsageEntry{}
-	}
-	if state.Audit == nil {
-		state.Audit = []AuditEvent{}
-	}
-	if state.Operations == nil {
-		state.Operations = map[string]OperationRecord{}
-	}
 }
 
 // Views.
 
 type StatusView struct {
-	Enabled   bool   `json:"enabled"`
-	KillSwitch bool  `json:"killSwitch"`
-	Fallback  string `json:"fallback"`
-	Message   string `json:"message"`
+	Enabled    bool   `json:"enabled"`
+	KillSwitch bool   `json:"killSwitch"`
+	Fallback   string `json:"fallback"`
+	Message    string `json:"message"`
 }
 
 type QueueStats struct {
@@ -315,13 +282,13 @@ type SkillStat struct {
 }
 
 type UsageSummary struct {
-	Calls            int              `json:"calls"`
-	InputTokens      int64            `json:"inputTokens"`
-	OutputTokens     int64            `json:"outputTokens"`
-	CostMinor        int64            `json:"costMinor"`
-	PrivateCalls     int              `json:"privateCalls"`
-	PrivateCostMinor int64            `json:"privateCostMinor"`
-	Entries          []UsageEntryView `json:"entries"`
+	Calls            int          `json:"calls"`
+	InputTokens      int64        `json:"inputTokens"`
+	OutputTokens     int64        `json:"outputTokens"`
+	CostMinor        int64        `json:"costMinor"`
+	PrivateCalls     int          `json:"privateCalls"`
+	PrivateCostMinor int64        `json:"privateCostMinor"`
+	Entries          []UsageEntry `json:"entries"`
 }
 
 type BudgetMeter struct {
@@ -335,22 +302,22 @@ type BudgetMeter struct {
 
 // Overview is the staff AI governance console view.
 type Overview struct {
-	Status      StatusView      `json:"status"`
-	Settings    Settings        `json:"settings"`
-	Providers   []Provider      `json:"providers"`
-	Skills      []Skill         `json:"skills"`
-	Drafts      []Draft         `json:"drafts"`
-	Queue       QueueStats      `json:"queue"`
-	SkillStats  []SkillStat     `json:"skillStats"`
-	Usage       UsageSummary    `json:"usage"`
-	Budget      BudgetMeter     `json:"budget"`
-	GeneratedAt string          `json:"generatedAt"`
-	AuditCount  int             `json:"auditCount"`
+	Status      StatusView   `json:"status"`
+	Settings    Settings     `json:"settings"`
+	Providers   []Provider   `json:"providers"`
+	Skills      []Skill      `json:"skills"`
+	Drafts      []Draft      `json:"drafts"`
+	Queue       QueueStats   `json:"queue"`
+	SkillStats  []SkillStat  `json:"skillStats"`
+	Usage       UsageSummary `json:"usage"`
+	Budget      BudgetMeter  `json:"budget"`
+	GeneratedAt string       `json:"generatedAt"`
+	AuditCount  int          `json:"auditCount"`
 }
 
 type InvokeResult struct {
-	Draft  Draft      `json:"draft"`
-	Usage  UsageEntry `json:"usage"`
+	Draft  Draft       `json:"draft"`
+	Usage  UsageEntry  `json:"usage"`
 	Budget BudgetMeter `json:"budget"`
 }
 

@@ -23,24 +23,28 @@ import (
 	"campuscore/server/internal/branch"
 	"campuscore/server/internal/brand"
 	"campuscore/server/internal/consent"
-	"campuscore/server/internal/principal"
-	"campuscore/server/internal/public"
 	"campuscore/server/internal/consoleapi"
+	"campuscore/server/internal/cost"
 	"campuscore/server/internal/credential"
 	"campuscore/server/internal/device"
 	"campuscore/server/internal/entitlement"
 	"campuscore/server/internal/exam"
 	"campuscore/server/internal/fees"
 	"campuscore/server/internal/gate"
+	"campuscore/server/internal/hostel"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/identity"
 	"campuscore/server/internal/imports"
 	"campuscore/server/internal/ledger"
 	"campuscore/server/internal/library"
+	"campuscore/server/internal/lifecycle"
 	"campuscore/server/internal/mail"
+	"campuscore/server/internal/multi-branch"
 	"campuscore/server/internal/notify"
 	"campuscore/server/internal/parent"
 	"campuscore/server/internal/payroll"
+	"campuscore/server/internal/principal"
+	"campuscore/server/internal/public"
 	"campuscore/server/internal/quran"
 	"campuscore/server/internal/receiptblock"
 	"campuscore/server/internal/release"
@@ -115,6 +119,29 @@ func buildMailer(log *slog.Logger) mail.Sender {
 	}
 	log.Info("mail provider configured")
 	return sender
+}
+
+// buildCostAPI mounts the platform cost and usage routes (FAM-19).
+func buildCostAPI(log *slog.Logger) (*cost.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := cost.NewPostgresStore(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	auditStore, err := audit.NewPostgres(dbURL, "platform")
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	svc, err := cost.NewService(store, auditStore)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	return cost.NewServer(svc, log)
 }
 
 // buildConsoleAPI mounts the Super Admin routes when a database is configured.
@@ -651,6 +678,46 @@ func buildAIAPI(log *slog.Logger) (*ai.Server, error) {
 	return ai.NewServer(store, log)
 }
 
+// buildLifecycleAPI mounts the lifecycle, graduation and retention routes (FAM-18).
+func buildLifecycleAPI(log *slog.Logger) (*lifecycle.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := lifecycle.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return lifecycle.NewServer(store, log)
+}
+
+// buildMultiBranchAPI mounts the group dashboard, student transfer,
+// inter-branch ledger and group fee structure routes (FAM-20).
+func buildMultiBranchAPI(log *slog.Logger) (*multibranch.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := multibranch.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return multibranch.NewServer(store, log)
+}
+
+// buildHostelAPI mounts the hostel room, roll-call and pass routes (FAM-21).
+func buildHostelAPI(log *slog.Logger) (*hostel.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := hostel.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return hostel.NewServer(store, log)
+}
+
 // buildStoresAPI mounts the stores, uniform and canteen routes (FAM-11).
 func buildStoresAPI(log *slog.Logger) (*stores.Server, error) {
 	dbURL := databaseURL()
@@ -948,6 +1015,7 @@ func run(log *slog.Logger) error {
 
 	var timetableAPI *timetable.Server
 	var publicAPI *public.Server
+	var lifecycleAPI *lifecycle.Server
 	auth := buildAuthenticator(log)
 
 	mux.HandleFunc("GET /v1/meta", func(w http.ResponseWriter, _ *http.Request) {
@@ -1193,6 +1261,28 @@ func run(log *slog.Logger) error {
 		log.Info("ai routes mounted")
 	}
 
+	if api, err := buildLifecycleAPI(log); err != nil {
+		log.Error("lifecycle routes not mounted", "error", err)
+	} else if api != nil {
+		lifecycleAPI = api
+		api.Mount(mux)
+		log.Info("lifecycle routes mounted")
+	}
+
+	if api, err := buildMultiBranchAPI(log); err != nil {
+		log.Error("multi-branch routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("multi-branch routes mounted")
+	}
+
+	if api, err := buildHostelAPI(log); err != nil {
+		log.Error("hostel routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("hostel routes mounted")
+	}
+
 	if ledgerAPI, err := buildLedgerAPI(log); err != nil {
 		log.Error("ledger routes not mounted", "error", err)
 	} else if ledgerAPI != nil {
@@ -1205,6 +1295,13 @@ func run(log *slog.Logger) error {
 	} else if devAPI != nil {
 		devAPI.Mount(mux)
 		log.Info("device routes mounted")
+	}
+
+	if costAPI, err := buildCostAPI(log); err != nil {
+		log.Error("cost routes not mounted", "error", err)
+	} else if costAPI != nil {
+		costAPI.Mount(mux)
+		log.Info("cost routes mounted")
 	}
 
 	if api, err := buildConsoleAPI(log); err != nil {
@@ -1222,7 +1319,7 @@ func run(log *slog.Logger) error {
 	}
 
 	handler := httpx.Chain(mux, log, auth, maxBodyBytes)
-	if timetableAPI != nil || quranAPI != nil || publicAPI != nil {
+	if timetableAPI != nil || quranAPI != nil || publicAPI != nil || lifecycleAPI != nil {
 		// Phone calendar subscriptions use an unguessable capability URL, the
 		// Quran parent summary uses an opaque parent session token, and the public
 		// website is anonymous by design. None of these routes uses a staff bearer
@@ -1232,6 +1329,11 @@ func run(log *slog.Logger) error {
 			siteMux := http.NewServeMux()
 			publicAPI.MountPublic(siteMux)
 			root.Handle("/v1/website/", httpx.Chain(siteMux, log, nil, maxBodyBytes))
+		}
+		if lifecycleAPI != nil {
+			verifyMux := http.NewServeMux()
+			lifecycleAPI.MountVerify(verifyMux)
+			root.Handle("/v1/lifecycle/verify/", httpx.Chain(verifyMux, log, nil, maxBodyBytes))
 		}
 		if timetableAPI != nil {
 			publicMux := http.NewServeMux()

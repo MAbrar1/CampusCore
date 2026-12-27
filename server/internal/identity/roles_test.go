@@ -263,7 +263,7 @@ func holds(perms []string, want string) bool {
 
 func TestTenantPermissionsFor(t *testing.T) {
 	got := TenantPermissionsFor([]string{" Fee_Cashier ", "teacher", "unknown_role"})
-	want := []string{"ai.use", "attendance.read", "attendance.write", "cash.close", "fees.void.request", "fees.voucher.read", "marks.read", "marks.write", "policy.read", "stores.read", "stores.sell", "stores.wallet", "students.read"}
+	want := []string{"ai.read", "ai.use", "attendance.read", "attendance.write", "cash.close", "fees.void.request", "fees.voucher.read", "marks.read", "marks.write", "policy.read", "stores.read", "stores.sell", "stores.wallet", "students.read"}
 	if len(got) != len(want) {
 		t.Fatalf("cashier: %v", got)
 	}
@@ -290,5 +290,11 @@ func TestTenantPermissionsFor(t *testing.T) {
 	}
 	if perms := TenantPermissionsFor(nil); len(perms) != 0 {
 		t.Fatalf("no roles: %v", perms)
+	}
+	// A role that may use the gateway also opens the console that lists skills.
+	for _, role := range []string{"teacher", "accountant"} {
+		if !holds(TenantPermissionsFor([]string{role}), "ai.read") {
+			t.Fatalf("role %q must hold ai.read", role)
+		}
 	}
 }

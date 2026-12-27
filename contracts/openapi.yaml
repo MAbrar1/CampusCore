@@ -4986,6 +4986,805 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PublicVerifyStatus' }
+  /v1/hostel:
+    get:
+      summary: Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement log
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Hostel overview with code hashes removed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelOverview' }
+        '401': { description: unauthenticated }
+        '403': { description: 'hostel.read permission required and branch scope checked' }
+  /v1/hostel/rooms:
+    post:
+      summary: Create or update a hostel room and bed capacity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelRoomInput' }
+      responses:
+        '201':
+          description: Saved room
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelRoom' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/residents:
+    post:
+      summary: Allocate or transfer a resident to a room and bed, appending history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelResidentInput' }
+      responses:
+        '201':
+          description: Resident with history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelResident' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/roll-calls:
+    post:
+      summary: Record one resident roll-call entry and queue a guardian alert on absence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelRollCallInput' }
+      responses:
+        '201':
+          description: Roll-call entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelRollCall' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/passes:
+    post:
+      summary: Request a leave-out pass awaiting guardian approval or a visitor pass with a one-time code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassInput' }
+      responses:
+        '201':
+          description: Pass with plaintext code shown once
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '409': { description: 'rule conflict or operation_conflict' }
+  /v1/hostel/passes/{passId}/approve:
+    post:
+      summary: Record guardian approval for a pending leave-out pass; the requester cannot self-approve
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Approved pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.approve permission required }
+        '404': { description: not_found }
+        '409': { description: 'self_approval, invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/exit:
+    post:
+      summary: Record leave checkout, mark the resident on leave and append a movement
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Checked-out pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/return:
+    post:
+      summary: Record leave return, restore the resident and flag a late return
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Returned pass with late marker
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/visitor-checkin:
+    post:
+      summary: Verify the visitor one-time code and record visitor entry
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Checked-in visitor pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_code, invalid_status or operation_conflict' }
+  /v1/hostel/passes/{passId}/visitor-checkout:
+    post:
+      summary: Close a checked-in visitor pass and append a movement
+      parameters:
+        - { name: passId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HostelPassActionInput' }
+      responses:
+        '200':
+          description: Checked-out visitor pass
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostelPass' }
+        '400': { description: invalid_request }
+        '403': { description: hostel.write permission required }
+        '404': { description: not_found }
+        '409': { description: 'invalid_status or operation_conflict' }
+  /v1/multi-branch:
+    get:
+      summary: Read the group dashboard, branch comparison, transfers, inter-branch ledger, consolidated books and group fee structures
+      responses:
+        '200':
+          description: Group overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchOverview' }
+        '401': { description: unauthenticated }
+        '403': { description: 'Tenant token with group scope and multibranch.read required' }
+  /v1/multi-branch/branches:
+    post:
+      summary: Record the latest figures for one branch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchBranchInput' }
+      responses:
+        '200':
+          description: Stored branch comparison with computed rates, health score, rank and stale marker
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchBranchComparison' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: operation_conflict }
+  /v1/multi-branch/transfers:
+    post:
+      summary: Request a student transfer between two branches (first approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchTransferInput' }
+      responses:
+        '201':
+          description: Pending transfer with moved student history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchTransfer' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: same_branch or operation_conflict }
+  /v1/multi-branch/transfers/{transferId}/approve:
+    post:
+      summary: Approve a pending transfer as a second, different person and post paired ledger entries
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchApproveInput' }
+      responses:
+        '200':
+          description: Approved transfer with paired ledger entries, moved history and reversal window
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchTransfer' }
+        '403': { description: multibranch.approve permission required }
+        '404': { description: not_found }
+        '409': { description: self_approval, invalid_status or operation_conflict }
+  /v1/multi-branch/transfers/{transferId}/reverse:
+    post:
+      summary: Reverse an approved transfer inside its window with paired reversal entries
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchTransferReverseInput' }
+      responses:
+        '200':
+          description: Reversed transfer with mirror entries
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchTransfer' }
+        '403': { description: multibranch.approve permission required }
+        '404': { description: not_found }
+        '409': { description: undo_window_expired, invalid_status or operation_conflict }
+  /v1/multi-branch/inter-branch:
+    post:
+      summary: Request one inter-branch ledger entry (first approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchInterBranchInput' }
+      responses:
+        '201':
+          description: Pending inter-branch entry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: same_branch or operation_conflict }
+  /v1/multi-branch/inter-branch/{entryId}/approve:
+    post:
+      summary: Approve a pending inter-branch entry as a second, different person and post paired entries
+      parameters:
+        - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchApproveInput' }
+      responses:
+        '200':
+          description: Posted entry with paired entries on both branch books
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' }
+        '403': { description: multibranch.approve permission required }
+        '404': { description: not_found }
+        '409': { description: self_approval, invalid_status or operation_conflict }
+  /v1/multi-branch/fee-structures:
+    post:
+      summary: Create a versioned group fee structure
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchFeeStructureInput' }
+      responses:
+        '201':
+          description: Created group fee structure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchFeeStructure' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.write permission required }
+        '409': { description: duplicate_effective_date or operation_conflict }
+  /v1/multi-branch/fee-structures/{structureId}/publish:
+    post:
+      summary: Publish a draft group fee structure so branches may override unlocked heads
+      parameters:
+        - { name: structureId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchOperationInput' }
+      responses:
+        '200':
+          description: Published structure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchFeeStructure' }
+        '403': { description: multibranch.write permission required }
+        '404': { description: not_found }
+        '409': { description: already_published or operation_conflict }
+  /v1/multi-branch/fee-structures/{structureId}/overrides:
+    post:
+      summary: Add a controlled branch override on unlocked heads of a published structure
+      parameters:
+        - { name: structureId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchOverrideInput' }
+      responses:
+        '200':
+          description: Structure with the stored override
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchFeeStructure' }
+        '403': { description: multibranch.write permission required }
+        '404': { description: not_found }
+        '409': { description: structure_not_published, head_locked, override_before_structure, unknown_fee_head, duplicate_override or operation_conflict }
+  /v1/multi-branch/fee-structures/{structureId}/effective:
+    get:
+      summary: Resolve the fee a branch pays on a date after overrides apply
+      parameters:
+        - { name: structureId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Effective fee heads
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchEffectiveFee' }
+        '400': { description: invalid_request }
+        '403': { description: multibranch.read permission required }
+        '404': { description: not_found }
+  /v1/lifecycle:
+    get:
+      summary: Read the lifecycle overview (people, graduation runs, certificates, alumni, donations, retention rules and purges)
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Lifecycle overview }
+        '401': { description: unauthenticated }
+        '403': { description: permission_missing or branch_scope }
+  /v1/lifecycle/settings:
+    patch:
+      summary: Set the configurable grace and undo windows in days
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, graceDays, undoDays]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                graceDays: { type: integer, minimum: 1, maximum: 120 }
+                undoDays: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200': { description: Lifecycle settings }
+        '409': { description: operation_conflict or state_conflict }
+  /v1/lifecycle/people:
+    post:
+      summary: Register a student or staff person in the active state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, kind, reference]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                kind: { type: string, enum: [student, staff] }
+                reference: { type: string, maxLength: 80 }
+                cohort: { type: string, maxLength: 80 }
+                duesOutstandingMinor: { type: integer, minimum: 0 }
+                clearanceHold: { type: boolean }
+                effectiveDate: { type: string, format: date }
+      responses:
+        '201': { description: Registered person }
+        '409': { description: duplicate_reference or operation_conflict }
+  /v1/lifecycle/people/{personId}/transitions:
+    post:
+      summary: Apply one legal lifecycle transition with an effective date, reason and undo window
+      parameters:
+        - { name: personId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, toState, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                toState: { type: string, enum: [active, graduating, passed_out, grace, deactivated, archived, verification_only, withdrawn, transferred] }
+                effectiveDate: { type: string, format: date }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Updated person with append-only history }
+        '404': { description: not_found }
+        '409': { description: invalid_transition, same_state, operation_conflict or state_conflict }
+  /v1/lifecycle/people/{personId}/undo:
+    post:
+      summary: Undo the latest transition inside its undo window by appending a correction
+      parameters:
+        - { name: personId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, transitionId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                transitionId: { type: string }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Updated person with appended correction }
+        '409': { description: undo_window_expired, not_latest_transition or operation_conflict }
+  /v1/lifecycle/graduation/preview:
+    post:
+      summary: Save a graduation dry run with clearance checks; nothing is transitioned
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, cohort]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200, description: Optional idempotency key; a replay returns the same dry run }
+                cohort: { type: string, maxLength: 80 }
+                effectiveDate: { type: string, format: date }
+      responses:
+        '200': { description: Dry run with ready and blocked counts }
+  /v1/lifecycle/graduation/commit:
+    post:
+      summary: Graduate a cohort from a saved dry run with a reason; a second-person clearance override is needed when dues or holds block
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, dryRunId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                dryRunId: { type: string, format: uuid }
+                reason: { type: string, maxLength: 500 }
+                overrideReason: { type: string, maxLength: 500 }
+                overrideApprovedBy: { type: string, maxLength: 200 }
+      responses:
+        '201': { description: Graduation run with its undo window }
+        '409': { description: dry_run_stale, clearance_required, no_eligible_people or operation_conflict }
+  /v1/lifecycle/graduation/{runId}/undo:
+    post:
+      summary: Undo a committed graduation inside its seven-day default undo window
+      parameters:
+        - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Undone graduation run }
+        '409': { description: undo_window_expired or already_undone }
+  /v1/lifecycle/certificates:
+    post:
+      summary: Issue a branch-serial certificate with a verification QR token; a duplicate needs second-person approval and is watermarked
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, personId, type, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                personId: { type: string, format: uuid }
+                type: { type: string, enum: [leaving, character, graduation, bonafide, fee_clearance, transfer] }
+                reason: { type: string, maxLength: 500 }
+                duplicateApprovedBy: { type: string, maxLength: 200 }
+                duplicateReason: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: Certificate with one-time verification token and QR payload }
+        '409': { description: duplicate_approval_required, clearance_required, invalid_state_for_certificate or operation_conflict }
+  /v1/lifecycle/certificates/{serial}/revoke:
+    post:
+      summary: Revoke a certificate; public verification then returns revoked without personal data
+      parameters:
+        - { name: serial, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Revoked certificate register row }
+        '404': { description: not_found }
+        '409': { description: operation_conflict or state_conflict }
+  /v1/lifecycle/verify/{tenantId}/{branchId}/{serial}:
+    get:
+      summary: Verify a scanned certificate QR token; returns only a minimal valid, invalid or revoked status
+      security: []
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: serial, in: path, required: true, schema: { type: string } }
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Minimal valid or invalid status }
+  /v1/lifecycle/alumni/{alumniId}/donations:
+    post:
+      summary: Record an alumni donation; posts a balanced general-ledger journal and a receipt excluded from fee totals
+      parameters:
+        - { name: alumniId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, amountMinor, currency, reason]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                amountMinor: { type: integer, minimum: 1 }
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '201': { description: Donation receipt }
+        '404': { description: not_found }
+        '503': { description: ledger_not_configured }
+  /v1/lifecycle/retention/{dataClass}:
+    put:
+      summary: Set the retention clock in days for one data class
+      parameters:
+        - { name: dataClass, in: path, required: true, schema: { type: string, enum: [certificates, graduation_previews, alumni_records] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, retentionDays]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                retentionDays: { type: integer, minimum: 1, maximum: 3650 }
+      responses:
+        '200': { description: Retention rule }
+  /v1/lifecycle/purges:
+    post:
+      summary: Schedule an owner-approved purge after the retention clock; needs an export offer and writes an audit event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId, dataClass, reason, exportOffered]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                dataClass: { type: string, enum: [certificates, graduation_previews, alumni_records] }
+                reason: { type: string, maxLength: 500 }
+                exportOffered: { type: boolean }
+      responses:
+        '201': { description: Scheduled purge request }
+        '409': { description: export_offer_required, retention_rule_missing or operation_conflict }
+  /v1/lifecycle/purges/{purgeId}/approve:
+    post:
+      summary: Approve a scheduled purge as a different owner; requires lifecycle.purge.approve
+      parameters:
+        - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Approved purge request }
+        '403': { description: permission_missing }
+        '409': { description: self_approval or purge_not_scheduled }
+  /v1/lifecycle/purges/{purgeId}/execute:
+    post:
+      summary: Execute an approved purge once the scheduled date is due and record its proof hash
+      parameters:
+        - { name: purgeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchId, operationId]
+              additionalProperties: false
+              properties:
+                branchId: { type: string, format: uuid }
+                operationId: { type: string, maxLength: 200 }
+      responses:
+        '200': { description: Executed purge with purged count and proof hash }
+        '409': { description: purge_not_approved, purge_not_due or operation_conflict }
+  /v1/platform/cost/targets:
+    get:
+      summary: List tenants and branches available to the cost center
+      responses:
+        '200':
+          description: Cost targets grouped by tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [targets]
+                properties:
+                  targets: { type: array, items: { $ref: '#/components/schemas/CostTenantTarget' } }
+        '403': { description: platform.cost.read permission required }
+  /v1/platform/cost/statement:
+    get:
+      summary: Produce the monthly cost statement for a tenant or branch
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: month, in: query, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Statement lines, totals, labels, unallocated remainder and cost per active student
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostStatement' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.read permission required }
+        '404': { description: not_found }
+  /v1/platform/cost/budgets:
+    get:
+      summary: List monthly budgets with live spend, alert level and auto-throttle state
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: month, in: query, required: true, schema: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200':
+          description: Budget views
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [budgets]
+                properties:
+                  budgets: { type: array, items: { $ref: '#/components/schemas/CostBudgetView' } }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.read permission required }
+        '404': { description: not_found }
+    post:
+      summary: Create or update a tenant or branch budget and evaluate alerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostBudgetInput' }
+      responses:
+        '200':
+          description: Saved budget with replay flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostBudgetResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
+        '409': { description: conflict (stale expectedVersion) }
+  /v1/platform/cost/meter-events:
+    post:
+      summary: Record one idempotent in-app usage meter event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostMeterInput' }
+      responses:
+        '200':
+          description: Saved meter event with replay flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostMeterResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
+  /v1/platform/cost/shared-pools:
+    post:
+      summary: Add a shared-cost pool allocated by usage share
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostPoolInput' }
+      responses:
+        '200':
+          description: Saved shared pool with replay flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostPoolResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
+  /v1/platform/cost/active-students:
+    post:
+      summary: Record the active student count used for cost per active student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostActiveStudentsInput' }
+      responses:
+        '200':
+          description: Saved active student count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostActiveStudentsResult' }
+        '400': { description: invalid_request }
+        '403': { description: platform.cost.manage permission required }
+        '404': { description: not_found }
 components:
   securitySchemes:
     bearerAuth:
@@ -9919,7 +10718,7 @@ components:
         redactionRules: { type: array, items: { type: string } }
     AiProvider:
       type: object
-      required: [id, name, mode, adapter, model, inputMinorPer1k, outputMinorPer1k, enabled, updatedAt, updatedBy]
+      required: [id, name, mode, adapter, model, inputMinorPer1k, outputMinorPer1k, enabled]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -9930,8 +10729,6 @@ components:
         inputMinorPer1k: { type: integer, format: int64, minimum: 0 }
         outputMinorPer1k: { type: integer, format: int64, minimum: 0 }
         enabled: { type: boolean }
-        updatedAt: { type: string, format: date-time }
-        updatedBy: { type: string }
     AiProviderInput:
       type: object
       required: [branchId, operationId, name, mode, adapter, model, inputMinorPer1k, outputMinorPer1k, enabled]
@@ -9949,7 +10746,7 @@ components:
         enabled: { type: boolean }
     AiSkill:
       type: object
-      required: [key, name, roles, dataScopes, providerId, monthlyBudgetMinor, enabled, private, updatedAt, updatedBy]
+      required: [key, name, roles, dataScopes, providerId, monthlyBudgetMinor, enabled, private]
       additionalProperties: false
       properties:
         key: { type: string }
@@ -9960,8 +10757,6 @@ components:
         monthlyBudgetMinor: { type: integer, format: int64, minimum: 0 }
         enabled: { type: boolean }
         private: { type: boolean }
-        updatedAt: { type: string, format: date-time }
-        updatedBy: { type: string }
     AiSkillInput:
       type: object
       required: [branchId, operationId, key, name, roles, dataScopes, providerId, monthlyBudgetMinor, enabled]
@@ -10045,21 +10840,6 @@ components:
         outputTokens: { type: integer, format: int64, minimum: 0 }
         costMinor: { type: integer, format: int64, minimum: 0 }
         private: { type: boolean }
-    AiUsageEntryView:
-      type: object
-      required: [id, draftId, skill, actorId, providerId, month, at, inputTokens, outputTokens, costMinor]
-      additionalProperties: false
-      properties:
-        id: { type: string }
-        draftId: { type: string }
-        skill: { type: string }
-        actorId: { type: string }
-        providerId: { type: string }
-        month: { type: string }
-        at: { type: string, format: date-time }
-        inputTokens: { type: integer, format: int64, minimum: 0 }
-        outputTokens: { type: integer, format: int64, minimum: 0 }
-        costMinor: { type: integer, format: int64, minimum: 0 }
     AiUsageSummary:
       type: object
       required: [calls, inputTokens, outputTokens, costMinor, privateCalls, privateCostMinor, entries]
@@ -10071,7 +10851,7 @@ components:
         costMinor: { type: integer, format: int64, minimum: 0 }
         privateCalls: { type: integer, minimum: 0 }
         privateCostMinor: { type: integer, format: int64, minimum: 0 }
-        entries: { type: array, items: { $ref: '#/components/schemas/AiUsageEntryView' } }
+        entries: { type: array, items: { $ref: '#/components/schemas/AiUsageEntry' } }
     AiBudgetMeter:
       type: object
       required: [month, spentMinor, monthlyCapMinor, userMonthlyCapMinor, remainingMinor, exceeded]
@@ -10147,3 +10927,537 @@ components:
         draft: { $ref: '#/components/schemas/AiDraft' }
         usage: { $ref: '#/components/schemas/AiUsageEntry' }
         budget: { $ref: '#/components/schemas/AiBudgetMeter' }
+    CostBranchTarget:
+      type: object
+      required: [id, code, name]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+    CostTenantTarget:
+      type: object
+      required: [id, code, branches]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        branches: { type: array, items: { $ref: '#/components/schemas/CostBranchTarget' } }
+    CostMeterInput:
+      type: object
+      required: [operationId, tenantId, month, category, provider, metricKey, quantity, unit, unitRateMinor, classification, allocationMethod]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        category: { type: string, enum: [cloud_compute_database, network, storage_backup, sync, sms, whatsapp, voice, ai_ocr, email, payment_fees, hardware_service, other] }
+        provider: { type: string }
+        metricKey: { type: string }
+        quantity: { type: number, exclusiveMinimum: 0 }
+        unit: { type: string }
+        unitRateMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        nativeCurrency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        exchangeRate: { type: number, exclusiveMinimum: 0 }
+        classification: { type: string, enum: [actual, estimated] }
+        allocationMethod: { type: string, enum: [direct, usage_share] }
+        invoiceRef: { type: string, maxLength: 120 }
+        occurredAt: { type: string, format: date-time }
+    CostPoolInput:
+      type: object
+      required: [operationId, tenantId, month, category, provider, description, totalMinor, classification, basisMetricKey]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        category: { type: string, enum: [cloud_compute_database, network, storage_backup, sync, sms, whatsapp, voice, ai_ocr, email, payment_fees, hardware_service, other] }
+        provider: { type: string }
+        description: { type: string }
+        totalMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        classification: { type: string, enum: [actual, estimated] }
+        basisMetricKey: { type: string }
+        invoiceRef: { type: string }
+    CostBudgetInput:
+      type: object
+      required: [operationId, tenantId, month, reason, expectedVersion, softWarningMinor, hardCapMinor, autoThrottle, throttleChannels]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        reason: { type: string, minLength: 3 }
+        expectedVersion: { type: integer, minimum: 0 }
+        softWarningMinor: { type: integer, format: int64, minimum: 0 }
+        hardCapMinor: { type: integer, format: int64, minimum: 1 }
+        autoThrottle: { type: boolean }
+        throttleChannels: { type: array, items: { type: string, enum: [sms, whatsapp, voice, ai_ocr, email] } }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$' }
+        enabled: { type: boolean }
+    CostActiveStudentsInput:
+      type: object
+      required: [operationId, tenantId, month, reason, activeStudents]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, minLength: 8, maxLength: 160 }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        month: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+        reason: { type: string, minLength: 3 }
+        activeStudents: { type: integer, minimum: 0 }
+    CostStatementLine:
+      type: object
+      required: [id, source, tenantId, branchId, category, provider, metricKey, description, quantity, unit, unitRateMinor, currency, nativeCurrency, exchangeRate, fxCapturedAt, amountMinor, classification, allocationMethod, invoiceRef, reconciliationStatus, occurredAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        source: { type: string, enum: [meter_event, shared_allocation, unallocated] }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string }
+        category: { type: string }
+        provider: { type: string }
+        metricKey: { type: string }
+        description: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        unitRateMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string }
+        nativeCurrency: { type: string }
+        exchangeRate: { type: number }
+        fxCapturedAt: { type: string, format: date-time }
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        classification: { type: string, enum: [actual, estimated] }
+        allocationMethod: { type: string, enum: [direct, usage_share, unallocated] }
+        invoiceRef: { type: string }
+        reconciliationStatus: { type: string, enum: [pending, reconciled, variance] }
+        occurredAt: { type: string, format: date-time }
+        basisMetricKey: { type: string }
+    CostStatement:
+      type: object
+      required: [month, tenantId, branchId, currency, lines, totalMinor, actualMinor, estimatedMinor, unallocatedMinor, meteredEventCount, activeStudents, costPerActiveStudentMinor, generatedAt]
+      additionalProperties: false
+      properties:
+        month: { type: string }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string }
+        currency: { type: string }
+        lines: { type: array, items: { $ref: '#/components/schemas/CostStatementLine' } }
+        totalMinor: { type: integer, format: int64, minimum: 0 }
+        actualMinor: { type: integer, format: int64, minimum: 0 }
+        estimatedMinor: { type: integer, format: int64, minimum: 0 }
+        unallocatedMinor: { type: integer, format: int64, minimum: 0 }
+        meteredEventCount: { type: integer, minimum: 0 }
+        activeStudents: { type: integer, minimum: 0 }
+        costPerActiveStudentMinor: { type: [integer, 'null'], format: int64, minimum: 0 }
+        generatedAt: { type: string, format: date-time }
+    CostBudgetView:
+      type: object
+      required: [id, tenantId, branchId, softWarningMinor, hardCapMinor, autoThrottle, throttleChannels, currency, enabled, version, lastOperationId, updatedBy, updatedAt, month, spentMinor, level, throttleActive, throttledChannels, alerts]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        tenantId: { type: string, format: uuid }
+        branchId: { type: string }
+        softWarningMinor: { type: integer, format: int64 }
+        hardCapMinor: { type: integer, format: int64 }
+        autoThrottle: { type: boolean }
+        throttleChannels: { type: array, items: { type: string } }
+        currency: { type: string }
+        enabled: { type: boolean }
+        version: { type: integer }
+        lastOperationId: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+        month: { type: string }
+        spentMinor: { type: integer, format: int64 }
+        level: { type: string, enum: [ok, soft, hard] }
+        throttleActive: { type: boolean }
+        throttledChannels: { type: array, items: { type: string } }
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [id, budgetId, tenantId, branchId, month, level, spentMinor, createdAt]
+            properties:
+              id: { type: string }
+              budgetId: { type: string }
+              tenantId: { type: string }
+              branchId: { type: string }
+              month: { type: string }
+              level: { type: string, enum: [soft, hard] }
+              spentMinor: { type: integer, format: int64 }
+              createdAt: { type: string, format: date-time }
+    CostMeterResult:
+      type: object
+      required: [event, replayed]
+      properties:
+        event: { type: object }
+        replayed: { type: boolean }
+    CostPoolResult:
+      type: object
+      required: [pool, replayed]
+      properties:
+        pool: { type: object }
+        replayed: { type: boolean }
+    CostBudgetResult:
+      type: object
+      required: [budget, replayed]
+      properties:
+        budget: { type: object }
+        replayed: { type: boolean }
+    CostActiveStudentsResult:
+      type: object
+      required: [activeStudents]
+      properties:
+        activeStudents: { type: object }
+    MultiBranchBranchInput:
+      type: object
+      required: [operationId, branchId, branchName, asOfDate]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        branchName: { type: string, maxLength: 120 }
+        asOfDate: { type: string, format: date }
+        syncedAt: { type: string, format: date-time }
+        activeStudents: { type: integer, minimum: 0 }
+        feeCollectedMinor: { type: integer, format: int64, minimum: 0 }
+        feeExpectedMinor: { type: integer, format: int64, minimum: 0 }
+        attendancePresent: { type: integer, minimum: 0 }
+        attendanceTotal: { type: integer, minimum: 0 }
+        cashInMinor: { type: integer, format: int64, minimum: 0 }
+        expensesMinor: { type: integer, format: int64, minimum: 0 }
+    MultiBranchBranchComparison:
+      type: object
+      required: [branchId, branchName, asOfDate, syncedAt, activeStudents, feeCollectedMinor, feeExpectedMinor, attendancePresent, attendanceTotal, cashInMinor, expensesMinor, collectionRateBps, attendanceRateBps, collectedPerStudentMinor, healthScore, stale, rank, risks]
+      properties:
+        branchId: { type: string, format: uuid }
+        branchName: { type: string }
+        asOfDate: { type: string, format: date }
+        syncedAt: { type: string, format: date-time }
+        activeStudents: { type: integer, minimum: 0 }
+        feeCollectedMinor: { type: integer, format: int64 }
+        feeExpectedMinor: { type: integer, format: int64 }
+        attendancePresent: { type: integer, minimum: 0 }
+        attendanceTotal: { type: integer, minimum: 0 }
+        cashInMinor: { type: integer, format: int64 }
+        expensesMinor: { type: integer, format: int64 }
+        collectionRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        attendanceRateBps: { type: integer, minimum: 0, maximum: 10000 }
+        collectedPerStudentMinor: { type: integer, format: int64 }
+        healthScore: { type: integer, minimum: 0, maximum: 100 }
+        stale: { type: boolean }
+        rank: { type: integer, minimum: 0 }
+        risks: { type: array, items: { type: string, enum: [stale, low_collection, low_attendance] } }
+    MultiBranchTransferInput:
+      type: object
+      required: [operationId, studentId, studentReference, fromBranchId, toBranchId, reason]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        studentId: { type: string, format: uuid }
+        studentReference: { type: string, maxLength: 80 }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        balanceMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        reason: { type: string, maxLength: 300 }
+    MultiBranchApproveInput:
+      type: object
+      required: [operationId]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+    MultiBranchOperationInput:
+      type: object
+      required: [operationId]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+    MultiBranchTransferReverseInput:
+      type: object
+      required: [operationId, reason]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        reason: { type: string, maxLength: 300 }
+    MultiBranchPairLine:
+      type: object
+      required: [branchId, account, debitMinor, creditMinor]
+      properties:
+        branchId: { type: string, format: uuid }
+        account: { type: string }
+        debitMinor: { type: integer, format: int64, minimum: 0 }
+        creditMinor: { type: integer, format: int64, minimum: 0 }
+    MultiBranchTransfer:
+      type: object
+      required: [id, studentId, studentReference, fromBranchId, toBranchId, balanceMinor, currency, reason, status, requestedBy, requestedAt, approvals, pairedEntries, reversalEntries, history, studentHistory]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        studentReference: { type: string }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        balanceMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [pending, approved, reversed] }
+        requestedBy: { type: string }
+        requestedAt: { type: string, format: date-time }
+        approvals: { type: array, items: { type: object } }
+        approvedBy: { type: string }
+        approvedAt: { type: string }
+        reversibleUntil: { type: string }
+        pairedEntries: { type: array, items: { $ref: '#/components/schemas/MultiBranchPairLine' } }
+        reversalEntries: { type: array, items: { $ref: '#/components/schemas/MultiBranchPairLine' } }
+        history: { type: array, items: { type: object } }
+        studentHistory: { type: array, items: { type: object } }
+        reversedBy: { type: string }
+        reversedAt: { type: string }
+        reversalReason: { type: string }
+    MultiBranchInterBranchInput:
+      type: object
+      required: [operationId, fromBranchId, toBranchId, amountMinor, description]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        description: { type: string, maxLength: 200 }
+    MultiBranchInterBranchEntry:
+      type: object
+      required: [id, fromBranchId, toBranchId, amountMinor, currency, description, status, requestedBy, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        fromBranchId: { type: string, format: uuid }
+        toBranchId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64 }
+        currency: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [pending, posted] }
+        requestedBy: { type: string }
+        requestedAt: { type: string, format: date-time }
+        approvedBy: { type: string }
+        approvedAt: { type: string }
+        pairedEntries: { type: array, items: { $ref: '#/components/schemas/MultiBranchPairLine' } }
+    MultiBranchFeeStructureInput:
+      type: object
+      required: [operationId, name, effectiveFrom, heads]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        name: { type: string, maxLength: 120 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        effectiveFrom: { type: string, format: date }
+        publish: { type: boolean }
+        heads:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [code, label, amountMinor]
+            properties:
+              code: { type: string, maxLength: 40 }
+              label: { type: string, maxLength: 80 }
+              amountMinor: { type: integer, format: int64, minimum: 0 }
+              locked: { type: boolean }
+    MultiBranchOverrideInput:
+      type: object
+      required: [operationId, branchId, effectiveFrom, reason, heads]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        effectiveFrom: { type: string, format: date }
+        reason: { type: string, maxLength: 300 }
+        heads:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [code, amountMinor]
+            properties:
+              code: { type: string }
+              amountMinor: { type: integer, format: int64, minimum: 0 }
+    MultiBranchFeeStructure:
+      type: object
+      required: [id, name, currency, effectiveFrom, status, version, heads, overrides]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        currency: { type: string }
+        effectiveFrom: { type: string, format: date }
+        status: { type: string, enum: [draft, published] }
+        version: { type: integer, minimum: 1 }
+        heads:
+          type: array
+          items:
+            type: object
+            required: [code, label, amountMinor, locked]
+            properties:
+              code: { type: string }
+              label: { type: string }
+              amountMinor: { type: integer, format: int64 }
+              locked: { type: boolean }
+        overrides: { type: array, items: { type: object } }
+        createdBy: { type: string }
+        createdAt: { type: string }
+        publishedBy: { type: string }
+        publishedAt: { type: string }
+    MultiBranchEffectiveFee:
+      type: object
+      required: [structureId, branchId, onDate, currency, heads]
+      properties:
+        structureId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        onDate: { type: string, format: date }
+        currency: { type: string }
+        heads:
+          type: array
+          items:
+            type: object
+            required: [code, label, amountMinor, locked]
+            properties:
+              code: { type: string }
+              label: { type: string }
+              amountMinor: { type: integer, format: int64 }
+              locked: { type: boolean }
+    MultiBranchOverview:
+      type: object
+      required: [generatedAt, settings, branches, liveTotals, league, brief, transfers, interBranch, consolidated, feeStructures, audit, empty]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        settings: { type: object }
+        branches: { type: array, items: { $ref: '#/components/schemas/MultiBranchBranchComparison' } }
+        liveTotals: { type: object }
+        league: { type: array, items: { type: string, format: uuid } }
+        brief: { type: array, items: { type: object } }
+        transfers: { type: array, items: { $ref: '#/components/schemas/MultiBranchTransfer' } }
+        interBranch: { type: array, items: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' } }
+        consolidated: { type: object }
+        feeStructures: { type: array, items: { $ref: '#/components/schemas/MultiBranchFeeStructure' } }
+        audit: { type: array, items: { type: object } }
+        empty: { type: boolean }
+    HostelRoom:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        capacity: { type: integer }
+        warden: { type: string }
+        wing: { type: string }
+        active: { type: boolean }
+    HostelRoomInput:
+      type: object
+      required: [operationId, branchId, name, capacity, warden]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        name: { type: string }
+        capacity: { type: integer }
+        warden: { type: string }
+        wing: { type: string }
+        active: { type: boolean }
+    HostelResident:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string }
+        studentReference: { type: string }
+        roomId: { type: string, format: uuid }
+        bedCode: { type: string }
+        guardianRef: { type: string }
+        status: { type: string }
+        allocatedAt: { type: string, format: date-time }
+        history: { type: array, items: { type: object } }
+    HostelResidentInput:
+      type: object
+      required: [operationId, branchId, studentId, studentReference, roomId, bedCode, guardianRef]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        studentId: { type: string }
+        studentReference: { type: string }
+        roomId: { type: string, format: uuid }
+        bedCode: { type: string }
+        guardianRef: { type: string }
+        reason: { type: string }
+    HostelRollCall:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        rollDate: { type: string, format: date }
+        session: { type: string }
+        residentId: { type: string, format: uuid }
+        status: { type: string }
+        lightsOutAt: { type: string }
+    HostelRollCallInput:
+      type: object
+      required: [operationId, branchId, rollDate, session, residentId, status]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        rollDate: { type: string, format: date }
+        session: { type: string }
+        residentId: { type: string, format: uuid }
+        status: { type: string }
+        note: { type: string }
+        lightsOutAt: { type: string }
+    HostelPass:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        residentId: { type: string, format: uuid }
+        studentReference: { type: string }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        status: { type: string }
+        guardianApproved: { type: boolean }
+        lateReturn: { type: boolean }
+        code: { type: string, description: Shown once on request only }
+    HostelPassInput:
+      type: object
+      required: [operationId, branchId, type, residentId, fromDate]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        type: { type: string }
+        residentId: { type: string, format: uuid }
+        studentReference: { type: string }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        reason: { type: string }
+        visitorName: { type: string }
+        visitorContact: { type: string }
+        purpose: { type: string }
+    HostelPassActionInput:
+      type: object
+      required: [operationId, branchId]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        code: { type: string }
+    HostelOverview:
+      type: object
+      required: [generatedAt, rooms, residents, rollCalls, alerts, passes, movements, auditCount, empty]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        rooms: { type: array, items: { $ref: '#/components/schemas/HostelRoom' } }
+        residents: { type: array, items: { $ref: '#/components/schemas/HostelResident' } }
+        rollCalls: { type: array, items: { $ref: '#/components/schemas/HostelRollCall' } }
+        alerts: { type: array, items: { type: object } }
+        passes: { type: array, items: { $ref: '#/components/schemas/HostelPass' } }
+        movements: { type: array, items: { type: object } }
+        auditCount: { type: integer }
+        empty: { type: boolean }

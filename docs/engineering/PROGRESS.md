@@ -157,6 +157,8 @@ Not runnable here: `make go` (OS policy), `make design` brand step (`uharfbuzz`/
 
 | DAY-01 | Student 360 and families (B-01..B-04) | **done** — migration `tenant/016` adds the Urdu name, placement, guardian rights and identity-review table with RLS and immutable decisions; `server/internal/students` has the service, memory store, PostgreSQL store and seven HTTP routes mounted from `cmd/api`; `apps/campuscore` has `HttpStudentRepository`, the `/students` directory and `/students/:studentId` Student 360 route. Student 360 hides write and decision controls for read-only roles, and the decision route refuses a review that does not belong to the student in the path. Verified by Go tests, PostgreSQL integration run (21 migrations at the time), and the Flutter suite; no desktop screen was opened |
 
+| FAM-20 | Multi-branch operations (MB-01, MB-03, MB-05, MB-07) | **done** — migration `tenant/043_multi_branch.sql` adds `school.multi_branch_state` (tenant-scoped RLS, optimistic version); `server/internal/multi-branch` provides the group dashboard with stale branches marked and excluded from live totals, student transfers with two approvals, paired ledger entries, moved student history and a reversal window, inter-branch ledger with netted balances and consolidated eliminations, and group fee structures with locked heads and effective-dated branch overrides. Routes `/v1/multi-branch` require `multibranch.read`, `multibranch.write` or `multibranch.approve` and group scope; `apps/campuscore` adds `/multi-branch` with all six states, offline T2 queue and English/Urdu strings. Verified by Go unit/HTTP tests, Flutter widget tests and catalogue validators; PostgreSQL checks recorded in `VERIFICATION.md` |
+
 ## 6. Decisions taken
 
 | Date | Decision | Reason |
@@ -2169,3 +2171,292 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
   and tests for ai, identity, academics and cmd/api pass; Flutter ai, public
   and shell tests pass (78); `flutter gen-l10n` exit 0. Not verified: the AI
   screen was not viewed in a desktop window.
+
+### 2026-12-25 — FAM-17 fresh review, simplification and AI screen visual check
+
+* Fresh review fixed and simplified the AI gateway:
+  - Server: a shared `prepare` helper replaces the repeated store, actor,
+    scope and operation-id preamble in the five write paths; the duplicate
+    `UsageEntryView` is gone (overview entries reuse `UsageEntry`); unused
+    provider and skill `updatedAt`/`updatedBy` fields are gone from the Go
+    models and OpenAPI; queue and skill approval rates share one helper; a
+    prompt with instruction-like text is now flagged even when no document is
+    attached.
+  - Permissions and wiring: `ai.read` is added to teacher and accountant in
+    the identity role table, the shell permission map and
+    `ROLES_AND_PERMISSIONS.md`, so the console the shell already shows them no
+    longer answers 403. The `/ai` route uses the single `ai.read` guard, the
+    unused `canRead` parameter is gone from `AiScreen`, and a teacher shell
+    test was added.
+  - Screen: the fallback sentence is localised from the fallback code instead
+    of echoing the server's English message inside Urdu text.
+* Visual check: the real app shell at `/ai` was rendered through the Flutter
+  test renderer at 1440x1300 in English and Urdu RTL for full, read-only,
+  offline cached-snapshot and kill-switch states. The fallback banner, RTL
+  mirroring, read-only and offline banners, kill-switch notice and switch
+  state are visible; no overflow or exception. The Linux desktop window was
+  not built because this VM has no clang, CMake, ninja or GTK 3 libraries and
+  no root or display. Temporary harness and screenshots removed.
+* Design note: `school.ai_state` is a fine fit for the small branch settings
+  document, but the append-only usage ledger and growing draft queue should
+  not stay inside one rewritten JSON row before FAM-23 adds chat threads.
+* Verified: `gofmt`, `go vet` for ai/identity/cmd-api and
+  `go test -count=1 ./internal/ai ./internal/identity` pass; `flutter analyze`
+  and Flutter ai + shell tests (66) pass; catalogue and crosscheck scripts
+  pass. Not run: SQL and PostgreSQL integration tests (no Docker or Postgres).
+
+### 2026-12-25 — AI storage split and catalogue reconciliation
+
+* AI storage split (FAM-17, prepares FAM-23 chat threads): migration
+  `database/tenant/041_ai_ledger_tables.sql` adds `school.ai_drafts`,
+  `school.ai_usage`, `school.ai_operations` and `school.ai_audit`, copies any
+  existing rows out of the `school.ai_state` JSON document, strips that document
+  to `settings`, `providers` and `skills`, and adds tenant/branch RLS, grants
+  (drafts SELECT/INSERT/UPDATE; usage, operations and audit SELECT/INSERT only),
+  append-only triggers and a reviewed-draft guard. `school.ai_state` keeps an
+  optimistic version for configuration edits only. `server/internal/ai` now
+  separates config saves from ledger writes: an invoke is validated and
+  re-checked inside one transaction under the per-branch advisory lock, with
+  operation replay and budget caps enforced there; a review is one conditional
+  `pending` update; the memory and Postgres stores implement the same contract.
+  Tests updated (`ai_test.go`, `pg_store_integration_test.go`, SQL
+  `ai_tests.sql`, now 52 `expect_*` checks up from 19) and rollback row added to
+  `MIGRATIONS.md`.
+* Catalogue reconciliation: rows for completed families FAM-01 to FAM-06 that
+  still read `todo` are now `done` — A-01..A-05, A-06..A-08, A-11, E-01, E-03,
+  E-04, E-05, E-07, E-08, E-10, E-11, E-14, E-15, E-31, X-05, X-06, F-01,
+  F-02, F-03 and F-05 (26 rows). FAM-01/FAM-02 have VERIFICATION/STATUS
+  evidence; FAM-03 to FAM-06 had server, migration, app and test code without a
+  catalogue update, so their Go unit/HTTP tests (academics, timetable, exam,
+  quran) and Flutter tests (110 across ai, shell, academics, timetable, exam,
+  quran) were rerun and pass. Done rows: 64 of 566. Derived catalogue docs were
+  regenerated by `tools/build_catalogue_docs.py` (status is not rendered in
+  them, so no textual diff) and both validators pass (`566 features, 38
+  modules, OK`; crosscheck `missing ids []`, 43 screens, 20 pillars, ok).
+* Verified: `gofmt`, `go vet ./internal/ai ./internal/identity ./cmd/api`,
+  `go test -count=1 ./internal/ai ./internal/identity`, integration-tag compile
+  for `./internal/ai`, `go test -count=1 ./internal/academics
+  ./internal/timetable ./internal/exam ./internal/quran`, `flutter analyze`,
+  Flutter ai/shell/academics/timetable/exam/quran tests (110 pass), catalogue
+  build and validators. Not run: `database/tests/run.sh`, PostgreSQL
+  integration tests and `server/scripts/integration.sh` (no Docker, psql or
+  PostgreSQL in this VM), so migration 041 and the new SQL checks are STATIC
+  only.
+
+
+### 2026-12-25 — Earlier-family catalogue reconciliation
+
+* Catalogue reconciliation for the completed earlier prompt families FND, DAT,
+  CON, SYN, MON, DAY, IDC and BRD. Rows listed by their completed, recorded
+  prompts that still read `todo` are now `done` (98 rows: AA-01..AA-04, AA-06,
+  S-07, S-01, S-02, S-04, S-06, SA-01..SA-03, SA-05..SA-10, SA-22, MB-02,
+  MB-09, OF-01, OF-02, OF-04, OF-05, DW-02, DW-03, DW-06, DW-08, DW-09,
+  DW-15, AB-01, AB-10, AB-13, TR-01, TR-03..TR-05, TR-07, X-03, W-02..W-04,
+  W-11, C-01..C-08, C-32, C-34, C-35, CD-01..CD-05, CD-07, CD-08, T-02, T-03,
+  T-05, B-01..B-05, Z-01, D-01, D-02, H-01..H-03, H-05, I-01, I-02, E-02,
+  G-01..G-03, IC-01..IC-10, IC-19, IC-20, IC-23, IC-24). Evidence is the
+  recorded PROGRESS/VERIFICATION entries for those prompts: FND-02..04 theme,
+  localisation and shell; DAT-01..06 platform, tenant RLS, local workspace,
+  OIDC identity, permission engine and audit chain; CON-01..08 console,
+  trial, entitlements, devices, support and release centre; SYN-01..07 sync,
+  edge node, backup and backfill; MON-01..08 ledger, fees, receipts, reversals,
+  close, quick collect and voids; DAY-01..07 students, import, attendance,
+  parent app, teacher app, notices and gate; IDC-01..05 key provider,
+  credential API, ID studio, print and photo modules; BRD-01..03 brand,
+  runtime binding and fonts. FND-06 (Windows packaging) and DAT-07 (private
+  vault) remain partial, so DW-01 and PF-01..PF-04 stay `todo`; SA-06 is done
+  from the completed CON-08 release centre. Done rows: 162 of 566.
+* Derived catalogue docs regenerated with `tools/build_catalogue_docs.py`
+  (status is not rendered, so no textual diff) and both validators pass:
+  `validate_catalogue.py` — `566 features, 38 modules, OK`; `validate_crosscheck.py`
+  — `missing ids []`, `43 screens; 20 pillars; ok`.
+
+### 2026-12-25 — FAM-18 graduation, alumni and lifecycle (U-01, U-02, U-08)
+
+* Server package `server/internal/lifecycle` implements the per-branch
+  lifecycle document: nine states (active, graduating, passed_out, grace,
+  deactivated, archived, verification_only, withdrawn, transferred) with an
+  append-only history and a legal transition map, configurable grace and undo
+  windows (defaults 30 and 7 days), operation replay and optimistic versioning.
+  The graduation wizard saves a hashed dry run, refuses a stale dry run, blocks
+  clearance dues or holds unless a second person approves the override, bans
+  login access, ends parent access, retires the identifier, records the undo
+  window and creates alumni invites. Certificates get branch-unique
+  `CERT-%06d` serials, a SHA-256 token hash (raw token shown once), a
+  `campuscore://verify/certificate/...` QR payload, an anonymous minimal verify
+  route, and a duplicate needs a different approver and carries the
+  `DUPLICATE` watermark. Alumni donations post through `server/internal/ledger`
+  (debit 1000 Cash, credit 4100 Alumni donations) with a receipt number and
+  idempotency key; `feeTotalsExcluded` is true and fee ledger entries are
+  never written. Retention rules per data class schedule purges that need an
+  export offer, a different approver with `lifecycle.purge.approve`, run only
+  when due, and record purged count and a proof hash in the audit trail.
+* Migration `database/tenant/042_lifecycle.sql` adds `school.lifecycle_state`
+  with tenant/branch RLS and SELECT/INSERT/UPDATE grants for
+  `cc_api_runtime` (no delete); `database/tests/lifecycle_tests.sql` checks
+  RLS, version validation and delete denial and is wired into `run.sh`;
+  `MIGRATIONS.md` has the rollback row. Routes are mounted in `cmd/api`
+  (`lifecycle.read`, `lifecycle.write`, `lifecycle.purge.approve` added to
+  `identity/roles.go` and `ROLES_AND_PERMISSIONS.md`); the anonymous verify
+  route is mounted outside the authenticated mux. OpenAPI paths added.
+* Flutter `apps/campuscore/lib/features/lifecycle/` adds models, an HTTP data
+  source, a `workspace_meta` outbox store (`lifecycle.outbox`), repository and
+  screen on `/lifecycle` with `navLifecycle` in English and Urdu. The screen
+  covers loading, empty, error with retry, permission denied, offline saved
+  snapshot, read-only, conflict and queued banners, plus forms for windows,
+  people transitions and undo, graduation preview/commit/undo, certificates,
+  alumni donations, retention rules and purge schedule/approve/execute. Every
+  T1 change is queued with a stable operation id and replayed in order; a
+  retry reuses that id and a rule conflict removes only the failing entry.
+* Catalogue rows U-01, U-02 and U-08 marked done; derived docs regenerated with
+  `tools/build_catalogue_docs.py` and validators pass (done rows 165 of 566).
+* Verified: `gofmt`, `go vet ./internal/lifecycle ./internal/identity ./cmd/api`,
+  `go test -count=1 ./internal/lifecycle ./internal/identity ./cmd/api
+  ./internal/timetable ./internal/academics ./internal/ai`, integration-tag
+  compile for `./internal/lifecycle ./internal/ai`, `flutter analyze` on the
+  lifecycle feature and wiring, Flutter `test/lifecycle` (15 pass) and
+  `test/shell_test.dart` (67 pass), catalogue build and validators. Not run:
+  `database/tests/run.sh`, `server/scripts/integration.sh` and PostgreSQL
+  integration tests (no Docker, psql or PostgreSQL in this VM), so migration
+  042, `lifecycle_tests.sql` and `pg_store_integration_test.go` are STATIC
+  only; the lifecycle screen was not viewed in a desktop window.
+
+### 2026-12-26 — U-10 certificate register, revocation and localized lifecycle values
+
+* Lifecycle screen now maps known server codes to localized English and Urdu
+  labels (kind, person state and history states, graduation run status,
+  certificate type and status, alumni status, purge status and data class,
+  including bonafide, fee_clearance and transfer certificate types). Unknown
+  codes stay visible, isolated left to right. Certificate register gap and
+  duplicate warnings are localized.
+* Server package `server/internal/lifecycle` now issues leaving, character,
+  graduation, bonafide, fee-clearance and transfer certificates. Character,
+  bonafide and fee-clearance certificates can be issued to active people;
+  fee-clearance and transfer require zero dues and no clearance hold. The new
+  `POST /v1/lifecycle/certificates/{serial}/revoke` route needs
+  `lifecycle.write`, a reason and an operation id, keeps the register row,
+  records `lifecycle.certificate.revoke` in the audit trail and replays
+  idempotently. Public verification of a revoked certificate answers
+  `valid:false, status:"revoked"` with no person identity. The overview exposes
+  `certificateSerialGaps` and `certificateDuplicateSerials`, so purge-created
+  gaps and duplicate serials are visible; OpenAPI documents the new route, type
+  values and revoked verify status. No migration was needed; lifecycle state
+  remains in the 042 JSON document.
+* Flutter repository adds the revoke command with the `{serial}` path, and
+  the screen adds a reason field, a revoke button on non-revoked rows and the
+  localized register warnings. Revocation queues offline in the existing T1
+  outbox and replays with the same operation id.
+* Catalogue row U-10 marked done (166 of 566); `build_catalogue_docs.py` ran and
+  `validate_catalogue.py` returned `566 features, 38 modules, OK`;
+  `validate_crosscheck.py` returned `missing ids []`, `43 screens; 20 pillars;
+  ok`.
+* Verified: `gofmt`, `go vet ./internal/lifecycle`, `go test -count=1
+  ./internal/lifecycle ./internal/academics`, integration-tag compile for
+  `./internal/lifecycle`, `flutter gen-l10n`, `flutter analyze` on l10n and the
+  lifecycle feature, l10n parity tests (2 pass), Flutter `test/lifecycle`
+  (19 pass), golden tests (14 pass, English and Urdu, regenerated and the Urdu
+  conflict image visually checked), and `test/shell_test.dart` (58 pass). Not
+  run: `database/tests/run.sh`, PostgreSQL integration and
+  `server/scripts/integration.sh` because this VM has no Docker, psql or
+  PostgreSQL; SQL and PostgreSQL behaviour is STATIC. Not viewed: the lifecycle
+  screen in a Linux desktop window.
+
+### 2026-12-26 — FAM-19 cost and usage center (CU-01, CU-02, CU-05)
+
+* Server package `server/internal/cost` adds the platform cost center. Migration
+  `database/platform/007_cost_usage.sql` creates tenant/branch-keyed
+  `cost_meter_events`, `cost_shared_pools`, `cost_budgets`, `cost_alerts` and
+  `cost_active_student_counts` with a branch-belongs-to-tenant trigger and
+  append-only update/delete/truncate triggers. The platform schema remains
+  isolated from the tenant runtime role, so tenant admins never see another
+  tenant's spend or platform margin. `database/tests/cost_tests.sql` checks
+  grants, tenant denial, branch/tenant mismatch, unique budget scope,
+  idempotency and update/delete refusal, plus append-only trigger refusal for
+  the table owner; it is wired into `database/tests/run.sh`.
+* CU-01: `GET /v1/platform/cost/statement` sums metered events into lines with
+  actual/estimated labels, totals, active-student count and cost per active
+  student. A zero-cost pool with no matching usage appears as an unallocated
+  line, and estimated values carry an explicit estimate note. Active-student
+  counts are recorded per tenant or branch/month with an audit reason.
+* CU-02: in-app meter events (`POST /v1/platform/cost/meter-events`) carry
+  provider, metric, quantity, unit, unit rate, currency/FX metadata, invoice
+  reference, reconciliation status, classification and allocation method.
+  Meter and pool writes are idempotent by operation id. Shared pools
+  (`POST /v1/platform/cost/shared-pools`) allocate by usage share with
+  largest-remainder rounding; the remainder stays visible as unallocated cost.
+* CU-05: budgets (`POST /v1/platform/cost/budgets`) support tenant and branch
+  scope, soft warning, hard cap, auto-throttle channel list and optimistic
+  versioning. Saves and meter/pool writes create soft/hard alerts, list views
+  expose the live spent meter, alert level and throttled channels, and
+  `AllowChannel` refuses a throttled costly channel while over the hard cap.
+  Budget changes require a reason and write `platform.cost.budget.set` to the
+  platform audit chain; meter, pool and active-count changes are audited too.
+* Console client `apps/super_admin/lib/features/cost/` is wired as the sixth
+  tab of Tenant 360 (catalogue surface is Super Admin Console, so the Console
+  path allowed by the slice prompt is used). It has loading, empty, error,
+  offline (T3, no queue), permission-denied and budget-conflict states, forms
+  for meter events, shared pools, active counts and budgets, localized
+  line-by-line explanations, actual/estimated pills, live budget meter and
+  English/Urdu strings with RTL support.
+* Permissions `platform.cost.read` and `platform.cost.manage` are documented
+  in `ROLES_AND_PERMISSIONS.md`; six cost paths and their schemas are in
+  `contracts/openapi.yaml`; `database/platform/MIGRATIONS.md` records the
+  rollback path. Catalogue rows CU-01, CU-02 and CU-05 are marked done
+  (169 of 566); `build_catalogue_docs.py`, `validate_catalogue.py`
+  (`566 features, 38 modules, OK`) and `validate_crosscheck.py`
+  (`missing ids []`, `43 screens; 20 pillars; ok`) pass.
+* Review pass: shared scope validation and one statement usage map in the
+  server, removed an unused store branch filter and dead validation,
+  simplified the active-student count upsert and mapped a budget insert race
+  to a conflict. The Console screen uses one reload helper, passes success
+  text directly and falls back to localized offline/denied text when the API
+  sends no detail; state screens hide a duplicate message when it matches the
+  title. OpenAPI records the invoice reference length limit.
+* Overlay controls: the universal permission, audit, localized, state,
+  migration and catalogue controls apply. The CU module overlay applies:
+  estimates are labelled separately from actuals, allocation math and
+  unallocated amounts are visible, and platform schema isolation hides
+  margin from tenant admins.
+* Verified: `gofmt`, `go vet ./internal/cost ./cmd/api`, `go test -count=1
+  ./internal/cost ./internal/identity ./cmd/api ./internal/academics` and the
+  integration-tag compile for `./internal/cost ./cmd/api` pass; cost unit/HTTP
+  tests cover statements, estimates, shared allocation, unallocated remainder,
+  budgets, alerts, auto-throttle, validation, replay and permission/tenant
+  denial. A real PostgreSQL 16.4 instance was started from temporary binaries
+  in `/tmp` because this VM has no PostgreSQL, psql or Docker:
+  `database/tests/run.sh` applied 48 migrations and passed 380 PostgreSQL
+  checks, including the cost grants, tenant isolation, branch mismatch,
+  idempotency and append-only trigger checks, migration idempotence and
+  checksum mismatch. After applying the migrations to a service database,
+  `CAMPUSCORE_TEST_DATABASE_URL=... go test -tags integration -count=1 -v
+  ./internal/cost` passed with the new Postgres store test: statement totals,
+  shared allocation, unallocated line, budget version/replay/conflict,
+  throttle, active-count upsert, tenant runtime denial and append-only
+  refusal. `./internal/cost` is in `server/scripts/integration.sh` so CI runs
+  the same test. Flutter: `flutter gen-l10n`, l10n analyze/parity (2 pass),
+  `flutter analyze` on the super_admin app, and `flutter test` on
+  `test/cost_screen_test.dart` (7 pass, including Urdu offline/denied fallback),
+  shell, app and console API tests (19 total) pass. The local database was
+  PostgreSQL 16.4; CI uses 18.7 and is the version check for the pipeline.
+  Visual review used temporary golden renders (removed after review) in
+  English and Urdu for ready, empty, offline, denied and conflict states; the
+  review found and fixed the duplicated offline/denied message. Not viewed in
+  a native Linux window: this VM has no Linux runner and lacks clang, CMake,
+  ninja and GTK 3 development libraries.
+| FAM-21 | Hostel basics (Y-01, Y-02, Y-03) | **done** — migration `tenant/044_hostel.sql` adds `school.hostel_state` (tenant and branch RLS, optimistic version, runtime grants, rollback row in `MIGRATIONS.md`); `server/internal/hostel` provides rooms with wardens and capacity, resident allocation/transfer with append-only history, one roll-call entry per resident and session with queued guardian alerts for absence, leave-out passes with guardian approval (self-approval refused), checkout/return with late-return flag, visitor passes with a six-digit OTP stored as a SHA-256 hash and shown once, auditable movements/audit events and idempotent operation replay. Routes `/v1/hostel*` check `hostel.read`, `hostel.write` or `hostel.approve`, tenant identity and branch scope; guardian holds read and approve only. `apps/campuscore` adds `/hostel` with list/detail/form sections, loading, ready, empty, error, denied, read-only, offline saved snapshot and conflict states, T1 outbox with same-operation-id replay in `workspace_meta`, and English/Urdu strings. Verified by Go unit/HTTP/integration tests, database RLS tests, catalogue validators and Flutter widget tests |
+
+
+### 2026-12-26 — FAM-20/FAM-21 review, real PostgreSQL 16.16 and hostel visual check
+* Re-ran `database/tests/run.sh` on a real PostgreSQL 16.16 instance from temporary Ubuntu packages, using unmodified migrations and the real `pgcrypto` and `btree_gist` extensions: exit 0, 51 migrations, 414 PostgreSQL checks PASS. Fresh `migrate.sh` applies 51 migrations, and `server/scripts/integration.sh` with a migrated database passes all listed packages (including `internal/multi-branch` and `internal/hostel`).
+* Multi-branch review: migration `tenant/045_tenant_branch_entitlement.sql` adds a tenant-scoped runtime entitlement reader; branch IDs are checked against the tenant's branches, non-admin tokens without a branch list are refused group scope, branch limits from the entitlement are enforced, and operation replay is actor-aware. `multibranch_test.go`, `pg_store_integration_test.go`, `multi_branch_tests.sql` and the Flutter repository cover the new paths.
+* FAM-21 fresh review: actor-aware operation replay, extra leave/transfer/roll-call validation, no-branch-list refusal, sanitized responses omit `codeHash`, unused room timestamps and model fields/helpers removed, and queued-operation error handling tightened in the Flutter screen and repository.
+* `/hostel` visual review: temporary golden harness rendered English and Urdu RTL for ready, empty, error, read-only, offline and conflict states. The Urdu date range and mixed detail lines could reorder when isolated separately; grouped each mixed detail string in one LTR isolate, re-rendered and checked all, then removed the temporary harness and images.
+* Phase status: Feature families phase is not complete. FAM-22 (Go-live readiness and parallel run) is next in `prompts/RUN_ORDER.txt`; Z-01 is already done, Z-02 and Z-03 are todo. FAM-22 was not started because its prompt allows only `server/internal/go-live/**` and `apps/campuscore/lib/features/go-live/**`, while the work needs a migration, permissions, API wiring, OpenAPI, l10n, shell route, tests and catalogue/docs changes (more than 12 files); per `prompts/00_OPERATING_RULES.md` it needs a split before editing.
+* Local CI-equivalent checks: `ui_kit` 26 tests, l10n parity 2, `campuscore` 593, `super_admin` 35 pass; ID card `npm test` passes; SQLCipher probe passes; design tokens (32 contrast checks) and icons (116) regenerate cleanly. Brand generator not run locally because `uharfbuzz`, `fontTools`, `Pillow` and `playwright` are not installed; no brand source changed.
+
+### 2026-12-27 — FAM-20/FAM-21 fresh review, unmodified migration 044 rerun and `/hostel` visual check
+* Database and PostgreSQL integration rerun on real PostgreSQL 16.16 with temporary Ubuntu packages, unmodified migrations (including `044_hostel.sql` and `045_tenant_branch_entitlement.sql`) and real `pgcrypto`/`btree_gist`: `database/tests/run.sh` exit 0 (51 migrations, 414 PostgreSQL checks PASS); fresh migrated `cc_it_fam21` database; `go test -tags integration -count=1 ./internal/multi-branch ./internal/hostel` exit 0 (11 tests pass, including both Postgres persistence/replay/RLS tests).
+* Multi-branch approvals now validate stored transfer and inter-branch branch IDs against the tenant (`unknown_branch`), with `TestApprovalsRefuseBranchesOutsideTenant` covering both. Existing branch ownership, no-branch-list group scope refusal, branch-limit entitlement and actor-aware replay checks remain covered by unit/HTTP/integration tests.
+* FAM-21 fresh review: removed duplicate roll-call `Notes` field and OpenAPI property, unused Flutter model fields and l10n keys, repository clock/queued-at fields and duplicate helpers; shared the repository drain loop; reused operation ids with different kind or payload now throw `operation_conflict`; `Service.update` requires a store; roll-call status must match approved leave; OTP compare is constant-time; the screen clears `_ops` on hard failures, uses per-pass OTP fields, labels resident reason correctly, defaults roll-call/pass values, places the OTP field before the check-in button and drops a duplicate gap. Six shell/wiring files were restored from `9f916ed` and only the FAM-21 semantic edits reapplied.
+* Checks: `gofmt`, `go vet` and Go tests pass for `internal/hostel`, `internal/multi-branch`, `internal/identity` and `cmd/api`; `flutter gen-l10n`, l10n analyze/parity (2 pass), app `flutter analyze`, `test/hostel/hostel_test.dart` (16 pass) and `test/shell_test.dart` (63 pass) pass.
+* `/hostel` visual review: temporary widget/golden harness with a fake source and loaded Inter and Noto Nastaliq Urdu fonts rendered and viewed English and Urdu RTL for ready, empty, error, read-only, offline and conflict states (12 images) plus 390 px narrow ready views (2 images). Fixed the visitor OTP field order and duplicate roll-call gap; temporary harness and images removed. Not viewed in a native Linux desktop window (no clang/CMake/ninja/GTK). CI runs the database and integration scripts on PostgreSQL 18.7.

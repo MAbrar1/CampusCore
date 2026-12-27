@@ -178,10 +178,49 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 
 | Permission | Meaning | Default holders |
 |---|---|---|
-| `ai.read` | Read the AI governance console: status and fallback level, settings, providers, skills, draft review queue, quality stats, usage ledger without private finance detail and the budget meter | principal, branch_manager, vice_principal, auditor |
+| `ai.read` | Read the AI governance console: status and fallback level, settings, providers, skills, draft review queue, quality stats, usage ledger without private finance detail and the budget meter | principal, branch_manager, vice_principal, teacher, accountant, auditor |
 | `ai.use` | Run the AI gateway for an allowed skill; the output is always a draft in the review queue | principal, branch_manager, vice_principal, teacher, accountant |
 | `ai.review` | Approve, edit or reject a draft in the AI review queue | principal, branch_manager, vice_principal |
 | `ai.manage` | Change the kill switch, budget caps, redaction rules, providers and skill policies | principal |
+
+## Lifecycle, graduation and retention permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `lifecycle.read` | Read the lifecycle state of people, graduation runs, certificates, alumni, donation receipts, retention rules and purge requests | principal, branch_manager, vice_principal, registrar, accountant, auditor |
+| `lifecycle.write` | Register people, apply legal state transitions and undos, run and undo a graduation, issue certificates, record alumni donations, set retention rules, schedule purges and execute an approved purge | principal, branch_manager, registrar |
+| `lifecycle.purge.approve` | Approve a scheduled retention purge; the approver must be a different person from the requester | principal |
+
+## Cost and usage center permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `platform.cost.read` | Read platform cost targets, monthly statements, shared-cost allocations, budgets and alerts | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+| `platform.cost.manage` | Record in-app meter events, shared-cost pools, active-student counts and budgets with a reason | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+
+Cost rows live in the platform schema, where the tenant runtime role has no schema access. Tenant admins never see another tenant's spend or platform margin.
+
+## Multi-branch operations permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `multibranch.read` | Read the group dashboard and branch comparison, transfers, inter-branch ledger and consolidated books, and group fee structures | tenant_admin through `*`; principal, branch_manager, accountant, auditor |
+| `multibranch.write` | Record branch figures, request student transfers and inter-branch entries, create and publish group fee structures and add branch overrides | tenant_admin through `*`; principal, accountant |
+| `multibranch.approve` | Approve a pending student transfer or inter-branch entry as a second, different person, and reverse an approved transfer inside its window | tenant_admin through `*`; principal, accountant |
+
+Multi-branch routes need a group-scoped token: a token limited to a branch list is refused with `branch_scope`, unless it is a tenant admin (`*` permission) or carries the wildcard branch.
+
+## Hostel and boarding permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `hostel.read` | Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement logs | tenant_admin through `*`; principal, branch_manager, vice_principal, gate_officer, auditor, guardian |
+| `hostel.write` | Create and update rooms, allocate or transfer residents, record roll calls, request passes and record leave exits, returns and visitor check-in/out | tenant_admin through `*`; principal, branch_manager, vice_principal |
+| `hostel.approve` | Record guardian approval for a leave-out pass as a person other than the requester | tenant_admin through `*`; principal, branch_manager, guardian |
+
+The guardian role holds `hostel.read` and `hostel.approve` only, so a guardian can open the hostel screen, see the pending leave pass and approve it in the app without any write permission.
+
+The catalogue names Warden as the primary role for module Y. CampusCore has no separate tenant `warden` role; branch managers and principals hold the warden duties, and the guardian role holds read and approval permissions only.
 
 ## Rules
 

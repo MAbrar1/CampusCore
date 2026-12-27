@@ -66,6 +66,15 @@ enum ShellPermission {
   aiUse('ai.use'),
   aiReview('ai.review'),
   aiManage('ai.manage'),
+  lifecycleRead('lifecycle.read'),
+  lifecycleWrite('lifecycle.write'),
+  lifecyclePurgeApprove('lifecycle.purge.approve'),
+  multibranchRead('multibranch.read'),
+  multibranchWrite('multibranch.write'),
+  multibranchApprove('multibranch.approve'),
+  hostelRead('hostel.read'),
+  hostelWrite('hostel.write'),
+  hostelApprove('hostel.approve'),
   parentRead('parent.read'),
   settingsRead('settings.read'),
   settingsWrite('settings.write'),
@@ -242,7 +251,8 @@ enum ShellPermission {
     },
     ShellPermission.aiRead: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
-      TenantRole.vicePrincipal, TenantRole.auditor,
+      TenantRole.vicePrincipal, TenantRole.teacher, TenantRole.accountant,
+      TenantRole.auditor,
     },
     ShellPermission.aiUse: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
@@ -253,6 +263,39 @@ enum ShellPermission {
       TenantRole.vicePrincipal,
     },
     ShellPermission.aiManage: {TenantRole.tenantAdmin, TenantRole.principal},
+    ShellPermission.lifecycleRead: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.vicePrincipal, TenantRole.registrar, TenantRole.accountant,
+      TenantRole.auditor,
+    },
+    ShellPermission.lifecycleWrite: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.registrar,
+    },
+    ShellPermission.lifecyclePurgeApprove: {TenantRole.tenantAdmin, TenantRole.principal},
+    ShellPermission.multibranchRead: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.accountant, TenantRole.auditor,
+    },
+    ShellPermission.multibranchWrite: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
+    },
+    ShellPermission.multibranchApprove: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
+    },
+    ShellPermission.hostelRead: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.vicePrincipal, TenantRole.gateOfficer, TenantRole.auditor,
+      TenantRole.guardian,
+    },
+    ShellPermission.hostelWrite: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.vicePrincipal,
+    },
+    ShellPermission.hostelApprove: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.guardian,
+    },
     ShellPermission.parentRead: {TenantRole.tenantAdmin, TenantRole.guardian},
     ShellPermission.settingsRead: {TenantRole.tenantAdmin, TenantRole.branchManager},
     ShellPermission.settingsWrite: {TenantRole.tenantAdmin},

@@ -122,27 +122,35 @@ func TestPostgresAIPersistenceReplayBudgetAndRLS(t *testing.T) {
 	}
 
 	// Optimistic version conflict is reported, not overwritten.
-	stale, err := store.Load(ctx, tenant, branch)
+	stale, err := store.LoadConfig(ctx, tenant, branch)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fresh, err := store.Load(ctx, tenant, branch)
+	fresh, err := store.LoadConfig(ctx, tenant, branch)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fresh.Audit = append(fresh.Audit, AuditEvent{ID: "a-1", Actor: "x", Action: "test", Detail: "conflict", At: now})
-	if _, err := store.Save(ctx, tenant, branch, "x", fresh.Version, fresh); err != nil {
+	fresh.Settings.RedactionRules = append(fresh.Settings.RedactionRules, "Conflict Rule")
+	if _, err := store.SaveConfig(ctx, tenant, branch, "x", fresh.Version, fresh,
+		OperationRecord{ID: "pg-conf-1", Kind: "test.conflict", Hash: "h1", ResultID: "r1"},
+		AuditEvent{ID: newID(), Actor: "x", Action: "test.conflict", Detail: "conflict", At: now}); err != nil {
 		t.Fatalf("first save: %v", err)
 	}
-	stale.Audit = append(stale.Audit, AuditEvent{ID: "a-2", Actor: "x", Action: "test", Detail: "stale", At: now})
-	if _, err := store.Save(ctx, tenant, branch, "x", stale.Version, stale); !errors.Is(err, ErrConflict) {
+	stale.Settings.RedactionRules = append(stale.Settings.RedactionRules, "Stale Rule")
+	if _, err := store.SaveConfig(ctx, tenant, branch, "x", stale.Version, stale,
+		OperationRecord{ID: "pg-conf-2", Kind: "test.conflict", Hash: "h2", ResultID: "r2"},
+		AuditEvent{ID: newID(), Actor: "x", Action: "test.conflict", Detail: "stale", At: now}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale save: %v", err)
 	}
 
 	// Branch and tenant isolation: other branch sees nothing; cross-tenant fails RLS.
-	empty, err := store.Load(ctx, tenant, otherBranch)
-	if err != nil || empty.Version != 0 || len(empty.Drafts) != 0 {
-		t.Fatalf("other branch load: %+v %v", empty, err)
+	empty, err := store.LoadConfig(ctx, tenant, otherBranch)
+	if err != nil || empty.Version != 0 {
+		t.Fatalf("other branch config: %+v %v", empty, err)
+	}
+	emptyData, err := store.LoadOverview(ctx, tenant, otherBranch)
+	if err != nil || len(emptyData.Drafts) != 0 || len(emptyData.Usage) != 0 {
+		t.Fatalf("other branch overview: %+v %v", emptyData, err)
 	}
 	if _, err := svc.ConfigureSettings(ctx, otherTenant, branch, "principal-pg", SettingsInput{
 		OperationID: "pg-cross", KillSwitch: true,

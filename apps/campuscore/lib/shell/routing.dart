@@ -42,11 +42,17 @@ import '../features/stores/stores_repository.dart';
 import '../features/stores/stores_screen.dart';
 import '../features/library/library_repository.dart';
 import '../features/library/library_screen.dart';
+import '../features/hostel/hostel_repository.dart';
+import '../features/hostel/hostel_screen.dart';
 import '../features/consent/consent_repository.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/principal/principal_repository.dart';
 import '../features/principal/principal_screen.dart';
 import '../features/ai/ai_repository.dart';
+import '../features/lifecycle/lifecycle_repository.dart';
+import '../features/lifecycle/lifecycle_screen.dart';
+import '../features/multi-branch/multi_branch_repository.dart';
+import '../features/multi-branch/multi_branch_screen.dart';
 import '../features/ai/ai_screen.dart';
 import '../features/public/public_repository.dart';
 import '../features/public/public_screen.dart';
@@ -93,6 +99,9 @@ abstract final class CampusCorePaths {
   static const principal = '/principal';
   static const public = '/public';
   static const ai = '/ai';
+  static const lifecycle = '/lifecycle';
+  static const multiBranch = '/multi-branch';
+  static const hostel = '/hostel';
 	static const studentImport = '/students/import';
   static String student360(String studentId) => '$students/$studentId';
   static const fees = '/fees';
@@ -126,6 +135,9 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.principal: ShellPermission.principalRead,
   CampusCorePaths.public: ShellPermission.publicRead,
   CampusCorePaths.ai: ShellPermission.aiRead,
+  CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
+  CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
+  CampusCorePaths.hostel: ShellPermission.hostelRead,
 	CampusCorePaths.studentImport: ShellPermission.studentsWrite,
   CampusCorePaths.fees: ShellPermission.feesRead,
   CampusCorePaths.cash: ShellPermission.feesRead,
@@ -152,12 +164,6 @@ const Map<String, List<ShellPermission>> _routeAnyPermissions = {
     ShellPermission.dsrRead,
     ShellPermission.policyRead,
     ShellPermission.legalRead,
-  ],
-  CampusCorePaths.ai: [
-    ShellPermission.aiRead,
-    ShellPermission.aiUse,
-    ShellPermission.aiReview,
-    ShellPermission.aiManage,
   ],
 };
 
@@ -278,6 +284,24 @@ List<ShellDestination> _destinations() => [
         selectedIcon: Icons.auto_awesome,
       ),
       ShellDestination(
+        path: CampusCorePaths.lifecycle,
+        label: (l10n) => l10n.navLifecycle,
+        icon: Icons.workspace_premium_outlined,
+        selectedIcon: Icons.workspace_premium,
+      ),
+      ShellDestination(
+        path: CampusCorePaths.multiBranch,
+        label: (l10n) => l10n.navMultiBranch,
+        icon: Icons.account_tree_outlined,
+        selectedIcon: Icons.account_tree,
+      ),
+      ShellDestination(
+        path: CampusCorePaths.hostel,
+        label: (l10n) => l10n.navHostel,
+        icon: Icons.hotel_outlined,
+        selectedIcon: Icons.hotel,
+      ),
+      ShellDestination(
         path: CampusCorePaths.fees,
         label: (l10n) => l10n.navFees,
         icon: Icons.receipt_long_outlined,
@@ -380,6 +404,9 @@ GoRouter campusCoreRouter({
   PrincipalRepository? principalRepository,
   PublicRepository? publicRepository,
   AiRepository? aiRepository,
+  LifecycleRepository? lifecycleRepository,
+  MultiBranchRepository? multiBranchRepository,
+  HostelRepository? hostelRepository,
   StudentImportRepository? importRepository,
   AttendanceRepository? attendanceRepository,
   GateRepository? gateRepository,
@@ -430,6 +457,9 @@ GoRouter campusCoreRouter({
   final principalRepo = principalRepository ?? PrincipalRepository(source: const UnavailablePrincipalDataSource());
   final publicRepo = publicRepository ?? PublicRepository(source: const UnavailablePublicDataSource());
   final aiRepo = aiRepository ?? AiRepository(source: const UnavailableAiDataSource());
+  final lifecycleRepo = lifecycleRepository ?? LifecycleRepository(source: const UnavailableLifecycleDataSource());
+  final multiBranchRepo = multiBranchRepository ?? MultiBranchRepository(source: const UnavailableMultiBranchDataSource());
+  final hostelRepo = hostelRepository ?? HostelRepository(source: const UnavailableHostelDataSource());
   final importRepo = importRepository ?? const UnavailableStudentImportRepository();
   final attendanceRepo = attendanceRepository ?? const UnavailableAttendanceRepository();
   final gateRepo = gateRepository ?? const UnavailableGateRepository();
@@ -595,6 +625,21 @@ GoRouter campusCoreRouter({
                       canUse: permissions.allows(ShellPermission.aiUse),
                       canReview: permissions.allows(ShellPermission.aiReview),
                       canManage: permissions.allows(ShellPermission.aiManage),
+                    ),
+                  CampusCorePaths.lifecycle => LifecycleScreen(
+                      repository: lifecycleRepo,
+                      canWrite: permissions.allows(ShellPermission.lifecycleWrite),
+                      canApprove: permissions.allows(ShellPermission.lifecyclePurgeApprove),
+                    ),
+                  CampusCorePaths.multiBranch => MultiBranchScreen(
+                      repository: multiBranchRepo,
+                      canWrite: permissions.allows(ShellPermission.multibranchWrite),
+                      canApprove: permissions.allows(ShellPermission.multibranchApprove),
+                    ),
+                  CampusCorePaths.hostel => HostelScreen(
+                      repository: hostelRepo,
+                      canWrite: permissions.allows(ShellPermission.hostelWrite),
+                      canApprove: permissions.allows(ShellPermission.hostelApprove),
                     ),
                   CampusCorePaths.studentImport => ImportWizardScreen(repository: importRepo),
                   CampusCorePaths.attendance => AttendanceRegisterScreen(

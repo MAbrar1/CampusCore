@@ -98,6 +98,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPublic => 'Public website';
 
   @override
+  String get navLifecycle => 'Lifecycle';
+
+  @override
+  String get navMultiBranch => 'Multi-branch';
+
+  @override
   String get navAi => 'AI Assistants';
 
   @override
@@ -1306,4 +1312,1481 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get admissionsPreviousSchool => 'Previous school';
+
+  @override
+  String get lifecycleTitle => 'Lifecycle, graduation and alumni';
+
+  @override
+  String get lifecycleCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String lifecycleCachedFrom(String at) {
+    return 'Showing the saved snapshot from $at. It is not live; changes are queued on this device.';
+  }
+
+  @override
+  String get lifecycleReadOnly =>
+      'Read-only: your role can view lifecycle records but not change them.';
+
+  @override
+  String get lifecycleConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String lifecycleQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lifecycleNoticeQueued =>
+      'Saved on this device. It will be sent in order when the connection returns.';
+
+  @override
+  String get lifecycleNoticeOffline =>
+      'No connection. The change is kept in the outbox and will be sent later.';
+
+  @override
+  String get lifecycleNoticeStillOffline =>
+      'Still no connection. The queued changes stay on this device.';
+
+  @override
+  String get lifecycleNoticeQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get lifecycleRetry => 'Retry';
+
+  @override
+  String get lifecycleFlush => 'Send queued changes';
+
+  @override
+  String get lifecycleEmpty =>
+      'No lifecycle records yet. Register a person to start.';
+
+  @override
+  String get lifecycleWindows => 'Windows';
+
+  @override
+  String lifecycleWindowsSummary(int grace, int undo) {
+    return 'Grace window: $grace days. Undo window: $undo days.';
+  }
+
+  @override
+  String get lifecycleGraceDays => 'Grace days';
+
+  @override
+  String get lifecycleUndoDays => 'Undo days';
+
+  @override
+  String get lifecycleSaveWindows => 'Save windows';
+
+  @override
+  String get lifecyclePeople => 'People lifecycle';
+
+  @override
+  String get lifecycleNoPeople => 'No people yet.';
+
+  @override
+  String get lifecycleCohort => 'Cohort';
+
+  @override
+  String get lifecycleEffective => 'Effective';
+
+  @override
+  String get lifecycleGraceUntil => 'Grace until';
+
+  @override
+  String get lifecycleLoginBanned => 'Login access banned.';
+
+  @override
+  String get lifecycleIdentifierRetired => 'Student identifier retired.';
+
+  @override
+  String get lifecycleParentAccessEnded => 'Parent access ended.';
+
+  @override
+  String get lifecycleClearance => 'Clearance';
+
+  @override
+  String get lifecycleDuesPending => 'dues pending';
+
+  @override
+  String get lifecycleHold => 'hold';
+
+  @override
+  String get lifecycleHistory => 'History';
+
+  @override
+  String get lifecycleRegisterPerson => 'Register person';
+
+  @override
+  String get lifecycleKind => 'Kind (student/staff)';
+
+  @override
+  String get lifecycleReference => 'Reference';
+
+  @override
+  String get lifecycleDuesOutstanding => 'Dues outstanding (minor)';
+
+  @override
+  String get lifecycleClearanceHold => 'Clearance hold';
+
+  @override
+  String get lifecycleRegister => 'Register';
+
+  @override
+  String get lifecycleApplyTransitionHeading => 'Apply transition or undo';
+
+  @override
+  String get lifecyclePersonId => 'Person id';
+
+  @override
+  String get lifecycleToState => 'To state';
+
+  @override
+  String get lifecycleEffectiveDate => 'Effective date (YYYY-MM-DD)';
+
+  @override
+  String get lifecycleReason => 'Reason';
+
+  @override
+  String get lifecycleApplyTransition => 'Apply transition';
+
+  @override
+  String get lifecycleTransitionId => 'Transition id';
+
+  @override
+  String get lifecycleUndoReason => 'Undo reason';
+
+  @override
+  String get lifecycleUndoTransition => 'Undo transition';
+
+  @override
+  String get lifecycleSettingsSaved => 'Windows saved.';
+
+  @override
+  String get lifecyclePersonRegistered => 'Person registered.';
+
+  @override
+  String get lifecycleTransitionApplied =>
+      'Transition applied. Its history entry is kept.';
+
+  @override
+  String get lifecycleTransitionUndone =>
+      'Transition undone; a correction entry was appended.';
+
+  @override
+  String get lifecycleGraduation => 'Graduation';
+
+  @override
+  String get lifecyclePreviewDryRun => 'Preview dry run';
+
+  @override
+  String get lifecycleDryRunSaved => 'Dry run saved. Nothing was changed.';
+
+  @override
+  String lifecycleDryRunResult(String id, int ready, int blocked) {
+    return 'Dry run $id: $ready ready, $blocked blocked.';
+  }
+
+  @override
+  String get lifecycleDryRunId => 'Dry run id';
+
+  @override
+  String get lifecycleCommitReason => 'Commit reason';
+
+  @override
+  String get lifecycleCommitGraduation => 'Commit graduation';
+
+  @override
+  String get lifecycleGraduationCommitted =>
+      'Graduation committed. People are passed out and alumni invites were created.';
+
+  @override
+  String get lifecycleOverrideBy => 'Clearance override by (second person)';
+
+  @override
+  String get lifecycleOverrideReason => 'Override reason';
+
+  @override
+  String get lifecyclePeopleUnit => 'people';
+
+  @override
+  String get lifecycleUndoUntil => 'undo until';
+
+  @override
+  String get lifecycleClearanceOverride => 'clearance override';
+
+  @override
+  String get lifecycleGraduationRunId => 'Graduation run id';
+
+  @override
+  String get lifecycleUndoGraduation => 'Undo graduation';
+
+  @override
+  String get lifecycleGraduationUndone =>
+      'Graduation undone inside its undo window.';
+
+  @override
+  String get lifecycleCertificates => 'Certificates';
+
+  @override
+  String get lifecycleNoCertificates => 'No certificates issued yet.';
+
+  @override
+  String get lifecycleDuplicate => 'DUPLICATE';
+
+  @override
+  String get lifecycleCertificateType => 'Type (leaving/character/graduation)';
+
+  @override
+  String get lifecycleDuplicateApprovedBy => 'Duplicate approved by';
+
+  @override
+  String get lifecycleDuplicateReason => 'Duplicate reason';
+
+  @override
+  String get lifecycleIssueCertificate => 'Issue certificate';
+
+  @override
+  String get lifecycleCertificateIssued =>
+      'Certificate issued with a branch-unique serial.';
+
+  @override
+  String lifecycleVerifyToken(String token, String qr) {
+    return 'Verify token (shown once): $token. QR: $qr';
+  }
+
+  @override
+  String get lifecycleAlumni => 'Alumni and donations';
+
+  @override
+  String get lifecycleNoAlumni => 'No alumni records yet.';
+
+  @override
+  String get lifecycleAlumniId => 'Alumni id';
+
+  @override
+  String get lifecycleAmountMinor => 'Amount (minor)';
+
+  @override
+  String get lifecycleCurrency => 'Currency';
+
+  @override
+  String get lifecycleRecordDonation => 'Record donation';
+
+  @override
+  String get lifecycleDonationRecorded =>
+      'Donation posted to the ledger with a receipt; fee totals exclude it.';
+
+  @override
+  String get lifecycleFeeTotalsExcluded => 'fee totals excluded';
+
+  @override
+  String get lifecycleJournal => 'journal';
+
+  @override
+  String get lifecycleRetentionRules => 'Retention rules';
+
+  @override
+  String get lifecycleNoRetention => 'No retention rules set yet.';
+
+  @override
+  String get lifecycleDays => 'days';
+
+  @override
+  String get lifecycleDataClass => 'Data class';
+
+  @override
+  String get lifecycleRetentionDays => 'Retention days';
+
+  @override
+  String get lifecycleSaveRetention => 'Save retention';
+
+  @override
+  String get lifecycleRetentionSaved => 'Retention rule saved.';
+
+  @override
+  String get lifecyclePurges => 'Retention purges';
+
+  @override
+  String get lifecycleNoPurges => 'No purge requests yet.';
+
+  @override
+  String get lifecycleScheduledFor => 'scheduled for';
+
+  @override
+  String get lifecycleExportOffered => 'export offered';
+
+  @override
+  String get lifecycleProof => 'proof';
+
+  @override
+  String get lifecycleApprovePurge => 'Approve purge';
+
+  @override
+  String get lifecyclePurgeApproved => 'Purge approved by a second person.';
+
+  @override
+  String get lifecycleExecutePurge => 'Execute purge';
+
+  @override
+  String get lifecyclePurgeExecuted =>
+      'Purge executed with a recorded proof hash.';
+
+  @override
+  String get lifecycleExportBeforePurge => 'Export offered before purge';
+
+  @override
+  String get lifecycleSchedulePurge => 'Schedule purge';
+
+  @override
+  String get lifecyclePurgeScheduled =>
+      'Purge scheduled. It needs a second-person approval and runs only when due.';
+
+  @override
+  String get lifecycleDenied =>
+      'Permission denied: your role cannot view the lifecycle records.';
+
+  @override
+  String get lifecycleYes => 'Yes';
+
+  @override
+  String get lifecycleNo => 'No';
+
+  @override
+  String get lifecycleErrorOffline =>
+      'This device cannot reach the server. Check the connection and try again.';
+
+  @override
+  String get lifecycleErrorPermission =>
+      'Your role cannot do that in this branch.';
+
+  @override
+  String get lifecycleErrorConflict =>
+      'The server refused the change because a rule was not met. Review the record and try again.';
+
+  @override
+  String get lifecycleErrorNotFound =>
+      'The record was not found. Refresh and try again.';
+
+  @override
+  String get lifecycleErrorGeneric =>
+      'The lifecycle request failed. Try again.';
+
+  @override
+  String get lifecycleKindStudent => 'Student';
+
+  @override
+  String get lifecycleKindStaff => 'Staff';
+
+  @override
+  String get lifecycleStateActive => 'Active';
+
+  @override
+  String get lifecycleStateGraduating => 'Graduating';
+
+  @override
+  String get lifecycleStatePassedOut => 'Passed out';
+
+  @override
+  String get lifecycleStateGrace => 'Grace';
+
+  @override
+  String get lifecycleStateDeactivated => 'Deactivated';
+
+  @override
+  String get lifecycleStateArchived => 'Archived';
+
+  @override
+  String get lifecycleStateVerificationOnly => 'Verification only';
+
+  @override
+  String get lifecycleStateWithdrawn => 'Withdrawn';
+
+  @override
+  String get lifecycleStateTransferred => 'Transferred';
+
+  @override
+  String get lifecycleGradStatusCommitted => 'Committed';
+
+  @override
+  String get lifecycleGradStatusUndone => 'Undone';
+
+  @override
+  String get lifecycleCertTypeLeaving => 'Leaving';
+
+  @override
+  String get lifecycleCertTypeCharacter => 'Character';
+
+  @override
+  String get lifecycleCertTypeGraduation => 'Graduation';
+
+  @override
+  String get lifecycleCertTypeBonafide => 'Bonafide';
+
+  @override
+  String get lifecycleCertTypeFeeClearance => 'Fee clearance';
+
+  @override
+  String get lifecycleCertTypeTransfer => 'Transfer';
+
+  @override
+  String get lifecycleCertStatusValid => 'Valid';
+
+  @override
+  String get lifecycleCertStatusRevoked => 'Revoked';
+
+  @override
+  String get lifecycleAlumniStatusInvited => 'Invited';
+
+  @override
+  String get lifecyclePurgeStatusScheduled => 'Scheduled';
+
+  @override
+  String get lifecyclePurgeStatusApproved => 'Approved';
+
+  @override
+  String get lifecyclePurgeStatusExecuted => 'Executed';
+
+  @override
+  String get lifecycleDataClassCertificates => 'Certificates';
+
+  @override
+  String get lifecycleDataClassGraduationPreviews => 'Graduation previews';
+
+  @override
+  String get lifecycleDataClassAlumniRecords => 'Alumni records';
+
+  @override
+  String get lifecycleCertificateRevoked =>
+      'Certificate revoked. Public verification now shows revoked status.';
+
+  @override
+  String get lifecycleRevokeCertificate => 'Revoke certificate';
+
+  @override
+  String get lifecycleRevokeReason => 'Revocation reason';
+
+  @override
+  String lifecycleCertificateGaps(String serials) {
+    return 'Certificate register is missing serials: $serials.';
+  }
+
+  @override
+  String lifecycleCertificateDuplicates(String serials) {
+    return 'Certificate register has duplicate serials: $serials.';
+  }
+
+  @override
+  String get costTitle => 'Usage & cost';
+
+  @override
+  String get costMonth => 'Month (YYYY-MM)';
+
+  @override
+  String get costApply => 'Load statement';
+
+  @override
+  String get costBranch => 'Branch';
+
+  @override
+  String get costAllBranches => 'All branches';
+
+  @override
+  String get costStatement => 'Monthly cost statement';
+
+  @override
+  String get costTotal => 'Total';
+
+  @override
+  String get costActual => 'Actual';
+
+  @override
+  String get costEstimated => 'Estimated';
+
+  @override
+  String get costEstimateNote =>
+      'Estimated values are app-side estimates, not provider invoices.';
+
+  @override
+  String get costUnallocated => 'Unallocated';
+
+  @override
+  String get costActiveStudents => 'Active students';
+
+  @override
+  String get costCostPerStudent => 'Cost per active student';
+
+  @override
+  String get costNoStudentCount => 'No active student count for this scope.';
+
+  @override
+  String get costEmpty => 'No cost lines or budgets for this month.';
+
+  @override
+  String get costLoadFailed => 'Could not load the cost statement. Try again.';
+
+  @override
+  String get costOffline =>
+      'The cost center needs a live server connection. Reconnect and retry.';
+
+  @override
+  String get costDenied =>
+      'A platform operator with cost permission is required.';
+
+  @override
+  String get costConflict =>
+      'The budget changed on the server. Reload and try again.';
+
+  @override
+  String get costRetry => 'Retry';
+
+  @override
+  String get costRecheck => 'Recheck access';
+
+  @override
+  String get costMeterSaved => 'Meter event recorded.';
+
+  @override
+  String get costPoolSaved => 'Shared pool added.';
+
+  @override
+  String get costBudgetSaved => 'Budget saved.';
+
+  @override
+  String get costActiveSaved => 'Active student count saved.';
+
+  @override
+  String get costSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get costInvalidAmount => 'Enter a valid amount.';
+
+  @override
+  String get costInvalidQuantity => 'Enter a valid quantity.';
+
+  @override
+  String get costMissingField => 'Fill the required fields first.';
+
+  @override
+  String get costMeterForm => 'Record in-app meter event';
+
+  @override
+  String get costPoolForm => 'Add shared cost pool';
+
+  @override
+  String get costBudgetForm => 'Budget, caps and alerts';
+
+  @override
+  String get costActiveForm => 'Active student count';
+
+  @override
+  String get costCategory => 'Category';
+
+  @override
+  String get costProvider => 'Provider / source';
+
+  @override
+  String get costMetricKey => 'Metric key';
+
+  @override
+  String get costQuantity => 'Quantity';
+
+  @override
+  String get costUnit => 'Unit';
+
+  @override
+  String get costUnitRate => 'Unit rate';
+
+  @override
+  String get costCurrency => 'Currency';
+
+  @override
+  String get costClassification => 'Classification';
+
+  @override
+  String get costAllocationMethod => 'Allocation method';
+
+  @override
+  String get costInvoiceRef => 'Invoice reference';
+
+  @override
+  String get costReason => 'Reason';
+
+  @override
+  String get costRecordMeter => 'Record meter event';
+
+  @override
+  String get costPoolDescription => 'Description';
+
+  @override
+  String get costPoolTotal => 'Total amount';
+
+  @override
+  String get costBasisMetric => 'Usage-share basis metric';
+
+  @override
+  String get costRecordPool => 'Add shared pool';
+
+  @override
+  String get costBudgetSoft => 'Soft warning';
+
+  @override
+  String get costBudgetHard => 'Hard cap';
+
+  @override
+  String get costBudgetAuto => 'Auto-throttle costly channels';
+
+  @override
+  String get costBudgetSave => 'Save budget';
+
+  @override
+  String get costBudgetChannels => 'Channels to throttle';
+
+  @override
+  String get costActiveSave => 'Save active count';
+
+  @override
+  String get costNoBudgets => 'No budget set for this scope.';
+
+  @override
+  String get costLiveMeter => 'Live budget meter';
+
+  @override
+  String costBudgetSpent(String spent, String cap) {
+    return 'Spent $spent of $cap';
+  }
+
+  @override
+  String get costBudgetOkLevel => 'Within budget';
+
+  @override
+  String get costBudgetSoftLevel => 'Soft warning reached';
+
+  @override
+  String get costBudgetHardLevel => 'Hard cap reached';
+
+  @override
+  String costThrottled(String channels) {
+    return 'Throttled channels: $channels';
+  }
+
+  @override
+  String get costNoThrottle => 'No channel is throttled.';
+
+  @override
+  String get costAlerts => 'Alerts';
+
+  @override
+  String get costAlertSoft => 'Soft warning alert';
+
+  @override
+  String get costAlertHard => 'Hard cap alert';
+
+  @override
+  String costLineExplanationMeter(
+    String provider,
+    String quantity,
+    String unit,
+    String rate,
+    String classification,
+    String allocation,
+  ) {
+    return '$provider · $quantity $unit at $rate per $unit. $classification cost, $allocation.';
+  }
+
+  @override
+  String costLineExplanationShared(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: shared $category cost. Allocated by $basis usage share. $classification.';
+  }
+
+  @override
+  String costLineExplanationUnallocated(
+    String provider,
+    String category,
+    String basis,
+    String classification,
+  ) {
+    return '$provider: shared $category cost not allocated because no metered $basis usage was found or a rounding remainder stayed. $classification.';
+  }
+
+  @override
+  String get costAllocationDirect => 'Direct';
+
+  @override
+  String get costAllocationUsageShare => 'Allocated by usage share';
+
+  @override
+  String get costAllocationUnallocated => 'Unallocated';
+
+  @override
+  String get costInvoiceNone => 'No invoice reference';
+
+  @override
+  String get costReconPending => 'Reconciliation pending';
+
+  @override
+  String get costReconReconciled => 'Reconciled';
+
+  @override
+  String get costReconVariance => 'Variance';
+
+  @override
+  String get costChannelSms => 'SMS';
+
+  @override
+  String get costChannelWhatsapp => 'WhatsApp';
+
+  @override
+  String get costChannelVoice => 'Voice';
+
+  @override
+  String get costChannelAi => 'AI / OCR';
+
+  @override
+  String get costChannelEmail => 'Email';
+
+  @override
+  String get costCategoryCloud => 'Cloud compute / database';
+
+  @override
+  String get costCategoryNetwork => 'Network';
+
+  @override
+  String get costCategoryStorage => 'Storage / backup';
+
+  @override
+  String get costCategorySync => 'Sync';
+
+  @override
+  String get costCategorySms => 'SMS';
+
+  @override
+  String get costCategoryWhatsapp => 'WhatsApp';
+
+  @override
+  String get costCategoryVoice => 'Voice';
+
+  @override
+  String get costCategoryAiOcr => 'AI / OCR';
+
+  @override
+  String get costCategoryEmail => 'Email';
+
+  @override
+  String get costCategoryPaymentFees => 'Payment provider fees';
+
+  @override
+  String get costCategoryHardware => 'Hardware / service';
+
+  @override
+  String get costCategoryOther => 'Other';
+
+  @override
+  String get costSourceMeter => 'Meter event';
+
+  @override
+  String get costSourceShared => 'Shared allocation';
+
+  @override
+  String get costSourceUnallocated => 'Unallocated share';
+
+  @override
+  String get multiBranchTitle => 'Multi-branch operations';
+
+  @override
+  String get multiBranchCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String get multiBranchReadOnly =>
+      'Read-only: your role can view the group but not change it.';
+
+  @override
+  String get multiBranchConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String multiBranchQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get multiBranchFlush => 'Send queued changes';
+
+  @override
+  String get multiBranchQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get multiBranchStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get multiBranchNoticeOffline =>
+      'This device is offline. The change is queued and will retry.';
+
+  @override
+  String get multiBranchRetry => 'Try again';
+
+  @override
+  String get multiBranchDenied =>
+      'You do not have permission to view multi-branch operations.';
+
+  @override
+  String get multiBranchEmpty =>
+      'No branch figures, transfers, inter-branch entries or group fee structures yet.';
+
+  @override
+  String get multiBranchErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get multiBranchErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get multiBranchErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get multiBranchErrorConflict =>
+      'A rule or conflict stopped that change.';
+
+  @override
+  String get multiBranchErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get multiBranchDashboard => 'Group dashboard';
+
+  @override
+  String get multiBranchLiveTotals => 'Live totals (fresh branches only)';
+
+  @override
+  String multiBranchFreshBranches(int count) {
+    return 'Fresh branches: $count';
+  }
+
+  @override
+  String multiBranchStaleBranches(int count) {
+    return 'Stale branches: $count';
+  }
+
+  @override
+  String get multiBranchActiveStudents => 'Active students';
+
+  @override
+  String get multiBranchCollected => 'Fees collected';
+
+  @override
+  String get multiBranchPerStudent => 'Collected per student';
+
+  @override
+  String get multiBranchAttendance => 'Attendance';
+
+  @override
+  String get multiBranchExpenses => 'Expenses';
+
+  @override
+  String get multiBranchHealth => 'Health';
+
+  @override
+  String multiBranchRank(int rank) {
+    return 'Rank $rank';
+  }
+
+  @override
+  String get multiBranchStaleBadge => 'Stale';
+
+  @override
+  String multiBranchRiskStale(int hours) {
+    return 'Stale: no sync for $hours hours';
+  }
+
+  @override
+  String get multiBranchRiskLowCollection => 'Low collection';
+
+  @override
+  String get multiBranchRiskLowAttendance => 'Low attendance';
+
+  @override
+  String get multiBranchPendingApproval => 'Waiting for second approval';
+
+  @override
+  String get multiBranchBrief => 'Owner morning brief';
+
+  @override
+  String multiBranchBriefLine(String branch, String issue) {
+    return '$branch: $issue';
+  }
+
+  @override
+  String multiBranchFromTo(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get multiBranchNoBranches => 'No branch figures yet.';
+
+  @override
+  String get multiBranchRecordBranch => 'Record branch figures';
+
+  @override
+  String get multiBranchMinorUnits => 'Amounts are in minor units (paisa).';
+
+  @override
+  String get multiBranchBranchId => 'Branch ID';
+
+  @override
+  String get multiBranchBranchName => 'Branch name';
+
+  @override
+  String get multiBranchAsOfDate => 'As-of date (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchFeeCollected => 'Fees collected (minor)';
+
+  @override
+  String get multiBranchFeeExpected => 'Fees expected (minor)';
+
+  @override
+  String get multiBranchAttendancePresent => 'Attendance present';
+
+  @override
+  String get multiBranchAttendanceTotal => 'Attendance total';
+
+  @override
+  String get multiBranchCashIn => 'Cash in (minor)';
+
+  @override
+  String get multiBranchSaveBranch => 'Save branch figures';
+
+  @override
+  String get multiBranchBranchSaved => 'Branch figures saved.';
+
+  @override
+  String get multiBranchTransfers => 'Student transfers';
+
+  @override
+  String get multiBranchNoTransfers => 'No student transfers yet.';
+
+  @override
+  String get multiBranchRequestTransfer => 'Request student transfer';
+
+  @override
+  String get multiBranchStudentId => 'Student ID';
+
+  @override
+  String get multiBranchStudentRef => 'Student reference';
+
+  @override
+  String get multiBranchFromBranch => 'From branch ID';
+
+  @override
+  String get multiBranchToBranch => 'To branch ID';
+
+  @override
+  String get multiBranchBalance => 'Carried balance (minor)';
+
+  @override
+  String get multiBranchReason => 'Reason';
+
+  @override
+  String get multiBranchSubmitTransfer => 'Request transfer';
+
+  @override
+  String get multiBranchTransferRequested =>
+      'Transfer requested. It waits for a second approval.';
+
+  @override
+  String get multiBranchTransferApproved =>
+      'Transfer approved. Paired ledger entries posted.';
+
+  @override
+  String get multiBranchApproveTransfer => 'Approve transfer';
+
+  @override
+  String get multiBranchReverseReason => 'Reversal reason';
+
+  @override
+  String get multiBranchReverseTransfer => 'Reverse transfer';
+
+  @override
+  String get multiBranchTransferReversed =>
+      'Transfer reversed. Paired reversal entries posted.';
+
+  @override
+  String multiBranchReversibleUntil(String at) {
+    return 'Reversible until $at';
+  }
+
+  @override
+  String get multiBranchStatusPending => 'Pending';
+
+  @override
+  String get multiBranchStatusApproved => 'Approved';
+
+  @override
+  String get multiBranchStatusReversed => 'Reversed';
+
+  @override
+  String get multiBranchStatusPosted => 'Posted';
+
+  @override
+  String get multiBranchStatusDraft => 'Draft';
+
+  @override
+  String get multiBranchStatusPublished => 'Published';
+
+  @override
+  String get multiBranchHistory => 'History';
+
+  @override
+  String get multiBranchLedger => 'Inter-branch ledger';
+
+  @override
+  String get multiBranchNoInterBranch => 'No inter-branch entries yet.';
+
+  @override
+  String get multiBranchPostInterBranch => 'Post inter-branch entry';
+
+  @override
+  String get multiBranchAmount => 'Amount (minor)';
+
+  @override
+  String get multiBranchDescription => 'Description';
+
+  @override
+  String get multiBranchSubmitInterBranch => 'Request entry';
+
+  @override
+  String get multiBranchInterBranchRequested =>
+      'Inter-branch entry requested. It waits for a second approval.';
+
+  @override
+  String get multiBranchInterBranchApproved =>
+      'Inter-branch entry approved and posted.';
+
+  @override
+  String get multiBranchApproveInterBranch => 'Approve entry';
+
+  @override
+  String get multiBranchConsolidated => 'Consolidated books';
+
+  @override
+  String get multiBranchNetted => 'Netted balances';
+
+  @override
+  String get multiBranchNoNetted => 'No netted balances yet.';
+
+  @override
+  String get multiBranchEliminations => 'Inter-branch eliminations';
+
+  @override
+  String get multiBranchGroupNet => 'Group net (must be zero)';
+
+  @override
+  String get multiBranchNetPosition => 'Net position';
+
+  @override
+  String get multiBranchFeeStructures => 'Group fee structures';
+
+  @override
+  String get multiBranchNoFees => 'No group fee structures yet.';
+
+  @override
+  String get multiBranchCreateStructure => 'Create group fee structure';
+
+  @override
+  String get multiBranchStructureName => 'Structure name';
+
+  @override
+  String get multiBranchEffectiveFrom => 'Effective from (YYYY-MM-DD)';
+
+  @override
+  String get multiBranchHeadCode => 'Head code';
+
+  @override
+  String get multiBranchHeadLabel => 'Head label';
+
+  @override
+  String get multiBranchHeadAmount => 'Head amount (minor)';
+
+  @override
+  String get multiBranchHeadLocked => 'Lock this head (no branch override)';
+
+  @override
+  String get multiBranchPublishNow => 'Publish now';
+
+  @override
+  String get multiBranchCreateStructureAction => 'Create structure';
+
+  @override
+  String get multiBranchStructureCreated => 'Group fee structure created.';
+
+  @override
+  String get multiBranchPublishStructure => 'Publish';
+
+  @override
+  String get multiBranchStructurePublished => 'Group fee structure published.';
+
+  @override
+  String get multiBranchAddOverride => 'Add branch override';
+
+  @override
+  String get multiBranchOverrideBranch => 'Override branch ID';
+
+  @override
+  String get multiBranchOverrideAmount => 'Override amount (minor)';
+
+  @override
+  String get multiBranchOverrideSaved => 'Branch override saved.';
+
+  @override
+  String get multiBranchSaveOverride => 'Save override';
+
+  @override
+  String get multiBranchOverrideReason => 'Override reason';
+
+  @override
+  String multiBranchVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get multiBranchLockedHead => 'Locked';
+
+  @override
+  String get multiBranchOverrides => 'Overrides';
+
+  @override
+  String get navHostel => 'Hostel';
+
+  @override
+  String get hostelTitle => 'Hostel and boarding';
+
+  @override
+  String get hostelCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String get hostelReadOnly =>
+      'Read-only: your role can view the hostel but not change it.';
+
+  @override
+  String hostelQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostelFlush => 'Send queued changes';
+
+  @override
+  String get hostelStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get hostelNoticeOffline =>
+      'This device is offline. The change is queued and will retry.';
+
+  @override
+  String get hostelQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get hostelRetry => 'Try again';
+
+  @override
+  String get hostelDenied =>
+      'You do not have permission to view hostel operations.';
+
+  @override
+  String get hostelEmpty => 'No rooms, residents, roll calls or passes yet.';
+
+  @override
+  String get hostelErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get hostelErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get hostelErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get hostelErrorConflict => 'A rule or conflict stopped that change.';
+
+  @override
+  String get hostelErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get hostelRooms => 'Rooms and beds';
+
+  @override
+  String get hostelNoRooms => 'No hostel rooms yet.';
+
+  @override
+  String get hostelRoomId => 'Room ID (edit only)';
+
+  @override
+  String get hostelRoomName => 'Room name';
+
+  @override
+  String get hostelCapacity => 'Capacity';
+
+  @override
+  String get hostelWarden => 'Warden';
+
+  @override
+  String get hostelWing => 'Wing';
+
+  @override
+  String get hostelSaveRoom => 'Save room';
+
+  @override
+  String get hostelRoomSaved => 'Room saved.';
+
+  @override
+  String hostelOccupied(int count, int capacity) {
+    return 'Occupied $count of $capacity';
+  }
+
+  @override
+  String get hostelResidents => 'Residents';
+
+  @override
+  String get hostelNoResidents => 'No residents yet.';
+
+  @override
+  String get hostelStudentId => 'Student ID';
+
+  @override
+  String get hostelStudentReference => 'Student reference';
+
+  @override
+  String get hostelRoomIdField => 'Room ID';
+
+  @override
+  String get hostelBedCode => 'Bed code';
+
+  @override
+  String get hostelGuardianRef => 'Guardian reference';
+
+  @override
+  String get hostelReason => 'Reason';
+
+  @override
+  String get hostelSaveResident => 'Save allocation';
+
+  @override
+  String get hostelResidentSaved => 'Allocation saved.';
+
+  @override
+  String get hostelHistory => 'History';
+
+  @override
+  String get hostelStatusActive => 'Active';
+
+  @override
+  String get hostelStatusOnLeave => 'On leave';
+
+  @override
+  String get hostelStatusCheckedOut => 'Checked out';
+
+  @override
+  String get hostelRollCalls => 'Night roll call and lights-out';
+
+  @override
+  String get hostelNoRollCalls => 'No roll-call records yet.';
+
+  @override
+  String get hostelRollDate => 'Roll-call date (YYYY-MM-DD)';
+
+  @override
+  String get hostelSession => 'Session';
+
+  @override
+  String get hostelSessionEvening => 'Evening';
+
+  @override
+  String get hostelSessionNight => 'Night';
+
+  @override
+  String get hostelResidentId => 'Resident ID';
+
+  @override
+  String get hostelRollStatus => 'Roll status';
+
+  @override
+  String get hostelRollPresent => 'Present';
+
+  @override
+  String get hostelRollAbsent => 'Absent';
+
+  @override
+  String get hostelRollOnLeave => 'On leave';
+
+  @override
+  String get hostelLightsOut => 'Lights-out time (HH:MM)';
+
+  @override
+  String get hostelNote => 'Note';
+
+  @override
+  String get hostelRecordRollCall => 'Record roll call';
+
+  @override
+  String get hostelRollSaved => 'Roll call recorded.';
+
+  @override
+  String get hostelAlerts => 'Guardian alerts';
+
+  @override
+  String get hostelNoAlerts => 'No guardian alerts yet.';
+
+  @override
+  String hostelAlertBody(String reference, String message) {
+    return '$reference: $message';
+  }
+
+  @override
+  String get hostelPasses => 'Leave-out and visitor passes';
+
+  @override
+  String get hostelNoPasses => 'No passes yet.';
+
+  @override
+  String get hostelPassType => 'Pass type';
+
+  @override
+  String get hostelPassLeave => 'Leave-out';
+
+  @override
+  String get hostelPassVisitor => 'Visitor';
+
+  @override
+  String get hostelFromDate => 'From date (YYYY-MM-DD)';
+
+  @override
+  String get hostelToDate => 'To date (YYYY-MM-DD)';
+
+  @override
+  String get hostelVisitorName => 'Visitor name';
+
+  @override
+  String get hostelVisitorContact => 'Visitor contact';
+
+  @override
+  String get hostelPurpose => 'Purpose';
+
+  @override
+  String get hostelRequestPass => 'Request pass';
+
+  @override
+  String get hostelPassRequested => 'Pass requested.';
+
+  @override
+  String hostelPassCode(String code) {
+    return 'Pass code $code — keep it safe; shown once.';
+  }
+
+  @override
+  String get hostelApprovePass => 'Guardian approve';
+
+  @override
+  String get hostelExitPass => 'Check out';
+
+  @override
+  String get hostelReturnPass => 'Record return';
+
+  @override
+  String get hostelVisitorCheckin => 'Visitor check in';
+
+  @override
+  String get hostelVisitorCheckout => 'Visitor check out';
+
+  @override
+  String get hostelPassApproved => 'Pass approved.';
+
+  @override
+  String get hostelPassExited => 'Leave checkout recorded.';
+
+  @override
+  String get hostelPassReturned => 'Return recorded.';
+
+  @override
+  String get hostelVisitorIn => 'Visitor checked in.';
+
+  @override
+  String get hostelVisitorOut => 'Visitor checked out.';
+
+  @override
+  String get hostelPassCodeField => 'Visitor OTP code';
+
+  @override
+  String get hostelPassStatusPendingGuardian => 'Pending guardian';
+
+  @override
+  String get hostelPassStatusApproved => 'Approved';
+
+  @override
+  String get hostelPassStatusCheckedOut => 'Checked out';
+
+  @override
+  String get hostelPassStatusReturned => 'Returned';
+
+  @override
+  String get hostelPassStatusPending => 'Pending';
+
+  @override
+  String get hostelPassStatusCheckedIn => 'Checked in';
+
+  @override
+  String get hostelLateReturn => 'Late return';
+
+  @override
+  String get hostelMovements => 'Movement log';
+
+  @override
+  String get hostelNoMovements => 'No movements yet.';
+
+  @override
+  String get hostelMoveLeaveExit => 'Leave exit';
+
+  @override
+  String get hostelMoveLeaveReturn => 'Leave return';
+
+  @override
+  String get hostelMoveVisitorIn => 'Visitor in';
+
+  @override
+  String get hostelMoveVisitorOut => 'Visitor out';
+
+  @override
+  String get hostelMoveBedTransfer => 'Bed transfer';
+
+  @override
+  String get hostelMoveBedAllocation => 'Bed allocation';
 }
