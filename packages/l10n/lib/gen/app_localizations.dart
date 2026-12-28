@@ -5958,6 +5958,210 @@ abstract class AppLocalizations {
   /// **'Marked by {actor} at {at}'**
   String setupUpdatedBy(Object actor, Object at);
 
+  /// No description provided for @setupConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbering, late fee and receipt header'**
+  String get setupConfigTitle;
+
+  /// No description provided for @setupNumberingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document numbering'**
+  String get setupNumberingTitle;
+
+  /// No description provided for @setupNumberingAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission number'**
+  String get setupNumberingAdmission;
+
+  /// No description provided for @setupNumberingReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt number'**
+  String get setupNumberingReceipt;
+
+  /// No description provided for @setupNumberingVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher number'**
+  String get setupNumberingVoucher;
+
+  /// No description provided for @setupNumberingPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern'**
+  String get setupNumberingPattern;
+
+  /// No description provided for @setupNumberingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next number'**
+  String get setupNumberingNext;
+
+  /// No description provided for @setupNumberingExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Live example: {example}'**
+  String setupNumberingExample(String example);
+
+  /// No description provided for @setupNumberingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {year} for the year and {seq} for the number.'**
+  String setupNumberingHelp(String year, String seq);
+
+  /// No description provided for @setupNumberingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Each pattern needs {seq} once and no other braces.'**
+  String setupNumberingInvalid(String seq);
+
+  /// No description provided for @setupLateFeeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Late-fee rule'**
+  String get setupLateFeeTitle;
+
+  /// No description provided for @setupLateFeeEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge a late fee'**
+  String get setupLateFeeEnabled;
+
+  /// No description provided for @setupLateFeeGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days'**
+  String get setupLateFeeGrace;
+
+  /// No description provided for @setupLateFeeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee amount (rupees)'**
+  String get setupLateFeeAmount;
+
+  /// No description provided for @setupLateFeeFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get setupLateFeeFrequency;
+
+  /// No description provided for @setupLateFeeOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One time'**
+  String get setupLateFeeOneTime;
+
+  /// No description provided for @setupLateFeeWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get setupLateFeeWeekly;
+
+  /// No description provided for @setupLateFeeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get setupLateFeeMonthly;
+
+  /// No description provided for @setupLateFeeSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'After {grace} grace days: {amount} {frequency}'**
+  String setupLateFeeSummary(int grace, String amount, String frequency);
+
+  /// No description provided for @setupLateFeeDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Late fee is off.'**
+  String get setupLateFeeDisabled;
+
+  /// No description provided for @setupReceiptHeaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt header'**
+  String get setupReceiptHeaderTitle;
+
+  /// No description provided for @setupReceiptNameLatin.
+  ///
+  /// In en, this message translates to:
+  /// **'School name (English)'**
+  String get setupReceiptNameLatin;
+
+  /// No description provided for @setupReceiptNameUrdu.
+  ///
+  /// In en, this message translates to:
+  /// **'School name (Urdu)'**
+  String get setupReceiptNameUrdu;
+
+  /// No description provided for @setupReceiptAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get setupReceiptAddress;
+
+  /// No description provided for @setupReceiptFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Footer'**
+  String get setupReceiptFooter;
+
+  /// No description provided for @setupReceiptPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live receipt header preview'**
+  String get setupReceiptPreviewTitle;
+
+  /// No description provided for @setupReceiptPreviewPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'School name'**
+  String get setupReceiptPreviewPlaceholder;
+
+  /// No description provided for @setupReceiptPreviewReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'RECEIPT'**
+  String get setupReceiptPreviewReceipt;
+
+  /// No description provided for @setupConfigSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save setup details'**
+  String get setupConfigSave;
+
+  /// No description provided for @setupConfigSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbering, late fee and receipt header saved.'**
+  String get setupConfigSaved;
+
+  /// No description provided for @setupConfigNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The configuration change is queued and will retry.'**
+  String get setupConfigNoticeOffline;
+
+  /// No description provided for @setupConfigInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid fee amount in rupees.'**
+  String get setupConfigInvalidAmount;
+
+  /// No description provided for @setupConfigInvalidGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days must be a whole number from 0 to 60.'**
+  String get setupConfigInvalidGrace;
+
+  /// No description provided for @setupConfigInvalidNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next number must be a whole number from 1 to 999999999.'**
+  String get setupConfigInvalidNext;
+
   /// No description provided for @goLiveBlockerSetup.
   ///
   /// In en, this message translates to:

@@ -76,7 +76,13 @@ func TestPostgresSetupReadinessPersistenceReplayRLS(t *testing.T) {
 		}
 	}
 
-	// Restart the store: steps, audit and operation replay must survive.
+	configIn := testConfigInput("pg-config")
+	configSaved, err := svc.SaveConfig(ctx, tenant, branch, "admin-1", configIn)
+	if err != nil || configSaved.Numbering[1].Example != "RCP-0042/2027" || configSaved.LateFee.AmountMinor != 25000 {
+		t.Fatalf("config = %+v err=%v", configSaved, err)
+	}
+
+	// Restart the store: steps, config, audit and operation replay must survive.
 	restarted, err := NewPostgres(testsupport.RuntimeURL(t, rawURL))
 	if err != nil {
 		t.Fatalf("restart: %v", err)
@@ -89,12 +95,20 @@ func TestPostgresSetupReadinessPersistenceReplayRLS(t *testing.T) {
 	if err != nil || replayedCampus != campus {
 		t.Fatalf("campus replay = %+v err=%v", replayedCampus, err)
 	}
+	replayedConfig, err := svc2.SaveConfig(ctx, tenant, branch, "admin-1", configIn)
+	if err != nil || replayedConfig.Numbering[1].Example != configSaved.Numbering[1].Example || replayedConfig.LateFee != configSaved.LateFee {
+		t.Fatalf("config replay = %+v err=%v", replayedConfig, err)
+	}
 	meter, err := svc2.Meter(ctx, tenant, branch)
 	if err != nil {
 		t.Fatalf("meter: %v", err)
 	}
-	if !meter.Complete || meter.Resolved != 9 || meter.ReadinessPercent != 100 || meter.AuditCount != 9 || !meter.Started {
+	if !meter.Complete || meter.Resolved != 9 || meter.ReadinessPercent != 100 || meter.AuditCount != 10 || !meter.Started {
 		t.Fatalf("persisted meter = %+v", meter)
+	}
+	if meter.ReceiptHeader.NameLatin != "Al Noor School" || meter.ReceiptHeader.NameUrdu != "النور اسکول" ||
+		meter.LateFee.AmountMinor != 25000 || meter.LateFee.Frequency != LateFeeMonthly || meter.Numbering[2].Example != "VCH-0003" {
+		t.Fatalf("persisted config = %+v", meter)
 	}
 
 	// Optimistic version conflict and tenant/branch isolation.

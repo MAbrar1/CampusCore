@@ -27,6 +27,8 @@ abstract interface class SetupReadinessDataSource {
   Future<SetupMeter> loadMeter();
 
   Future<Map<String, Object?>> saveStep(Map<String, Object?> payload);
+
+  Future<Map<String, Object?>> saveConfig(Map<String, Object?> payload);
 }
 
 class UnavailableSetupReadinessDataSource implements SetupReadinessDataSource {
@@ -42,6 +44,10 @@ class UnavailableSetupReadinessDataSource implements SetupReadinessDataSource {
 
   @override
   Future<Map<String, Object?>> saveStep(Map<String, Object?> payload) async =>
+      _unavailable();
+
+  @override
+  Future<Map<String, Object?>> saveConfig(Map<String, Object?> payload) async =>
       _unavailable();
 }
 
@@ -74,6 +80,12 @@ class HttpSetupReadinessDataSource implements SetupReadinessDataSource {
   Future<Map<String, Object?>> saveStep(Map<String, Object?> payload) {
     final body = Map<String, Object?>.from(payload)..['branchId'] = branchId;
     return _send('POST', '/v1/setup/readiness/steps', body);
+  }
+
+  @override
+  Future<Map<String, Object?>> saveConfig(Map<String, Object?> payload) {
+    final body = Map<String, Object?>.from(payload)..['branchId'] = branchId;
+    return _send('POST', '/v1/setup/readiness/config', body);
   }
 
   Future<Map<String, Object?>> _send(
@@ -235,18 +247,48 @@ class SetupReadinessRepository {
         'An operation id is required.',
       );
     }
-    final payload = <String, Object?>{
+    return _enqueue('step_save', opId, <String, Object?>{
       'operationId': opId,
       'step': step.trim(),
       'status': status.trim(),
       'note': note.trim(),
-    };
+    });
+  }
+
+  Future<SetupReadinessCommandResult> saveConfig({
+    required String operationId,
+    required List<SetupNumberingFormat> numbering,
+    required SetupLateFeeRule lateFee,
+    required SetupReceiptHeader receiptHeader,
+  }) async {
+    final opId = operationId.trim();
+    if (opId.isEmpty) {
+      throw const SetupReadinessRepositoryException(
+        'invalid_request',
+        'An operation id is required.',
+      );
+    }
+    return _enqueue('config_save', opId, <String, Object?>{
+      'operationId': opId,
+      'numbering': <Map<String, Object?>>[
+        for (final format in numbering) format.toInputJson(),
+      ],
+      'lateFee': lateFee.toJson(),
+      'receiptHeader': receiptHeader.toJson(),
+    });
+  }
+
+  Future<SetupReadinessCommandResult> _enqueue(
+    String kind,
+    String opId,
+    Map<String, Object?> payload,
+  ) async {
     final entries = _entries();
     final existing = entries.indexWhere((entry) => '${entry['opId']}' == opId);
     if (existing >= 0) {
       final entry = entries[existing];
-      if ('${entry['kind']}' != 'step_save' ||
-          jsonEncode(_payloadOf(entry)) != jsonEncode(payload)) {
+      if ('${entry['kind']}' != kind ||
+          !_samePayload(_payloadOf(entry), payload)) {
         throw const SetupReadinessRepositoryException(
           'operation_conflict',
           'This operation id was already queued with different data.',
@@ -257,13 +299,13 @@ class SetupReadinessRepository {
       // entry instead of adding a duplicate command.
       final duplicate = entries.indexWhere(
         (entry) =>
-            '${entry['kind']}' == 'step_save' &&
+            '${entry['kind']}' == kind &&
             _samePayload(_payloadOf(entry), payload),
       );
       if (duplicate < 0) {
         entries.add(<String, Object?>{
           'opId': opId,
-          'kind': 'step_save',
+          'kind': kind,
           'payload': payload,
         });
         _writeEntries(entries);
@@ -290,7 +332,11 @@ class SetupReadinessRepository {
     while (index < entries.length) {
       final entry = entries[index];
       try {
-        await source.saveStep(_payloadOf(entry));
+        if ('${entry['kind']}' == 'config_save') {
+          await source.saveConfig(_payloadOf(entry));
+        } else {
+          await source.saveStep(_payloadOf(entry));
+        }
         entries.removeAt(index);
         _writeEntries(entries);
       } on SetupReadinessRepositoryException catch (error) {

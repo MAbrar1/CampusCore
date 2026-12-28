@@ -3283,6 +3283,119 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get setupConfigTitle => 'نمبرنگ، تاخیر فیس اور رسید ہیڈر';
+
+  @override
+  String get setupNumberingTitle => 'دستاویز نمبرنگ';
+
+  @override
+  String get setupNumberingAdmission => 'داخلہ نمبر';
+
+  @override
+  String get setupNumberingReceipt => 'رسید نمبر';
+
+  @override
+  String get setupNumberingVoucher => 'واؤچر نمبر';
+
+  @override
+  String get setupNumberingPattern => 'فارمیٹ';
+
+  @override
+  String get setupNumberingNext => 'اگلا نمبر';
+
+  @override
+  String setupNumberingExample(String example) {
+    return 'زندہ مثال: $example';
+  }
+
+  @override
+  String setupNumberingHelp(String year, String seq) {
+    return 'سال کے لیے $year اور نمبر کے لیے $seq استعمال کریں۔';
+  }
+
+  @override
+  String setupNumberingInvalid(String seq) {
+    return 'ہر فارمیٹ میں $seq ایک بار ہونا چاہیے اور کوئی اور بریکٹ نہیں۔';
+  }
+
+  @override
+  String get setupLateFeeTitle => 'تاخیر فیس کا اصول';
+
+  @override
+  String get setupLateFeeEnabled => 'تاخیر فیس لیں';
+
+  @override
+  String get setupLateFeeGrace => 'رعایتی دن';
+
+  @override
+  String get setupLateFeeAmount => 'فیس کی رقم (روپے)';
+
+  @override
+  String get setupLateFeeFrequency => 'کتنی بار';
+
+  @override
+  String get setupLateFeeOneTime => 'ایک بار';
+
+  @override
+  String get setupLateFeeWeekly => 'ہر ہفتے';
+
+  @override
+  String get setupLateFeeMonthly => 'ہر ماہ';
+
+  @override
+  String setupLateFeeSummary(int grace, String amount, String frequency) {
+    return '$grace رعایتی دنوں کے بعد: $amount $frequency';
+  }
+
+  @override
+  String get setupLateFeeDisabled => 'تاخیر فیس بند ہے۔';
+
+  @override
+  String get setupReceiptHeaderTitle => 'رسید ہیڈر';
+
+  @override
+  String get setupReceiptNameLatin => 'اسکول کا نام (انگریزی)';
+
+  @override
+  String get setupReceiptNameUrdu => 'اسکول کا نام (اردو)';
+
+  @override
+  String get setupReceiptAddress => 'پتہ';
+
+  @override
+  String get setupReceiptFooter => 'فوٹر';
+
+  @override
+  String get setupReceiptPreviewTitle => 'رسید ہیڈر کا زندہ پیش منظر';
+
+  @override
+  String get setupReceiptPreviewPlaceholder => 'اسکول کا نام';
+
+  @override
+  String get setupReceiptPreviewReceipt => 'رسید';
+
+  @override
+  String get setupConfigSave => 'سیٹ اپ تفصیلات محفوظ کریں';
+
+  @override
+  String get setupConfigSaved =>
+      'نمبرنگ، تاخیر فیس اور رسید ہیڈر محفوظ ہو گئے۔';
+
+  @override
+  String get setupConfigNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ ترتیب کی تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String get setupConfigInvalidAmount => 'روپوں میں درست فیس رقم درج کریں۔';
+
+  @override
+  String get setupConfigInvalidGrace => 'رعایتی دن 0 سے 60 تک پورے نمبر ہوں۔';
+
+  @override
+  String get setupConfigInvalidNext =>
+      'اگلا نمبر 1 سے 999999999 تک پورا نمبر ہو۔';
+
+  @override
   String goLiveBlockerSetup(String step) {
     return 'سیٹ اپ مرحلہ مکمل نہیں: $step';
   }

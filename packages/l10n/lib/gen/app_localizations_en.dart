@@ -3304,6 +3304,120 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get setupConfigTitle => 'Numbering, late fee and receipt header';
+
+  @override
+  String get setupNumberingTitle => 'Document numbering';
+
+  @override
+  String get setupNumberingAdmission => 'Admission number';
+
+  @override
+  String get setupNumberingReceipt => 'Receipt number';
+
+  @override
+  String get setupNumberingVoucher => 'Voucher number';
+
+  @override
+  String get setupNumberingPattern => 'Pattern';
+
+  @override
+  String get setupNumberingNext => 'Next number';
+
+  @override
+  String setupNumberingExample(String example) {
+    return 'Live example: $example';
+  }
+
+  @override
+  String setupNumberingHelp(String year, String seq) {
+    return 'Use $year for the year and $seq for the number.';
+  }
+
+  @override
+  String setupNumberingInvalid(String seq) {
+    return 'Each pattern needs $seq once and no other braces.';
+  }
+
+  @override
+  String get setupLateFeeTitle => 'Late-fee rule';
+
+  @override
+  String get setupLateFeeEnabled => 'Charge a late fee';
+
+  @override
+  String get setupLateFeeGrace => 'Grace days';
+
+  @override
+  String get setupLateFeeAmount => 'Fee amount (rupees)';
+
+  @override
+  String get setupLateFeeFrequency => 'How often';
+
+  @override
+  String get setupLateFeeOneTime => 'One time';
+
+  @override
+  String get setupLateFeeWeekly => 'Every week';
+
+  @override
+  String get setupLateFeeMonthly => 'Every month';
+
+  @override
+  String setupLateFeeSummary(int grace, String amount, String frequency) {
+    return 'After $grace grace days: $amount $frequency';
+  }
+
+  @override
+  String get setupLateFeeDisabled => 'Late fee is off.';
+
+  @override
+  String get setupReceiptHeaderTitle => 'Receipt header';
+
+  @override
+  String get setupReceiptNameLatin => 'School name (English)';
+
+  @override
+  String get setupReceiptNameUrdu => 'School name (Urdu)';
+
+  @override
+  String get setupReceiptAddress => 'Address';
+
+  @override
+  String get setupReceiptFooter => 'Footer';
+
+  @override
+  String get setupReceiptPreviewTitle => 'Live receipt header preview';
+
+  @override
+  String get setupReceiptPreviewPlaceholder => 'School name';
+
+  @override
+  String get setupReceiptPreviewReceipt => 'RECEIPT';
+
+  @override
+  String get setupConfigSave => 'Save setup details';
+
+  @override
+  String get setupConfigSaved =>
+      'Numbering, late fee and receipt header saved.';
+
+  @override
+  String get setupConfigNoticeOffline =>
+      'This device is offline. The configuration change is queued and will retry.';
+
+  @override
+  String get setupConfigInvalidAmount => 'Enter a valid fee amount in rupees.';
+
+  @override
+  String get setupConfigInvalidGrace =>
+      'Grace days must be a whole number from 0 to 60.';
+
+  @override
+  String get setupConfigInvalidNext =>
+      'Next number must be a whole number from 1 to 999999999.';
+
+  @override
   String goLiveBlockerSetup(String step) {
     return 'Setup step not complete: $step';
   }

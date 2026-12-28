@@ -5078,6 +5078,29 @@ paths:
         '403': { description: 'No settings.write permission or wrong branch' }
         '409': { description: 'dependency_incomplete, operation_conflict or state_conflict' }
         '503': { description: 'Setup readiness is not configured on this server' }
+  /v1/setup/readiness/config:
+    post:
+      summary: Save numbering formats, late-fee rules and the receipt header
+      description: >-
+        Requires settings.write. Sends all three numbering formats, the late-fee
+        rule and the receipt header together. Amounts are integer minor units.
+        Returns live numbering examples. Repeating the same operationId with the
+        same data returns the saved configuration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetupConfigInput' }
+      responses:
+        '200':
+          description: The saved configuration with live numbering examples
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupConfig' }
+        '400': { description: 'Invalid numbering pattern, late-fee rule, receipt header or JSON body' }
+        '403': { description: 'No settings.write permission or wrong branch' }
+        '409': { description: 'operation_conflict or state_conflict' }
+        '503': { description: 'Setup readiness is not configured on this server' }
   /v1/go-live:
     get:
       summary: Read readiness gates, the T-19 setup readiness meter, owner sign-off and rollback plan, cut-over status, parallel-run days and variances
@@ -11721,7 +11744,7 @@ components:
         note: { type: string, maxLength: 500 }
     SetupReadinessMeter:
       type: object
-      required: [generatedAt, steps, resolved, total, readinessPercent, complete, started, auditCount]
+      required: [generatedAt, steps, resolved, total, readinessPercent, complete, started, auditCount, numbering, lateFee, receiptHeader]
       properties:
         generatedAt: { type: string, format: date-time }
         steps: { type: array, items: { $ref: '#/components/schemas/SetupReadinessStep' } }
@@ -11732,6 +11755,60 @@ components:
         nextStep: { type: string }
         started: { type: boolean }
         auditCount: { type: integer, minimum: 0 }
+        numbering: { type: array, items: { $ref: '#/components/schemas/SetupNumberingFormat' } }
+        lateFee: { $ref: '#/components/schemas/SetupLateFeeRule' }
+        receiptHeader: { $ref: '#/components/schemas/SetupReceiptHeader' }
+    SetupNumberingFormat:
+      type: object
+      required: [kind, pattern, nextNumber, example]
+      properties:
+        kind: { type: string, enum: [admission, receipt, voucher] }
+        pattern: { type: string, maxLength: 80 }
+        nextNumber: { type: integer, minimum: 1, maximum: 999999999 }
+        example: { type: string }
+    SetupNumberingInput:
+      type: object
+      additionalProperties: false
+      required: [kind, pattern, nextNumber]
+      properties:
+        kind: { type: string, enum: [admission, receipt, voucher] }
+        pattern: { type: string, maxLength: 80 }
+        nextNumber: { type: integer, minimum: 1, maximum: 999999999 }
+    SetupLateFeeRule:
+      type: object
+      additionalProperties: false
+      required: [enabled, graceDays, amountMinor, frequency]
+      properties:
+        enabled: { type: boolean }
+        graceDays: { type: integer, minimum: 0, maximum: 60 }
+        amountMinor: { type: integer, minimum: 0, maximum: 1000000000 }
+        frequency: { type: string, enum: [one_time, weekly, monthly] }
+    SetupReceiptHeader:
+      type: object
+      additionalProperties: false
+      required: [nameLatin, nameUrdu, address, footer]
+      properties:
+        nameLatin: { type: string, maxLength: 200 }
+        nameUrdu: { type: string, maxLength: 200 }
+        address: { type: string, maxLength: 300 }
+        footer: { type: string, maxLength: 300 }
+    SetupConfigInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, numbering, lateFee, receiptHeader]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        numbering: { type: array, minItems: 3, maxItems: 3, items: { $ref: '#/components/schemas/SetupNumberingInput' } }
+        lateFee: { $ref: '#/components/schemas/SetupLateFeeRule' }
+        receiptHeader: { $ref: '#/components/schemas/SetupReceiptHeader' }
+    SetupConfig:
+      type: object
+      required: [numbering, lateFee, receiptHeader]
+      properties:
+        numbering: { type: array, items: { $ref: '#/components/schemas/SetupNumberingFormat' } }
+        lateFee: { $ref: '#/components/schemas/SetupLateFeeRule' }
+        receiptHeader: { $ref: '#/components/schemas/SetupReceiptHeader' }
     GoLiveOverview:
       type: object
       required: [generatedAt, status, gates, setupReadiness, signoff, cutover, blockers, parallelDays, variances, openVariances, auditCount, empty]

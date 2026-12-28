@@ -209,6 +209,181 @@ func TestSetupStepIdempotencyConflictAndValidation(t *testing.T) {
 	}
 }
 
+func testConfigInput(op string) ConfigInput {
+	return ConfigInput{
+		OperationID: op, BranchID: testBranch,
+		Numbering: []NumberingInput{
+			{Kind: NumberingAdmission, Pattern: "ADM-{year}-{seq}", NextNumber: 7},
+			{Kind: NumberingReceipt, Pattern: "RCP-{seq}/{year}", NextNumber: 42},
+			{Kind: NumberingVoucher, Pattern: "VCH-{seq}", NextNumber: 3},
+		},
+		LateFee: LateFeeRule{Enabled: true, GraceDays: 5, AmountMinor: 25000, Frequency: LateFeeMonthly},
+		ReceiptHeader: ReceiptHeader{
+			NameLatin: "Al Noor School", NameUrdu: "النور اسکول",
+			Address: "Main Road, Lahore", Footer: "Thank you",
+		},
+	}
+}
+
+func TestSetupConfigDefaultsValidationReplayAndMeter(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+
+	meter, err := svc.Meter(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatalf("empty meter: %v", err)
+	}
+	if len(meter.Numbering) != 3 || meter.Numbering[0].Example != "ADM-2027-0001" ||
+		meter.Numbering[1].Example != "RCP-2027-0001" || meter.Numbering[2].Example != "VCH-2027-0001" {
+		t.Fatalf("default numbering = %+v", meter.Numbering)
+	}
+	if meter.LateFee.Enabled || meter.LateFee.Frequency != LateFeeOneTime || meter.LateFee.AmountMinor != 0 {
+		t.Fatalf("default late fee = %+v", meter.LateFee)
+	}
+	if meter.Started || meter.AuditCount != 0 {
+		t.Fatalf("default config changed meter = %+v", meter)
+	}
+
+	in := testConfigInput("cfg-1")
+	saved, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", in)
+	if err != nil {
+		t.Fatalf("save config: %v", err)
+	}
+	if len(saved.Numbering) != 3 || saved.Numbering[0].Example != "ADM-2027-0007" ||
+		!strings.HasPrefix(saved.Numbering[0].Example, "ADM-2027-") ||
+		saved.Numbering[1].Example != "RCP-0042/2027" || saved.Numbering[2].Example != "VCH-0003" {
+		t.Fatalf("saved numbering = %+v", saved.Numbering)
+	}
+	if saved.LateFee.AmountMinor != 25000 || saved.LateFee.GraceDays != 5 ||
+		saved.LateFee.Frequency != LateFeeMonthly || !saved.LateFee.Enabled {
+		t.Fatalf("saved late fee = %+v", saved.LateFee)
+	}
+	if saved.ReceiptHeader.NameUrdu != "النور اسکول" || saved.ReceiptHeader.Footer != "Thank you" {
+		t.Fatalf("saved header = %+v", saved.ReceiptHeader)
+	}
+
+	replayed, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", in)
+	if err != nil || replayed.Numbering[0] != saved.Numbering[0] || replayed.LateFee != saved.LateFee {
+		t.Fatalf("replay = %+v err=%v", replayed, err)
+	}
+	changed := in
+	changed.LateFee.AmountMinor = 50000
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", changed); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("changed config replay error = %v, want ErrOpConflict", err)
+	}
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-2", in); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("changed actor error = %v, want ErrOpConflict", err)
+	}
+
+	meter, err = svc.Meter(ctx, testTenant, testBranch)
+	if err != nil || !meter.Started || meter.AuditCount != 1 || meter.Numbering[0].Example != saved.Numbering[0].Example ||
+		meter.LateFee != saved.LateFee || meter.ReceiptHeader != saved.ReceiptHeader {
+		t.Fatalf("meter after config = %+v err=%v", meter, err)
+	}
+	other, err := svc.Meter(ctx, testTenant, otherBranch)
+	if err != nil || other.Started || other.AuditCount != 0 || other.Numbering[0].Example != "ADM-2027-0001" || other.ReceiptHeader.NameLatin != "" {
+		t.Fatalf("other branch meter = %+v err=%v", other, err)
+	}
+
+	invalid := []struct {
+		name string
+		edit func(*ConfigInput)
+	}{
+		{"missing seq", func(c *ConfigInput) { c.Numbering[0].Pattern = "ADM-{year}" }},
+		{"two seq", func(c *ConfigInput) { c.Numbering[0].Pattern = "ADM-{seq}-{seq}" }},
+		{"two year", func(c *ConfigInput) { c.Numbering[0].Pattern = "{year}-{year}-{seq}" }},
+		{"unknown token", func(c *ConfigInput) { c.Numbering[0].Pattern = "ADM-{term}-{seq}" }},
+		{"long pattern", func(c *ConfigInput) { c.Numbering[0].Pattern = strings.Repeat("a", 90) + "{seq}" }},
+		{"wrong kind", func(c *ConfigInput) { c.Numbering[0].Kind = "lunch" }},
+		{"duplicate kind", func(c *ConfigInput) { c.Numbering[1].Kind = NumberingAdmission }},
+		{"missing kind", func(c *ConfigInput) { c.Numbering = c.Numbering[:2] }},
+		{"zero next", func(c *ConfigInput) { c.Numbering[0].NextNumber = 0 }},
+		{"grace negative", func(c *ConfigInput) { c.LateFee.GraceDays = -1 }},
+		{"grace too high", func(c *ConfigInput) { c.LateFee.GraceDays = 61 }},
+		{"negative amount", func(c *ConfigInput) { c.LateFee.AmountMinor = -1 }},
+		{"entitled zero fee", func(c *ConfigInput) { c.LateFee.AmountMinor = 0 }},
+		{"bad frequency", func(c *ConfigInput) { c.LateFee.Frequency = "daily" }},
+		{"long urdu name", func(c *ConfigInput) { c.ReceiptHeader.NameUrdu = strings.Repeat("س", 201) }},
+		{"long footer", func(c *ConfigInput) { c.ReceiptHeader.Footer = strings.Repeat("f", 301) }},
+	}
+	for _, tc := range invalid {
+		candidate := testConfigInput("cfg-bad-" + tc.name)
+		tc.edit(&candidate)
+		if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", candidate); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("%s error = %v, want ErrInvalid", tc.name, err)
+		}
+	}
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, " ", testConfigInput("cfg-actor")); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("empty actor error = %v, want ErrInvalid", err)
+	}
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", testConfigInput(" ")); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("empty op error = %v, want ErrInvalid", err)
+	}
+	if _, err := svc.SaveConfig(ctx, "not-a-uuid", testBranch, "admin-1", testConfigInput("cfg-scope")); !errors.Is(err, ErrScope) {
+		t.Fatalf("bad scope error = %v, want ErrScope", err)
+	}
+}
+
+func TestSetupHTTPConfigPermissionsBranchScopeAndJSON(t *testing.T) {
+	_, svc, _ := newService()
+	admin := principal(testTenant, "admin-1", []string{testBranch}, ActionRead, ActionWrite)
+	readOnly := principal(testTenant, "reader-1", []string{testBranch}, ActionRead)
+	otherBranchAdmin := principal(testTenant, "admin-2", []string{otherBranch}, ActionRead, ActionWrite)
+	body := map[string]any{
+		"operationId": "http-config-1", "branchId": testBranch,
+		"numbering": []map[string]any{
+			{"kind": "admission", "pattern": "ADM-{year}-{seq}", "nextNumber": 5},
+			{"kind": "receipt", "pattern": "RCP-{year}-{seq}", "nextNumber": 9},
+			{"kind": "voucher", "pattern": "VCH-{year}-{seq}", "nextNumber": 2},
+		},
+		"lateFee":       map[string]any{"enabled": true, "graceDays": 3, "amountMinor": 10000, "frequency": "weekly"},
+		"receiptHeader": map[string]any{"nameLatin": "Al Noor School", "nameUrdu": "النور اسکول", "address": "Main Road", "footer": "Thank you"},
+	}
+	code, saved := call(t, handlerFor(admin, svc), http.MethodPost, "/v1/setup/readiness/config", body)
+	if code != http.StatusOK || len(saved["numbering"].([]any)) != 3 ||
+		saved["numbering"].([]any)[0].(map[string]any)["example"] != "ADM-2027-0005" {
+		t.Fatalf("POST config status %d: %v", code, saved)
+	}
+	code, meter := call(t, handlerFor(admin, svc), http.MethodGet, "/v1/setup/readiness?branchId="+testBranch, nil)
+	if code != http.StatusOK || meter["lateFee"].(map[string]any)["frequency"] != "weekly" ||
+		meter["receiptHeader"].(map[string]any)["nameUrdu"] != "النور اسکول" {
+		t.Fatalf("GET meter config status %d: %v", code, meter)
+	}
+	code, denied := call(t, handlerFor(readOnly, svc), http.MethodPost, "/v1/setup/readiness/config", body)
+	if code != http.StatusForbidden {
+		t.Fatalf("read-only POST config status %d: %v", code, denied)
+	}
+	code, denied = call(t, handlerFor(otherBranchAdmin, svc), http.MethodPost, "/v1/setup/readiness/config", body)
+	if code != http.StatusForbidden || denied["code"] != "branch_scope" {
+		t.Fatalf("other branch POST config status %d: %v", code, denied)
+	}
+	badBody := map[string]any{
+		"operationId": "http-config-bad", "branchId": testBranch,
+		"numbering": []map[string]any{
+			{"kind": "admission", "pattern": "ADM", "nextNumber": 5},
+			{"kind": "receipt", "pattern": "RCP-{seq}", "nextNumber": 9},
+			{"kind": "voucher", "pattern": "VCH-{seq}", "nextNumber": 2},
+		},
+		"lateFee":       map[string]any{"enabled": false, "graceDays": 0, "amountMinor": 0, "frequency": "one_time"},
+		"receiptHeader": map[string]any{"nameLatin": "", "nameUrdu": "", "address": "", "footer": ""},
+	}
+	code, bad := call(t, handlerFor(admin, svc), http.MethodPost, "/v1/setup/readiness/config", badBody)
+	if code != http.StatusBadRequest || bad["code"] != "invalid_request" || !strings.Contains(bad["detail"].(string), "{seq}") {
+		t.Fatalf("invalid config status %d: %v", code, bad)
+	}
+	badBody["extra"] = true
+	code, bad = call(t, handlerFor(admin, svc), http.MethodPost, "/v1/setup/readiness/config", badBody)
+	if code != http.StatusBadRequest || bad["code"] != "invalid_request" {
+		t.Fatalf("unknown config field status %d: %v", code, bad)
+	}
+	code, bad = call(t, handlerFor(admin, svc), http.MethodPost, "/v1/setup/readiness/config", map[string]any{
+		"operationId": "http-config-branch", "branchId": "not-a-uuid",
+	})
+	if code != http.StatusBadRequest || bad["code"] != "invalid_branch" {
+		t.Fatalf("bad config branch status %d: %v", code, bad)
+	}
+}
+
 func TestSetupHTTPPermissionsBranchScopeAndJSON(t *testing.T) {
 	_, svc, _ := newService()
 	admin := principal(testTenant, "admin-1", []string{testBranch}, ActionRead, ActionWrite)

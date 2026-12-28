@@ -21,8 +21,12 @@ class _FakeSource implements SetupReadinessDataSource {
   String? failStep;
   String failCode = 'dependency_incomplete';
   String failMessage = 'Finish campus first. classes and sections needs it.';
+  String? failConfigCode;
+  String failConfigMessage = 'The numbering pattern is invalid.';
   final List<Map<String, Object?>> attempts = <Map<String, Object?>>[];
   final List<Map<String, Object?>> accepted = <Map<String, Object?>>[];
+  final List<Map<String, Object?>> configAttempts = <Map<String, Object?>>[];
+  final List<Map<String, Object?>> configAccepted = <Map<String, Object?>>[];
 
   @override
   Future<SetupMeter> loadMeter() async {
@@ -50,6 +54,45 @@ class _FakeSource implements SetupReadinessDataSource {
     accepted.add(Map<String, Object?>.from(payload));
     _apply(payload);
     return payload;
+  }
+
+  @override
+  Future<Map<String, Object?>> saveConfig(Map<String, Object?> payload) async {
+    configAttempts.add(Map<String, Object?>.from(payload));
+    if (offline) {
+      throw const SetupReadinessRepositoryException(
+        'offline',
+        'This device cannot reach the server.',
+      );
+    }
+    if (failConfigCode != null) {
+      throw SetupReadinessRepositoryException(
+        failConfigCode!,
+        failConfigMessage,
+      );
+    }
+    configAccepted.add(Map<String, Object?>.from(payload));
+    final formats = <Object?>[];
+    for (final item in payload['numbering'] as List<Object?>) {
+      final format = Map<String, Object?>.from(item as Map);
+      final next = format['nextNumber'] as int? ?? 1;
+      formats.add(<String, Object?>{
+        ...format,
+        'example': setupNumberingExample(
+          '${format['pattern'] ?? ''}',
+          next,
+        ),
+      });
+    }
+    meter = <String, Object?>{
+      ...meter,
+      'numbering': formats,
+      'lateFee': payload['lateFee'],
+      'receiptHeader': payload['receiptHeader'],
+      'started': true,
+      'auditCount': (meter['auditCount'] as int? ?? 0) + 1,
+    };
+    return Map<String, Object?>.from(payload);
   }
 
   void _apply(Map<String, Object?> payload) {
@@ -98,6 +141,10 @@ class _PendingSource implements SetupReadinessDataSource {
   @override
   Future<Map<String, Object?>> saveStep(Map<String, Object?> payload) async =>
       <String, Object?>{'ok': true};
+
+  @override
+  Future<Map<String, Object?>> saveConfig(Map<String, Object?> payload) async =>
+      <String, Object?>{'ok': true};
 }
 
 Map<String, Object?> _step(
@@ -120,6 +167,8 @@ Map<String, Object?> _meter({
   bool started = true,
   Set<String> done = const <String>{},
   Set<String> skipped = const <String>{},
+  Map<String, Object?>? lateFee,
+  Map<String, Object?>? receiptHeader,
 }) {
   final steps = <Object?>[];
   var resolved = 0;
@@ -170,6 +219,8 @@ Map<String, Object?> _meter({
     'nextStep': next,
     'started': started,
     'auditCount': resolved,
+    if (lateFee != null) 'lateFee': lateFee,
+    if (receiptHeader != null) 'receiptHeader': receiptHeader,
   };
 }
 
@@ -185,7 +236,7 @@ Widget _wrap(Widget child, {bool urdu = false}) {
 }
 
 void _tallWindow(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1400, 3600);
+  tester.view.physicalSize = const Size(1400, 6000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -365,6 +416,14 @@ void main() {
     expect(find.byKey(const Key('setup-read-only')), findsOneWidget);
     expect(find.byKey(const Key('setup-done-campus')), findsNothing);
     expect(find.byKey(const Key('setup-skip-campus')), findsNothing);
+    expect(find.byKey(const Key('setup-config-save')), findsNothing);
+    expect(
+      tester.widget<TextField>(
+        find.byKey(const Key('setup-receipt-name-latin')),
+      ).enabled,
+      isFalse,
+    );
+    expect(find.byKey(const Key('setup-receipt-preview')), findsOneWidget);
   });
 
   testWidgets('shows the saved snapshot when offline after a good load', (
@@ -378,6 +437,189 @@ void main() {
     expect(find.byKey(const Key('setup-cached')), findsOneWidget);
     expect(find.byKey(const Key('setup-percent')), findsOneWidget);
     expect(find.byKey(const Key('setup-step-campus')), findsOneWidget);
+  });
+
+  testWidgets(
+    'numbering examples, late-fee summary and receipt preview update live',
+    (tester) async {
+      final source = _FakeSource(
+        _meter(
+          done: <String>{'campus'},
+          receiptHeader: <String, Object?>{
+            'nameLatin': 'Old School',
+            'nameUrdu': 'پرانا اسکول',
+            'address': 'Old Road',
+            'footer': 'Old footer',
+          },
+        ),
+      );
+      await _pump(tester, SetupReadinessRepository(source: source));
+      expect(find.byKey(const Key('setup-config-title')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('setup-receipt-preview-name-latin')),
+            )
+            .data,
+        'Old School',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('setup-receipt-preview-footer')))
+            .data,
+        'Old footer',
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('setup-numbering-admission-pattern')),
+        'INV-{seq}/{year}',
+      );
+      await tester.enterText(
+        find.byKey(const Key('setup-numbering-admission-next')),
+        '15',
+      );
+      await tester.pump();
+      final year = DateTime.now().year.toString().padLeft(4, '0');
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('setup-numbering-admission-example')),
+            )
+            .data,
+        contains('INV-0015/$year'),
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('setup-receipt-name-latin')),
+        'Al Noor School',
+      );
+      await tester.enterText(
+        find.byKey(const Key('setup-receipt-name-urdu')),
+        'النور اسکول',
+      );
+      await tester.enterText(
+        find.byKey(const Key('setup-receipt-address')),
+        'Main Road, Lahore',
+      );
+      await tester.enterText(
+        find.byKey(const Key('setup-receipt-footer')),
+        'Thank you',
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('setup-receipt-preview-name-latin')),
+            )
+            .data,
+        'Al Noor School',
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('setup-receipt-preview-name-urdu')),
+            )
+            .data,
+        'النور اسکول',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('setup-receipt-preview-address')))
+            .data,
+        'Main Road, Lahore',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('setup-receipt-preview-footer')))
+            .data,
+        'Thank you',
+      );
+
+      await tester.tap(find.byKey(const Key('setup-late-fee-enabled')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('setup-late-fee-grace')),
+        '4',
+      );
+      await tester.enterText(
+        find.byKey(const Key('setup-late-fee-amount')),
+        '150.50',
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('setup-late-fee-summary')))
+            .data,
+        contains('PKR 150.50'),
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('setup-late-fee-summary')))
+            .data,
+        contains('After 4 grace days'),
+      );
+    },
+  );
+
+  testWidgets('saves config, validates numbering and replays offline', (
+    tester,
+  ) async {
+    final source = _FakeSource(_meter(done: <String>{'campus'}));
+    final repo = SetupReadinessRepository(source: source);
+    await _pump(tester, repo);
+    await tester.enterText(
+      find.byKey(const Key('setup-receipt-name-latin')),
+      'Al Noor School',
+    );
+    await tester.tap(find.byKey(const Key('setup-config-save')));
+    await tester.pumpAndSettle();
+    expect(source.configAccepted, hasLength(1));
+    expect(source.configAccepted.single['numbering'], hasLength(3));
+    expect(
+      (source.configAccepted.single['receiptHeader'] as Map)['nameLatin'],
+      'Al Noor School',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('setup-notice')),
+        matching: find.text('Numbering, late fee and receipt header saved.'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('setup-numbering-admission-pattern')),
+      'ADM-{year}',
+    );
+    await tester.tap(find.byKey(const Key('setup-config-save')));
+    await tester.pumpAndSettle();
+    expect(source.configAccepted, hasLength(1));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('setup-action-error')),
+        matching: find.textContaining('needs {seq} once'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('setup-numbering-admission-pattern')),
+      'ADM-{year}-{seq}',
+    );
+    source.offline = true;
+    await tester.tap(find.byKey(const Key('setup-config-save')));
+    await tester.pumpAndSettle();
+    expect(repo.queuedCount, 1);
+    expect(find.byKey(const Key('setup-queued')), findsOneWidget);
+    expect(find.byKey(const Key('setup-config-save')), findsOneWidget);
+    final queuedOp = source.configAttempts.last['operationId'];
+
+    source.offline = false;
+    await tester.tap(find.byKey(const Key('setup-flush')));
+    await tester.pumpAndSettle();
+    expect(repo.queuedCount, 0);
+    expect(source.configAccepted, hasLength(2));
+    expect(source.configAccepted.last['operationId'], queuedOp);
   });
 
   testWidgets('narrow Urdu RTL layout has no overflow', (tester) async {
@@ -399,6 +641,8 @@ void main() {
     expect(find.text('سیٹ اپ کی تیاری'), findsWidgets);
     expect(find.byKey(const Key('setup-done-classes')), findsOneWidget);
     expect(find.text('مکمل نشان زد کریں'), findsWidgets);
+    expect(find.byKey(const Key('setup-config-title')), findsOneWidget);
+    expect(find.byKey(const Key('setup-receipt-preview')), findsOneWidget);
   });
 
   testWidgets(
@@ -443,6 +687,70 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
       expect(find.byKey(const Key('setup-title')), findsNothing);
+    },
+  );
+
+  test(
+    'repository queues config offline, dedupes fresh op ids and refuses reused op ids across kinds',
+    () async {
+      final source = _FakeSource(_meter())..offline = true;
+      final repo = SetupReadinessRepository(source: source);
+      final numbering = <SetupNumberingFormat>[
+        const SetupNumberingFormat(
+          kind: 'admission',
+          pattern: 'ADM-{year}-{seq}',
+          nextNumber: 1,
+        ),
+        const SetupNumberingFormat(
+          kind: 'receipt',
+          pattern: 'RCP-{year}-{seq}',
+          nextNumber: 1,
+        ),
+        const SetupNumberingFormat(
+          kind: 'voucher',
+          pattern: 'VCH-{year}-{seq}',
+          nextNumber: 1,
+        ),
+      ];
+      await repo.saveConfig(
+        operationId: 'cfg-1',
+        numbering: numbering,
+        lateFee: const SetupLateFeeRule(),
+        receiptHeader: const SetupReceiptHeader(nameLatin: 'Al Noor'),
+      );
+      expect(repo.queuedCount, 1);
+      await repo.saveConfig(
+        operationId: 'cfg-2',
+        numbering: numbering,
+        lateFee: const SetupLateFeeRule(),
+        receiptHeader: const SetupReceiptHeader(nameLatin: 'Al Noor'),
+      );
+      expect(repo.queuedCount, 1);
+      await expectLater(
+        repo.saveStep(operationId: 'cfg-1', step: 'campus', status: 'done'),
+        throwsA(
+          isA<SetupReadinessRepositoryException>().having(
+            (error) => error.code,
+            'code',
+            'operation_conflict',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.saveConfig(
+          operationId: 'cfg-1',
+          numbering: numbering,
+          lateFee: const SetupLateFeeRule(),
+          receiptHeader: const SetupReceiptHeader(nameLatin: 'Other'),
+        ),
+        throwsA(
+          isA<SetupReadinessRepositoryException>().having(
+            (error) => error.code,
+            'code',
+            'operation_conflict',
+          ),
+        ),
+      );
     },
   );
 
@@ -513,5 +821,41 @@ void main() {
     expect(received?['branchId'], 'branch-1');
     expect(received?['step'], 'campus');
     expect(received?['status'], 'done');
+
+    await source.saveConfig(<String, Object?>{
+      'operationId': 'op-2',
+      'numbering': <Map<String, Object?>>[
+        <String, Object?>{
+          'kind': 'admission',
+          'pattern': 'ADM-{year}-{seq}',
+          'nextNumber': 1,
+        },
+        <String, Object?>{
+          'kind': 'receipt',
+          'pattern': 'RCP-{year}-{seq}',
+          'nextNumber': 1,
+        },
+        <String, Object?>{
+          'kind': 'voucher',
+          'pattern': 'VCH-{year}-{seq}',
+          'nextNumber': 1,
+        },
+      ],
+      'lateFee': <String, Object?>{
+        'enabled': true,
+        'graceDays': 3,
+        'amountMinor': 25000,
+        'frequency': 'monthly',
+      },
+      'receiptHeader': <String, Object?>{
+        'nameLatin': 'Al Noor School',
+        'nameUrdu': 'النور اسکول',
+        'address': 'Main Road',
+        'footer': 'Thank you',
+      },
+    });
+    expect(path?.path, '/v1/setup/readiness/config');
+    expect(received?['branchId'], 'branch-1');
+    expect((received?['lateFee'] as Map)['amountMinor'], 25000);
   });
 }
