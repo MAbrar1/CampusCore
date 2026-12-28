@@ -226,21 +226,11 @@ The catalogue names Warden as the primary role for module Y. CampusCore has no s
 
 | Permission | Meaning | Default holders |
 |---|---|---|
-| `golive.read` | Read readiness gates, the readiness meter reading, owner sign-off and rollback plan, cut-over status, parallel-run days and variances | tenant_admin through `*`; principal, branch_manager, registrar, accountant, auditor |
-| `golive.write` | Set a readiness gate green or pending, record the T-19 readiness meter reading, and record daily parallel-run comparisons | tenant_admin through `*`; principal, branch_manager, registrar |
+| `golive.read` | Read readiness gates, the T-19 setup readiness meter, owner sign-off and rollback plan, cut-over status, parallel-run days and variances | tenant_admin through `*`; principal, branch_manager, registrar, accountant, auditor |
+| `golive.write` | Mark a readiness gate green or pending, and record parallel-run days | tenant_admin through `*`; principal, branch_manager, registrar |
 | `golive.approve` | Waive a readiness gate with a reason, record owner sign-off and rollback plan, record go-live cut-over, and explain an open variance | tenant_admin through `*`; principal, branch_manager |
 
-Go-live cut-over is refused with `gates_incomplete` until every gate is green or waived with a reason, the readiness meter is complete, owner sign-off is recorded and the rollback plan is present.
-
-## Go-live readiness permissions
-
-| Permission | Meaning | Default holders |
-|---|---|---|
-| `golive.read` | Read readiness gates, the T-19 setup readiness meter, rollback plan, cut-over and parallel-run comparisons | tenant_admin through `*`; principal, branch_manager, registrar, auditor |
-| `golive.write` | Mark gates green or waived, save owner sign-off and rollback plan, and record parallel-run days or explain a variance | tenant_admin through `*`; principal, branch_manager, registrar |
-| `golive.approve` | Record cut-over when every gate is green or waived with a reason, every setup step is resolved, and sign-off, rollback plan and variance explanations are complete | tenant_admin through `*`; principal, branch_manager |
-
-The go-live route is branch-scoped. Go-live reads the T-19 setup readiness meter and stays blocked while a setup step is open.
+Go-live cut-over is refused with `gates_incomplete` until every gate is green or waived with a reason, the setup readiness meter is complete, owner sign-off is recorded and the rollback plan is present. The go-live route is branch-scoped and stays blocked while a setup step is open.
 
 ## Setup readiness permissions
 
