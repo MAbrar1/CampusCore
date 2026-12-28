@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	setup "campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/httpx"
 )
 
@@ -33,8 +34,24 @@ func principal(tenant, subject string, branches []string, permissions ...string)
 func newService() (*MemoryStore, *Service, *time.Time) {
 	store := NewMemoryStore()
 	now := time.Date(2027, 6, 1, 9, 0, 0, 0, time.UTC)
-	svc := &Service{Store: store, Now: func() time.Time { return now }}
+	setupSvc := &setup.Service{Store: setup.NewMemoryStore(), Now: func() time.Time { return now }}
+	svc := &Service{Store: store, Readiness: setupSvc, Now: func() time.Time { return now }}
 	return store, svc, &now
+}
+
+func completeSetup(t *testing.T, svc *Service, tenant, branch string) {
+	t.Helper()
+	setupSvc, ok := svc.Readiness.(*setup.Service)
+	if !ok {
+		t.Fatalf("readiness reader is not a setup service")
+	}
+	for _, step := range setup.StepKinds {
+		if _, err := setupSvc.SaveStep(context.Background(), tenant, branch, "admin-1", setup.StepInput{
+			OperationID: "setup-" + step, Step: step, Status: setup.StatusSkipped,
+		}); err != nil {
+			t.Fatalf("setup step %s: %v", step, err)
+		}
+	}
 }
 
 func handlerFor(p *httpx.Principal, svc *Service) http.Handler {
@@ -88,6 +105,7 @@ func greenGates(t *testing.T, svc *Service, tenant, branch string) {
 func TestGoLiveGatesBlockUntilReadyAndApprovalIsAudited(t *testing.T) {
 	_, svc, clock := newService()
 	ctx := context.Background()
+	completeSetup(t, svc, testTenant, testBranch)
 
 	if _, err := svc.SaveGate(ctx, testTenant, testBranch, "lead-1", GateInput{
 		OperationID: "bad-kind", Kind: "lunch", Status: GateGreen, Owner: "owner",
@@ -111,6 +129,9 @@ func TestGoLiveGatesBlockUntilReadyAndApprovalIsAudited(t *testing.T) {
 	}
 	if !view.Empty || view.Ready || view.ReadinessPercent != 0 || len(view.Gates) != 5 || len(view.Blocking) != 6 {
 		t.Fatalf("empty overview = %+v", view)
+	}
+	if !view.SetupReadiness.Complete || view.SetupReadiness.ReadinessPercent != 100 {
+		t.Fatalf("setup readiness in overview = %+v", view.SetupReadiness)
 	}
 
 	if _, err := svc.ApproveGoLive(ctx, testTenant, testBranch, "owner-1", CutoverInput{OperationID: "approve-early"}); !isRule(err, "not_ready") {
@@ -218,6 +239,78 @@ func TestGoLiveGatesBlockUntilReadyAndApprovalIsAudited(t *testing.T) {
 		t.Fatalf("audit count = %d, want 9", view.AuditCount)
 	}
 	*clock = clock.Add(time.Hour)
+}
+
+type failingReader struct{}
+
+func (failingReader) Meter(context.Context, string, string) (setup.Meter, error) {
+	return setup.Meter{}, errors.New("readiness offlined")
+}
+
+func TestGoLiveApprovalWaitForSetupReadinessMeter(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+	greenGates(t, svc, testTenant, testBranch)
+	if _, err := svc.SaveRollbackPlan(ctx, testTenant, testBranch, "lead-1", RollbackPlanInput{
+		OperationID: "plan-setup-gate", Plan: "Restore the Friday backup.", Owner: "IT Lead",
+	}); err != nil {
+		t.Fatalf("plan: %v", err)
+	}
+
+	view, err := svc.Overview(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatalf("overview: %v", err)
+	}
+	if view.SetupReadiness.Complete || view.SetupReadiness.NextStep != setup.StepCampus || view.SetupReadiness.ReadinessPercent != 0 || view.Ready {
+		t.Fatalf("waiting overview = %+v", view)
+	}
+	if len(view.Blocking) != 1 || view.Blocking[0] != "setup_readiness_incomplete:campus" {
+		t.Fatalf("setup blocker = %v", view.Blocking)
+	}
+	if _, err := svc.ApproveGoLive(ctx, testTenant, testBranch, "owner-1", CutoverInput{OperationID: "approve-setup-gate"}); !isRule(err, "not_ready") {
+		t.Fatalf("approval before setup error = %v, want not_ready", err)
+	}
+
+	setupSvc := svc.Readiness.(*setup.Service)
+	if _, err := setupSvc.SaveStep(ctx, testTenant, testBranch, "admin-1", setup.StepInput{
+		OperationID: "setup-campus", Step: setup.StepCampus, Status: setup.StatusDone, Note: "Main campus saved",
+	}); err != nil {
+		t.Fatalf("campus step: %v", err)
+	}
+	view, err = svc.Overview(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatalf("overview after campus: %v", err)
+	}
+	if view.SetupReadiness.ReadinessPercent != 11 || view.SetupReadiness.NextStep != setup.StepClasses || len(view.Blocking) != 1 || view.Blocking[0] != "setup_readiness_incomplete:classes" {
+		t.Fatalf("after-campus overview = %+v", view)
+	}
+
+	for _, step := range setup.StepKinds {
+		if step == setup.StepCampus {
+			continue
+		}
+		if _, err := setupSvc.SaveStep(ctx, testTenant, testBranch, "admin-1", setup.StepInput{
+			OperationID: "setup-skip-" + step, Step: step, Status: setup.StatusSkipped,
+		}); err != nil {
+			t.Fatalf("skip %s: %v", step, err)
+		}
+	}
+	view, err = svc.Overview(ctx, testTenant, testBranch)
+	if err != nil || !view.Ready || !view.SetupReadiness.Complete || view.SetupReadiness.ReadinessPercent != 100 {
+		t.Fatalf("ready overview = %+v err=%v", view, err)
+	}
+	if cutover, err := svc.ApproveGoLive(ctx, testTenant, testBranch, "owner-1", CutoverInput{OperationID: "approve-setup-gate"}); err != nil || !cutover.Approved {
+		t.Fatalf("approval after setup = %+v err=%v", cutover, err)
+	}
+
+	// A failing readiness reader blocks approve and read instead of approving blind.
+	broken := &Service{Store: svc.Store, Readiness: failingReader{}, Now: svc.Now}
+	if _, err := broken.Overview(ctx, testTenant, testBranch); err == nil {
+		t.Fatalf("overview with failing reader succeeded")
+	}
+	if _, err := broken.ApproveGoLive(ctx, testTenant, testBranch, "owner-1", CutoverInput{OperationID: "approve-broken"}); err == nil {
+		t.Fatalf("approval with failing reader succeeded")
+	}
 }
 
 func TestParallelRunVarianceRulesAndScope(t *testing.T) {

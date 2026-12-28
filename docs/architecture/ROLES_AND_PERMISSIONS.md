@@ -230,7 +230,16 @@ The catalogue names Warden as the primary role for module Y. CampusCore has no s
 | `go-live.write` | Mark readiness gates green or waived, save the rollback plan, and record parallel-run days or explain a variance | tenant_admin through `*`; principal, branch_manager, registrar |
 | `go-live.approve` | Approve go-live cut-over when every gate is ready and every variance is explained | tenant_admin through `*`; principal, branch_manager |
 
-The go-live route is branch-scoped. The `go-live.approve` caller cannot approve while a gate is pending, a waiver has no reason, the rollback plan is empty or a parallel-run variance is unexplained.
+The go-live route is branch-scoped. The `go-live.approve` caller cannot approve while a gate is pending, a waiver has no reason, the rollback plan is empty or a parallel-run variance is unexplained. Go-live approval also reads the T-19 setup readiness meter and stays blocked while a setup step is open.
+
+## Setup readiness permissions
+
+The T-19 readiness meter uses the tenant settings permissions. Reading the meter needs `settings.read`; changing a step (done, skipped or open again) needs `settings.write`. The route is branch-scoped.
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `settings.read` | Read tenant branding and the T-19 guided setup readiness meter | tenant_admin through `*`; branch_manager |
+| `settings.write` | Publish or roll back tenant branding, and mark setup steps done, skipped or open again | tenant_admin through `*` |
 
 ## Rules
 

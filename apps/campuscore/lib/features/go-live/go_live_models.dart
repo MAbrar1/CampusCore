@@ -110,12 +110,38 @@ class GoLiveParallelDay {
       );
 }
 
+class GoLiveSetupReadiness {
+  const GoLiveSetupReadiness({
+    this.readinessPercent = 100,
+    this.resolved = 9,
+    this.total = 9,
+    this.complete = true,
+    this.nextStep = '',
+  });
+
+  final int readinessPercent;
+  final int resolved;
+  final int total;
+  final bool complete;
+  final String nextStep;
+
+  factory GoLiveSetupReadiness.fromJson(Map<String, Object?> json) =>
+      GoLiveSetupReadiness(
+        readinessPercent: _int(json['readinessPercent']),
+        resolved: _int(json['resolved']),
+        total: _int(json['total'], fallback: 9),
+        complete: json['complete'] == true,
+        nextStep: '${json['nextStep'] ?? ''}',
+      );
+}
+
 class GoLiveOverview {
   const GoLiveOverview({
     this.gates = const <GoLiveGate>[],
     this.rollbackPlan = const GoLiveRollbackPlan(),
     this.cutover = const GoLiveCutover(),
     this.parallelDays = const <GoLiveParallelDay>[],
+    this.setupReadiness = const GoLiveSetupReadiness(),
     this.readinessPercent = 0,
     this.ready = false,
     this.blocking = const <String>[],
@@ -126,6 +152,7 @@ class GoLiveOverview {
   final GoLiveRollbackPlan rollbackPlan;
   final GoLiveCutover cutover;
   final List<GoLiveParallelDay> parallelDays;
+  final GoLiveSetupReadiness setupReadiness;
   final int readinessPercent;
   final bool ready;
   final List<String> blocking;
@@ -133,29 +160,28 @@ class GoLiveOverview {
 
   bool get isLive => cutover.approved;
 
-  factory GoLiveOverview.fromJson(Map<String, Object?> json) =>
-      GoLiveOverview(
-        gates: <GoLiveGate>[
-          for (final item in _maps(json['gates'])) GoLiveGate.fromJson(item),
-        ],
-        rollbackPlan: GoLiveRollbackPlan.fromJson(_map(json['rollbackPlan'])),
-        cutover: GoLiveCutover.fromJson(_map(json['cutover'])),
-        parallelDays: <GoLiveParallelDay>[
-          for (final item in _maps(json['parallelDays']))
-            GoLiveParallelDay.fromJson(item),
-        ],
-        readinessPercent: _int(json['readinessPercent']),
-        ready: json['ready'] == true,
-        blocking: <String>[
-          for (final item in _list(json['blocking'])) '$item',
-        ],
-        empty: json['empty'] == true,
-      );
+  factory GoLiveOverview.fromJson(Map<String, Object?> json) => GoLiveOverview(
+    gates: <GoLiveGate>[
+      for (final item in _maps(json['gates'])) GoLiveGate.fromJson(item),
+    ],
+    rollbackPlan: GoLiveRollbackPlan.fromJson(_map(json['rollbackPlan'])),
+    cutover: GoLiveCutover.fromJson(_map(json['cutover'])),
+    parallelDays: <GoLiveParallelDay>[
+      for (final item in _maps(json['parallelDays']))
+        GoLiveParallelDay.fromJson(item),
+    ],
+    setupReadiness: json['setupReadiness'] is Map
+        ? GoLiveSetupReadiness.fromJson(_map(json['setupReadiness']))
+        : const GoLiveSetupReadiness(),
+    readinessPercent: _int(json['readinessPercent']),
+    ready: json['ready'] == true,
+    blocking: <String>[for (final item in _list(json['blocking'])) '$item'],
+    empty: json['empty'] == true,
+  );
 }
 
-Map<String, Object?> _map(Object? value) => value is Map
-    ? Map<String, Object?>.from(value)
-    : const <String, Object?>{};
+Map<String, Object?> _map(Object? value) =>
+    value is Map ? Map<String, Object?>.from(value) : const <String, Object?>{};
 
 List<Map<String, Object?>> _maps(Object? value) => <Map<String, Object?>>[
   for (final item in _list(value))
@@ -164,4 +190,5 @@ List<Map<String, Object?>> _maps(Object? value) => <Map<String, Object?>>[
 
 List<Object?> _list(Object? value) => value is List ? value : const <Object?>[];
 
-int _int(Object? value) => value is num ? value.toInt() : 0;
+int _int(Object? value, {int fallback = 0}) =>
+    value is num ? value.toInt() : fallback;

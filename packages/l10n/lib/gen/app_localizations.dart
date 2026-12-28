@@ -5532,6 +5532,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write a short reason for the difference.'**
   String get goLiveExplanationRequired;
+
+  /// No description provided for @navSetupReadiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup readiness'**
+  String get navSetupReadiness;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup readiness'**
+  String get setupTitle;
+
+  /// No description provided for @setupReadinessPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup readiness {percent}%'**
+  String setupReadinessPercent(int percent);
+
+  /// No description provided for @setupNextStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Next best step: {step}'**
+  String setupNextStep(String step);
+
+  /// No description provided for @setupComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'All setup steps are resolved. Go-live can be approved.'**
+  String get setupComplete;
+
+  /// No description provided for @setupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No setup steps are recorded yet. Start with campus.'**
+  String get setupEmpty;
+
+  /// No description provided for @setupReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view setup progress. A tenant admin can change the steps.'**
+  String get setupReadOnly;
+
+  /// No description provided for @setupDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view setup readiness.'**
+  String get setupDenied;
+
+  /// No description provided for @setupCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the saved snapshot. Changes cannot load while offline.'**
+  String get setupCached;
+
+  /// No description provided for @setupErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved snapshot is available. Reconnect and try again.'**
+  String get setupErrorOffline;
+
+  /// No description provided for @setupErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this action.'**
+  String get setupErrorPermission;
+
+  /// No description provided for @setupErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching record was found.'**
+  String get setupErrorNotFound;
+
+  /// No description provided for @setupErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change.'**
+  String get setupErrorConflict;
+
+  /// No description provided for @setupErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get setupErrorGeneric;
+
+  /// No description provided for @setupRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get setupRetry;
+
+  /// No description provided for @setupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get setupNote;
+
+  /// No description provided for @setupMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get setupMarkDone;
+
+  /// No description provided for @setupSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get setupSkip;
+
+  /// No description provided for @setupReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get setupReopen;
+
+  /// No description provided for @setupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup step saved.'**
+  String get setupSaved;
+
+  /// No description provided for @setupSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup step skipped.'**
+  String get setupSkipped;
+
+  /// No description provided for @setupReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup step opened again.'**
+  String get setupReopened;
+
+  /// No description provided for @setupNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The step change is queued and will retry.'**
+  String get setupNoticeOffline;
+
+  /// No description provided for @setupQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued changes: {count}'**
+  String setupQueued(int count);
+
+  /// No description provided for @setupFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queued changes'**
+  String get setupFlush;
+
+  /// No description provided for @setupStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still offline. Queued changes stay on this device.'**
+  String get setupStillOffline;
+
+  /// No description provided for @setupQueuedSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued setup changes sent.'**
+  String get setupQueuedSent;
+
+  /// No description provided for @setupStatusTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get setupStatusTodo;
+
+  /// No description provided for @setupStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get setupStatusDone;
+
+  /// No description provided for @setupStatusSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get setupStatusSkipped;
+
+  /// No description provided for @setupStepCampus.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus'**
+  String get setupStepCampus;
+
+  /// No description provided for @setupStepClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes and sections'**
+  String get setupStepClasses;
+
+  /// No description provided for @setupStepSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get setupStepSubjects;
+
+  /// No description provided for @setupStepTeachers.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers'**
+  String get setupStepTeachers;
+
+  /// No description provided for @setupStepFeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee plans'**
+  String get setupStepFeePlans;
+
+  /// No description provided for @setupStepStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get setupStepStudents;
+
+  /// No description provided for @setupStepIDCards.
+  ///
+  /// In en, this message translates to:
+  /// **'ID cards'**
+  String get setupStepIDCards;
+
+  /// No description provided for @setupStepAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get setupStepAttendance;
+
+  /// No description provided for @setupStepCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Communication'**
+  String get setupStepCommunication;
+
+  /// No description provided for @setupDependsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs: {steps}'**
+  String setupDependsOn(String steps);
+
+  /// No description provided for @setupUnlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks: {steps}'**
+  String setupUnlocks(String steps);
+
+  /// No description provided for @setupUpdatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked by {actor} at {at}'**
+  String setupUpdatedBy(String actor, String at);
+
+  /// No description provided for @goLiveSetupReadiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup readiness {percent}%'**
+  String goLiveSetupReadiness(int percent);
+
+  /// No description provided for @goLiveBlockedSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup step open: {step}'**
+  String goLiveBlockedSetup(String step);
 }
 
 class _AppLocalizationsDelegate

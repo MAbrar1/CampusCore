@@ -26,7 +26,7 @@ sql_files=(
   stores_tests.sql library_tests.sql safety_tests.sql consent_tests.sql
   principal_tests.sql public_tests.sql ai_tests.sql lifecycle_tests.sql
   rls_grants_tests.sql cost_tests.sql multi_branch_tests.sql hostel_tests.sql
-  go_live_tests.sql import_undo_tests.sql
+  go_live_tests.sql import_undo_tests.sql setup_readiness_tests.sql
 )
 for name in "${sql_files[@]}"; do
   file="$here/tests/$name"

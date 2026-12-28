@@ -102,8 +102,29 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
     return label ?? _ltr(status);
   }
 
+  String _setupStepLabel(String kind) {
+    final label = switch (kind.trim()) {
+      'campus' => _l10n.setupStepCampus,
+      'classes' => _l10n.setupStepClasses,
+      'subjects' => _l10n.setupStepSubjects,
+      'teachers' => _l10n.setupStepTeachers,
+      'fee_plans' => _l10n.setupStepFeePlans,
+      'students' => _l10n.setupStepStudents,
+      'id_cards' => _l10n.setupStepIDCards,
+      'attendance' => _l10n.setupStepAttendance,
+      'communication' => _l10n.setupStepCommunication,
+      _ => null,
+    };
+    return label ?? _ltr(kind);
+  }
+
   String _blockerLabel(String code) {
     if (code == 'rollback_plan_missing') return _l10n.goLiveBlockedRollback;
+    if (code.startsWith('setup_readiness_incomplete:')) {
+      return _l10n.goLiveBlockedSetup(
+        _setupStepLabel(code.substring('setup_readiness_incomplete:'.length)),
+      );
+    }
     for (final prefix in <String>[
       'gate_pending:',
       'gate_not_ready:',
@@ -216,7 +237,12 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
       }
     } on GoLiveRepositoryException catch (error) {
       if (!mounted) return;
-      if (!error.isOffline && opKey.isNotEmpty) _ops.remove(opKey);
+      // Keep the operation id so a retry of the same payload replays the same
+      // command. Only rotate it when the server already stored that id for
+      // another payload, or a queued entry would duplicate work.
+      if (error.code == 'operation_conflict' && opKey.isNotEmpty) {
+        _ops.remove(opKey);
+      }
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
@@ -249,7 +275,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
       }
     } on GoLiveRepositoryException catch (error) {
       if (!mounted) return;
-      if (!error.isOffline) _ops.clear();
+      if (error.code == 'operation_conflict') _ops.clear();
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
@@ -301,10 +327,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
     const key = 'day';
     final register = int.tryParse(_text('fRegisterCount'));
     final campus = int.tryParse(_text('fCampusCount'));
-    if (register == null ||
-        campus == null ||
-        register < 0 ||
-        campus < 0) {
+    if (register == null || campus == null || register < 0 || campus < 0) {
       setState(() {
         _actionError = GoLiveRepositoryException(
           'invalid_request',
@@ -540,7 +563,10 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
               if (gate.note.trim().isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(_auto(gate.note), style: theme.textTheme.bodySmall),
+                  child: Text(
+                    _auto(gate.note),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
               if (gate.waiverReason.trim().isNotEmpty)
                 Padding(
@@ -643,7 +669,11 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
           ),
         ]),
         const SizedBox(height: 8),
-        _field('go-live-parallel-note', 'fParallelNote', _l10n.goLiveParallelNote),
+        _field(
+          'go-live-parallel-note',
+          'fParallelNote',
+          _l10n.goLiveParallelNote,
+        ),
         const SizedBox(height: 8),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -690,7 +720,11 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
               Text(
                 day.hasVariance
                     ? _l10n.goLiveVariance(
-                        _ltr(day.variance > 0 ? '+${day.variance}' : '${day.variance}'),
+                        _ltr(
+                          day.variance > 0
+                              ? '+${day.variance}'
+                              : '${day.variance}',
+                        ),
                       )
                     : _l10n.goLiveNoVariance,
                 style: theme.textTheme.bodySmall,
@@ -783,6 +817,36 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
               key: const Key('go-live-meter'),
               value: (overview.readinessPercent.clamp(0, 100)) / 100,
             ),
+            const SizedBox(height: 10),
+            Text(
+              _l10n.goLiveSetupReadiness(
+                overview.setupReadiness.readinessPercent,
+              ),
+              key: const Key('go-live-setup-percent'),
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(
+              key: const Key('go-live-setup-meter'),
+              value:
+                  (overview.setupReadiness.readinessPercent.clamp(0, 100)) /
+                  100,
+            ),
+            const SizedBox(height: 4),
+            if (overview.setupReadiness.complete)
+              Text(
+                _l10n.setupComplete,
+                key: const Key('go-live-setup-complete'),
+                style: theme.textTheme.bodySmall,
+              )
+            else
+              Text(
+                _l10n.setupNextStep(
+                  _setupStepLabel(overview.setupReadiness.nextStep),
+                ),
+                key: const Key('go-live-setup-next-step'),
+                style: theme.textTheme.bodySmall,
+              ),
             const SizedBox(height: 8),
             if (overview.ready)
               Text(
@@ -791,10 +855,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
                 style: theme.textTheme.bodyMedium,
               )
             else ...<Widget>[
-              Text(
-                _l10n.goLiveBlockedTitle,
-                style: theme.textTheme.titleSmall,
-              ),
+              Text(_l10n.goLiveBlockedTitle, style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               for (final code in overview.blocking)
                 Padding(
@@ -857,11 +918,7 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
               error: true,
             ),
           if (_actionError != null && _conflict)
-            _banner(
-              'go-live-conflict',
-              _errorText(_actionError!),
-              error: true,
-            ),
+            _banner('go-live-conflict', _errorText(_actionError!), error: true),
           if (queued > 0) _banner('go-live-queued', _l10n.goLiveQueued(queued)),
           if (_notice != null) _banner('go-live-notice', _notice!),
           if (queued > 0 && !_busy && !_loading)

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	setup "campuscore/server/internal/customisation_studio"
 )
 
 // Store persists the branch go-live document with optimistic versioning.
@@ -16,8 +18,9 @@ type Store interface {
 
 // Service applies go-live rules over a Store.
 type Service struct {
-	Store Store
-	Now   func() time.Time
+	Store     Store
+	Readiness setup.Reader
+	Now       func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -28,10 +31,21 @@ func (s *Service) now() time.Time {
 }
 
 func (s *Service) requireStore() error {
-	if s == nil || s.Store == nil {
+	if s == nil || s.Store == nil || s.Readiness == nil {
 		return ErrStore
 	}
 	return nil
+}
+
+func (s *Service) readinessMeter(ctx context.Context, tenant, branch string) (setup.Meter, error) {
+	if s == nil || s.Readiness == nil {
+		return setup.Meter{}, ErrStore
+	}
+	meter, err := s.Readiness.Meter(ctx, tenant, branch)
+	if err != nil {
+		return setup.Meter{}, fmt.Errorf("go-live: read setup readiness: %w", err)
+	}
+	return meter, nil
 }
 
 func (s *Service) update(ctx context.Context, tenant, branch, actor string, apply func(*State, time.Time) (bool, error)) (State, error) {
@@ -119,7 +133,7 @@ func addAudit(state *State, branch, actor, action, targetID, detail string, at t
 }
 
 // blockers lists every reason go-live cannot be approved yet.
-func blockers(state State) []string {
+func blockers(state State, readiness setup.Meter) []string {
 	out := []string{}
 	for _, kind := range GateKinds {
 		gate, ok := state.Gates[kind]
@@ -144,6 +158,9 @@ func blockers(state State) []string {
 		if day.Variance != 0 && strings.TrimSpace(day.ResolvedAt) == "" {
 			out = append(out, "unresolved_variance:"+day.Date)
 		}
+	}
+	if !readiness.Complete {
+		out = append(out, "setup_readiness_incomplete:"+readiness.NextStep)
 	}
 	return out
 }
@@ -201,13 +218,18 @@ func (s *Service) Overview(ctx context.Context, tenantID, branchID string) (Over
 		return Overview{}, err
 	}
 	ensureState(&state)
-	blocked := blockers(state)
+	meter, err := s.readinessMeter(ctx, tenant, branch)
+	if err != nil {
+		return Overview{}, err
+	}
+	blocked := blockers(state, meter)
 	view := Overview{
 		GeneratedAt:      s.now().Format(time.RFC3339),
 		Gates:            gateList(state),
 		RollbackPlan:     state.RollbackPlan,
 		Cutover:          state.Cutover,
 		ParallelDays:     state.ParallelDays,
+		SetupReadiness:   meter,
 		ReadinessPercent: readinessPercent(state),
 		Ready:            len(blocked) == 0 && !state.Cutover.Approved,
 		Blocking:         blocked,
@@ -357,7 +379,11 @@ func (s *Service) ApproveGoLive(ctx context.Context, tenantID, branchID, actorID
 		if state.Cutover.Approved {
 			return false, rule("already_live", "Go-live is already approved.")
 		}
-		if blocked := blockers(*state); len(blocked) > 0 {
+		meter, err := s.readinessMeter(ctx, tenant, branch)
+		if err != nil {
+			return false, err
+		}
+		if blocked := blockers(*state, meter); len(blocked) > 0 {
 			return false, rule("not_ready", "Go-live is blocked: "+strings.Join(blocked, ", "))
 		}
 		result = Cutover{

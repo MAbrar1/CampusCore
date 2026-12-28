@@ -171,7 +171,8 @@ void main() {
         await tester.tap(find.byKey(const Key('print-now')));
         await tester.pump();
         final deadline = DateTime.now().add(const Duration(seconds: 20));
-        while (spooler.calls == 0 && DateTime.now().isBefore(deadline)) {
+        while (find.byType(ReceiptPrintDialog).evaluate().isNotEmpty &&
+            DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }

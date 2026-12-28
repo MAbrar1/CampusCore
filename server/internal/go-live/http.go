@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"strings"
 
+	setup "campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/policy"
 )
@@ -27,14 +28,14 @@ type Server struct {
 	log     *slog.Logger
 }
 
-func NewServer(store Store, logger *slog.Logger) (*Server, error) {
-	if store == nil {
+func NewServer(store Store, readiness setup.Reader, logger *slog.Logger) (*Server, error) {
+	if store == nil || readiness == nil {
 		return nil, ErrStore
 	}
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Server{Service: &Service{Store: store}, log: logger}, nil
+	return &Server{Service: &Service{Store: store, Readiness: readiness}, log: logger}, nil
 }
 
 func (s *Server) Mount(mux *http.ServeMux) {

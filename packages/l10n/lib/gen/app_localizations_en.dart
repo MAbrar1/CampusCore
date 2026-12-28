@@ -3046,4 +3046,161 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get goLiveExplanationRequired =>
       'Write a short reason for the difference.';
+
+  @override
+  String get navSetupReadiness => 'Setup readiness';
+
+  @override
+  String get setupTitle => 'Setup readiness';
+
+  @override
+  String setupReadinessPercent(int percent) {
+    return 'Setup readiness $percent%';
+  }
+
+  @override
+  String setupNextStep(String step) {
+    return 'Next best step: $step';
+  }
+
+  @override
+  String get setupComplete =>
+      'All setup steps are resolved. Go-live can be approved.';
+
+  @override
+  String get setupEmpty =>
+      'No setup steps are recorded yet. Start with campus.';
+
+  @override
+  String get setupReadOnly =>
+      'You can view setup progress. A tenant admin can change the steps.';
+
+  @override
+  String get setupDenied =>
+      'You do not have permission to view setup readiness.';
+
+  @override
+  String get setupCached =>
+      'Showing the saved snapshot. Changes cannot load while offline.';
+
+  @override
+  String get setupErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get setupErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get setupErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get setupErrorConflict => 'A rule or conflict stopped that change.';
+
+  @override
+  String get setupErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get setupRetry => 'Try again';
+
+  @override
+  String get setupNote => 'Note (optional)';
+
+  @override
+  String get setupMarkDone => 'Mark done';
+
+  @override
+  String get setupSkip => 'Skip';
+
+  @override
+  String get setupReopen => 'Open again';
+
+  @override
+  String get setupSaved => 'Setup step saved.';
+
+  @override
+  String get setupSkipped => 'Setup step skipped.';
+
+  @override
+  String get setupReopened => 'Setup step opened again.';
+
+  @override
+  String get setupNoticeOffline =>
+      'This device is offline. The step change is queued and will retry.';
+
+  @override
+  String setupQueued(int count) {
+    return 'Queued changes: $count';
+  }
+
+  @override
+  String get setupFlush => 'Send queued changes';
+
+  @override
+  String get setupStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get setupQueuedSent => 'Queued setup changes sent.';
+
+  @override
+  String get setupStatusTodo => 'Open';
+
+  @override
+  String get setupStatusDone => 'Done';
+
+  @override
+  String get setupStatusSkipped => 'Skipped';
+
+  @override
+  String get setupStepCampus => 'Campus';
+
+  @override
+  String get setupStepClasses => 'Classes and sections';
+
+  @override
+  String get setupStepSubjects => 'Subjects';
+
+  @override
+  String get setupStepTeachers => 'Teachers';
+
+  @override
+  String get setupStepFeePlans => 'Fee plans';
+
+  @override
+  String get setupStepStudents => 'Students';
+
+  @override
+  String get setupStepIDCards => 'ID cards';
+
+  @override
+  String get setupStepAttendance => 'Attendance';
+
+  @override
+  String get setupStepCommunication => 'Communication';
+
+  @override
+  String setupDependsOn(String steps) {
+    return 'Needs: $steps';
+  }
+
+  @override
+  String setupUnlocks(String steps) {
+    return 'Unlocks: $steps';
+  }
+
+  @override
+  String setupUpdatedBy(String actor, String at) {
+    return 'Marked by $actor at $at';
+  }
+
+  @override
+  String goLiveSetupReadiness(int percent) {
+    return 'Setup readiness $percent%';
+  }
+
+  @override
+  String goLiveBlockedSetup(String step) {
+    return 'Setup step open: $step';
+  }
 }

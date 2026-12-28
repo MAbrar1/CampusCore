@@ -21,6 +21,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	setup "campuscore/server/internal/customisation_studio"
 )
 
 const (
@@ -220,6 +222,7 @@ type Overview struct {
 	RollbackPlan     RollbackPlan  `json:"rollbackPlan"`
 	Cutover          Cutover       `json:"cutover"`
 	ParallelDays     []ParallelDay `json:"parallelDays"`
+	SetupReadiness   setup.Meter   `json:"setupReadiness"`
 	ReadinessPercent int           `json:"readinessPercent"`
 	Ready            bool          `json:"ready"`
 	Blocking         []string      `json:"blocking"`

@@ -3030,4 +3030,159 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get goLiveExplanationRequired => 'فرق کی مختصر وجہ لکھیں۔';
+
+  @override
+  String get navSetupReadiness => 'سیٹ اپ کی تیاری';
+
+  @override
+  String get setupTitle => 'سیٹ اپ کی تیاری';
+
+  @override
+  String setupReadinessPercent(int percent) {
+    return 'سیٹ اپ کی تیاری $percent٪';
+  }
+
+  @override
+  String setupNextStep(String step) {
+    return 'اگلا بہترین قدم: $step';
+  }
+
+  @override
+  String get setupComplete =>
+      'سیٹ اپ کے تمام مراحل مکمل ہیں۔ گو لائیو منظور کیا جا سکتا ہے۔';
+
+  @override
+  String get setupEmpty =>
+      'ابھی کوئی سیٹ اپ مرحلہ درج نہیں۔ کیمپس سے شروع کریں۔';
+
+  @override
+  String get setupReadOnly =>
+      'آپ سیٹ اپ کی پیش رفت دیکھ سکتے ہیں۔ ٹیننٹ ایڈمن مراحل بدل سکتا ہے۔';
+
+  @override
+  String get setupDenied => 'آپ کو سیٹ اپ کی تیاری دیکھنے کی اجازت نہیں۔';
+
+  @override
+  String get setupCached =>
+      'محفوظ شدہ نقل دکھائی جا رہی ہے۔ آف لائن تبدیلیاں لوڈ نہیں ہو سکتیں۔';
+
+  @override
+  String get setupErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ نقل نہیں۔ دوبارہ کنیکٹ کریں۔';
+
+  @override
+  String get setupErrorPermission => 'آپ کو اس عمل کی اجازت نہیں۔';
+
+  @override
+  String get setupErrorNotFound => 'متعلقہ ریکارڈ نہیں ملا۔';
+
+  @override
+  String get setupErrorConflict => 'کوئی اصول یا تضاد اس تبدیلی کو روک گیا۔';
+
+  @override
+  String get setupErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get setupRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get setupNote => 'نوٹ (اختیاری)';
+
+  @override
+  String get setupMarkDone => 'مکمل نشان زد کریں';
+
+  @override
+  String get setupSkip => 'چھوڑ دیں';
+
+  @override
+  String get setupReopen => 'دوبارہ کھولیں';
+
+  @override
+  String get setupSaved => 'سیٹ اپ مرحلہ محفوظ ہو گیا۔';
+
+  @override
+  String get setupSkipped => 'سیٹ اپ مرحلہ چھوڑ دیا گیا۔';
+
+  @override
+  String get setupReopened => 'سیٹ اپ مرحلہ دوبارہ کھل گیا۔';
+
+  @override
+  String get setupNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String setupQueued(int count) {
+    return 'قطار میں تبدیلیاں: $count';
+  }
+
+  @override
+  String get setupFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get setupStillOffline =>
+      'ابھی بھی آف لائن۔ تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+
+  @override
+  String get setupQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get setupStatusTodo => 'کھلا';
+
+  @override
+  String get setupStatusDone => 'مکمل';
+
+  @override
+  String get setupStatusSkipped => 'چھوڑ دیا';
+
+  @override
+  String get setupStepCampus => 'کیمپس';
+
+  @override
+  String get setupStepClasses => 'کلاسز اور سیکشنز';
+
+  @override
+  String get setupStepSubjects => 'مضامین';
+
+  @override
+  String get setupStepTeachers => 'اساتذہ';
+
+  @override
+  String get setupStepFeePlans => 'فیس پلانز';
+
+  @override
+  String get setupStepStudents => 'طلباء';
+
+  @override
+  String get setupStepIDCards => 'شناختی کارڈز';
+
+  @override
+  String get setupStepAttendance => 'حاضری';
+
+  @override
+  String get setupStepCommunication => 'رابطہ';
+
+  @override
+  String setupDependsOn(String steps) {
+    return 'ضرورت: $steps';
+  }
+
+  @override
+  String setupUnlocks(String steps) {
+    return 'آگے کھلتا ہے: $steps';
+  }
+
+  @override
+  String setupUpdatedBy(String actor, String at) {
+    return '$actor نے $at پر نشان زد کیا';
+  }
+
+  @override
+  String goLiveSetupReadiness(int percent) {
+    return 'سیٹ اپ کی تیاری $percent٪';
+  }
+
+  @override
+  String goLiveBlockedSetup(String step) {
+    return 'سیٹ اپ مرحلہ کھلا ہے: $step';
+  }
 }

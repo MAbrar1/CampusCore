@@ -26,6 +26,7 @@ import (
 	"campuscore/server/internal/consoleapi"
 	"campuscore/server/internal/cost"
 	"campuscore/server/internal/credential"
+	setupstudio "campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/device"
 	"campuscore/server/internal/entitlement"
 	"campuscore/server/internal/exam"
@@ -719,17 +720,34 @@ func buildHostelAPI(log *slog.Logger) (*hostel.Server, error) {
 	return hostel.NewServer(store, log)
 }
 
-// buildGoLiveAPI mounts the go-live readiness and parallel-run routes (FAM-22).
-func buildGoLiveAPI(log *slog.Logger) (*golive.Server, error) {
+// buildSetupReadinessAPI mounts the T-19 guided setup readiness meter routes.
+func buildSetupReadinessAPI(log *slog.Logger) (*setupstudio.Server, error) {
 	dbURL := databaseURL()
 	if dbURL == "" {
 		return nil, nil
+	}
+	store, err := setupstudio.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return setupstudio.NewServer(store, log)
+}
+
+// buildGoLiveAPI mounts the go-live readiness and parallel-run routes (FAM-22).
+// It reads the T-19 setup readiness meter and does not mount without it.
+func buildGoLiveAPI(log *slog.Logger, readiness *setupstudio.Service) (*golive.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	if readiness == nil {
+		return nil, fmt.Errorf("go-live: setup readiness is not available")
 	}
 	store, err := golive.NewPostgres(dbURL)
 	if err != nil {
 		return nil, err
 	}
-	return golive.NewServer(store, log)
+	return golive.NewServer(store, readiness, log)
 }
 
 // buildStoresAPI mounts the stores, uniform and canteen routes (FAM-11).
@@ -1297,7 +1315,18 @@ func run(log *slog.Logger) error {
 		log.Info("hostel routes mounted")
 	}
 
-	if api, err := buildGoLiveAPI(log); err != nil {
+	setupAPI, err := buildSetupReadinessAPI(log)
+	if err != nil {
+		log.Error("setup readiness routes not mounted", "error", err)
+	} else if setupAPI != nil {
+		setupAPI.Mount(mux)
+		log.Info("setup readiness routes mounted")
+	}
+	var setupService *setupstudio.Service
+	if setupAPI != nil {
+		setupService = setupAPI.Service
+	}
+	if api, err := buildGoLiveAPI(log, setupService); err != nil {
 		log.Error("go-live routes not mounted", "error", err)
 	} else if api != nil {
 		api.Mount(mux)

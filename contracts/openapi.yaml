@@ -1524,6 +1524,51 @@ paths:
         '400': { description: 'Missing or invalid branchId' }
         '403': { description: 'No go-live.read permission or wrong branch' }
         '503': { description: Go-live is not configured on this server }
+  /v1/setup/readiness:
+    get:
+      summary: Read the T-19 guided setup readiness meter
+      description: >-
+        Requires settings.read. Returns the nine setup steps in guided order with
+        their status (todo, done or skipped), dependencies, unlocks, readiness
+        percent and next best step. Go-live approval reads the same meter and stays
+        blocked until every step is resolved.
+      parameters:
+        - in: query
+          name: branchId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The branch setup readiness meter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupReadinessMeter' }
+        '400': { description: 'Missing or invalid branchId' }
+        '403': { description: 'No settings.read permission or wrong branch' }
+        '503': { description: 'Setup readiness is not configured on this server' }
+  /v1/setup/readiness/steps:
+    post:
+      summary: Mark one guided setup step done, skipped or open again
+      description: >-
+        Requires settings.write. A step can be skipped at any time and revisited.
+        Marking a step done needs its earlier steps resolved (done or skipped), else
+        the request fails with 409 dependency_incomplete. Repeating the same
+        operationId with the same data returns the saved step.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetupReadinessStepInput' }
+      responses:
+        '200':
+          description: The saved step
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupReadinessStep' }
+        '400': { description: 'Invalid step, status, note, scope or JSON body' }
+        '403': { description: 'No settings.write permission or wrong branch' }
+        '409': { description: 'dependency_incomplete, operation_conflict or state_conflict' }
+        '503': { description: 'Setup readiness is not configured on this server' }
   /v1/go-live/gates:
     post:
       summary: Save one readiness gate as green or waived
@@ -1572,9 +1617,10 @@ paths:
       summary: Approve go-live cut-over
       description: >-
         Requires go-live.approve. Refused with 409 not_ready while a gate is pending,
-        not green or waived without a reason, the rollback plan is missing, or a
-        parallel-run difference is unexplained. Repeating the same operationId with
-        the same data returns the stored approval.
+        not green or waived without a reason, the rollback plan is missing, a
+        parallel-run difference is unexplained, or the T-19 setup readiness meter
+        is incomplete. Repeating the same operationId with the same data returns the
+        stored approval.
       requestBody:
         required: true
         content:
@@ -11728,15 +11774,50 @@ components:
         registerCount: { type: integer, minimum: 0, maximum: 10000000 }
         campusCount: { type: integer, minimum: 0, maximum: 10000000 }
         note: { type: string, maxLength: 500 }
+    SetupReadinessStep:
+      type: object
+      required: [kind, status]
+      properties:
+        kind: { type: string, enum: [campus, classes, subjects, teachers, fee_plans, students, id_cards, attendance, communication] }
+        status: { type: string, enum: [todo, done, skipped] }
+        note: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+        dependsOn: { type: array, items: { type: string } }
+        unlocks: { type: array, items: { type: string } }
+    SetupReadinessStepInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, step, status]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        step: { type: string, enum: [campus, classes, subjects, teachers, fee_plans, students, id_cards, attendance, communication] }
+        status: { type: string, enum: [todo, done, skipped] }
+        note: { type: string, maxLength: 500 }
+    SetupReadinessMeter:
+      type: object
+      required: [generatedAt, steps, resolved, total, readinessPercent, complete, started, auditCount]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        steps: { type: array, items: { $ref: '#/components/schemas/SetupReadinessStep' } }
+        resolved: { type: integer, minimum: 0, maximum: 9 }
+        total: { type: integer, minimum: 9, maximum: 9 }
+        readinessPercent: { type: integer, minimum: 0, maximum: 100 }
+        complete: { type: boolean }
+        nextStep: { type: string }
+        started: { type: boolean }
+        auditCount: { type: integer, minimum: 0 }
     GoLiveOverview:
       type: object
-      required: [generatedAt, gates, rollbackPlan, cutover, parallelDays, readinessPercent, ready, blocking, empty, auditCount]
+      required: [generatedAt, gates, rollbackPlan, cutover, parallelDays, setupReadiness, readinessPercent, ready, blocking, empty, auditCount]
       properties:
         generatedAt: { type: string, format: date-time }
         gates: { type: array, items: { $ref: '#/components/schemas/GoLiveGate' } }
         rollbackPlan: { $ref: '#/components/schemas/GoLiveRollbackPlan' }
         cutover: { $ref: '#/components/schemas/GoLiveCutover' }
         parallelDays: { type: array, items: { $ref: '#/components/schemas/GoLiveParallelDay' } }
+        setupReadiness: { $ref: '#/components/schemas/SetupReadinessMeter' }
         readinessPercent: { type: integer, minimum: 0, maximum: 100 }
         ready: { type: boolean }
         blocking: { type: array, items: { type: string } }

@@ -265,6 +265,7 @@ class GoLiveRepository {
       );
     }
     final entries = _entries();
+    var targetOp = opId;
     final existing = entries.indexWhere((entry) => '${entry['opId']}' == opId);
     if (existing >= 0) {
       final entry = entries[existing];
@@ -276,14 +277,33 @@ class GoLiveRepository {
         );
       }
     } else {
-      entries.add(<String, Object?>{
-        'opId': opId,
-        'kind': kind,
-        'payload': payload,
-      });
-      _writeEntries(entries);
+      // Retrying the same change with a fresh operation id must reuse the
+      // queued entry, not add a duplicate command.
+      final duplicate = entries.indexWhere(
+        (entry) =>
+            '${entry['kind']}' == kind &&
+            _samePayload(_payloadOf(entry), payload),
+      );
+      if (duplicate >= 0) {
+        targetOp = '${entries[duplicate]['opId']}';
+      } else {
+        entries.add(<String, Object?>{
+          'opId': opId,
+          'kind': kind,
+          'payload': payload,
+        });
+        _writeEntries(entries);
+      }
     }
-    return _drain(stopOp: opId);
+    return _drain(stopOp: targetOp);
+  }
+
+  bool _samePayload(Map<String, Object?> first, Map<String, Object?> second) {
+    final keys = <String>{...first.keys, ...second.keys}..remove('operationId');
+    for (final key in keys) {
+      if (jsonEncode(first[key]) != jsonEncode(second[key])) return false;
+    }
+    return true;
   }
 
   /// Sends queued operations in order. A network failure stops the queue and

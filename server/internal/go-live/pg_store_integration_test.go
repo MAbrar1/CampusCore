@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	setup "campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/testsupport"
 )
 
@@ -51,9 +52,16 @@ func TestPostgresGoLivePersistenceReplayRLSAndApproval(t *testing.T) {
 	}
 	defer store.Close()
 	now := time.Date(2027, 6, 1, 9, 0, 0, 0, time.UTC)
-	svc := &Service{Store: store, Now: func() time.Time { return now }}
+	setupStore, err := setup.NewPostgres(testsupport.RuntimeURL(t, rawURL))
+	if err != nil {
+		t.Fatalf("setup store: %v", err)
+	}
+	defer setupStore.Close()
+	setupSvc := &setup.Service{Store: setupStore, Now: func() time.Time { return now }}
+	svc := &Service{Store: store, Readiness: setupSvc, Now: func() time.Time { return now }}
 	ctx := context.Background()
 
+	completeSetup(t, svc, tenant, branch)
 	greenGates(t, svc, tenant, branch)
 	if _, err := svc.SaveRollbackPlan(ctx, tenant, branch, "lead-1", RollbackPlanInput{
 		OperationID: "pg-plan", Plan: "Restore the Friday backup.", Owner: "IT Lead",
@@ -78,7 +86,7 @@ func TestPostgresGoLivePersistenceReplayRLSAndApproval(t *testing.T) {
 		t.Fatalf("restart: %v", err)
 	}
 	defer restarted.Close()
-	svc2 := &Service{Store: restarted, Now: func() time.Time { return now }}
+	svc2 := &Service{Store: restarted, Readiness: setupSvc, Now: func() time.Time { return now }}
 	cutover, err := svc2.ApproveGoLive(ctx, tenant, branch, "owner-1", CutoverInput{OperationID: "pg-approve"})
 	if err != nil || !cutover.Approved {
 		t.Fatalf("approve after restart = %+v err=%v", cutover, err)
@@ -92,7 +100,7 @@ func TestPostgresGoLivePersistenceReplayRLSAndApproval(t *testing.T) {
 		t.Fatalf("overview: %v", err)
 	}
 	if !view.Ready || !view.Cutover.Approved || view.ReadinessPercent != 100 ||
-		len(view.ParallelDays) != 1 || view.AuditCount != 9 {
+		len(view.ParallelDays) != 1 || view.AuditCount != 9 || !view.SetupReadiness.Complete {
 		t.Fatalf("persisted view = %+v", view)
 	}
 
