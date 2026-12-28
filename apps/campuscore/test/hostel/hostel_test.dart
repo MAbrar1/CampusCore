@@ -438,7 +438,7 @@ void main() {
       final source = _FakeSource(_overview());
       await _pump(tester, HostelRepository(source: source));
       await tester.enterText(
-        find.byKey(const Key('hostel-pass-code')),
+        find.byKey(const Key('hostel-pass-code-$_visitorId')),
         '123456',
       );
       await tester.tap(find.byKey(const Key('hostel-pass-action-$_visitorId')));
@@ -526,6 +526,44 @@ void main() {
       expect(repo.queuedCount, 0);
     },
   );
+
+  test('repository refuses a reused operation id with different data', () async {
+    final source = _FakeSource(_overview(empty: true));
+    final repo = HostelRepository(source: source);
+    source.offline = true;
+    await repo.saveRoom(
+      operationId: 'op-same',
+      name: 'Hall',
+      capacity: 2,
+      warden: 'Mr Tariq',
+    );
+    source.offline = false;
+    await expectLater(
+      repo.saveRoom(
+        operationId: 'op-same',
+        name: 'Other Hall',
+        capacity: 2,
+        warden: 'Mr Tariq',
+      ),
+      throwsA(
+        isA<HostelRepositoryException>().having(
+          (e) => e.code,
+          'code',
+          'operation_conflict',
+        ),
+      ),
+    );
+    expect(repo.queuedCount, 1);
+    final result = await repo.saveRoom(
+      operationId: 'op-same',
+      name: 'Hall',
+      capacity: 2,
+      warden: 'Mr Tariq',
+    );
+    expect(result.queued, isFalse);
+    expect(source.accepted.single.payload['name'], 'Hall');
+    expect(repo.queuedCount, 0);
+  });
 
   test('repository loads the cached snapshot offline and keeps permission errors out of conflicts', () async {
     final source = _FakeSource(_overview());

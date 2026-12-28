@@ -11,6 +11,7 @@ package hostel
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -98,13 +99,9 @@ func newID() string {
 
 // newCode returns a six-digit one-time code. Only its hash is stored.
 func newCode() string {
-	bytes := make([]byte, 4)
-	_, _ = rand.Read(bytes)
-	value := int(bytes[0])<<24 | int(bytes[1])<<16 | int(bytes[2])<<8 | int(bytes[3])
-	if value < 0 {
-		value = -value
-	}
-	return fmt.Sprintf("%06d", value%1000000)
+	var bytes [4]byte
+	_, _ = rand.Read(bytes[:])
+	return fmt.Sprintf("%06d", binary.BigEndian.Uint32(bytes[:])%1000000)
 }
 
 func codeHash(code string) string {
@@ -170,7 +167,6 @@ type RollCallInput struct {
 	Status      string `json:"status"`
 	Note        string `json:"note"`
 	LightsOutAt string `json:"lightsOutAt"`
-	Notes       string `json:"notes"`
 }
 
 type PassInput struct {
@@ -235,7 +231,6 @@ type RollCall struct {
 	Status           string `json:"status"`
 	Note             string `json:"note"`
 	LightsOutAt      string `json:"lightsOutAt"`
-	Notes            string `json:"notes"`
 	TakenBy          string `json:"takenBy"`
 	TakenAt          string `json:"takenAt"`
 }

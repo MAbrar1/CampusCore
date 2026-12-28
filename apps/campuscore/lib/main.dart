@@ -73,6 +73,8 @@ Future<void> _start() async {
       lifecycleRepository: opened?.lifecycleRepository,
       multiBranchRepository: opened?.multiBranchRepository,
       hostelRepository: opened?.hostelRepository,
+      goLiveRepository: opened?.goLiveRepository,
+      setupReadinessRepository: opened?.setupReadinessRepository,
       importRepository: opened?.importRepository,
       attendanceRepository: opened?.attendanceRepository,
       gateRepository: opened?.gateRepository,

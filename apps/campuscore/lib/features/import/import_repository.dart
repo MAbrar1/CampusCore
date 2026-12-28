@@ -14,18 +14,23 @@ class ImportRepositoryException implements Exception {
   String toString() => message;
 }
 
-/// Previews and commits a mapped student CSV. Preview never writes; commit is
-/// idempotent on the admission number inside the branch.
+/// Analyzes, previews, commits and undoes a student import from CSV or XLSX.
+/// Analyze and preview never write; commit writes valid new rows and returns an
+/// undo bundle; undo removes only the rows of that bundle.
 abstract interface class StudentImportRepository {
-  Future<ImportReport> previewCsv({
-    required String csv,
+  Future<ImportAnalysis> analyze(ImportPayload payload);
+
+  Future<ImportReport> preview({
+    required ImportPayload payload,
     required Map<String, String> mapping,
   });
 
-  Future<ImportReport> commitCsv({
-    required String csv,
+  Future<ImportReport> commit({
+    required ImportPayload payload,
     required Map<String, String> mapping,
   });
+
+  Future<ImportUndoBundle> undo({required String bundleId});
 }
 
 /// Honest repository for a workspace that cannot reach the import API.
@@ -33,22 +38,27 @@ class UnavailableStudentImportRepository implements StudentImportRepository {
   const UnavailableStudentImportRepository();
 
   Never _unavailable() => throw const ImportRepositoryException(
-        'unavailable',
-        'Student import is not connected. Check the session and server address.',
-      );
+    'unavailable',
+    'Student import is not connected. Check the session and server address.',
+  );
 
   @override
-  Future<ImportReport> previewCsv({
-    required String csv,
-    required Map<String, String> mapping,
-  }) async =>
-      _unavailable();
+  Future<ImportAnalysis> analyze(ImportPayload payload) async => _unavailable();
 
   @override
-  Future<ImportReport> commitCsv({
-    required String csv,
+  Future<ImportReport> preview({
+    required ImportPayload payload,
     required Map<String, String> mapping,
-  }) async =>
+  }) async => _unavailable();
+
+  @override
+  Future<ImportReport> commit({
+    required ImportPayload payload,
+    required Map<String, String> mapping,
+  }) async => _unavailable();
+
+  @override
+  Future<ImportUndoBundle> undo({required String bundleId}) async =>
       _unavailable();
 }
 
@@ -61,8 +71,8 @@ class HttpStudentImportRepository implements StudentImportRepository {
     required String Function() token,
     HttpClient? client,
     this.timeout = const Duration(seconds: 30),
-  })  : _token = token,
-        _client = client ?? HttpClient();
+  }) : _token = token,
+       _client = client ?? HttpClient();
 
   final Uri baseUrl;
   final String branchId;
@@ -71,63 +81,110 @@ class HttpStudentImportRepository implements StudentImportRepository {
   final HttpClient _client;
 
   @override
-  Future<ImportReport> previewCsv({
-    required String csv,
-    required Map<String, String> mapping,
-  }) =>
-      _send('/v1/imports/students/preview', csv, mapping);
+  Future<ImportAnalysis> analyze(ImportPayload payload) async {
+    final body = await _post('/v1/imports/students/analyze', <String, Object?>{
+      'branchId': branchId,
+      ...payload.toJson(),
+    });
+    return ImportAnalysis.fromJson(body);
+  }
 
   @override
-  Future<ImportReport> commitCsv({
-    required String csv,
+  Future<ImportReport> preview({
+    required ImportPayload payload,
     required Map<String, String> mapping,
-  }) =>
-      _send('/v1/imports/students/commit', csv, mapping);
+  }) async {
+    final body = await _post('/v1/imports/students/preview', <String, Object?>{
+      'branchId': branchId,
+      ...payload.toJson(),
+      'mapping': mapping,
+    });
+    return ImportReport.fromJson(body);
+  }
 
-  Future<ImportReport> _send(
+  @override
+  Future<ImportReport> commit({
+    required ImportPayload payload,
+    required Map<String, String> mapping,
+  }) async {
+    final body = await _post('/v1/imports/students/commit', <String, Object?>{
+      'branchId': branchId,
+      ...payload.toJson(),
+      'mapping': mapping,
+    });
+    return ImportReport.fromJson(body);
+  }
+
+  @override
+  Future<ImportUndoBundle> undo({required String bundleId}) async {
+    final body = await _post('/v1/imports/students/undo', <String, Object?>{
+      'branchId': branchId,
+      'bundleId': bundleId,
+    });
+    return ImportUndoBundle.fromJson(body);
+  }
+
+  Future<Map<String, Object?>> _post(
     String path,
-    String csv,
-    Map<String, String> mapping,
+    Map<String, Object?> body,
   ) async {
     try {
       final request = await _client.openUrl('POST', baseUrl.resolve(path));
       request.headers.contentType = ContentType.json;
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${_token()}');
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Bearer ${_token()}',
+      );
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.write(jsonEncode({
-        'branchId': branchId,
-        'csv': csv,
-        'mapping': mapping,
-      }));
+      request.write(jsonEncode(body));
       final response = await request.close().timeout(timeout);
       final text = await utf8.decoder.bind(response).join();
       final decoded = text.trim().isEmpty ? null : jsonDecode(text);
       if (response.statusCode >= 400) {
-        final map = decoded is Map ? Map<String, Object?>.from(decoded) : const <String, Object?>{};
+        final map = decoded is Map
+            ? Map<String, Object?>.from(decoded)
+            : const <String, Object?>{};
         final code = '${map['code'] ?? ''}'.trim();
         final detail = '${map['detail'] ?? 'The server refused the import.'}';
         if (code.isEmpty) {
           throw ImportRepositoryException(
-            response.statusCode == HttpStatus.forbidden ? 'permission_denied' : 'request_failed',
+            response.statusCode == HttpStatus.forbidden
+                ? 'permission_denied'
+                : 'request_failed',
             detail,
           );
         }
         throw ImportRepositoryException(code, detail);
       }
       if (decoded is! Map) {
-        throw const ImportRepositoryException('bad_response', 'The server sent no import report.');
+        throw const ImportRepositoryException(
+          'bad_response',
+          'The server sent no import report.',
+        );
       }
-      return ImportReport.fromJson(Map<String, Object?>.from(decoded));
+      return Map<String, Object?>.from(decoded);
     } on ImportRepositoryException {
       rethrow;
     } on TimeoutException {
-      throw const ImportRepositoryException('offline', 'The server did not answer in time.');
+      throw const ImportRepositoryException(
+        'offline',
+        'The server did not answer in time.',
+      );
     } on SocketException {
-      throw const ImportRepositoryException('offline', 'This device cannot reach the server.');
+      throw const ImportRepositoryException(
+        'offline',
+        'This device cannot reach the server.',
+      );
     } on HttpException {
-      throw const ImportRepositoryException('offline', 'The connection failed.');
+      throw const ImportRepositoryException(
+        'offline',
+        'The connection failed.',
+      );
     } on FormatException {
-      throw const ImportRepositoryException('bad_response', 'The server sent a reply this app cannot read.');
+      throw const ImportRepositoryException(
+        'bad_response',
+        'The server sent a reply this app cannot read.',
+      );
     }
   }
 }

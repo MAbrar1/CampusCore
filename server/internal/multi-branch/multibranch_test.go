@@ -628,6 +628,38 @@ func call(t *testing.T, h http.Handler, method, path, body string) (int, map[str
 	return rec.Code, out
 }
 
+func TestApprovalsRefuseBranchesOutsideTenant(t *testing.T) {
+	store, svc, _ := newService()
+	ctx := context.Background()
+	transfer, err := svc.RequestTransfer(ctx, testTenant, testOwner, TransferInput{
+		OperationID: "branch-check-transfer", StudentID: testStudentID, StudentReference: "STU-1",
+		FromBranchID: testBranchA, ToBranchID: testBranchB, BalanceMinor: 100, Reason: "Family moved",
+	})
+	if err != nil {
+		t.Fatalf("request transfer: %v", err)
+	}
+	store.mu.Lock()
+	delete(store.branches[testTenant], testBranchB)
+	store.mu.Unlock()
+	if _, err := svc.ApproveTransfer(ctx, testTenant, testApprover, transfer.ID, TransferApproveInput{OperationID: "branch-check-approve"}); !isRule(t, err, "unknown_branch") {
+		t.Fatalf("transfer approval with removed branch: %v", err)
+	}
+	store.seedBranch(testTenant, testBranchB)
+	entry, err := svc.RequestInterBranch(ctx, testTenant, testOwner, InterBranchInput{
+		OperationID: "branch-check-inter", FromBranchID: testBranchA, ToBranchID: testBranchB,
+		AmountMinor: 500, Description: "Shared library cost",
+	})
+	if err != nil {
+		t.Fatalf("request inter-branch: %v", err)
+	}
+	store.mu.Lock()
+	delete(store.branches[testTenant], testBranchB)
+	store.mu.Unlock()
+	if _, err := svc.ApproveInterBranch(ctx, testTenant, testApprover, entry.ID, InterBranchApproveInput{OperationID: "branch-check-inter-approve"}); !isRule(t, err, "unknown_branch") {
+		t.Fatalf("inter-branch approval with removed branch: %v", err)
+	}
+}
+
 func TestMultiBranchRoutesPermissionsTenantScopeAndReplay(t *testing.T) {
 	store := NewMemoryStore()
 	store.setBranchLimit(testTenant, 2)

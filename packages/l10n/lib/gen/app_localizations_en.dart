@@ -2802,4 +2802,509 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostelMoveBedAllocation => 'Bed allocation';
+
+  @override
+  String get navGoLive => 'Go-live';
+
+  @override
+  String get goLiveTitle => 'Go-live readiness and parallel run';
+
+  @override
+  String get goLiveCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String get goLiveReadOnly =>
+      'Read-only: your role can view go-live records but not change them.';
+
+  @override
+  String get goLiveConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String goLiveQueued(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goLiveFlush => 'Send queued changes';
+
+  @override
+  String get goLiveStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get goLiveNoticeOffline =>
+      'This device is offline. The change is queued and will retry.';
+
+  @override
+  String get goLiveQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get goLiveRetry => 'Try again';
+
+  @override
+  String get goLiveDenied =>
+      'You do not have permission to view go-live records.';
+
+  @override
+  String get goLiveEmpty =>
+      'No gates, sign-off or parallel-run days recorded yet.';
+
+  @override
+  String get goLiveErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get goLiveErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get goLiveErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get goLiveErrorConflict => 'A rule or conflict stopped that change.';
+
+  @override
+  String get goLiveErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get goLiveGates => 'Readiness gates';
+
+  @override
+  String get goLiveGateKey => 'Gate';
+
+  @override
+  String get goLiveGateStatus => 'Status';
+
+  @override
+  String get goLiveGateOwner => 'Gate owner';
+
+  @override
+  String get goLiveGateEvidence => 'Evidence';
+
+  @override
+  String get goLiveGateWaiverReason => 'Waiver reason';
+
+  @override
+  String get goLiveGateData => 'Data';
+
+  @override
+  String get goLiveGateTraining => 'Training';
+
+  @override
+  String get goLiveGateHardware => 'Hardware';
+
+  @override
+  String get goLiveGateBackups => 'Backups';
+
+  @override
+  String get goLiveGateApprovals => 'Approvals';
+
+  @override
+  String get goLiveGatePending => 'Pending';
+
+  @override
+  String get goLiveGateGreen => 'Green';
+
+  @override
+  String get goLiveGateWaived => 'Waived';
+
+  @override
+  String get goLiveSaveGate => 'Save gate';
+
+  @override
+  String get goLiveGateSaved => 'Gate saved.';
+
+  @override
+  String goLiveOwnerLine(Object owner) {
+    return 'Owner: $owner';
+  }
+
+  @override
+  String goLiveEvidenceLine(Object evidence) {
+    return 'Evidence: $evidence';
+  }
+
+  @override
+  String goLiveWaiverLine(Object reason) {
+    return 'Waived: $reason';
+  }
+
+  @override
+  String get goLiveGateOwnerRequired => 'Gate owner is required.';
+
+  @override
+  String get goLiveGateEvidenceRequired =>
+      'Evidence is required for a green gate.';
+
+  @override
+  String get goLiveGateWaiverRequired =>
+      'A reason is required to waive a gate.';
+
+  @override
+  String get goLiveSignoff => 'Owner sign-off and rollback plan';
+
+  @override
+  String get goLiveOwnerName => 'Owner name';
+
+  @override
+  String get goLiveRollbackPlan => 'Rollback plan';
+
+  @override
+  String get goLiveSignoffNote => 'Sign-off note';
+
+  @override
+  String get goLiveSignOff => 'Record sign-off';
+
+  @override
+  String get goLiveSignoffSaved => 'Sign-off recorded.';
+
+  @override
+  String get goLiveSignoffMissing => 'Not signed off yet.';
+
+  @override
+  String goLiveSignedOffBy(Object at, Object by) {
+    return 'Signed off by $by at $at';
+  }
+
+  @override
+  String goLiveOwnerNameLine(Object owner) {
+    return 'Owner: $owner';
+  }
+
+  @override
+  String get goLiveSignoffRequired =>
+      'Owner name and rollback plan are required.';
+
+  @override
+  String get goLiveStatus => 'Go-live status';
+
+  @override
+  String get goLiveStatusNotReady => 'Not ready';
+
+  @override
+  String get goLiveStatusReady => 'Ready for cut-over';
+
+  @override
+  String get goLiveStatusLive => 'Live';
+
+  @override
+  String get goLiveBlockers => 'Blockers';
+
+  @override
+  String get goLiveNoBlockers =>
+      'No blockers. All gates are green or waived, readiness is complete, and sign-off and rollback plan are recorded.';
+
+  @override
+  String goLiveBlockerGate(Object gate) {
+    return 'Gate not ready: $gate';
+  }
+
+  @override
+  String get goLiveBlockerSignoff => 'Owner sign-off is missing.';
+
+  @override
+  String get goLiveBlockerRollback => 'Rollback plan is missing.';
+
+  @override
+  String get goLiveCutoverNote => 'Cut-over note';
+
+  @override
+  String get goLiveCutover => 'Record go-live';
+
+  @override
+  String get goLiveCutoverSaved => 'Go-live recorded.';
+
+  @override
+  String goLiveLiveBy(Object at, Object by) {
+    return 'Live by $by at $at';
+  }
+
+  @override
+  String get goLiveParallelDays => 'Parallel-run daily comparison';
+
+  @override
+  String get goLiveNoParallelDays => 'No parallel-run days recorded yet.';
+
+  @override
+  String get goLiveDayDate => 'Date (YYYY-MM-DD)';
+
+  @override
+  String get goLiveSourceLabel => 'Register name';
+
+  @override
+  String get goLiveDayNote => 'Day note';
+
+  @override
+  String get goLiveMetricKey => 'Metric key';
+
+  @override
+  String get goLiveMetricLabel => 'Metric label';
+
+  @override
+  String get goLiveRegisterValue => 'Register value';
+
+  @override
+  String get goLiveSystemValue => 'CampusCore value';
+
+  @override
+  String get goLiveAddMetric => 'Add metric';
+
+  @override
+  String get goLiveRemoveMetric => 'Remove';
+
+  @override
+  String goLiveMetricsReady(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count metrics ready to record.',
+      one: '1 metric ready to record.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goLiveMetricsEmpty =>
+      'Add at least one metric before recording the day.';
+
+  @override
+  String get goLiveDayFieldsError =>
+      'Date, register name and at least one metric are required.';
+
+  @override
+  String get goLiveMetricFieldsError => 'Metric key and label are required.';
+
+  @override
+  String get goLiveMetricValuesError =>
+      'Enter whole numbers of zero or more for the values.';
+
+  @override
+  String get goLiveMetricDuplicate => 'That metric key is already in this day.';
+
+  @override
+  String get goLiveMetricAdded => 'Metric added.';
+
+  @override
+  String get goLiveRecordDay => 'Record day';
+
+  @override
+  String get goLiveDaySaved => 'Parallel-run day recorded.';
+
+  @override
+  String goLiveDayLine(Object date, Object source) {
+    return '$date · $source';
+  }
+
+  @override
+  String get goLiveDayMatched => 'All metrics matched.';
+
+  @override
+  String goLiveDayVariance(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count differences found.',
+      one: '1 difference found.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goLiveMetricLine(
+    Object difference,
+    Object label,
+    Object register,
+    Object system,
+  ) {
+    return '$label: register $register, CampusCore $system, difference $difference';
+  }
+
+  @override
+  String get goLiveVariances => 'Open differences';
+
+  @override
+  String get goLiveNoVariances => 'No differences to explain.';
+
+  @override
+  String get goLiveVarianceOpen => 'Open';
+
+  @override
+  String get goLiveVarianceResolved => 'Resolved';
+
+  @override
+  String get goLiveVarianceExplanation => 'Explanation';
+
+  @override
+  String get goLiveResolveVariance => 'Save explanation';
+
+  @override
+  String get goLiveVarianceSaved => 'Explanation saved.';
+
+  @override
+  String get goLiveExplanationRequired => 'An explanation is required.';
+
+  @override
+  String goLiveVarianceResolvedLine(Object at, Object by) {
+    return 'Explained by $by at $at';
+  }
+
+  @override
+  String get navSetupReadiness => 'Setup readiness';
+
+  @override
+  String get setupTitle => 'Setup readiness';
+
+  @override
+  String setupReadinessPercent(Object percent) {
+    return 'Setup readiness $percent%';
+  }
+
+  @override
+  String setupNextStep(Object step) {
+    return 'Next best step: $step';
+  }
+
+  @override
+  String get setupComplete =>
+      'All setup steps are resolved. Go-live can be approved.';
+
+  @override
+  String get setupEmpty =>
+      'No setup steps are recorded yet. Start with campus.';
+
+  @override
+  String get setupReadOnly =>
+      'You can view setup progress. A tenant admin can change the steps.';
+
+  @override
+  String get setupDenied =>
+      'You do not have permission to view setup readiness.';
+
+  @override
+  String get setupCached =>
+      'Showing the saved snapshot. Changes cannot load while offline.';
+
+  @override
+  String get setupErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get setupErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get setupErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get setupErrorConflict => 'A rule or conflict stopped that change.';
+
+  @override
+  String get setupErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get setupRetry => 'Try again';
+
+  @override
+  String get setupNote => 'Note (optional)';
+
+  @override
+  String get setupMarkDone => 'Mark done';
+
+  @override
+  String get setupSkip => 'Skip';
+
+  @override
+  String get setupReopen => 'Open again';
+
+  @override
+  String get setupSaved => 'Setup step saved.';
+
+  @override
+  String get setupSkipped => 'Setup step skipped.';
+
+  @override
+  String get setupReopened => 'Setup step opened again.';
+
+  @override
+  String get setupNoticeOffline =>
+      'This device is offline. The step change is queued and will retry.';
+
+  @override
+  String setupQueued(Object count) {
+    return 'Queued changes: $count';
+  }
+
+  @override
+  String get setupFlush => 'Send queued changes';
+
+  @override
+  String get setupStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get setupQueuedSent => 'Queued setup changes sent.';
+
+  @override
+  String get setupStatusTodo => 'Open';
+
+  @override
+  String get setupStatusDone => 'Done';
+
+  @override
+  String get setupStatusSkipped => 'Skipped';
+
+  @override
+  String get setupStepCampus => 'Campus';
+
+  @override
+  String get setupStepClasses => 'Classes and sections';
+
+  @override
+  String get setupStepSubjects => 'Subjects';
+
+  @override
+  String get setupStepTeachers => 'Teachers';
+
+  @override
+  String get setupStepFeePlans => 'Fee plans';
+
+  @override
+  String get setupStepStudents => 'Students';
+
+  @override
+  String get setupStepIDCards => 'ID cards';
+
+  @override
+  String get setupStepAttendance => 'Attendance';
+
+  @override
+  String get setupStepCommunication => 'Communication';
+
+  @override
+  String setupDependsOn(Object steps) {
+    return 'Needs: $steps';
+  }
+
+  @override
+  String setupUnlocks(Object steps) {
+    return 'Unlocks: $steps';
+  }
+
+  @override
+  String setupUpdatedBy(Object actor, Object at) {
+    return 'Marked by $actor at $at';
+  }
+
+  @override
+  String goLiveBlockerSetup(String step) {
+    return 'Setup step not complete: $step';
+  }
 }
