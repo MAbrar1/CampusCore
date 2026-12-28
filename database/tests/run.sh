@@ -12,30 +12,46 @@ trap 'psql -X -qc "DROP DATABASE IF EXISTS $db" >/dev/null' EXIT
 bash "$here/platform/migrate.sh" "$db" "$here/platform" "$here/tenant" | sed 's/^/  /'
 echo "PASS migrations apply cleanly"
 
-out="$(psql -X -q -d "$db" -f "$here/tests/tenant_platform_tests.sql" 2>&1)"
-out2="$(psql -X -q -d "$db" -f "$here/tests/cashier_vault_tests.sql" 2>&1)"; out="$out"$'\n'"$out2"
-out3="$(psql -X -q -d "$db" -f "$here/tests/sync_inbox_tests.sql" 2>&1)"; out="$out"$'\n'"$out3"
-out4="$(psql -X -q -d "$db" -f "$here/tests/closed_day_tests.sql" 2>&1)"; out="$out"$'\n'"$out4"
-out5="$(psql -X -q -d "$db" -f "$here/tests/admissions_tests.sql" 2>&1)"; out="$out"$'\n'"$out5"
-out6="$(psql -X -q -d "$db" -f "$here/tests/payroll_tests.sql" 2>&1)"; out="$out"$'\n'"$out6"
-out7="$(psql -X -q -d "$db" -f "$here/tests/transport_tests.sql" 2>&1)"; out="$out"$'\n'"$out7"
-out8="$(psql -X -q -d "$db" -f "$here/tests/stores_tests.sql" 2>&1)"; out="$out"$'\n'"$out8"
-
-out9="$(psql -X -q -d "$db" -f "$here/tests/library_tests.sql" 2>&1)"; out="$out"$'
-'"$out9"
-out10="$(psql -X -q -d "$db" -f "$here/tests/safety_tests.sql" 2>&1)"; out="$out"$'
-'"$out10"
-out11="$(psql -X -q -d "$db" -f "$here/tests/consent_tests.sql" 2>&1)"; out="$out"$'
-'"$out11"
-out12="$(psql -X -q -d "$db" -f "$here/tests/principal_tests.sql" 2>&1)"; out="$out"$'\n'"$out12"
-out13="$(psql -X -q -d "$db" -f "$here/tests/public_tests.sql" 2>&1)"; out="$out"$'\n'"$out13"
-out14="$(psql -X -q -d "$db" -f "$here/tests/ai_tests.sql" 2>&1)"; out="$out"$'\n'"$out14"
-out15="$(psql -X -q -d "$db" -f "$here/tests/lifecycle_tests.sql" 2>&1)"; out="$out"$'\n'"$out15"
-out16="$(psql -X -q -d "$db" -f "$here/tests/rls_grants_tests.sql" 2>&1)"; out="$out"$'\n'"$out16"
-out17="$(psql -X -q -d "$db" -f "$here/tests/cost_tests.sql" 2>&1)"; out="$out"$'\n'"$out17"
-out18="$(psql -X -q -d "$db" -f "$here/tests/multi_branch_tests.sql" 2>&1)"; out="$out"$'\n'"$out18"
-out19="$(psql -X -q -d "$db" -f "$here/tests/hostel_tests.sql" 2>&1)"; out="$out"$'\n'"$out19"
-echo "$out" | grep -E "PASS|FAIL" | sed -E 's/^psql:[^ ]+ NOTICE:  //' || true
+# Every psql test file runs on its own. A file fails when psql exits non-zero OR when its
+# output contains a SQL error (ERROR/FATAL/PANIC), even if the file printed no FAIL line.
+# The SQL files turn ON_ERROR_STOP off so their PL/pgSQL expect_fail helpers can catch
+# intentional errors, so the output scan is the gate that keeps real errors from passing.
+sql_failed=0
+out=""
+# Order matters: tenant_platform_tests.sql seeds the shared fixtures and the
+# later files build on them.
+sql_files=(
+  tenant_platform_tests.sql cashier_vault_tests.sql sync_inbox_tests.sql
+  closed_day_tests.sql admissions_tests.sql payroll_tests.sql transport_tests.sql
+  stores_tests.sql library_tests.sql safety_tests.sql consent_tests.sql
+  principal_tests.sql public_tests.sql ai_tests.sql lifecycle_tests.sql
+  rls_grants_tests.sql cost_tests.sql multi_branch_tests.sql hostel_tests.sql
+  go_live_tests.sql import_undo_tests.sql
+)
+for name in "${sql_files[@]}"; do
+  file="$here/tests/$name"
+  if [ ! -f "$file" ]; then
+    echo "FAIL $name: test file is missing"
+    sql_failed=1
+    continue
+  fi
+  set +e
+  result="$(psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$file" 2>&1)"
+  status=$?
+  set -e
+  out="${out}"$'\n'"${result}"
+  if [ "$status" -ne 0 ]; then
+    echo "FAIL $name: psql exited with status $status"
+    sql_failed=1
+  fi
+  errors="$(printf '%s\n' "$result" | grep -E '(^|:)[[:space:]]*(ERROR|FATAL|PANIC):' || true)"
+  if [ -n "$errors" ]; then
+    echo "FAIL $name: SQL error reported"
+    printf '%s\n' "$errors" | sed -E 's/^psql:[^ ]+ NOTICE:  //' | sed 's/^/  /'
+    sql_failed=1
+  fi
+done
+printf '%s\n' "$out" | grep -E "PASS|FAIL" | sed -E 's/^psql:[^ ]+ NOTICE:  //' || true
 
 # Local SQLite workspace checks. `python3` is not present on every machine (Windows ships
 # a Store stub that exits non-zero), so the interpreter is selectable and the skip is
@@ -50,5 +66,8 @@ fi
 # DAT-01 acceptance: idempotent re-run and checksum-mismatch abort.
 bash "$here/tests/migration_tests.sh"
 
-if echo "$out" | grep -q "FAIL"; then echo "RESULT: FAILED"; exit 1; fi
-echo "RESULT: ALL PASSED ($(echo "$out" | grep -c PASS) postgres checks)"
+if [ "$sql_failed" -ne 0 ] || printf '%s\n' "$out" | grep -q "FAIL"; then
+  echo "RESULT: FAILED"
+  exit 1
+fi
+echo "RESULT: ALL PASSED ($(printf '%s\n' "$out" | grep -c PASS) postgres checks)"

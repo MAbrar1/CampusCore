@@ -22,7 +22,7 @@ var TenantRolePermissions = map[string][]string{
 		"attendance.read", "attendance.write",
 		"cash.approve_expense", "cash.receive", "cash.reopen", "cash.history", "ledger.read",
 		"marks.read", "marks.write", "notices.read", "notices.write",
-		"consent.read", "consent.write", "dsr.read", "dsr.write", "hostel.approve", "hostel.read", "hostel.write", "legal.read", "legal.write", "library.read", "lifecycle.purge.approve", "lifecycle.read", "lifecycle.write", "multibranch.approve", "multibranch.read", "multibranch.write", "payroll.approve", "payroll.read", "policy.read", "policy.write", "principal.read", "principal.write", "public.read", "public.write", "safety.incidents.read",
+		"consent.read", "consent.write", "dsr.read", "dsr.write", "go-live.approve", "go-live.read", "go-live.write", "hostel.approve", "hostel.read", "hostel.write", "legal.read", "legal.write", "library.read", "lifecycle.purge.approve", "lifecycle.read", "lifecycle.write", "multibranch.approve", "multibranch.read", "multibranch.write", "payroll.approve", "payroll.read", "policy.read", "policy.write", "principal.read", "principal.write", "public.read", "public.write", "safety.incidents.read",
 		"stores.override", "stores.read", "stores.sell", "students.read", "students.write", "transport.read", "visitors.read",
 	},
 	"accountant": {
@@ -32,12 +32,12 @@ var TenantRolePermissions = map[string][]string{
 	},
 	"fee_cashier":    {"cash.close", "fees.voucher.read", "fees.void.request", "policy.read", "stores.read", "stores.sell", "stores.wallet", "students.read"},
 	"vice_principal": {"admissions.read", "ai.read", "ai.review", "ai.use", "attendance.read", "attendance.write", "hostel.read", "hostel.write", "lifecycle.read", "marks.read", "marks.write", "notices.read", "notices.write", "policy.read", "students.read"},
-	"auditor":        {"admissions.read", "ai.read", "attendance.read", "consent.read", "dsr.read", "fees.voucher.read", "cash.history", "hostel.read", "ledger.read", "legal.read", "library.read", "lifecycle.read", "multibranch.read", "notices.read", "payroll.read", "policy.read", "principal.read", "public.read", "safety.incidents.read", "staff.read", "stores.read", "students.read", "transport.read", "visitors.read"},
+	"auditor":        {"admissions.read", "ai.read", "attendance.read", "consent.read", "dsr.read", "fees.voucher.read", "cash.history", "go-live.read", "hostel.read", "ledger.read", "legal.read", "library.read", "lifecycle.read", "multibranch.read", "notices.read", "payroll.read", "policy.read", "principal.read", "public.read", "safety.incidents.read", "staff.read", "stores.read", "students.read", "transport.read", "visitors.read"},
 
 	// Roles whose powers are not yet expressed as flat permission codes.
-	"branch_manager":     {"admissions.read", "admissions.write", "ai.read", "ai.review", "ai.use", "attendance.read", "attendance.write", "consent.read", "consent.write", "dsr.read", "dsr.write", "hostel.approve", "hostel.read", "hostel.write", "legal.read", "library.read", "lifecycle.read", "lifecycle.write", "multibranch.read", "marks.read", "marks.write", "notices.read", "notices.write", "policy.read", "principal.read", "public.read", "safety.incidents.read", "stores.override", "stores.read", "stores.sell", "students.read", "students.write", "transport.read", "visitors.read"},
+	"branch_manager":     {"admissions.read", "admissions.write", "ai.read", "ai.review", "ai.use", "attendance.read", "attendance.write", "consent.read", "consent.write", "dsr.read", "dsr.write", "go-live.approve", "go-live.read", "go-live.write", "hostel.approve", "hostel.read", "hostel.write", "legal.read", "library.read", "lifecycle.read", "lifecycle.write", "multibranch.read", "marks.read", "marks.write", "notices.read", "notices.write", "policy.read", "principal.read", "public.read", "safety.incidents.read", "stores.override", "stores.read", "stores.sell", "students.read", "students.write", "transport.read", "visitors.read"},
 	"admissions_officer": {"admissions.read", "admissions.write", "policy.read", "public.read", "students.read", "students.write"},
-	"registrar":          {"admissions.read", "admissions.write", "attendance.read", "lifecycle.read", "lifecycle.write", "policy.read", "students.read", "students.write"},
+	"registrar":          {"admissions.read", "admissions.write", "attendance.read", "go-live.read", "go-live.write", "lifecycle.read", "lifecycle.write", "policy.read", "students.read", "students.write"},
 	"hr_manager":         {"payroll.read", "payroll.write", "policy.read", "policy.write", "staff.read", "staff.write", "students.read"},
 	"teacher":            {"ai.read", "ai.use", "attendance.read", "attendance.write", "marks.read", "marks.write", "policy.read", "students.read"},
 	"librarian":          {"library.read", "library.write", "policy.read", "students.read", "visitors.read", "visitors.write"},

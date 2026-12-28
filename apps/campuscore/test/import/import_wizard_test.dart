@@ -19,15 +19,20 @@ class _FakeImportRepository implements StudentImportRepository {
   final Map<String, String> stored = <String, String>{};
   int previewCalls = 0;
   int commitCalls = 0;
+  int undoBundleCalls = 0;
+  int _bundleSeq = 0;
   Map<String, String> lastMapping = <String, String>{};
+  final Map<String, List<String>> bundles = <String, List<String>>{};
 
   _Rows _parse(String csv, Map<String, String> mapping) {
-    final lines = csv
+    final allLines = csv
         .split('\n')
         .map((line) => line.trim())
         .where((line) => line.isNotEmpty)
         .toList();
-    final headers = lines.isEmpty ? const <String>[] : lines.first.split(',');
+    final delimiter = allLines.isNotEmpty && allLines.first.contains('\t') ? '\t' : ',';
+    final lines = allLines;
+    final headers = lines.isEmpty ? const <String>[] : lines.first.split(delimiter);
     final columns = <String, int>{};
     for (final entry in mapping.entries) {
       if (entry.value == 'ignore') continue;
@@ -46,7 +51,7 @@ class _FakeImportRepository implements StudentImportRepository {
     var total = 0;
     for (var i = 1; i < lines.length; i++) {
       final rowNumber = i + 1;
-      final cells = lines[i].split(',');
+      final cells = lines[i].split(delimiter);
       total++;
       final admission = cell(cells, 'admission_number');
       final legal = cell(cells, 'legal_name');
@@ -108,13 +113,20 @@ class _FakeImportRepository implements StudentImportRepository {
     final parsed = _parse(csv, mapping);
     var existing = 0;
     var imported = 0;
+    final inserted = <String>[];
     for (final admission in parsed.rows) {
       if (stored.containsKey(admission)) {
         existing++;
       } else {
         stored[admission] = admission;
         imported++;
+        inserted.add(admission);
       }
+    }
+    var bundleId = '';
+    if (inserted.isNotEmpty) {
+      bundleId = 'bundle-${++_bundleSeq}';
+      bundles[bundleId] = inserted;
     }
     return ImportReport(
       dryRun: false,
@@ -126,6 +138,26 @@ class _FakeImportRepository implements StudentImportRepository {
       failedRows: parsed.errors.length,
       chunks: imported == 0 ? 0 : 1,
       errors: parsed.errors,
+      undoBundleId: bundleId,
+    );
+  }
+
+  @override
+  Future<ImportUndoResult> undoBundle({required String bundleId}) async {
+    undoBundleCalls++;
+    final admissions = bundles[bundleId];
+    if (admissions == null) {
+      throw const ImportRepositoryException('not_found', 'The import undo bundle was not found.');
+    }
+    var removed = 0;
+    for (final admission in admissions) {
+      if (stored.remove(admission) != null) removed++;
+    }
+    bundles.remove(bundleId);
+    return ImportUndoResult(
+      bundleId: bundleId,
+      removedRows: removed,
+      alreadyUndone: false,
     );
   }
 }
@@ -351,12 +383,134 @@ void main() {
     );
   });
 
-  test('CSV header reader handles quotes, BOM and alias suggestions', () {
+  test('HTTP repository sends undo and reads server mapping suggestions and bundle id', () async {
+    final previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previousOverrides);
+    Map<String, Object?>? received;
+    final paths = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      paths.add(request.uri.path);
+      received = Map<String, Object?>.from(
+        jsonDecode(await utf8.decoder.bind(request).join()) as Map,
+      );
+      request.response.headers.contentType = ContentType.json;
+      if (request.uri.path.endsWith('/undo')) {
+        request.response.write(jsonEncode({
+          'bundleId': '11111111-1111-4111-8111-111111111111',
+          'removedRows': 2,
+          'alreadyUndone': false,
+        }));
+      } else {
+        request.response.write(jsonEncode({
+          'dryRun': false,
+          'totalRows': 2,
+          'validRows': 2,
+          'newRows': 2,
+          'existingRows': 0,
+          'importedRows': 2,
+          'failedRows': 0,
+          'chunks': 1,
+          'errors': <Object?>[],
+          'undoBundleId': '11111111-1111-4111-8111-111111111111',
+          'suggestions': {'Admission No': 'admission_number', 'نام': 'legal_name'},
+        }));
+      }
+      await request.response.close();
+    });
+
+    final repository = HttpStudentImportRepository(
+      baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+      branchId: 'branch-1',
+      token: () => 'token-1',
+    );
+    final report = await repository.commitCsv(csv: _csv, mapping: const {});
+    expect(report.undoBundleId, '11111111-1111-4111-8111-111111111111');
+    expect(report.suggestions['نام'], 'legal_name');
+
+    final undone = await repository.undoBundle(
+      bundleId: '11111111-1111-4111-8111-111111111111',
+    );
+    expect(paths.last, '/v1/imports/students/undo');
+    expect(received?['branchId'], 'branch-1');
+    expect(received?['bundleId'], '11111111-1111-4111-8111-111111111111');
+    expect(undone.removedRows, 2);
+    expect(undone.alreadyUndone, isFalse);
+  });
+
+  testWidgets('Urdu TSV headers with mixed names show mapping suggestions and can undo', (tester) async {
+    _tallWindow(tester);
+    final repository = _FakeImportRepository();
+    await tester.pumpWidget(_wrap(ImportWizardScreen(repository: repository)));
+    await tester.pumpAndSettle();
+    const tsv = 'داخلہ نمبر\tنام\tاردو نام\tتعلیمی سال\tکلاس\tسیکشن\tرول نمبر\n'
+        'ADM-1\tAli Raza\tعلی رضا\t2026-2027\tGrade 5\tA\t1\n'
+        'ADM-2\tسارا خان\tسارہ خان\t\t\t\t2\n';
+    await tester.enterText(find.byKey(const Key('import-csv')), tsv);
+    await tester.tap(find.byKey(const Key('import-read-columns')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('import-header-داخلہ نمبر')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('import-suggestion-داخلہ نمبر'))).data,
+      contains('Admission number'),
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('import-suggestion-نام'))).data,
+      contains('Legal name'),
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('import-suggestion-اردو نام'))).data,
+      contains('Urdu name'),
+    );
+
+    await tester.tap(find.byKey(const Key('import-preview')));
+    await tester.pumpAndSettle();
+    expect(repository.previewCalls, 1);
+    expect(repository.lastMapping['داخلہ نمبر'], 'admission_number');
+    expect(repository.lastMapping['نام'], 'legal_name');
+    expect(repository.commitCalls, 0);
+    expect(repository.stored, isEmpty);
+
+    await tester.tap(find.byKey(const Key('import-commit')));
+    await tester.pumpAndSettle();
+    expect(repository.commitCalls, 1);
+    expect(repository.stored.keys, unorderedEquals(<String>['ADM-1', 'ADM-2']));
+    expect(find.byKey(const Key('import-undo-bundle')), findsOneWidget);
+    expect(find.byKey(const Key('import-undo')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('import-undo')));
+    await tester.pumpAndSettle();
+    expect(repository.undoBundleCalls, 1);
+    expect(repository.stored, isEmpty);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('import-undo-result'))).data,
+      contains('2 rows removed'),
+    );
+  });
+
+  test('CSV and TSV header reader handles quotes, BOM, bidi marks and Urdu aliases', () {
     expect(importCsvHeaders('\ufeff"Adm #","Student Name"\n1,2'), ['Adm #', 'Student Name']);
+    expect(importCsvHeaders('داخلہ نمبر\tنام\tرول نمبر\r\n1\tAli\t1'), ['داخلہ نمبر', 'نام', 'رول نمبر']);
+    expect(importCsvHeaders('\u200fAdmission No, نام\n'), ['Admission No', 'نام']);
     expect(defaultImportMapping(['Admission No', 'Student Name', 'Preferred']), {
       'Admission No': 'admission_number',
       'Student Name': 'legal_name',
       'Preferred': 'call_name',
     });
+    expect(defaultImportMapping(['داخلہ نمبر', 'طالب علم کا نام', 'اردو نام', 'تعلیمی سال', 'کلاس', 'سیکشن', 'رول نمبر']), {
+      'داخلہ نمبر': 'admission_number',
+      'طالب علم کا نام': 'legal_name',
+      'اردو نام': 'urdu_name',
+      'تعلیمی سال': 'academic_year',
+      'کلاس': 'class_label',
+      'سیکشن': 'section_label',
+      'رول نمبر': 'roll_number',
+    });
+    expect(importFieldForHeader('Student Name'), 'legal_name');
+    expect(importFieldForHeader('نام'), 'legal_name');
+    expect(importFieldForHeader('Unknown Column'), '');
   });
 }

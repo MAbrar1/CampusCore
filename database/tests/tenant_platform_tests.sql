@@ -32,8 +32,9 @@ SELECT set_config('app.tenant_id','00000000-0000-0000-0000-0000000000a1',false),
 SELECT pg_temp.expect_eq('tenant admin sees own 2 students', (SELECT count(*) FROM school.students), 2);
 -- 2b. cross-tenant read, update and delete are all impossible (DAT-02)
 SELECT pg_temp.expect_eq('cross-tenant read blocked', (SELECT count(*) FROM school.students WHERE tenant_id = '00000000-0000-0000-0000-0000000000a2'), 0);
-SELECT pg_temp.expect_eq('cross-tenant update blocked', (SELECT count(*) FROM (UPDATE school.students SET legal_name = 'Tampered' WHERE id = '00000000-0000-0000-0000-0000000000c3' RETURNING 1) u), 0);
-SELECT pg_temp.expect_eq('cross-tenant delete blocked', (SELECT count(*) FROM (DELETE FROM school.students WHERE id = '00000000-0000-0000-0000-0000000000c3' RETURNING 1) d), 0);
+WITH u AS (UPDATE school.students SET legal_name = 'Tampered' WHERE id = '00000000-0000-0000-0000-0000000000c3' RETURNING 1)
+SELECT pg_temp.expect_eq('cross-tenant update blocked', (SELECT count(*) FROM u), 0);
+SELECT pg_temp.expect_fail('cross-tenant delete blocked', $$DELETE FROM school.students WHERE id = '00000000-0000-0000-0000-0000000000c3'$$);
 -- 3. branch scoped user
 SELECT set_config('app.tenant_admin','false',false), set_config('app.branch_ids','00000000-0000-0000-0000-0000000000b1',false);
 SELECT pg_temp.expect_eq('branch user sees 1 student', (SELECT count(*) FROM school.students), 1);

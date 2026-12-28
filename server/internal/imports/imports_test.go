@@ -111,6 +111,9 @@ func TestImportTwoThousandRowsWithFiveBadAndIdempotentRerun(t *testing.T) {
 		committed.ImportedRows != 1995 || committed.FailedRows != 5 || committed.Chunks != 20 {
 		t.Fatalf("commit report = %+v", committed)
 	}
+	if preview.UndoBundleID != "" || committed.UndoBundleID == "" {
+		t.Fatalf("undo bundle preview=%q commit=%q", preview.UndoBundleID, committed.UndoBundleID)
+	}
 	if got := store.Count(testTenant, testBranch); got != 1995 {
 		t.Fatalf("stored rows = %d, want 1995", got)
 	}
@@ -125,11 +128,126 @@ func TestImportTwoThousandRowsWithFiveBadAndIdempotentRerun(t *testing.T) {
 		t.Fatalf("rerun: %v", err)
 	}
 	if rerun.ImportedRows != 0 || rerun.ExistingRows != 1995 || rerun.NewRows != 0 ||
-		rerun.FailedRows != 5 || rerun.Chunks != 0 {
+		rerun.FailedRows != 5 || rerun.Chunks != 0 || rerun.UndoBundleID != "" {
 		t.Fatalf("rerun report = %+v", rerun)
 	}
 	if got := store.Count(testTenant, testBranch); got != 1995 {
 		t.Fatalf("stored rows after rerun = %d, want 1995", got)
+	}
+	undone, err := imp.Undo(ctx, testTenant, testBranch, "registrar-1", committed.UndoBundleID)
+	if err != nil || undone.RemovedRows != 1995 || undone.AlreadyUndone {
+		t.Fatalf("undo = %+v, %v", undone, err)
+	}
+	if got := store.Count(testTenant, testBranch); got != 0 {
+		t.Fatalf("stored rows after undo = %d, want 0", got)
+	}
+	again, err := imp.Undo(ctx, testTenant, testBranch, "registrar-1", committed.UndoBundleID)
+	if err != nil || !again.AlreadyUndone || again.RemovedRows != 0 {
+		t.Fatalf("second undo = %+v, %v", again, err)
+	}
+}
+
+func TestMergedCellsUrduTsvSuggestionsAndRuneLimits(t *testing.T) {
+	store := NewMemoryStore()
+	imp := &Importer{Store: store}
+	tsv := "داخلہ نمبر\tنام\tاردو نام\t\u200fتعلیمی سال\tکلاس\tسیکشن\tرول نمبر\n" +
+		"ADM-1\t\u200eAli Raza\u200f\tعلی رضا\t2026-2027\tGrade 5\tA\t1\n" +
+		"ADM-2\tسارہ خان\tسارہ خان\t\t\t\t2\n" +
+		"ADM-3\tAli رضا\tعلی\t\t\t\t3\n"
+	preview, err := imp.Preview(context.Background(), testTenant, testBranch, strings.NewReader(tsv), nil)
+	if err != nil {
+		t.Fatalf("preview: %v", err)
+	}
+	wantSuggestions := map[string]string{
+		"داخلہ نمبر": FieldAdmissionNumber,
+		"نام":        FieldLegalName,
+		"اردو نام":   FieldUrduName,
+		"تعلیمی سال": FieldAcademicYear,
+		"کلاس":       FieldClassLabel,
+		"سیکشن":      FieldSectionLabel,
+		"رول نمبر":   FieldRollNumber,
+	}
+	if len(preview.Suggestions) != len(wantSuggestions) {
+		t.Fatalf("suggestions = %v", preview.Suggestions)
+	}
+	for header, want := range wantSuggestions {
+		if preview.Suggestions[header] != want {
+			t.Fatalf("suggestion %q = %q, want %q (all: %v)", header, preview.Suggestions[header], want, preview.Suggestions)
+		}
+	}
+	if preview.TotalRows != 3 || preview.ValidRows != 3 || preview.FailedRows != 0 || preview.NewRows != 3 {
+		t.Fatalf("preview report = %+v", preview)
+	}
+	if store.Count(testTenant, testBranch) != 0 {
+		t.Fatal("preview wrote rows")
+	}
+
+	committed, err := imp.CommitAs(context.Background(), testTenant, testBranch, "registrar-1", strings.NewReader(tsv), nil)
+	if err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	if committed.ImportedRows != 3 || committed.UndoBundleID == "" {
+		t.Fatalf("commit report = %+v", committed)
+	}
+	first, ok := store.Get(testTenant, testBranch, "ADM-1")
+	if !ok || first.LegalName != "Ali Raza" || first.UrduName != "علی رضا" || first.AcademicYear != "2026-2027" {
+		t.Fatalf("first row = %+v (found %v)", first, ok)
+	}
+	merged, ok := store.Get(testTenant, testBranch, "ADM-2")
+	if !ok || merged.AcademicYear != "2026-2027" || merged.ClassLabel != "Grade 5" ||
+		merged.SectionLabel != "A" || merged.RollNumber != "2" {
+		t.Fatalf("merged-cell row = %+v (found %v)", merged, ok)
+	}
+	mixed, ok := store.Get(testTenant, testBranch, "ADM-3")
+	if !ok || mixed.LegalName != "Ali رضا" || mixed.ClassLabel != "Grade 5" {
+		t.Fatalf("mixed-name row = %+v (found %v)", mixed, ok)
+	}
+
+	longOK := strings.Repeat("پ", 200)
+	longBad := strings.Repeat("پ", 201)
+	limits := TemplateCSV +
+		"ADM-L1," + longOK + ",,,2026-2027,,,\n" +
+		"ADM-L2," + longBad + ",,,2026-2027,,,\n"
+	limitReport, err := imp.Preview(context.Background(), testTenant, testBranch, strings.NewReader(limits), nil)
+	if err != nil {
+		t.Fatalf("limits preview: %v", err)
+	}
+	if limitReport.ValidRows != 1 || limitReport.FailedRows != 1 || len(limitReport.Errors) != 1 ||
+		limitReport.Errors[0].Row != 3 || !strings.Contains(limitReport.Errors[0].Reason, "200") {
+		t.Fatalf("limits report = %+v", limitReport)
+	}
+}
+
+func TestUndoBundleScopeAndErrors(t *testing.T) {
+	store := NewMemoryStore()
+	imp := &Importer{Store: store}
+	ctx := context.Background()
+	csvText := TemplateCSV +
+		"ADM-1,Legal One,,,,,\n" +
+		"ADM-2,Legal Two,,,,,\n"
+	committed, err := imp.CommitAs(ctx, testTenant, testBranch, "registrar-1", strings.NewReader(csvText), nil)
+	if err != nil || committed.ImportedRows != 2 || committed.UndoBundleID == "" {
+		t.Fatalf("commit = %+v, %v", committed, err)
+	}
+	if _, err := imp.Undo(ctx, testTenant, testBranch, "registrar-1", "not-a-bundle"); !errors.Is(err, ErrUndo) {
+		t.Fatalf("bad bundle error = %v, want ErrUndo", err)
+	}
+	if _, err := imp.Undo(ctx, testTenant, testBranch, "registrar-1", "00000000-0000-4000-8000-000000000999"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("missing bundle error = %v, want ErrNotFound", err)
+	}
+	if _, err := imp.Undo(ctx, testTenant, "other-branch", "registrar-1", committed.UndoBundleID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("other branch undo error = %v, want ErrNotFound", err)
+	}
+	undone, err := imp.Undo(ctx, testTenant, testBranch, "registrar-1", committed.UndoBundleID)
+	if err != nil || undone.RemovedRows != 2 || undone.AlreadyUndone {
+		t.Fatalf("undo = %+v, %v", undone, err)
+	}
+	if store.Count(testTenant, testBranch) != 0 {
+		t.Fatal("undo left rows behind")
+	}
+	recommit, err := imp.Commit(ctx, testTenant, testBranch, strings.NewReader(csvText), nil)
+	if err != nil || recommit.ImportedRows != 2 || recommit.UndoBundleID == "" {
+		t.Fatalf("recommit after undo = %+v, %v", recommit, err)
 	}
 }
 
@@ -267,6 +385,13 @@ func TestImportHTTPPreviewCommitIdempotencyAndPermissions(t *testing.T) {
 		num(preview["newRows"]) != 2 || num(preview["importedRows"]) != 0 {
 		t.Fatalf("preview status %d: %v", code, preview)
 	}
+	suggestions, _ := preview["suggestions"].(map[string]any)
+	if suggestions[FieldAdmissionNumber] != FieldAdmissionNumber || len(suggestions) != 8 {
+		t.Fatalf("preview suggestions = %v", preview["suggestions"])
+	}
+	if preview["undoBundleId"] != nil {
+		t.Fatalf("preview bundle = %v", preview["undoBundleId"])
+	}
 	if store.Count(testTenant, testBranch) != 0 {
 		t.Fatal("preview route wrote rows")
 	}
@@ -274,6 +399,10 @@ func TestImportHTTPPreviewCommitIdempotencyAndPermissions(t *testing.T) {
 	code, committed := sendImport(t, importHandler(t, writer, store), "/v1/imports/students/commit", body)
 	if code != http.StatusOK || committed["dryRun"] != false || num(committed["importedRows"]) != 2 {
 		t.Fatalf("commit status %d: %v", code, committed)
+	}
+	bundleID, _ := committed["undoBundleId"].(string)
+	if bundleID == "" {
+		t.Fatalf("commit bundle = %v", committed["undoBundleId"])
 	}
 	code, rerun := sendImport(t, importHandler(t, writer, store), "/v1/imports/students/commit", body)
 	if code != http.StatusOK || num(rerun["importedRows"]) != 0 || num(rerun["existingRows"]) != 2 {
@@ -283,6 +412,28 @@ func TestImportHTTPPreviewCommitIdempotencyAndPermissions(t *testing.T) {
 		t.Fatalf("store count = %d, want 2", store.Count(testTenant, testBranch))
 	}
 
+	undoBody := map[string]any{"branchId": testBranch, "bundleId": bundleID}
+	code, undone := sendImport(t, importHandler(t, writer, store), "/v1/imports/students/undo", undoBody)
+	if code != http.StatusOK || num(undone["removedRows"]) != 2 || undone["alreadyUndone"] != false {
+		t.Fatalf("undo status %d: %v", code, undone)
+	}
+	if store.Count(testTenant, testBranch) != 0 {
+		t.Fatalf("store count after undo = %d, want 0", store.Count(testTenant, testBranch))
+	}
+	code, undoneAgain := sendImport(t, importHandler(t, writer, store), "/v1/imports/students/undo", undoBody)
+	if code != http.StatusOK || num(undoneAgain["removedRows"]) != 0 || undoneAgain["alreadyUndone"] != true {
+		t.Fatalf("second undo status %d: %v", code, undoneAgain)
+	}
+	code, badUndo := sendImport(t, importHandler(t, writer, store), "/v1/imports/students/undo",
+		map[string]any{"branchId": testBranch, "bundleId": "nope"})
+	if code != http.StatusBadRequest || badUndo["code"] != "invalid_undo" {
+		t.Fatalf("bad undo status %d: %v", code, badUndo)
+	}
+	code, missingUndo := sendImport(t, importHandler(t, writer, store), "/v1/imports/students/undo",
+		map[string]any{"branchId": testBranch, "bundleId": "00000000-0000-4000-8000-000000000999"})
+	if code != http.StatusNotFound || missingUndo["code"] != "not_found" {
+		t.Fatalf("missing undo status %d: %v", code, missingUndo)
+	}
 	code, denied := sendImport(t, importHandler(t, importPrincipal(), store), "/v1/imports/students/preview", body)
 	if code != http.StatusForbidden {
 		t.Fatalf("no permission status %d: %v", code, denied)

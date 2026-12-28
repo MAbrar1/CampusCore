@@ -31,6 +31,7 @@ import (
 	"campuscore/server/internal/exam"
 	"campuscore/server/internal/fees"
 	"campuscore/server/internal/gate"
+	golive "campuscore/server/internal/go-live"
 	"campuscore/server/internal/hostel"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/identity"
@@ -718,6 +719,19 @@ func buildHostelAPI(log *slog.Logger) (*hostel.Server, error) {
 	return hostel.NewServer(store, log)
 }
 
+// buildGoLiveAPI mounts the go-live readiness and parallel-run routes (FAM-22).
+func buildGoLiveAPI(log *slog.Logger) (*golive.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := golive.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return golive.NewServer(store, log)
+}
+
 // buildStoresAPI mounts the stores, uniform and canteen routes (FAM-11).
 func buildStoresAPI(log *slog.Logger) (*stores.Server, error) {
 	dbURL := databaseURL()
@@ -1281,6 +1295,13 @@ func run(log *slog.Logger) error {
 	} else if api != nil {
 		api.Mount(mux)
 		log.Info("hostel routes mounted")
+	}
+
+	if api, err := buildGoLiveAPI(log); err != nil {
+		log.Error("go-live routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("go-live routes mounted")
 	}
 
 	if ledgerAPI, err := buildLedgerAPI(log); err != nil {

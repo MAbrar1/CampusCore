@@ -2789,4 +2789,261 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostelMoveBedAllocation => 'Bed allocation';
+
+  @override
+  String get navGoLive => 'Go-live';
+
+  @override
+  String get goLiveTitle => 'Go-live readiness and parallel run';
+
+  @override
+  String get goLiveCached =>
+      'Showing the saved snapshot. It is not live; changes are queued on this device.';
+
+  @override
+  String get goLiveReadOnly =>
+      'Read-only: your role can view go-live readiness but not change it.';
+
+  @override
+  String goLiveQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to be sent.',
+      one: '1 change waiting to be sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goLiveFlush => 'Send queued changes';
+
+  @override
+  String get goLiveStillOffline =>
+      'Still offline. Queued changes stay on this device.';
+
+  @override
+  String get goLiveNoticeOffline =>
+      'This device is offline. The change is queued and will retry.';
+
+  @override
+  String get goLiveQueuedSent => 'Queued changes sent.';
+
+  @override
+  String get goLiveRetry => 'Try again';
+
+  @override
+  String get goLiveDenied =>
+      'You do not have permission to view go-live readiness.';
+
+  @override
+  String get goLiveEmpty => 'No readiness gates or parallel-run days yet.';
+
+  @override
+  String get goLiveErrorOffline =>
+      'This device is offline and no saved snapshot is available. Reconnect and try again.';
+
+  @override
+  String get goLiveErrorPermission =>
+      'You do not have permission for this action.';
+
+  @override
+  String get goLiveErrorNotFound => 'No matching record was found.';
+
+  @override
+  String get goLiveErrorConflict => 'A rule or conflict stopped that change.';
+
+  @override
+  String get goLiveErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String goLiveReadiness(int percent) {
+    return 'Readiness $percent%';
+  }
+
+  @override
+  String get goLiveReadyNow => 'All gates are ready. Go-live can be approved.';
+
+  @override
+  String get goLiveBlockedTitle => 'Go-live is blocked';
+
+  @override
+  String get goLiveLive => 'Go-live is approved.';
+
+  @override
+  String goLiveLiveBy(String actor, String at) {
+    return 'Approved by $actor at $at';
+  }
+
+  @override
+  String get goLiveGates => 'Readiness gates';
+
+  @override
+  String get goLiveGateData => 'Data';
+
+  @override
+  String get goLiveGateTraining => 'Training';
+
+  @override
+  String get goLiveGateHardware => 'Hardware';
+
+  @override
+  String get goLiveGateBackups => 'Backups';
+
+  @override
+  String get goLiveGateApprovals => 'Approvals';
+
+  @override
+  String get goLiveStatusPending => 'Pending';
+
+  @override
+  String get goLiveStatusGreen => 'Green';
+
+  @override
+  String get goLiveStatusWaived => 'Waived';
+
+  @override
+  String get goLiveGateKind => 'Gate';
+
+  @override
+  String get goLiveGateStatus => 'Status';
+
+  @override
+  String get goLiveGateOwner => 'Owner';
+
+  @override
+  String get goLiveGateNote => 'Evidence note';
+
+  @override
+  String get goLiveGateWaiverReason => 'Waiver reason (required for a waiver)';
+
+  @override
+  String get goLiveGateSave => 'Save gate';
+
+  @override
+  String get goLiveGateSaved => 'Readiness gate saved.';
+
+  @override
+  String goLiveGateSignedOff(String actor, String at) {
+    return 'Signed off by $actor at $at';
+  }
+
+  @override
+  String goLiveWaiver(String reason) {
+    return 'Waiver: $reason';
+  }
+
+  @override
+  String get goLiveRollback => 'Rollback plan';
+
+  @override
+  String get goLiveRollbackField => 'Rollback plan and steps';
+
+  @override
+  String get goLiveRollbackOwner => 'Rollback owner';
+
+  @override
+  String get goLiveSaveRollback => 'Save rollback plan';
+
+  @override
+  String get goLiveRollbackSaved => 'Rollback plan saved.';
+
+  @override
+  String get goLiveRollbackMissing => 'No rollback plan yet.';
+
+  @override
+  String goLiveRollbackBy(String owner) {
+    return 'Owner $owner';
+  }
+
+  @override
+  String get goLiveApprove => 'Approve go-live';
+
+  @override
+  String get goLiveApproved => 'Go-live approved.';
+
+  @override
+  String goLiveBlockedGatePending(String kind) {
+    return 'Gate pending: $kind';
+  }
+
+  @override
+  String goLiveBlockedGateNotReady(String kind) {
+    return 'Gate not ready: $kind';
+  }
+
+  @override
+  String goLiveBlockedWaiverReason(String kind) {
+    return 'Waiver reason missing: $kind';
+  }
+
+  @override
+  String get goLiveBlockedRollback => 'Rollback plan is missing';
+
+  @override
+  String goLiveBlockedVariance(String date) {
+    return 'Unexplained difference on $date';
+  }
+
+  @override
+  String get goLiveParallelRun => 'Parallel run: register versus CampusCore';
+
+  @override
+  String get goLiveParallelDate => 'Date (YYYY-MM-DD)';
+
+  @override
+  String get goLiveRegisterCount => 'Register count';
+
+  @override
+  String get goLiveCampusCount => 'CampusCore count';
+
+  @override
+  String get goLiveParallelNote => 'Note';
+
+  @override
+  String get goLiveRecordDay => 'Record comparison';
+
+  @override
+  String get goLiveDayRecorded => 'Parallel-run day recorded.';
+
+  @override
+  String get goLiveNoParallelDays => 'No parallel-run comparisons yet.';
+
+  @override
+  String goLiveDaySummary(String date, int register, int campus) {
+    return '$date: register $register, CampusCore $campus';
+  }
+
+  @override
+  String goLiveVariance(String variance) {
+    return 'Difference $variance';
+  }
+
+  @override
+  String get goLiveNoVariance => 'No difference';
+
+  @override
+  String get goLiveExplainDifference => 'Explain the difference';
+
+  @override
+  String get goLiveResolveDifference => 'Explain difference';
+
+  @override
+  String get goLiveDifferenceExplained => 'Difference explained.';
+
+  @override
+  String goLiveExplainedBy(String actor) {
+    return 'Explained by $actor';
+  }
+
+  @override
+  String get goLiveVarianceOpen => 'Difference not explained yet.';
+
+  @override
+  String get goLiveCountInvalid =>
+      'Counts must be whole numbers of zero or more.';
+
+  @override
+  String get goLiveExplanationRequired =>
+      'Write a short reason for the difference.';
 }

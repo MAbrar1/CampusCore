@@ -2775,4 +2775,259 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get hostelMoveBedAllocation => 'بستر مختصی';
+
+  @override
+  String get navGoLive => 'گو لائیو';
+
+  @override
+  String get goLiveTitle => 'گو لائیو تیاری اور متوازی آزمائش';
+
+  @override
+  String get goLiveCached =>
+      'محفوظ شدہ نقل دکھائی جا رہی ہے۔ یہ تازہ نہیں؛ تبدیلیاں اسی ڈیوائس پر قطار میں رہیں گی۔';
+
+  @override
+  String get goLiveReadOnly =>
+      'صرف مطالعہ: آپ کا کردار گو لائیو تیاری دیکھ سکتا ہے، بدل نہیں سکتا۔';
+
+  @override
+  String goLiveQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تبدیلیاں بھیجنے کی منتظر ہیں۔',
+      one: '1 تبدیلی بھیجنے کی منتظر ہے۔',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goLiveFlush => 'قطار میں تبدیلیاں بھیجیں';
+
+  @override
+  String get goLiveStillOffline =>
+      'ابھی بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+
+  @override
+  String get goLiveNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش کرے گی۔';
+
+  @override
+  String get goLiveQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
+
+  @override
+  String get goLiveRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get goLiveDenied => 'آپ کو گو لائیو تیاری دیکھنے کی اجازت نہیں۔';
+
+  @override
+  String get goLiveEmpty =>
+      'ابھی کوئی تیاری گیٹ یا متوازی آزمائش کا دن درج نہیں۔';
+
+  @override
+  String get goLiveErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ نقل موجود نہیں۔ دوبارہ جڑ کر کوشش کریں۔';
+
+  @override
+  String get goLiveErrorPermission => 'آپ کو اس کام کی اجازت نہیں۔';
+
+  @override
+  String get goLiveErrorNotFound => 'ملتا جلتا ریکارڈ نہیں ملا۔';
+
+  @override
+  String get goLiveErrorConflict => 'کسی قاعدے یا تضاد نے یہ تبدیلی روک دی۔';
+
+  @override
+  String get goLiveErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String goLiveReadiness(int percent) {
+    return 'تیاری $percent٪';
+  }
+
+  @override
+  String get goLiveReadyNow =>
+      'تمام گیٹ تیار ہیں۔ گو لائیو منظور کیا جا سکتا ہے۔';
+
+  @override
+  String get goLiveBlockedTitle => 'گو لائیو رکا ہوا ہے';
+
+  @override
+  String get goLiveLive => 'گو لائیو منظور ہو گیا۔';
+
+  @override
+  String goLiveLiveBy(String actor, String at) {
+    return '$actor نے $at پر منظور کیا';
+  }
+
+  @override
+  String get goLiveGates => 'تیاری کے گیٹ';
+
+  @override
+  String get goLiveGateData => 'ڈیٹا';
+
+  @override
+  String get goLiveGateTraining => 'تربیت';
+
+  @override
+  String get goLiveGateHardware => 'ہارڈ ویئر';
+
+  @override
+  String get goLiveGateBackups => 'بیک اپ';
+
+  @override
+  String get goLiveGateApprovals => 'منظوریاں';
+
+  @override
+  String get goLiveStatusPending => 'زیر التوا';
+
+  @override
+  String get goLiveStatusGreen => 'سبز';
+
+  @override
+  String get goLiveStatusWaived => 'مستثنیٰ';
+
+  @override
+  String get goLiveGateKind => 'گیٹ';
+
+  @override
+  String get goLiveGateStatus => 'حالت';
+
+  @override
+  String get goLiveGateOwner => 'ذمہ دار';
+
+  @override
+  String get goLiveGateNote => 'ثبوت کا نوٹ';
+
+  @override
+  String get goLiveGateWaiverReason => 'مستثنیٰ کی وجہ (مستثنیٰ کے لیے ضروری)';
+
+  @override
+  String get goLiveGateSave => 'گیٹ محفوظ کریں';
+
+  @override
+  String get goLiveGateSaved => 'تیاری گیٹ محفوظ ہو گیا۔';
+
+  @override
+  String goLiveGateSignedOff(String actor, String at) {
+    return '$actor نے $at پر تصدیق کی';
+  }
+
+  @override
+  String goLiveWaiver(String reason) {
+    return 'مستثنیٰ: $reason';
+  }
+
+  @override
+  String get goLiveRollback => 'واپسی کا منصوبہ';
+
+  @override
+  String get goLiveRollbackField => 'واپسی کا منصوبہ اور مراحل';
+
+  @override
+  String get goLiveRollbackOwner => 'واپسی کا ذمہ دار';
+
+  @override
+  String get goLiveSaveRollback => 'واپسی کا منصوبہ محفوظ کریں';
+
+  @override
+  String get goLiveRollbackSaved => 'واپسی کا منصوبہ محفوظ ہو گیا۔';
+
+  @override
+  String get goLiveRollbackMissing => 'ابھی واپسی کا منصوبہ نہیں۔';
+
+  @override
+  String goLiveRollbackBy(String owner) {
+    return 'ذمہ دار $owner';
+  }
+
+  @override
+  String get goLiveApprove => 'گو لائیو منظور کریں';
+
+  @override
+  String get goLiveApproved => 'گو لائیو منظور ہو گیا۔';
+
+  @override
+  String goLiveBlockedGatePending(String kind) {
+    return 'گیٹ زیر التوا: $kind';
+  }
+
+  @override
+  String goLiveBlockedGateNotReady(String kind) {
+    return 'گیٹ تیار نہیں: $kind';
+  }
+
+  @override
+  String goLiveBlockedWaiverReason(String kind) {
+    return 'مستثنیٰ کی وجہ غائب: $kind';
+  }
+
+  @override
+  String get goLiveBlockedRollback => 'واپسی کا منصوبہ موجود نہیں';
+
+  @override
+  String goLiveBlockedVariance(String date) {
+    return '$date پر غیر واضح فرق';
+  }
+
+  @override
+  String get goLiveParallelRun => 'متوازی آزمائش: رجسٹر بمقابلہ کیمپس کور';
+
+  @override
+  String get goLiveParallelDate => 'تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get goLiveRegisterCount => 'رجسٹر گنتی';
+
+  @override
+  String get goLiveCampusCount => 'کیمپس کور گنتی';
+
+  @override
+  String get goLiveParallelNote => 'نوٹ';
+
+  @override
+  String get goLiveRecordDay => 'موازنہ درج کریں';
+
+  @override
+  String get goLiveDayRecorded => 'متوازی آزمائش کا دن درج ہو گیا۔';
+
+  @override
+  String get goLiveNoParallelDays => 'ابھی کوئی متوازی موازنہ نہیں۔';
+
+  @override
+  String goLiveDaySummary(String date, int register, int campus) {
+    return '$date: رجسٹر $register، کیمپس کور $campus';
+  }
+
+  @override
+  String goLiveVariance(String variance) {
+    return 'فرق $variance';
+  }
+
+  @override
+  String get goLiveNoVariance => 'کوئی فرق نہیں';
+
+  @override
+  String get goLiveExplainDifference => 'فرق کی وضاحت کریں';
+
+  @override
+  String get goLiveResolveDifference => 'فرق واضح کریں';
+
+  @override
+  String get goLiveDifferenceExplained => 'فرق واضح ہو گیا۔';
+
+  @override
+  String goLiveExplainedBy(String actor) {
+    return '$actor نے وضاحت کی';
+  }
+
+  @override
+  String get goLiveVarianceOpen => 'فرق کی ابھی وضاحت نہیں ہوئی۔';
+
+  @override
+  String get goLiveCountInvalid => 'گنتی صفر یا اس سے بڑی مکمل عدد ہونی چاہیے۔';
+
+  @override
+  String get goLiveExplanationRequired => 'فرق کی مختصر وجہ لکھیں۔';
 }

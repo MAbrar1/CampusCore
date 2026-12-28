@@ -21,6 +21,7 @@ import 'features/ai/ai_repository.dart';
 import 'features/lifecycle/lifecycle_repository.dart';
 import 'features/multi-branch/multi_branch_repository.dart';
 import 'features/hostel/hostel_repository.dart';
+import 'features/go-live/go_live_repository.dart';
 import 'features/admissions/admissions_repository.dart';
 import 'features/import/import_repository.dart';
 import 'features/parent/parent_repository.dart';
@@ -87,6 +88,7 @@ class CampusCoreApp extends StatefulWidget {
     this.lifecycleRepository,
     this.multiBranchRepository,
     this.hostelRepository,
+    this.goLiveRepository,
     this.admissionsQuoteCache,
     this.importRepository,
     this.attendanceRepository,
@@ -209,6 +211,9 @@ class CampusCoreApp extends StatefulWidget {
   /// The hostel and boarding routes (FAM-21).
   final HostelRepository? hostelRepository;
 
+  /// The go-live readiness and parallel-run routes (FAM-22).
+  final GoLiveRepository? goLiveRepository;
+
   /// The student bulk import routes. Null shows an honest not-connected state.
   final StudentImportRepository? importRepository;
 
@@ -292,6 +297,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     lifecycleRepository: widget.lifecycleRepository,
     multiBranchRepository: widget.multiBranchRepository,
     hostelRepository: widget.hostelRepository,
+    goLiveRepository: widget.goLiveRepository,
     importRepository: widget.importRepository,
     attendanceRepository: widget.attendanceRepository,
     gateRepository: widget.gateRepository,

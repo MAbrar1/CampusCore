@@ -43,16 +43,22 @@ func NewServer(store Store, logger *slog.Logger) (*Server, error) {
 	}, nil
 }
 
-// Mount registers the preview and commit routes.
+// Mount registers the preview, commit and undo routes.
 func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/imports/students/preview", s.preview)
 	mux.HandleFunc("POST /v1/imports/students/commit", s.commit)
+	mux.HandleFunc("POST /v1/imports/students/undo", s.undo)
 }
 
 type importBody struct {
 	BranchID string            `json:"branchId"`
 	CSV      string            `json:"csv"`
 	Mapping  map[string]string `json:"mapping"`
+}
+
+type undoBody struct {
+	BranchID string `json:"branchId"`
+	BundleID string `json:"bundleId"`
 }
 
 func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +87,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, commit bool) {
 		err    error
 	)
 	if commit {
-		report, err = s.Importer.Commit(r.Context(), tenant, branch, strings.NewReader(body.CSV), body.Mapping)
+		report, err = s.Importer.CommitAs(r.Context(), tenant, branch, subjectOf(r), strings.NewReader(body.CSV), body.Mapping)
 	} else {
 		report, err = s.Importer.Preview(r.Context(), tenant, branch, strings.NewReader(body.CSV), body.Mapping)
 	}
@@ -90,6 +96,34 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, commit bool) {
 		return
 	}
 	writeJSON(w, http.StatusOK, report)
+}
+
+func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r)
+	if !ok {
+		return
+	}
+	var body undoBody
+	if !decodeImport(w, r, &body) {
+		return
+	}
+	branch, ok := branchScope(w, r, body.BranchID)
+	if !ok {
+		return
+	}
+	result, err := s.Importer.Undo(r.Context(), tenant, branch, subjectOf(r), body.BundleID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func subjectOf(r *http.Request) string {
+	if p := httpx.PrincipalFrom(r.Context()); p != nil {
+		return strings.TrimSpace(p.Subject)
+	}
+	return ""
 }
 
 func (s *Server) authorize(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -156,6 +190,10 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeProblem(w, http.StatusBadRequest, "invalid_mapping", err.Error())
 	case errors.Is(err, ErrFile):
 		writeProblem(w, http.StatusBadRequest, "invalid_csv", err.Error())
+	case errors.Is(err, ErrUndo):
+		writeProblem(w, http.StatusBadRequest, "invalid_undo", err.Error())
+	case errors.Is(err, ErrNotFound):
+		writeProblem(w, http.StatusNotFound, "not_found", "The import undo bundle was not found in this branch.")
 	case errors.Is(err, ErrScope):
 		writeProblem(w, http.StatusBadRequest, "invalid_scope", "Tenant and branch are required and must be valid ids.")
 	case errors.Is(err, ErrStore):

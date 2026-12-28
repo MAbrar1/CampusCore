@@ -7,9 +7,11 @@ import 'import_repository.dart';
 
 /// Bulk student import wizard (DAY-02, B-05 and Z-01).
 ///
-/// Map CSV columns, preview the dry run, read row-level errors, then commit the
-/// valid rows. A re-run skips existing admission numbers, so it makes no
-/// duplicates. The server owns parsing, validation and permissions.
+/// Map CSV or TSV columns with English or Urdu headers, preview the dry run,
+/// read row-level errors, then commit the valid rows. A re-run skips existing
+/// admission numbers, so it makes no duplicates, and a commit creates an undo
+/// bundle that removes exactly the rows it wrote. The server owns parsing,
+/// validation and permissions.
 class ImportWizardScreen extends StatefulWidget {
   const ImportWizardScreen({super.key, required this.repository});
 
@@ -26,6 +28,8 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
   ImportReport? _report;
   String? _error;
   bool _busy = false;
+  bool _undoing = false;
+  String? _undoMessage;
 
   @override
   void dispose() {
@@ -36,6 +40,8 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
   void _clearReport() {
     _report = null;
     _error = null;
+    _undoing = false;
+    _undoMessage = null;
   }
 
   void _loadTemplate() {
@@ -84,6 +90,7 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _undoMessage = null;
     });
     try {
       final report = commit
@@ -105,6 +112,36 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
       setState(() {
         _busy = false;
         _error = 'The import request did not finish. Check the connection and try again.';
+      });
+    }
+  }
+
+  Future<void> _undo(String bundleId) async {
+    if (_undoing || _undoMessage != null || bundleId.isEmpty) return;
+    setState(() {
+      _undoing = true;
+      _error = null;
+    });
+    try {
+      final result = await widget.repository.undoBundle(bundleId: bundleId);
+      if (!mounted) return;
+      setState(() {
+        _undoing = false;
+        _undoMessage = result.alreadyUndone
+            ? 'This import was already undone.'
+            : 'Undo complete: ${result.removedRows} rows removed.';
+      });
+    } on ImportRepositoryException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _undoing = false;
+        _error = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _undoing = false;
+        _error = 'The undo request did not finish. Check the connection and try again.';
       });
     }
   }
@@ -173,41 +210,56 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
           for (final header in _headers)
             Padding(
               padding: const EdgeInsets.only(bottom: CampusCoreSpacing.x2),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      header,
-                      key: Key('import-header-$header'),
-                      style: theme.textTheme.bodyMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: CampusCoreSpacing.x3),
-                  Expanded(
-                    flex: 3,
-                    child: DropdownButtonFormField<String>(
-                      key: Key('import-map-$header'),
-                      initialValue: _mapping[header] ?? 'ignore',
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          header,
+                          key: Key('import-header-$header'),
+                          style: theme.textTheme.bodyMedium,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      items: [
-                        const DropdownMenuItem(value: 'ignore', child: Text('Ignore this column')),
-                        for (final entry in importFields.entries)
-                          DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-                      ],
-                      onChanged: _busy
-                          ? null
-                          : (value) => setState(() {
-                                _mapping[header] = value ?? 'ignore';
-                                _report = null;
-                                _error = null;
-                              }),
-                    ),
+                      const SizedBox(width: CampusCoreSpacing.x3),
+                      Expanded(
+                        flex: 3,
+                        child: DropdownButtonFormField<String>(
+                          key: Key('import-map-$header'),
+                          initialValue: _mapping[header] ?? 'ignore',
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            const DropdownMenuItem(value: 'ignore', child: Text('Ignore this column')),
+                            for (final entry in importFields.entries)
+                              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                          ],
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(() {
+                                    _mapping[header] = value ?? 'ignore';
+                                    _report = null;
+                                    _error = null;
+                                    _undoMessage = null;
+                                  }),
+                        ),
+                      ),
+                    ],
                   ),
+                  if (importFieldForHeader(header).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Suggested: ${importFields[importFieldForHeader(header)]}',
+                        key: Key('import-suggestion-$header'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -243,7 +295,13 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
         ],
         if (report != null) ...[
           const SizedBox(height: CampusCoreSpacing.x4),
-          _ReportCard(report: report, onCopyErrors: _copyErrors),
+          _ReportCard(
+            report: report,
+            onCopyErrors: _copyErrors,
+            onUndo: () => _undo(report.undoBundleId),
+            undoing: _undoing,
+            undoMessage: _undoMessage,
+          ),
         ],
       ],
     );
@@ -251,10 +309,19 @@ class _ImportWizardScreenState extends State<ImportWizardScreen> {
 }
 
 class _ReportCard extends StatelessWidget {
-  const _ReportCard({required this.report, required this.onCopyErrors});
+  const _ReportCard({
+    required this.report,
+    required this.onCopyErrors,
+    required this.onUndo,
+    required this.undoing,
+    required this.undoMessage,
+  });
 
   final ImportReport report;
   final VoidCallback onCopyErrors;
+  final VoidCallback onUndo;
+  final bool undoing;
+  final String? undoMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +364,30 @@ class _ReportCard extends StatelessWidget {
                 _Metric(label: 'Failed', value: '${report.failedRows}'),
               ],
             ),
+            if (!report.dryRun && report.undoBundleId.isNotEmpty) ...[
+              const SizedBox(height: CampusCoreSpacing.x3),
+              Text(
+                'Undo bundle: ${report.undoBundleId}',
+                key: const Key('import-undo-bundle'),
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: CampusCoreSpacing.x2),
+              OutlinedButton.icon(
+                key: const Key('import-undo'),
+                onPressed: undoing || undoMessage != null ? null : onUndo,
+                icon: const Icon(Icons.undo, size: 18),
+                label: const Text('Undo this import'),
+              ),
+            ],
+            if (undoMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: CampusCoreSpacing.x2),
+                child: Text(
+                  undoMessage!,
+                  key: const Key('import-undo-result'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
             if (report.dryRun && report.newRows == 0)
               Padding(
                 padding: const EdgeInsets.only(top: CampusCoreSpacing.x2),

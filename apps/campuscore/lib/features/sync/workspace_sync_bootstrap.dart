@@ -15,6 +15,8 @@ import '../multi-branch/multi_branch_repository.dart';
 import '../multi-branch/workspace_multi_branch_outbox_store.dart';
 import '../hostel/hostel_repository.dart';
 import '../hostel/workspace_hostel_outbox_store.dart';
+import '../go-live/go_live_repository.dart';
+import '../go-live/workspace_go_live_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
@@ -116,6 +118,7 @@ class WorkspaceServices {
     this.lifecycleRepository,
     this.multiBranchRepository,
     this.hostelRepository,
+    this.goLiveRepository,
     this.importRepository,
     this.attendanceRepository,
     this.gateRepository,
@@ -246,6 +249,10 @@ class WorkspaceServices {
   /// The hostel and boarding routes with the pending outbox in `workspace_meta`
   /// (FAM-21).
   final HostelRepository? hostelRepository;
+
+  /// The go-live readiness routes with the pending outbox in `workspace_meta`
+  /// (FAM-22).
+  final GoLiveRepository? goLiveRepository;
 
   /// The student bulk import routes over the server. Null without a device
   /// token and a server address.
@@ -527,6 +534,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   LifecycleRepository? lifecycleRepository;
   MultiBranchRepository? multiBranchRepository;
   HostelRepository? hostelRepository;
+  GoLiveRepository? goLiveRepository;
   StudentImportRepository? importRepository;
   AttendanceRepository? attendanceRepository;
   GateRepository? gateRepository;
@@ -770,6 +778,17 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         select: database.select,
       ),
     );
+    goLiveRepository = GoLiveRepository(
+      source: HttpGoLiveDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+      outbox: WorkspaceGoLiveOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
     importRepository = HttpStudentImportRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
@@ -850,6 +869,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     lifecycleRepository: lifecycleRepository,
     multiBranchRepository: multiBranchRepository,
     hostelRepository: hostelRepository,
+    goLiveRepository: goLiveRepository,
     importRepository: importRepository,
     attendanceRepository: attendanceRepository,
     gateRepository: gateRepository,

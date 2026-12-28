@@ -48,7 +48,7 @@ func TestPostgresImportIsIdempotentUnderRuntimeRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	if committed.ImportedRows != 3 || committed.FailedRows != 1 || committed.Chunks != 2 {
+	if committed.ImportedRows != 3 || committed.FailedRows != 1 || committed.Chunks != 2 || committed.UndoBundleID == "" {
 		t.Fatalf("commit report = %+v", committed)
 	}
 	rerun, err := imp.Commit(ctx, tenant, branch, strings.NewReader(csvText), nil)
@@ -77,5 +77,32 @@ func TestPostgresImportIsIdempotentUnderRuntimeRole(t *testing.T) {
 	}
 	if legal != "Legal One" || urdu != "اردو ایک" {
 		t.Fatalf("PG-1 = %q / %q", legal, urdu)
+	}
+	undone, err := imp.Undo(ctx, tenant, branch, "registrar-1", committed.UndoBundleID)
+	if err != nil || undone.RemovedRows != 3 || undone.AlreadyUndone {
+		t.Fatalf("undo = %+v, %v", undone, err)
+	}
+	again, err := imp.Undo(ctx, tenant, branch, "registrar-1", committed.UndoBundleID)
+	if err != nil || again.RemovedRows != 0 || !again.AlreadyUndone {
+		t.Fatalf("second undo = %+v, %v", again, err)
+	}
+	if err := owner.QueryRow(`
+		SELECT count(*) FROM school.students
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`,
+		tenant, branch).Scan(&count); err != nil {
+		t.Fatalf("count after undo: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("stored students after undo = %d, want 0", count)
+	}
+	var undoneBy string
+	if err := owner.QueryRow(`
+		SELECT coalesce(undone_by, '') FROM school.import_undo_bundles
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
+		tenant, branch, committed.UndoBundleID).Scan(&undoneBy); err != nil {
+		t.Fatalf("read bundle: %v", err)
+	}
+	if undoneBy != "registrar-1" {
+		t.Fatalf("undone_by = %q", undoneBy)
 	}
 }

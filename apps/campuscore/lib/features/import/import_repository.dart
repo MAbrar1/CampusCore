@@ -26,6 +26,10 @@ abstract interface class StudentImportRepository {
     required String csv,
     required Map<String, String> mapping,
   });
+
+  /// Removes the students written by one commit bundle. A second undo reports
+  /// [ImportUndoResult.alreadyUndone] and removes nothing.
+  Future<ImportUndoResult> undoBundle({required String bundleId});
 }
 
 /// Honest repository for a workspace that cannot reach the import API.
@@ -49,6 +53,10 @@ class UnavailableStudentImportRepository implements StudentImportRepository {
     required String csv,
     required Map<String, String> mapping,
   }) async =>
+      _unavailable();
+
+  @override
+  Future<ImportUndoResult> undoBundle({required String bundleId}) async =>
       _unavailable();
 }
 
@@ -74,31 +82,41 @@ class HttpStudentImportRepository implements StudentImportRepository {
   Future<ImportReport> previewCsv({
     required String csv,
     required Map<String, String> mapping,
-  }) =>
-      _send('/v1/imports/students/preview', csv, mapping);
+  }) async =>
+      ImportReport.fromJson(await _post('/v1/imports/students/preview', {
+        'branchId': branchId,
+        'csv': csv,
+        'mapping': mapping,
+      }));
 
   @override
   Future<ImportReport> commitCsv({
     required String csv,
     required Map<String, String> mapping,
-  }) =>
-      _send('/v1/imports/students/commit', csv, mapping);
+  }) async =>
+      ImportReport.fromJson(await _post('/v1/imports/students/commit', {
+        'branchId': branchId,
+        'csv': csv,
+        'mapping': mapping,
+      }));
 
-  Future<ImportReport> _send(
+  @override
+  Future<ImportUndoResult> undoBundle({required String bundleId}) async =>
+      ImportUndoResult.fromJson(await _post('/v1/imports/students/undo', {
+        'branchId': branchId,
+        'bundleId': bundleId,
+      }));
+
+  Future<Map<String, Object?>> _post(
     String path,
-    String csv,
-    Map<String, String> mapping,
+    Map<String, Object?> body,
   ) async {
     try {
       final request = await _client.openUrl('POST', baseUrl.resolve(path));
       request.headers.contentType = ContentType.json;
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${_token()}');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.write(jsonEncode({
-        'branchId': branchId,
-        'csv': csv,
-        'mapping': mapping,
-      }));
+      request.write(jsonEncode(body));
       final response = await request.close().timeout(timeout);
       final text = await utf8.decoder.bind(response).join();
       final decoded = text.trim().isEmpty ? null : jsonDecode(text);
@@ -117,7 +135,7 @@ class HttpStudentImportRepository implements StudentImportRepository {
       if (decoded is! Map) {
         throw const ImportRepositoryException('bad_response', 'The server sent no import report.');
       }
-      return ImportReport.fromJson(Map<String, Object?>.from(decoded));
+      return Map<String, Object?>.from(decoded);
     } on ImportRepositoryException {
       rethrow;
     } on TimeoutException {

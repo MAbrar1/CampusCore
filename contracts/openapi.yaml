@@ -1436,10 +1436,14 @@ paths:
         '409': { description: 'Already decided or stale revision' }
   /v1/imports/students/preview:
     post:
-      summary: Preview a mapped student CSV as a dry run
+      summary: Preview a mapped student spreadsheet as a dry run
       description: >-
         Requires students.write. The tenant comes from the token and the branch from
-        the body. Nothing is written; valid rows are counted as new or already present
+        the body. The file may be comma-separated or tab-separated; headers accept
+        template names, English aliases and Urdu aliases, and merged-cell blank
+        grouping cells inherit the value above them when a row has a class, section
+        or roll number. `suggestions` maps recognised source headers to target
+        fields. Nothing is written; valid rows are counted as new or already present
         and bad rows are returned with their 1-based file row and reason.
       requestBody:
         required: true
@@ -1448,7 +1452,7 @@ paths:
             schema: { $ref: '#/components/schemas/StudentImportRequest' }
       responses:
         '200':
-          description: The dry-run report
+          description: The dry-run report with mapping suggestions
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StudentImportReport' }
@@ -1457,11 +1461,13 @@ paths:
         '503': { description: Student import is not configured on this server }
   /v1/imports/students/commit:
     post:
-      summary: Commit valid rows of a mapped student CSV
+      summary: Commit valid rows of a mapped student spreadsheet
       description: >-
         Requires students.write. Valid new rows are written in chunks. Rows whose
         admission number already exists in the branch are skipped, so a re-run creates
-        no duplicates. Bad rows are returned with their 1-based file row and reason.
+        no duplicates. When new rows are written, `undoBundleId` identifies the bundle
+        that can remove exactly those rows once. Bad rows are returned with their
+        1-based file row and reason.
       requestBody:
         required: true
         content:
@@ -1469,13 +1475,169 @@ paths:
             schema: { $ref: '#/components/schemas/StudentImportRequest' }
       responses:
         '200':
-          description: The commit report
+          description: The commit report with its undo bundle id when rows were imported
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StudentImportReport' }
         '400': { description: 'Invalid mapping, CSV, scope or JSON body' }
         '403': { description: 'No students.write permission or wrong branch' }
         '503': { description: Student import is not configured on this server }
+  /v1/imports/students/undo:
+    post:
+      summary: Undo one student import bundle
+      description: >-
+        Requires students.write. Removes the students written by the named commit
+        bundle in this branch and marks the bundle undone. A second undo reports
+        `alreadyUndone` and removes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentImportUndoRequest' }
+      responses:
+        '200':
+          description: The rows removed or that the bundle was already undone
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentImportUndoResult' }
+        '400': { description: 'Invalid bundle id, scope or JSON body' }
+        '403': { description: 'No students.write permission or wrong branch' }
+        '404': { description: The bundle is not in this branch }
+        '503': { description: Student import is not configured on this server }
+  /v1/go-live:
+    get:
+      summary: Read go-live readiness and the parallel-run console
+      description: >-
+        Requires go-live.read. Returns the five readiness gates, the rollback plan,
+        cut-over approval, parallel-run day comparisons and the blocking reasons.
+      parameters:
+        - in: query
+          name: branchId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The branch go-live overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveOverview' }
+        '400': { description: 'Missing or invalid branchId' }
+        '403': { description: 'No go-live.read permission or wrong branch' }
+        '503': { description: Go-live is not configured on this server }
+  /v1/go-live/gates:
+    post:
+      summary: Save one readiness gate as green or waived
+      description: >-
+        Requires go-live.write. A waiver needs a reason. The signed-in actor signs
+        the gate off. Repeating the same operationId with the same data returns the
+        saved gate; reusing it with different data is 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveGateInput' }
+      responses:
+        '200':
+          description: The saved gate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveGate' }
+        '400': { description: 'Invalid gate kind, status, waiver, scope or JSON body' }
+        '403': { description: 'No go-live.write permission or wrong branch' }
+        '409': { description: 'Operation id reused with other data or state conflict' }
+        '503': { description: Go-live is not configured on this server }
+  /v1/go-live/rollback-plan:
+    post:
+      summary: Save the rollback plan and its owner
+      description: >-
+        Requires go-live.write. The plan and owner are required before go-live can be
+        approved. Repeating the same operationId with the same data is idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveRollbackPlanInput' }
+      responses:
+        '200':
+          description: The saved rollback plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveRollbackPlan' }
+        '400': { description: 'Missing plan or owner, invalid scope or JSON body' }
+        '403': { description: 'No go-live.write permission or wrong branch' }
+        '409': { description: 'Operation id conflict or state conflict' }
+        '503': { description: Go-live is not configured on this server }
+  /v1/go-live/approve:
+    post:
+      summary: Approve go-live cut-over
+      description: >-
+        Requires go-live.approve. Refused with 409 not_ready while a gate is pending,
+        not green or waived without a reason, the rollback plan is missing, or a
+        parallel-run difference is unexplained. Repeating the same operationId with
+        the same data returns the stored approval.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveCutoverInput' }
+      responses:
+        '200':
+          description: The cut-over approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveCutover' }
+        '400': { description: 'Invalid scope or JSON body' }
+        '403': { description: 'No go-live.approve permission or wrong branch' }
+        '409': { description: 'not_ready, already_live, operation_conflict or state_conflict' }
+        '503': { description: Go-live is not configured on this server }
+  /v1/go-live/parallel-days:
+    post:
+      summary: Record one parallel-run day comparison
+      description: >-
+        Requires go-live.write. The variance is the register count minus the
+        CampusCore count. One comparison is allowed per date.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveParallelDayInput' }
+      responses:
+        '200':
+          description: The recorded comparison with its variance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveParallelDay' }
+        '400': { description: 'Invalid date, counts, scope or JSON body' }
+        '403': { description: 'No go-live.write permission or wrong branch' }
+        '409': { description: 'duplicate_day, operation_conflict or state_conflict' }
+        '503': { description: Go-live is not configured on this server }
+  /v1/go-live/parallel-days/{dayId}/resolve:
+    post:
+      summary: Explain a parallel-run difference
+      description: >-
+        Requires go-live.write. A non-zero variance stays a blocker until it is
+        explained. A zero difference or an already explained day is refused with 409.
+      parameters:
+        - in: path
+          name: dayId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveVarianceInput' }
+      responses:
+        '200':
+          description: The comparison with its explanation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveParallelDay' }
+        '400': { description: 'Missing explanation, invalid scope or JSON body' }
+        '403': { description: 'No go-live.write permission or wrong branch' }
+        '404': { description: The parallel-run day is not in this branch }
+        '409': { description: 'no_variance, already_resolved, operation_conflict or state_conflict' }
+        '503': { description: Go-live is not configured on this server }
   /v1/attendance/events:
     post:
       summary: Append an attendance mark event
@@ -7972,6 +8134,24 @@ components:
         errors:
           type: array
           items: { $ref: '#/components/schemas/StudentImportRowError' }
+        suggestions:
+          type: object
+          additionalProperties: { type: string }
+        undoBundleId: { type: string, format: uuid }
+    StudentImportUndoRequest:
+      type: object
+      additionalProperties: false
+      required: [branchId, bundleId]
+      properties:
+        branchId: { type: string, format: uuid }
+        bundleId: { type: string, format: uuid }
+    StudentImportUndoResult:
+      type: object
+      required: [bundleId, removedRows, alreadyUndone]
+      properties:
+        bundleId: { type: string, format: uuid }
+        removedRows: { type: integer, minimum: 0 }
+        alreadyUndone: { type: boolean }
     AttendanceMarkRequest:
       type: object
       additionalProperties: false
@@ -11461,3 +11641,104 @@ components:
         movements: { type: array, items: { type: object } }
         auditCount: { type: integer }
         empty: { type: boolean }
+    GoLiveGate:
+      type: object
+      required: [kind, status]
+      properties:
+        kind: { type: string, enum: [data, training, hardware, backups, approvals] }
+        status: { type: string, enum: [pending, green, waived] }
+        owner: { type: string }
+        note: { type: string }
+        waiverReason: { type: string }
+        signedOffBy: { type: string }
+        signedOffAt: { type: string, format: date-time }
+    GoLiveGateInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, kind, status, owner]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        kind: { type: string, enum: [data, training, hardware, backups, approvals] }
+        status: { type: string, enum: [green, waived] }
+        owner: { type: string, maxLength: 120 }
+        note: { type: string, maxLength: 500 }
+        waiverReason: { type: string, maxLength: 500 }
+    GoLiveRollbackPlan:
+      type: object
+      properties:
+        plan: { type: string }
+        owner: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+    GoLiveRollbackPlanInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, plan, owner]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        plan: { type: string, maxLength: 2000 }
+        owner: { type: string, maxLength: 120 }
+    GoLiveCutover:
+      type: object
+      required: [approved]
+      properties:
+        approved: { type: boolean }
+        approvedBy: { type: string }
+        approvedAt: { type: string, format: date-time }
+    GoLiveCutoverInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+    GoLiveVarianceInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, explanation]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        explanation: { type: string, maxLength: 500 }
+    GoLiveParallelDay:
+      type: object
+      required: [id, date, registerCount, campusCount, variance, recordedBy, recordedAt]
+      properties:
+        id: { type: string }
+        date: { type: string, format: date }
+        registerCount: { type: integer, minimum: 0 }
+        campusCount: { type: integer, minimum: 0 }
+        variance: { type: integer }
+        note: { type: string }
+        explanation: { type: string }
+        resolvedBy: { type: string }
+        resolvedAt: { type: string, format: date-time }
+        recordedBy: { type: string }
+        recordedAt: { type: string, format: date-time }
+    GoLiveParallelDayInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, date, registerCount, campusCount]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        registerCount: { type: integer, minimum: 0, maximum: 10000000 }
+        campusCount: { type: integer, minimum: 0, maximum: 10000000 }
+        note: { type: string, maxLength: 500 }
+    GoLiveOverview:
+      type: object
+      required: [generatedAt, gates, rollbackPlan, cutover, parallelDays, readinessPercent, ready, blocking, empty, auditCount]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        gates: { type: array, items: { $ref: '#/components/schemas/GoLiveGate' } }
+        rollbackPlan: { $ref: '#/components/schemas/GoLiveRollbackPlan' }
+        cutover: { $ref: '#/components/schemas/GoLiveCutover' }
+        parallelDays: { type: array, items: { $ref: '#/components/schemas/GoLiveParallelDay' } }
+        readinessPercent: { type: integer, minimum: 0, maximum: 100 }
+        ready: { type: boolean }
+        blocking: { type: array, items: { type: string } }
+        empty: { type: boolean }
+        auditCount: { type: integer, minimum: 0 }

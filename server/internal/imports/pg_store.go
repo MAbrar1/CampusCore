@@ -3,6 +3,7 @@ package imports
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -202,6 +203,96 @@ func (s *PostgresStore) InsertStudents(
 			return result, err
 		}
 		result.Inserted += int(affected)
+		if affected > 0 {
+			result.InsertedAdmissions = append(result.InsertedAdmissions, row.AdmissionNumber)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return result, err
+	}
+	return result, nil
+}
+
+// SaveUndoBundle stores the admissions written by one commit.
+func (s *PostgresStore) SaveUndoBundle(
+	ctx context.Context, tenantID, branchID, bundleID, actorID string, admissions []string,
+) error {
+	if err := s.ready(); err != nil {
+		return err
+	}
+	tenant, branch, err := postgresScope(tenantID, branchID)
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(admissions)
+	if err != nil {
+		return err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO school.import_undo_bundles
+		  (tenant_id, branch_id, id, admissions, created_by)
+		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::jsonb, $5)`,
+		tenant, branch, bundleID, raw, nullableText(actorID)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// UndoBundle removes the students of one bundle once and marks it undone.
+func (s *PostgresStore) UndoBundle(
+	ctx context.Context, tenantID, branchID, bundleID, actorID string,
+) (UndoResult, error) {
+	if err := s.ready(); err != nil {
+		return UndoResult{}, err
+	}
+	result := UndoResult{BundleID: bundleID}
+	tenant, branch, scopeErr := postgresScope(tenantID, branchID)
+	if scopeErr != nil {
+		return result, scopeErr
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
+		return result, err
+	}
+	var raw []byte
+	var undoneAt sql.NullTime
+	err = tx.QueryRowContext(ctx, `
+		SELECT admissions, undone_at FROM school.import_undo_bundles
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid
+		FOR UPDATE`, tenant, branch, bundleID).Scan(&raw, &undoneAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return result, ErrNotFound
+	}
+	if err != nil {
+		return result, err
+	}
+	if undoneAt.Valid {
+		result.AlreadyUndone = true
+		return result, nil
+	}
+	if err := tx.QueryRowContext(ctx, `
+		SELECT school.import_undo_remove_students($1::uuid, $2::uuid, $3::jsonb)`,
+		tenant, branch, raw).Scan(&result.RemovedRows); err != nil {
+		return result, err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE school.import_undo_bundles
+		SET undone_at = now(), undone_by = $4
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
+		tenant, branch, bundleID, nullableText(actorID)); err != nil {
+		return result, err
 	}
 	if err := tx.Commit(); err != nil {
 		return result, err
