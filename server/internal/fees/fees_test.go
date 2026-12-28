@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/money"
 )
 
@@ -258,5 +259,71 @@ func TestOverflowIsReported(t *testing.T) {
 	_, err := Generate(RunInput{Plan: plan, Period: april(t), Students: []Student{{ID: "s"}}})
 	if !errors.Is(err, ErrOverflow) {
 		t.Fatalf("overflow error = %v", err)
+	}
+}
+
+func TestLateFeeRuleAppliesAfterGraceToOverdueVoucher(t *testing.T) {
+	rule := customisationstudio.LateFeeRule{
+		Enabled: true, GraceDays: 5, AmountMinor: 25000, Frequency: customisationstudio.LateFeeOneTime,
+	}
+	in := RunInput{
+		Plan: basePlan(), Period: april(t), Students: []Student{{ID: "s1"}},
+		LateFee: rule, AsOf: time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC),
+	}
+	run, err := Generate(in)
+	if err != nil {
+		t.Fatalf("generate overdue: %v", err)
+	}
+	v := run.Vouchers[0]
+	if v.LateFee.Minor != 25000 || v.LateFeePeriods != 1 || v.Total.Minor != 645000 || v.Gross.Minor != 645000 {
+		t.Fatalf("overdue voucher = %+v", v)
+	}
+	if len(v.Lines) != 3 || v.Lines[2].Code != LateFeeLineCode || v.Lines[2].Amount.Minor != 25000 {
+		t.Fatalf("late fee lines = %+v", v.Lines)
+	}
+
+	// Inside the grace period no late fee is added.
+	in.AsOf = time.Date(2026, 4, 15, 0, 0, 0, 0, time.UTC)
+	notYet, err := Generate(in)
+	if err != nil || notYet.Vouchers[0].LateFee.Minor != 0 || notYet.Vouchers[0].Total.Minor != 620000 {
+		t.Fatalf("inside grace = %+v err=%v", notYet.Vouchers, err)
+	}
+
+	// A disabled rule changes nothing even after the due date.
+	in.LateFee.Enabled = false
+	in.AsOf = time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)
+	disabled, err := Generate(in)
+	if err != nil || disabled.Vouchers[0].Total.Minor != 620000 || len(disabled.Vouchers[0].Lines) != 2 {
+		t.Fatalf("disabled rule = %+v err=%v", disabled.Vouchers, err)
+	}
+}
+
+func TestLateFeeWeeklyAndMonthlyPeriods(t *testing.T) {
+	rule := customisationstudio.LateFeeRule{
+		Enabled: true, GraceDays: 5, AmountMinor: 10000, Frequency: customisationstudio.LateFeeWeekly,
+	}
+	run, err := Generate(RunInput{
+		Plan: basePlan(), Period: april(t), Students: []Student{{ID: "s1"}},
+		LateFee: rule, AsOf: time.Date(2026, 5, 3, 0, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Due 10 April + 5 grace days = 15 April; 3 May is 18 days late -> 3 started weeks.
+	if got := run.Vouchers[0].LateFee.Minor; got != 30000 {
+		t.Fatalf("weekly late fee = %d, want 30000", got)
+	}
+	rule.Frequency = customisationstudio.LateFeeMonthly
+	rule.AmountMinor = 12500
+	run, err = Generate(RunInput{
+		Plan: basePlan(), Period: april(t), Students: []Student{{ID: "s1"}},
+		LateFee: rule, AsOf: time.Date(2026, 5, 20, 0, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 15 April to 20 May is 35 days -> 2 started 30-day periods.
+	if got := run.Vouchers[0].LateFee.Minor; got != 25000 {
+		t.Fatalf("monthly late fee = %d, want 25000", got)
 	}
 }

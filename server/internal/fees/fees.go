@@ -9,10 +9,12 @@ package fees
 import (
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"strings"
 	"time"
 
+	"campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/money"
 )
 
@@ -23,8 +25,12 @@ var (
 	ErrDuplicateStudent = errors.New("fees: student appears twice in one run")
 	ErrVoucher          = errors.New("fees: invalid voucher")
 	ErrConcession       = errors.New("fees: invalid concession")
+	ErrLateFee          = errors.New("fees: invalid late-fee rule")
 	ErrOverflow         = errors.New("fees: amount overflow")
 )
+
+// LateFeeLineCode is the voucher line code used for an overdue late fee.
+const LateFeeLineCode = "late_fee"
 
 // Concession kinds understood by the calculator. Sibling discount comes from
 // SiblingRule, not from this list.
@@ -145,20 +151,23 @@ type Discount struct {
 // Voucher is one monthly charge.
 type Voucher struct {
 	// Key is the idempotency key: tenant/branch/period/student.
-	Key           string
-	TenantID      string
-	BranchID      string
-	StudentID     string
-	Period        Period
-	PlanID        string
-	PlanVersion   int
-	Currency      string
-	DueOn         time.Time
-	Lines         []Line
-	Discounts     []Discount
-	Gross         money.Money
-	DiscountTotal money.Money
-	Total         money.Money
+	Key            string
+	Number         string
+	TenantID       string
+	BranchID       string
+	StudentID      string
+	Period         Period
+	PlanID         string
+	PlanVersion    int
+	Currency       string
+	DueOn          time.Time
+	Lines          []Line
+	Discounts      []Discount
+	Gross          money.Money
+	DiscountTotal  money.Money
+	Total          money.Money
+	LateFee        money.Money
+	LateFeePeriods int
 }
 
 // Skipped records a student who is not chargeable in the period.
@@ -174,6 +183,10 @@ type RunInput struct {
 	Students []Student
 	// DueOn is copied to every voucher. Zero means the 10th of the period.
 	DueOn time.Time
+	// LateFee applies the saved branch rule to a voucher whose due date and
+	// grace days have passed by AsOf. A disabled rule changes nothing.
+	LateFee customisationstudio.LateFeeRule
+	AsOf    time.Time
 }
 
 // RunResult separates created vouchers from students who are not chargeable.
@@ -215,6 +228,10 @@ func Generate(in RunInput) (RunResult, error) {
 			continue
 		}
 		voucher, err := buildVoucher(in.Plan, in.Period, s, days, due)
+		if err != nil {
+			return RunResult{}, err
+		}
+		voucher, err = applyLateFee(voucher, in.LateFee, in.AsOf)
 		if err != nil {
 			return RunResult{}, err
 		}
@@ -445,6 +462,62 @@ func buildVoucher(p Plan, period Period, s Student, days int, due time.Time) (Vo
 		DiscountTotal: money.Money{Minor: consumed, Currency: currency},
 		Total:         money.Money{Minor: gross.Minor - consumed, Currency: currency},
 	}, nil
+}
+
+// applyLateFee adds the saved late fee to one overdue voucher. The grace days
+// start at the due date; one_time charges once, weekly charges per started
+// 7-day period and monthly charges per started 30-day period after the grace
+// date. A zero-total voucher is not overdue money and gets no late fee.
+func applyLateFee(v Voucher, rule customisationstudio.LateFeeRule, asOf time.Time) (Voucher, error) {
+	if !rule.Enabled {
+		return v, nil
+	}
+	if rule.AmountMinor < 0 || rule.GraceDays < 0 || rule.GraceDays > 60 {
+		return Voucher{}, fmt.Errorf("%w: amount and grace days are out of range", ErrLateFee)
+	}
+	if rule.AmountMinor == 0 {
+		return Voucher{}, fmt.Errorf("%w: amount must be positive when enabled", ErrLateFee)
+	}
+	if asOf.IsZero() {
+		asOf = time.Now().UTC()
+	}
+	graceEnd := dateOnly(v.DueOn).AddDate(0, 0, rule.GraceDays)
+	daysLate := int(dateOnly(asOf).Sub(graceEnd).Hours() / 24)
+	if daysLate <= 0 || v.Total.Minor <= 0 {
+		return v, nil
+	}
+	periods := 1
+	switch rule.Frequency {
+	case "", customisationstudio.LateFeeOneTime:
+		periods = 1
+	case customisationstudio.LateFeeWeekly:
+		periods = (daysLate + 6) / 7
+	case customisationstudio.LateFeeMonthly:
+		periods = (daysLate + 29) / 30
+	default:
+		return Voucher{}, fmt.Errorf("%w: frequency %q", ErrLateFee, rule.Frequency)
+	}
+	if periods < 1 {
+		periods = 1
+	}
+	if rule.AmountMinor > math.MaxInt64/int64(periods) {
+		return Voucher{}, ErrOverflow
+	}
+	fee := money.Money{Minor: rule.AmountMinor * int64(periods), Currency: v.Currency}
+	gross, err := v.Gross.Add(fee)
+	if err != nil {
+		return Voucher{}, ErrOverflow
+	}
+	total, err := v.Total.Add(fee)
+	if err != nil {
+		return Voucher{}, ErrOverflow
+	}
+	v.Lines = append(v.Lines, Line{Code: LateFeeLineCode, Name: "Late fee", Amount: fee})
+	v.Gross = gross
+	v.Total = total
+	v.LateFee = fee
+	v.LateFeePeriods = periods
+	return v, nil
 }
 
 // mulDivRound computes value*mul/div with half-up rounding, using big integers

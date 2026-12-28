@@ -26,10 +26,17 @@ type Store interface {
 	ListStudents(ctx context.Context, tenantID, branchID, query string) ([]Student, error)
 }
 
+// DocumentNumberIssuer allocates the next saved setup number for a document
+// kind such as "admission".
+type DocumentNumberIssuer interface {
+	NextDocumentNumber(ctx context.Context, tenantID, branchID, actorID, kind string) (string, error)
+}
+
 // Service applies the student identity rules.
 type Service struct {
-	Store Store
-	Now   func() time.Time
+	Store            Store
+	AdmissionNumbers DocumentNumberIssuer
+	Now              func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -81,6 +88,19 @@ func (s *Service) CreateStudent(
 			return Student{}, fmt.Errorf("%w: roll number %s is already used in %s %s",
 				ErrPlacement, normalized.RollNumber, normalized.ClassLabel, normalized.SectionLabel)
 		}
+	}
+	if normalized.AdmissionNumber == "" {
+		if s.AdmissionNumbers == nil {
+			return Student{}, fmt.Errorf("%w: admission number is required", ErrStudent)
+		}
+		generated, err := s.AdmissionNumbers.NextDocumentNumber(ctx, tenantID, branchID, actorID, "admission")
+		if err != nil {
+			return Student{}, err
+		}
+		normalized.AdmissionNumber = strings.TrimSpace(generated)
+	}
+	if normalized.AdmissionNumber == "" || len(normalized.AdmissionNumber) > 40 {
+		return Student{}, fmt.Errorf("%w: admission number is required and must be 40 characters or fewer", ErrStudent)
 	}
 	student := Student{
 		ID:              newID(),

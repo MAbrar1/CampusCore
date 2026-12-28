@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"campuscore/server/internal/customisation_studio"
 )
 
 type memoryStore struct {
@@ -251,5 +253,35 @@ func TestPostRefusesABadBody(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d", rec.Code)
+	}
+}
+
+type fakeNumberingReader struct {
+	rule customisationstudio.NumberingRule
+}
+
+func (f fakeNumberingReader) NumberingFormat(context.Context, string, string, string) (customisationstudio.NumberingRule, error) {
+	return f.rule, nil
+}
+
+func TestIssueCarriesSavedReceiptNumberPattern(t *testing.T) {
+	store := newMemoryStore()
+	svc := service(t, store)
+	svc.Numbering = fakeNumberingReader{rule: customisationstudio.NumberingRule{Pattern: "RCP-{year}-{seq}", NextNumber: 7}}
+	block, err := svc.Issue(context.Background(), IssueInput{
+		TenantID: "tenant-1", BranchID: "branch-1", DeviceID: "device-1", Size: 5,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if block.NumberPattern != "RCP-{year}-{seq}" {
+		t.Fatalf("pattern = %q", block.NumberPattern)
+	}
+	srv, err := NewServer(svc, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view := srv.view(block); view.NumberPattern != "RCP-{year}-{seq}" {
+		t.Fatalf("view pattern = %q", view.NumberPattern)
 	}
 }

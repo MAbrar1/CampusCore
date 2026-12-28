@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"campuscore/server/internal/customisation_studio"
 )
 
 const (
@@ -61,6 +63,9 @@ type Block struct {
 	KeyID     string
 	Signature []byte
 	IssuedAt  time.Time
+	// NumberPattern is the saved T-19 receipt format applied to each number
+	// when it is printed. It is not part of the signed number range.
+	NumberPattern string
 }
 
 // Device is the part of an enrolled device this package needs.
@@ -214,11 +219,17 @@ func Verify(block Block, signer Signer) bool {
 	return hmac.Equal(block.Signature, want)
 }
 
+// NumberingReader reads the saved T-19 numbering format for a document kind.
+type NumberingReader interface {
+	NumberingFormat(ctx context.Context, tenantID, branchID, kind string) (customisationstudio.NumberingRule, error)
+}
+
 // Service issues blocks. It is safe for concurrent use.
 type Service struct {
-	Store  Store
-	Signer Signer
-	Now    func() time.Time
+	Store     Store
+	Signer    Signer
+	Numbering NumberingReader
+	Now       func() time.Time
 }
 
 // IssueInput is one request for a block.
@@ -263,6 +274,16 @@ func (s *Service) Issue(ctx context.Context, in IssueInput) (Block, error) {
 		return Block{}, ErrDevice
 	}
 
+	pattern := customisationstudio.DefaultNumberingPattern(customisationstudio.NumberingReceipt)
+	if s.Numbering != nil {
+		rule, err := s.Numbering.NumberingFormat(ctx, tenant, branch, customisationstudio.NumberingReceipt)
+		if err != nil {
+			return Block{}, err
+		}
+		if saved := strings.TrimSpace(rule.Pattern); saved != "" {
+			pattern = saved
+		}
+	}
 	now := time.Now
 	if s.Now != nil {
 		now = s.Now
@@ -274,13 +295,14 @@ func (s *Service) Issue(ctx context.Context, in IssueInput) (Block, error) {
 			return Block{}, err
 		}
 		block := Block{
-			TenantID: tenant,
-			BranchID: branch,
-			DeviceID: deviceID,
-			First:    first,
-			Last:     first + size - 1,
-			KeyID:    keyID,
-			IssuedAt: now().UTC(),
+			TenantID:      tenant,
+			BranchID:      branch,
+			DeviceID:      deviceID,
+			First:         first,
+			Last:          first + size - 1,
+			KeyID:         keyID,
+			IssuedAt:      now().UTC(),
+			NumberPattern: pattern,
 		}
 		block.Signature = s.Signer.Sign(Payload(block.TenantID, block.BranchID, block.DeviceID, block.First, block.Last, block.KeyID))
 		saved, err := s.Store.Save(ctx, block)

@@ -97,6 +97,7 @@ Future<Map<String, Object?>> _block(
     'signature': base64Encode(bytes),
     'publicKey': base64Encode(publicKey ?? signer.publicKey),
     'issuedAt': '2026-04-01T09:00:00Z',
+    'numberPattern': 'RCP-{year}-{seq}',
   };
 }
 
@@ -173,8 +174,9 @@ void main() {
     expect(insert[6], '2026-04-01T09:00:00.000Z');
     expect(insert[7], '2027-04-01T09:00:00.000Z');
 
-    // The verified key is pinned for a later offline check of the stored block.
-    expect(sql.writes.where((sql) => sql.contains('workspace_meta')), hasLength(2));
+    // The verified key and saved numbering pattern are pinned for a later
+    // offline check and print of the stored block.
+    expect(sql.writes.where((sql) => sql.contains('workspace_meta')), hasLength(3));
     expect(
       sql.parameters.firstWhere((params) => params[0] == 'receipt_block.key_id')[1],
       _keyId,
@@ -182,6 +184,10 @@ void main() {
     expect(
       sql.parameters.firstWhere((params) => params[0] == 'receipt_block.public_key')[1],
       base64Encode(signer.publicKey),
+    );
+    expect(
+      sql.parameters.firstWhere((params) => params[0] == 'receipt_block.number_pattern.$_branch')[1],
+      'RCP-{year}-{seq}',
     );
   });
 

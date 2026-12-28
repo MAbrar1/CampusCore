@@ -40,16 +40,22 @@ class FeeCounterPrinting {
     required Receipt receipt,
     required StudentFees student,
     required int number,
-  }) =>
-      ReceiptDocument.fromReceipt(
+  }) {
+    final issuer = numbers;
+    final pattern = issuer is ReceiptNumberPatternSource
+        ? (issuer as ReceiptNumberPatternSource).receiptNumberPattern
+        : '';
+    return ReceiptDocument.fromReceipt(
         receipt: receipt,
         tenant: tenant,
         brand: brandProvider?.call(),
         number: number,
+        numberPattern: pattern,
         studentName: student.name,
         className: student.className,
         voucherLabels: <String, String>{
           for (final voucher in student.vouchers) voucher.id: voucher.label,
         },
       );
+  }
 }

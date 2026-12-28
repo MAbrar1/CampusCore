@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/money"
 	"campuscore/server/internal/policy"
@@ -40,13 +41,27 @@ type VoucherStore interface {
 	Get(ctx context.Context, tenantID, branchID, key string) (StoredVoucher, error)
 }
 
+// DocumentNumberIssuer allocates the next saved setup voucher number.
+type DocumentNumberIssuer interface {
+	NextDocumentNumber(ctx context.Context, tenantID, branchID, actorID, kind string) (string, error)
+}
+
+// SetupConfigReader reads the saved branch setup configuration.
+type SetupConfigReader interface {
+	Config(ctx context.Context, tenantID, branchID string) (customisationstudio.Config, error)
+}
+
 // Server mounts the fee routes.
 type Server struct {
 	Vouchers  VoucherStore
 	Reversals *ReversalService
 	// Voids mounts the receipt void request routes when set (C-35).
 	Voids *VoidServer
-	log   *slog.Logger
+	// Numbers allocates saved voucher numbers; Setup reads the late-fee rule.
+	Numbers DocumentNumberIssuer
+	Setup   SetupConfigReader
+	Now     func() time.Time
+	log     *slog.Logger
 }
 
 // NewServer requires a voucher store. A nil reversal service answers 503 on
@@ -135,6 +150,7 @@ type discountView struct {
 type voucherView struct {
 	ID             string         `json:"id,omitempty"`
 	Key            string         `json:"key"`
+	Number         string         `json:"number,omitempty"`
 	StudentID      string         `json:"studentId"`
 	Period         string         `json:"period"`
 	Currency       string         `json:"currency"`
@@ -143,6 +159,7 @@ type voucherView struct {
 	Discounts      []discountView `json:"discounts"`
 	GrossMinor     int64          `json:"grossMinor"`
 	DiscountMinor  int64          `json:"discountTotalMinor"`
+	LateFeeMinor   int64          `json:"lateFeeMinor,omitempty"`
 	TotalMinor     int64          `json:"totalMinor"`
 	PostedAt       string         `json:"postedAt,omitempty"`
 	DetailsMissing bool           `json:"detailsMissing,omitempty"`
@@ -198,7 +215,23 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	run, err := Generate(RunInput{Plan: plan, Period: period, Students: students, DueOn: dueOn})
+	var lateFee customisationstudio.LateFeeRule
+	if s.Setup != nil {
+		cfg, cfgErr := s.Setup.Config(r.Context(), tenant, branch)
+		if cfgErr != nil {
+			s.fail(w, cfgErr)
+			return
+		}
+		lateFee = cfg.LateFee
+	}
+	now := time.Now().UTC()
+	if s.Now != nil {
+		now = s.Now().UTC()
+	}
+	run, err := Generate(RunInput{
+		Plan: plan, Period: period, Students: students, DueOn: dueOn,
+		LateFee: lateFee, AsOf: now,
+	})
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -209,6 +242,30 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 			"skippedZero": 0, "skipped": run.Skipped,
 		})
 		return
+	}
+	if s.Numbers != nil {
+		for i := range run.Vouchers {
+			v := &run.Vouchers[i]
+			if v.Total.Minor == 0 {
+				continue
+			}
+			existing, getErr := s.Vouchers.Get(r.Context(), tenant, branch, v.Key)
+			if getErr == nil && (existing.Key != "" || existing.ID != "") {
+				continue
+			}
+			if getErr != nil && !errors.Is(getErr, ErrVoucher) {
+				s.fail(w, getErr)
+				return
+			}
+			number, numErr := s.Numbers.NextDocumentNumber(
+				r.Context(), tenant, branch, subject(r), customisationstudio.NumberingVoucher,
+			)
+			if numErr != nil {
+				s.fail(w, numErr)
+				return
+			}
+			v.Number = number
+		}
 	}
 	saved, err := s.Vouchers.Save(r.Context(), tenant, branch, subject(r), run.Vouchers)
 	if err != nil {
@@ -409,7 +466,7 @@ func storedView(v StoredVoucher) voucherView {
 		discounts = append(discounts, discountView{Kind: d.Kind, AmountMinor: d.Amount.Minor})
 	}
 	view := voucherView{
-		ID: v.ID, Key: v.Key, StudentID: v.StudentID, Currency: v.Amount.Currency,
+		ID: v.ID, Key: v.Key, Number: v.Number, StudentID: v.StudentID, Currency: v.Amount.Currency,
 		Lines: lines, Discounts: discounts, TotalMinor: v.Amount.Minor,
 		DetailsMissing: v.DetailsMissing,
 	}
@@ -417,6 +474,9 @@ func storedView(v StoredVoucher) voucherView {
 	// voucher; a stored one keeps the net amount and its lines.
 	for _, l := range v.Lines {
 		view.GrossMinor += l.Amount.Minor
+		if l.Code == LateFeeLineCode {
+			view.LateFeeMinor += l.Amount.Minor
+		}
 	}
 	for _, d := range v.Discounts {
 		view.DiscountMinor += d.Amount.Minor
@@ -552,7 +612,7 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeProblem(w, http.StatusUnprocessableEntity, "voucher_details_missing",
 			"This voucher was saved without its breakdown, so it cannot be reprinted.")
 	case errors.Is(err, ErrStudent), errors.Is(err, ErrPlan), errors.Is(err, ErrConcession),
-		errors.Is(err, ErrDuplicateStudent), errors.Is(err, ErrOverflow):
+		errors.Is(err, ErrDuplicateStudent), errors.Is(err, ErrOverflow), errors.Is(err, ErrLateFee):
 		writeProblem(w, http.StatusBadRequest, "invalid_fee_data", err.Error())
 	case errors.Is(err, ErrReversalReason):
 		writeProblem(w, http.StatusBadRequest, "reason_required", "A reversal needs a reason.")

@@ -437,3 +437,38 @@ func TestSetupHTTPPermissionsBranchScopeAndJSON(t *testing.T) {
 		t.Fatalf("dependency error status %d: %v", code, bad)
 	}
 }
+
+func TestNextDocumentNumberUsesSavedPatternAndAdvances(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", testConfigInput("cfg-numbering")); err != nil {
+		t.Fatalf("save config: %v", err)
+	}
+	admission, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingAdmission)
+	if err != nil || admission != "ADM-2027-0007" {
+		t.Fatalf("admission number = %q err=%v", admission, err)
+	}
+	receipt, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingReceipt)
+	if err != nil || receipt != "RCP-0042/2027" {
+		t.Fatalf("receipt number = %q err=%v", receipt, err)
+	}
+	voucher, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingVoucher)
+	if err != nil || voucher != "VCH-0003" {
+		t.Fatalf("voucher number = %q err=%v", voucher, err)
+	}
+	nextAdmission, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingAdmission)
+	if err != nil || nextAdmission != "ADM-2027-0008" {
+		t.Fatalf("second admission number = %q err=%v", nextAdmission, err)
+	}
+	meter, err := svc.Meter(ctx, testTenant, testBranch)
+	if err != nil || meter.Numbering[0].NextNumber != 9 || meter.Numbering[0].Example != "ADM-2027-0009" ||
+		meter.Numbering[1].NextNumber != 43 || meter.Numbering[2].NextNumber != 4 || meter.AuditCount != 5 {
+		t.Fatalf("meter after allocation = %+v err=%v", meter, err)
+	}
+	if _, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", "lunch"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("unknown kind error = %v, want ErrInvalid", err)
+	}
+	if _, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, " ", NumberingVoucher); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("blank actor error = %v, want ErrInvalid", err)
+	}
+}

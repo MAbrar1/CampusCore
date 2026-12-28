@@ -119,9 +119,10 @@ paths:
         A device prints receipts from a contiguous block. The server signs the tenant,
         branch, device and range with ed25519 when CAMPUSCORE_RECEIPT_BLOCK_ED25519_KEY is
         set, so the device verifies the block itself with the published key; HMAC blocks
-        stay issuable but a verifying device refuses them. Ranges of one branch never
-        overlap; a retry issues a new block and never the same numbers. Without a signing
-        key the route answers 503 and signs nothing.
+        stay issuable but a verifying device refuses them. The response also carries the
+        saved T-19 receipt number pattern, and the first block starts at its next number.
+        Ranges of one branch never overlap; a retry issues a new block and never the same
+        numbers. Without a signing key the route answers 503 and signs nothing.
       requestBody:
         required: true
         content:
@@ -167,6 +168,8 @@ paths:
         The tenant comes from the token and the branch is checked against the branch list.
         Amounts are integer minor units. A rerun of the same period returns the vouchers
         stored first in `existing`, because the voucher key is unique in the database.
+        New vouchers take the next saved T-19 voucher number, and the saved T-19 late-fee
+        rule is added as a `late_fee` line when the due date and grace days have passed.
         Permission: fees.voucher.generate.
       requestBody:
         required: true
@@ -1301,8 +1304,9 @@ paths:
       summary: Create a student with guardians
       description: >-
         Requires students.write. The tenant comes from the token and the branch from
-        the body. Legal, call and Urdu names, placement and guardian rights are saved in
-        one transaction; a duplicate roll number in the same class and section is refused.
+        the body. An empty admissionNumber takes the next saved T-19 admission number.
+        Legal, call and Urdu names, placement and guardian rights are saved in one
+        transaction; a duplicate roll number in the same class and section is refused.
       requestBody:
         required: true
         content:
@@ -7699,6 +7703,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
+        number: { type: string, description: Saved T-19 voucher number }
         studentId: { type: string, format: uuid }
         period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
         currency: { type: string }
@@ -7720,6 +7725,7 @@ components:
               amountMinor: { type: integer }
         grossMinor: { type: integer }
         discountTotalMinor: { type: integer }
+        lateFeeMinor: { type: integer, description: Late fee included in totalMinor }
         totalMinor: { type: integer }
         postedAt: { type: string, format: date-time }
         detailsMissing: { type: boolean, description: 'Legacy charge without its breakdown' }
@@ -7840,6 +7846,7 @@ components:
         deviceId: { type: string, format: uuid }
         firstNumber: { type: integer, minimum: 1 }
         lastNumber: { type: integer, minimum: 1 }
+        numberPattern: { type: string, description: 'Saved T-19 receipt pattern for printed numbers' }
         keyId: { type: string }
         algorithm: { type: string, enum: [ed25519, hmac-sha256] }
         signature:
@@ -8083,10 +8090,10 @@ components:
     StudentCreateRequest:
       type: object
       additionalProperties: false
-      required: [branchId, admissionNumber, legalName]
+      required: [branchId, legalName]
       properties:
         branchId: { type: string, format: uuid }
-        admissionNumber: { type: string }
+        admissionNumber: { type: string, description: 'Optional; when empty the next saved T-19 admission number is used' }
         legalName: { type: string }
         callName: { type: string }
         urduName: { type: string }

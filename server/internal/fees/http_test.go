@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/httpx"
 )
 
@@ -29,7 +30,7 @@ func (f *fakeVoucherStore) Save(_ context.Context, _, _, _ string, vouchers []Vo
 	if f.result.Created == nil && len(vouchers) > 0 {
 		v := vouchers[0]
 		f.result.Created = []StoredVoucher{{
-			ID: "voucher-1", Key: v.Key, StudentID: v.StudentID,
+			ID: "voucher-1", Key: v.Key, Number: v.Number, StudentID: v.StudentID,
 			Amount: v.Total, PostedAt: time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC),
 			Lines: v.Lines, Discounts: v.Discounts,
 		}}
@@ -287,6 +288,65 @@ func TestReverseWithoutAServiceIs503(t *testing.T) {
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/fees/reversals", strings.NewReader(reverseBody)))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status %d", rec.Code)
+	}
+}
+
+type fakeVoucherNumbers struct {
+	next  string
+	kind  string
+	calls int
+}
+
+func (f *fakeVoucherNumbers) NextDocumentNumber(_ context.Context, _, _, _, kind string) (string, error) {
+	f.calls++
+	f.kind = kind
+	return f.next, nil
+}
+
+type fakeSetupConfig struct {
+	config customisationstudio.Config
+	err    error
+}
+
+func (f fakeSetupConfig) Config(context.Context, string, string) (customisationstudio.Config, error) {
+	return f.config, f.err
+}
+
+func TestGenerateUsesSavedVoucherNumberAndLateFee(t *testing.T) {
+	store := &fakeVoucherStore{}
+	srv, err := NewServer(store, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.Setup = fakeSetupConfig{config: customisationstudio.Config{LateFee: customisationstudio.LateFeeRule{
+		Enabled: true, GraceDays: 5, AmountMinor: 25000, Frequency: customisationstudio.LateFeeOneTime,
+	}}}
+	srv.Numbers = &fakeVoucherNumbers{next: "VCH-2026-0001"}
+	srv.Now = func() time.Time { return time.Date(2026, 5, 1, 9, 0, 0, 0, time.UTC) }
+	mux := http.NewServeMux()
+	srv.Mount(mux)
+	handler := httpx.Chain(mux, slog.New(slog.NewTextHandler(io.Discard, nil)), fixedAuth{cashier()}, 1<<20)
+	body := strings.Replace(generateBody, `"students":`, `"dueOn":"2026-04-10","students":`, 1)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/fees/vouchers", strings.NewReader(body)))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	var out struct {
+		Created []voucherView `json:"created"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Created) != 1 {
+		t.Fatalf("created %+v", out.Created)
+	}
+	got := out.Created[0]
+	if got.Number != "VCH-2026-0001" || got.LateFeeMinor != 25000 || got.TotalMinor != 525000 || got.GrossMinor != 525000 {
+		t.Fatalf("voucher = %+v", got)
+	}
+	if len(got.Lines) != 2 || got.Lines[1].Code != LateFeeLineCode || got.Lines[1].AmountMinor != 25000 {
+		t.Fatalf("lines = %+v", got.Lines)
 	}
 }
 

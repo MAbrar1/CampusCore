@@ -308,3 +308,36 @@ func TestGuardianRightsAndReviewRules(t *testing.T) {
 		t.Fatalf("a rejected change modified the student: %+v", after)
 	}
 }
+
+type fakeAdmissionNumbers struct {
+	next  string
+	kind  string
+	calls int
+}
+
+func (f *fakeAdmissionNumbers) NextDocumentNumber(_ context.Context, _, _, _, kind string) (string, error) {
+	f.calls++
+	f.kind = kind
+	return f.next, nil
+}
+
+func TestCreateStudentUsesSavedAdmissionNumberWhenBlank(t *testing.T) {
+	svc, _ := testService()
+	issuer := &fakeAdmissionNumbers{next: "ADM-2026-0042"}
+	svc.AdmissionNumbers = issuer
+	created, err := svc.CreateStudent(context.Background(), testTenant, testBranch, testActor, StudentInput{
+		LegalName: "Learner Without Number",
+	})
+	if err != nil {
+		t.Fatalf("create with generated admission number: %v", err)
+	}
+	if created.AdmissionNumber != "ADM-2026-0042" || issuer.calls != 1 || issuer.kind != "admission" {
+		t.Fatalf("student = %+v issuer = %+v", created, issuer)
+	}
+	supplied, err := svc.CreateStudent(context.Background(), testTenant, testBranch, testActor, StudentInput{
+		AdmissionNumber: "MANUAL-7", LegalName: "Learner With Number",
+	})
+	if err != nil || supplied.AdmissionNumber != "MANUAL-7" || issuer.calls != 1 {
+		t.Fatalf("supplied number = %+v calls=%d err=%v", supplied, issuer.calls, err)
+	}
+}

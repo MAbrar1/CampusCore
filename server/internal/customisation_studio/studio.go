@@ -61,6 +61,11 @@ var defaultNumberingPatterns = map[string]string{
 	NumberingVoucher:   "VCH-{year}-{seq}",
 }
 
+// DefaultNumberingPattern returns the built-in pattern for one document kind.
+func DefaultNumberingPattern(kind string) string {
+	return defaultNumberingPatterns[kind]
+}
+
 // StepKinds is the canonical guided setup order.
 var StepKinds = []string{
 	StepCampus, StepClasses, StepSubjects, StepTeachers, StepFeePlans,
@@ -708,6 +713,80 @@ func validateConfigInput(in ConfigInput) (Config, error) {
 		NameLatin: nameLatin, NameUrdu: nameUrdu, Address: address, Footer: footer,
 	}
 	return cfg, nil
+}
+
+// Config returns the branch setup configuration. A branch with no saved
+// document gets the defaults: built-in numbering patterns, late fee off and an
+// empty receipt header.
+func (s *Service) Config(ctx context.Context, tenantID, branchID string) (Config, error) {
+	if err := s.requireStore(); err != nil {
+		return Config{}, err
+	}
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return Config{}, err
+	}
+	state, err := s.Store.Load(ctx, tenant, branch)
+	if err != nil {
+		return Config{}, err
+	}
+	ensureState(&state)
+	return state.Config, nil
+}
+
+// NumberingFormat returns the saved format for one document kind.
+func (s *Service) NumberingFormat(ctx context.Context, tenantID, branchID, kind string) (NumberingRule, error) {
+	if !knownNumbering(kind) {
+		return NumberingRule{}, fmt.Errorf("%w: numbering kind must be admission, receipt or voucher", ErrInvalid)
+	}
+	cfg, err := s.Config(ctx, tenantID, branchID)
+	if err != nil {
+		return NumberingRule{}, err
+	}
+	return cfg.Numbering[kind], nil
+}
+
+// NextDocumentNumber formats and advances the saved sequence for one document
+// kind. The state document is saved with its optimistic version, so two callers
+// cannot take the same sequence number; a lost version race reloads and retries.
+func (s *Service) NextDocumentNumber(ctx context.Context, tenantID, branchID, actorID, kind string) (string, error) {
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return "", err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return "", err
+	}
+	if !knownNumbering(kind) {
+		return "", fmt.Errorf("%w: numbering kind must be admission, receipt or voucher", ErrInvalid)
+	}
+	for attempt := 0; attempt < 5; attempt++ {
+		var number string
+		_, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
+			ensureConfig(&state.Config)
+			rule := state.Config.Numbering[kind]
+			if strings.TrimSpace(rule.Pattern) == "" {
+				rule.Pattern = defaultNumberingPatterns[kind]
+			}
+			if rule.NextNumber < 1 {
+				rule.NextNumber = 1
+			}
+			number = numberingExample(rule.Pattern, now.Year(), rule.NextNumber)
+			rule.NextNumber++
+			state.Config.Numbering[kind] = rule
+			addAudit(state, branch, actor, "number.allocated", kind, number, now)
+			return true, nil
+		})
+		if errors.Is(err, ErrConflict) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		return number, nil
+	}
+	return "", ErrConflict
 }
 
 // SaveConfig replaces the branch numbering formats, late-fee rule and receipt

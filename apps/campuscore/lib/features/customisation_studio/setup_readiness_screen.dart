@@ -1,4 +1,5 @@
 import 'package:campuscore_l10n/campuscore_l10n.dart';
+import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'setup_readiness_models.dart';
@@ -68,9 +69,9 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
 
   String _auto(Object? value) {
     final text = '${value ?? ''}';
-    if (text.isEmpty || Directionality.of(context) != TextDirection.rtl) {
-      return text;
-    }
+    if (text.isEmpty) return text;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    if (!rtl && !RegExp(r'[\u0600-\u06FF]').hasMatch(text)) return text;
     return '\u2068$text\u2069';
   }
 
@@ -248,7 +249,7 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
         return;
       }
       if (setupNumberingExample(pattern, next).isEmpty) {
-        _validationError(_l10n.setupNumberingInvalid('{seq}'));
+        _validationError(_l10n.setupNumberingInvalid(_ltr('{seq}')));
         return;
       }
       formats.add(
@@ -537,11 +538,24 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
     );
   }
 
+  bool _hasRtlText(String value) =>
+      RegExp(r'[\u0600-\u06FF]').hasMatch(value);
+
+  TextDirection _configFieldDirection(String key, String value) {
+    if (key == 'receipt-name-latin') return TextDirection.ltr;
+    if (key == 'receipt-name-urdu') return TextDirection.rtl;
+    return _hasRtlText(value)
+        ? TextDirection.rtl
+        : TextDirection.ltr;
+  }
+
   Widget _configField(
     String key,
     String label, {
     int maxLength = 200,
   }) {
+    final theme = Theme.of(context);
+    final urduName = key == 'receipt-name-urdu';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: TextField(
@@ -549,6 +563,18 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
         controller: _ctl(key),
         enabled: widget.canWrite && !_busy,
         maxLength: maxLength,
+        textDirection: _configFieldDirection(key, _ctl(key).text),
+        textAlign: _configFieldDirection(key, _ctl(key).text) ==
+                TextDirection.ltr
+            ? TextAlign.left
+            : TextAlign.right,
+        style: urduName
+            ? theme.textTheme.bodyLarge?.copyWith(
+                fontFamily: 'Noto Nastaliq Urdu',
+                fontFamilyFallback: CampusCoreTypography.urduFallbacks,
+                height: 1.9,
+              )
+            : null,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(labelText: label),
       ),
@@ -581,6 +607,8 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
                   controller: _ctl('numbering-$kind-pattern'),
                   enabled: widget.canWrite && !_busy,
                   maxLength: 80,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.left,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: _l10n.setupNumberingPattern,
@@ -605,7 +633,7 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
           ),
           Text(
             example.isEmpty
-                ? _l10n.setupNumberingInvalid('{seq}')
+                ? _l10n.setupNumberingInvalid(_ltr('{seq}'))
                 : _l10n.setupNumberingExample(_ltr(example)),
             key: Key('setup-numbering-$kind-example'),
             style: theme.textTheme.bodySmall,
@@ -751,9 +779,14 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
               ),
             if (urdu.isNotEmpty)
               Text(
-                _auto(urdu),
+                urdu,
                 key: const Key('setup-receipt-preview-name-urdu'),
-                style: theme.textTheme.titleMedium,
+                textDirection: TextDirection.rtl,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: 'Noto Nastaliq Urdu',
+                  fontFamilyFallback: CampusCoreTypography.urduFallbacks,
+                  height: 1.9,
+                ),
                 textAlign: TextAlign.center,
               ),
           ],
@@ -802,7 +835,7 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
             const SizedBox(height: 8),
             Text(_l10n.setupNumberingTitle, style: theme.textTheme.titleSmall),
             Text(
-              _l10n.setupNumberingHelp('{year}', '{seq}'),
+              _l10n.setupNumberingHelp(_ltr('{year}'), _ltr('{seq}')),
               style: theme.textTheme.bodySmall,
             ),
             for (final kind in setupNumberingKinds)
