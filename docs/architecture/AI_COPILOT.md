@@ -1,6 +1,6 @@
 # AI copilot architecture (module R)
 
-Status: plan validator `server/internal/aiplan` **VERIFIED** (Go tests). The prototype copilot is a **scripted demo** over sample data and uses no model. Provider adapters, semantic layer queries and the chat UI are prompts, not built.
+Status: plan validator `server/internal/aiplan` **VERIFIED** (Go tests). Semantic planner slice 1 `server/internal/semantic` **VERIFIED** for plan validation and query building (Go unit tests); its PostgreSQL executor and SQL are **STATIC**, not run against a database. The prototype copilot is a **scripted demo** over sample data and uses no model. Provider adapters (reuse `server/internal/ai`), audit of refusals, chat thread storage, HTTP routes and the chat UI are prompts, not built.
 
 ## Principle
 The model is a planner and writer, never a database user. It cannot see tables, run SQL, set scope, or perform money, marks or role changes.
