@@ -56,6 +56,9 @@ const (
 	MaxSequence = 999999999
 	// MaxAdmissionNumberLength matches the student admission number limit.
 	MaxAdmissionNumberLength = 40
+	// maxNumberAuditEvents caps retained number.allocated audit events per
+	// branch so the stored setup document does not grow with every document.
+	maxNumberAuditEvents = 100
 )
 
 // NumberingKinds is the canonical order of document numbering formats.
@@ -545,6 +548,33 @@ func addAudit(state *State, branch, actor, action, step, detail string, at time.
 		ID: newID(), Actor: actor, Action: action, BranchID: branch,
 		Step: step, Detail: detail, At: at.UTC().Format(time.RFC3339),
 	})
+	if action == "number.allocated" {
+		trimNumberAudit(state)
+	}
+}
+
+// trimNumberAudit drops the oldest number.allocated events beyond the cap and
+// keeps every other audit event.
+func trimNumberAudit(state *State) {
+	count := 0
+	for _, event := range state.Audit {
+		if event.Action == "number.allocated" {
+			count++
+		}
+	}
+	drop := count - maxNumberAuditEvents
+	if drop <= 0 {
+		return
+	}
+	kept := state.Audit[:0]
+	for _, event := range state.Audit {
+		if event.Action == "number.allocated" && drop > 0 {
+			drop--
+			continue
+		}
+		kept = append(kept, event)
+	}
+	state.Audit = kept
 }
 
 // Meter reads the branch setup document and computes the readiness meter.

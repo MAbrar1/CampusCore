@@ -473,6 +473,49 @@ func TestNextDocumentNumberUsesSavedPatternAndAdvances(t *testing.T) {
 	}
 }
 
+func TestNextDocumentNumberAuditIsCapped(t *testing.T) {
+	store, svc, _ := newService()
+	ctx := context.Background()
+	if _, err := svc.SaveStep(ctx, testTenant, testBranch, "admin-1", StepInput{
+		OperationID: "step-first", BranchID: testBranch, Step: StepCampus, Status: StatusDone,
+	}); err != nil {
+		t.Fatalf("save step: %v", err)
+	}
+	total := maxNumberAuditEvents + 5
+	for i := 0; i < total; i++ {
+		if _, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingVoucher); err != nil {
+			t.Fatalf("allocate %d: %v", i, err)
+		}
+	}
+	state, err := store.Load(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatalf("load state: %v", err)
+	}
+	numbers, steps := 0, 0
+	oldestDropped, newestKept := true, false
+	for _, event := range state.Audit {
+		switch event.Action {
+		case "number.allocated":
+			numbers++
+			if event.Detail == "VCH-2027-0001" {
+				oldestDropped = false
+			}
+			if event.Detail == "VCH-2027-0105" {
+				newestKept = true
+			}
+		case "step.done":
+			steps++
+		}
+	}
+	if numbers != maxNumberAuditEvents || steps != 1 || !oldestDropped || !newestKept {
+		t.Fatalf("audit cap: numbers=%d steps=%d oldestDropped=%v newestKept=%v", numbers, steps, oldestDropped, newestKept)
+	}
+	meter, err := svc.Meter(ctx, testTenant, testBranch)
+	if err != nil || meter.AuditCount != maxNumberAuditEvents+1 {
+		t.Fatalf("meter audit count = %d err=%v, want %d", meter.AuditCount, err, maxNumberAuditEvents+1)
+	}
+}
+
 func TestAdmissionNumberingLengthAndSequenceLimit(t *testing.T) {
 	_, svc, _ := newService()
 	ctx := context.Background()
