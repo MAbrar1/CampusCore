@@ -51,6 +51,7 @@ import (
 	"campuscore/server/internal/receiptblock"
 	"campuscore/server/internal/release"
 	"campuscore/server/internal/safety"
+	"campuscore/server/internal/semantic"
 	"campuscore/server/internal/serve"
 	"campuscore/server/internal/staff"
 	"campuscore/server/internal/stores"
@@ -676,7 +677,8 @@ func buildPublicAPI(log *slog.Logger) (*public.Server, error) {
 	return public.NewServer(store, log)
 }
 
-// buildAIAPI mounts the AI gateway and safeguards routes (FAM-17).
+// buildAIAPI mounts the AI gateway and safeguards routes (FAM-17) and the
+// read-only semantic query route (FAM-23).
 func buildAIAPI(log *slog.Logger) (*ai.Server, error) {
 	dbURL := databaseURL()
 	if dbURL == "" {
@@ -686,7 +688,18 @@ func buildAIAPI(log *slog.Logger) (*ai.Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ai.NewServer(store, log)
+	srv, err := ai.NewServer(store, log)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	executor, err := semantic.NewPostgres(dbURL)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	srv.Planner = &semantic.Planner{Executor: executor}
+	return srv, nil
 }
 
 // buildLifecycleAPI mounts the lifecycle, graduation and retention routes (FAM-18).

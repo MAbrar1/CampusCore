@@ -4735,6 +4735,24 @@ paths:
         '400': { description: invalid_request }
         '403': { description: permission_denied }
         '409': { description: ai_disabled, skill_not_found, skill_disabled, role_not_allowed, provider_unavailable, budget_exceeded, skill_budget_exceeded, user_budget_exceeded or operation_conflict }
+  /v1/ai/semantic/query:
+    post:
+      summary: Run one approved read-only metric with server scope; refusals are audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiSemanticQueryInput' }
+      responses:
+        '200':
+          description: Metric rows with sources, columns and row count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiSemanticResult' }
+        '400': { description: invalid_branch, invalid_request, unknown_metric, unknown_filter, refused_value, invalid_filter or invalid_limit }
+        '403': { description: permission_denied, out_of_scope, branch_scope or tenant_scope }
+        '409': { description: ai_disabled }
+        '503': { description: semantic_unavailable }
   /v1/ai/drafts/{draftId}/review:
     post:
       summary: Approve, edit or reject a pending AI draft; a reviewed draft cannot be reviewed twice
@@ -11193,6 +11211,30 @@ components:
         draft: { $ref: '#/components/schemas/AiDraft' }
         usage: { $ref: '#/components/schemas/AiUsageEntry' }
         budget: { $ref: '#/components/schemas/AiBudgetMeter' }
+    AiSemanticQueryInput:
+      type: object
+      required: [branchId, metric]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        metric: { type: string, enum: [student_count, attendance_summary, fee_collection_totals] }
+        filters:
+          type: object
+          additionalProperties: { type: string, maxLength: 120 }
+          description: Optional allowed filters for the metric; the server injects tenant and branch scope.
+        limit: { type: integer, minimum: 0 }
+    AiSemanticResult:
+      type: object
+      required: [metric, filters, limit, sources, columns, rows, rowCount]
+      additionalProperties: false
+      properties:
+        metric: { type: string }
+        filters: { type: object, additionalProperties: { type: string } }
+        limit: { type: integer, minimum: 1 }
+        sources: { type: array, items: { type: string } }
+        columns: { type: array, items: { type: string } }
+        rows: { type: array, items: { type: array, items: {} } }
+        rowCount: { type: integer, minimum: 0 }
     CostBranchTarget:
       type: object
       required: [id, code, name]

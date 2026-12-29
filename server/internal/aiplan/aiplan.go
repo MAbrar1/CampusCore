@@ -79,7 +79,7 @@ func (d Dictionary) Validate(p Plan, who Principal) (Checked, error) {
 		return Checked{}, fmt.Errorf("%w: %q", ErrUnknownMetric, p.Metric)
 	}
 
-	if m.Permission != "" && !who.Permissions[m.Permission] {
+	if m.Permission != "" && !who.Permissions[m.Permission] && !who.Permissions["*"] {
 		return Checked{}, fmt.Errorf("%w: %q", ErrPermission, m.Permission)
 	}
 

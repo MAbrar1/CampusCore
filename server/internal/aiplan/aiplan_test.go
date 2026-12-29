@@ -22,6 +22,12 @@ func TestUnknownMetricRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestWildcardPermissionAllowsAnyMetric(t *testing.T) {
+	who := Principal{TenantID: "t1", UserID: "u1", TenantAdmin: true, Permissions: map[string]bool{"*": true}}
+	if _, err := dict.Validate(Plan{Metric: "fee_dues"}, who); err != nil {
+		t.Fatalf("wildcard permission must allow the metric: %v", err)
+	}
+}
 func TestPermissionEnforced(t *testing.T) {
 	if _, err := dict.Validate(Plan{Metric: "fee_dues"}, teacher()); !errors.Is(err, ErrPermission) {
 		t.Fatal("teacher without fees.read must be refused", err)

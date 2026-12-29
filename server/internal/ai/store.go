@@ -154,6 +154,17 @@ func (m *MemoryStore) LoadOverview(_ context.Context, tenantID, branchID string)
 	return data, nil
 }
 
+func (m *MemoryStore) AppendAudit(_ context.Context, tenantID, branchID string, event AuditEvent) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if strings.TrimSpace(event.ID) == "" {
+		return fmt.Errorf("%w: audit id is required", ErrInvalid)
+	}
+	b := m.branch(branchKey(tenantID, branchID), true)
+	b.audit = append(b.audit, event)
+	return nil
+}
+
 func (m *MemoryStore) MonthlySpend(_ context.Context, tenantID, branchID, month, skill, actorID string) (int64, int64, int64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -692,6 +703,24 @@ func nullableText(value string) any {
 		return nil
 	}
 	return value
+}
+
+func (s *PostgresStore) AppendAudit(ctx context.Context, tenantID, branchID string, event AuditEvent) error {
+	if err := s.ready(); err != nil {
+		return err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
+		return err
+	}
+	if err := insertAuditTx(ctx, tx, tenantID, branchID, event); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *PostgresStore) CommitInvoke(ctx context.Context, tenantID, branchID string, req InvokeCommit) (InvokeResult, error) {

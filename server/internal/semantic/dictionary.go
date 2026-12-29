@@ -164,9 +164,15 @@ func (b *queryBuilder) branch(column string, checked aiplan.Checked) error {
 	return nil
 }
 
-func (b *queryBuilder) class(column string, checked aiplan.Checked) {
+// class matches a class label with or without its section, in the same forms
+// used by school notices: "Grade 5", "Grade 5 A" or "Grade 5-A".
+func (b *queryBuilder) class(gradeColumn, sectionColumn string, checked aiplan.Checked) {
+	match := func(value string) string {
+		arg := b.textArg(value)
+		return "lower(" + arg + "::text) IN (lower(" + gradeColumn + "), lower(btrim(" + gradeColumn + " || ' ' || " + sectionColumn + ")), lower(btrim(" + gradeColumn + " || '-' || " + sectionColumn + ")))"
+	}
 	if filter := strings.TrimSpace(checked.Filters["class"]); filter != "" {
-		b.add(column + " = " + b.textArg(filter))
+		b.add(match(filter))
 		return
 	}
 	if len(checked.Classes) == 0 {
@@ -174,9 +180,9 @@ func (b *queryBuilder) class(column string, checked aiplan.Checked) {
 	}
 	parts := make([]string, 0, len(checked.Classes))
 	for _, class := range checked.Classes {
-		parts = append(parts, b.textArg(class))
+		parts = append(parts, "("+match(class)+")")
 	}
-	b.add(column + " IN (" + strings.Join(parts, ", ") + ")")
+	b.add(strings.Join(parts, " OR "))
 }
 
 func dateFilter(checked aiplan.Checked, key string) (string, error) {
@@ -199,7 +205,7 @@ func studentCountQuery(checked aiplan.Checked) (string, []any, error) {
 	if err := b.branch("s.branch_id", checked); err != nil {
 		return "", nil, err
 	}
-	b.class("coalesce(s.class_label, '')", checked)
+	b.class("coalesce(s.class_label, '')", "coalesce(s.section_label, '')", checked)
 	limit := b.intArg(checked.Limit)
 	sqlText := `SELECT coalesce(s.class_label, '') AS class_label,
        coalesce(s.section_label, '') AS section_label,
@@ -220,7 +226,7 @@ func attendanceSummaryQuery(checked aiplan.Checked) (string, []any, error) {
 	if err := b.branch("e.branch_id", checked); err != nil {
 		return "", nil, err
 	}
-	b.class("coalesce(g.grade_label, '')", checked)
+	b.class("coalesce(g.grade_label, '')", "coalesce(g.section_label, '')", checked)
 	from, err := dateFilter(checked, "from")
 	if err != nil {
 		return "", nil, err

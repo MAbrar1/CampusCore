@@ -14,8 +14,10 @@ import (
 	"net/http"
 	"strings"
 
+	"campuscore/server/internal/aiplan"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/policy"
+	"campuscore/server/internal/semantic"
 )
 
 const maxBodyBytes = 1 << 20
@@ -23,6 +25,7 @@ const maxBodyBytes = 1 << 20
 // Server mounts the AI governance routes.
 type Server struct {
 	Service *Service
+	Planner *semantic.Planner
 	log     *slog.Logger
 }
 
@@ -43,7 +46,187 @@ func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/ai/providers", s.upsertProvider)
 	mux.HandleFunc("POST /v1/ai/skills", s.upsertSkill)
 	mux.HandleFunc("POST /v1/ai/gateway/invoke", s.invoke)
+	mux.HandleFunc("POST /v1/ai/semantic/query", s.semanticQuery)
 	mux.HandleFunc("POST /v1/ai/drafts/{draftId}/review", s.reviewDraft)
+}
+
+// semanticQueryInput is a proposed plan from a model or client. The server
+// validates it against the approved metric dictionary and the caller's scope
+// before any query runs.
+type semanticQueryInput struct {
+	BranchID string            `json:"branchId"`
+	Metric   string            `json:"metric"`
+	Filters  map[string]string `json:"filters,omitempty"`
+	Limit    int               `json:"limit,omitempty"`
+}
+
+func semanticRefusalCode(err error) string {
+	switch {
+	case errors.Is(err, aiplan.ErrUnknownMetric):
+		return "unknown_metric"
+	case errors.Is(err, aiplan.ErrUnknownFilter):
+		return "unknown_filter"
+	case errors.Is(err, aiplan.ErrPermission):
+		return "permission_denied"
+	case errors.Is(err, aiplan.ErrMissingTenant):
+		return "tenant_scope"
+	case errors.Is(err, aiplan.ErrOutOfScope):
+		return "out_of_scope"
+	case errors.Is(err, aiplan.ErrSuspiciousValue):
+		return "refused_value"
+	case errors.Is(err, aiplan.ErrValueTooLong), errors.Is(err, semantic.ErrInvalidFilter):
+		return "invalid_filter"
+	case errors.Is(err, aiplan.ErrTooManyRows), errors.Is(err, aiplan.ErrInvalidLimit):
+		return "invalid_limit"
+	case errors.Is(err, semantic.ErrInvalidScope):
+		return "invalid_scope"
+	case errors.Is(err, semantic.ErrNoDatabase):
+		return "semantic_unavailable"
+	default:
+		return "internal_error"
+	}
+}
+
+func semanticStatus(code string) int {
+	switch code {
+	case "permission_denied", "tenant_scope", "out_of_scope":
+		return http.StatusForbidden
+	case "unknown_metric", "unknown_filter", "refused_value", "invalid_filter", "invalid_limit", "invalid_scope":
+		return http.StatusBadRequest
+	case "semantic_unavailable":
+		return http.StatusServiceUnavailable
+	default:
+		return http.StatusInternalServerError
+	}
+}
+
+func semanticPrincipal(r *http.Request, tenantID string) aiplan.Principal {
+	who := aiplan.Principal{TenantID: tenantID}
+	p := httpx.PrincipalFrom(r.Context())
+	if p == nil {
+		return who
+	}
+	who.UserID = strings.TrimSpace(p.Subject)
+	who.TenantAdmin = p.Admin
+	who.Permissions = make(map[string]bool, len(p.Permissions))
+	for _, perm := range p.Permissions {
+		if trimmed := strings.TrimSpace(perm); trimmed != "" {
+			who.Permissions[trimmed] = true
+		}
+	}
+	who.BranchIDs = make(map[string]bool, len(p.Branches))
+	for _, branch := range p.Branches {
+		trimmed := strings.TrimSpace(branch)
+		if trimmed == "*" {
+			who.TenantAdmin = true
+			continue
+		}
+		if trimmed != "" {
+			who.BranchIDs[strings.ToLower(trimmed)] = true
+		}
+	}
+	return who
+}
+
+func (s *Server) semanticQuery(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r, ActionUse)
+	if !ok {
+		return
+	}
+	var body semanticQueryInput
+	if !decode(w, r, &body) {
+		return
+	}
+	branch, ok := branchScope(w, r, body.BranchID)
+	if !ok {
+		return
+	}
+	branch = strings.ToLower(strings.TrimSpace(branch))
+	actor := subject(r)
+	audit := func(action, detail string) error {
+		return s.Service.Store.AppendAudit(r.Context(), tenant, branch, AuditEvent{
+			ID: newID(), Actor: actor, Action: action, Detail: detail, At: s.Service.now(),
+		})
+	}
+	refuse := func(err error) {
+		code := semanticRefusalCode(err)
+		if auditErr := audit("ai.semantic.refused", "reason="+code); auditErr != nil && s.log != nil {
+			s.log.Error("ai semantic refusal audit failed", "kind", fmt.Sprintf("%T", auditErr))
+		}
+		s.failSemantic(w, err)
+	}
+	if s.Planner == nil || s.Planner.Executor == nil {
+		s.failSemantic(w, semantic.ErrNoDatabase)
+		return
+	}
+	state, err := s.Service.Store.LoadConfig(r.Context(), tenant, branch)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	ensureState(&state)
+	if state.Settings.KillSwitch {
+		if auditErr := audit("ai.semantic.refused", "reason=ai_disabled"); auditErr != nil && s.log != nil {
+			s.log.Error("ai semantic refusal audit failed", "kind", fmt.Sprintf("%T", auditErr))
+		}
+		s.fail(w, rule("ai_disabled", "AI is switched off for this school. Screens work without AI."))
+		return
+	}
+	plan := aiplan.Plan{
+		Metric:  strings.TrimSpace(body.Metric),
+		Filters: make(map[string]string, len(body.Filters)+1),
+		Limit:   body.Limit,
+	}
+	for key, value := range body.Filters {
+		plan.Filters[strings.TrimSpace(key)] = strings.TrimSpace(value)
+	}
+	if requested := strings.ToLower(strings.TrimSpace(plan.Filters["branch"])); requested != "" && requested != branch {
+		refuse(aiplan.ErrOutOfScope)
+		return
+	}
+	plan.Filters["branch"] = branch
+	result, err := s.Planner.Run(r.Context(), plan, semanticPrincipal(r, tenant))
+	if err != nil {
+		refuse(err)
+		return
+	}
+	if err := audit("ai.semantic.query", "metric="+result.Metric); err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (s *Server) failSemantic(w http.ResponseWriter, err error) {
+	code := semanticRefusalCode(err)
+	detail := "The semantic query could not be completed."
+	switch code {
+	case "unknown_metric":
+		detail = "That metric is not in the approved dictionary."
+	case "unknown_filter":
+		detail = "A filter is not allowed for this metric."
+	case "permission_denied":
+		detail = "You do not have permission for this metric."
+	case "tenant_scope":
+		detail = "A tenant token is required."
+	case "out_of_scope":
+		detail = "The requested branch or class is outside your scope."
+	case "refused_value":
+		detail = "A filter value looks like an instruction or query, not data."
+	case "invalid_filter":
+		detail = "A filter value has an invalid shape."
+	case "invalid_limit":
+		detail = "The requested row limit is not allowed."
+	case "invalid_scope":
+		detail = "The server scope is not valid."
+	case "semantic_unavailable":
+		detail = "The semantic query service is not configured on this server."
+	default:
+		if s.log != nil {
+			s.log.Error("ai semantic route failure", "kind", fmt.Sprintf("%T", err))
+		}
+	}
+	writeProblem(w, semanticStatus(code), code, detail)
 }
 
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) {

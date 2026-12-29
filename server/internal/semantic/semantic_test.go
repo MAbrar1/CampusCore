@@ -87,6 +87,9 @@ func TestPrepareInjectsServerScope(t *testing.T) {
 	if !strings.Contains(query.SQL, "s.branch_id = $2::uuid") || !strings.Contains(query.SQL, "s.tenant_id = $1::uuid") {
 		t.Fatalf("scope predicates missing: %s", query.SQL)
 	}
+	if !strings.Contains(query.SQL, "coalesce(s.section_label, '')") {
+		t.Fatalf("class label with section missing: %s", query.SQL)
+	}
 }
 
 func TestClassScopeAppliesWithoutModelFilter(t *testing.T) {
@@ -95,7 +98,7 @@ func TestClassScopeAppliesWithoutModelFilter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("prepare: %v", err)
 	}
-	if !strings.Contains(query.SQL, "coalesce(g.grade_label, '') IN ($") {
+	if !strings.Contains(query.SQL, "coalesce(g.grade_label, '')") || !strings.Contains(query.SQL, "coalesce(g.section_label, '')") || !strings.Contains(query.SQL, "::text) IN (") {
 		t.Fatalf("class scope missing: %s", query.SQL)
 	}
 	found := false

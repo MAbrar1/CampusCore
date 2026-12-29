@@ -108,6 +108,16 @@ func TestPostgresAIPersistenceReplayBudgetAndRLS(t *testing.T) {
 	if (now.Format("2006-01")) != overview.Budget.Month {
 		t.Fatalf("budget month: %+v", overview.Budget)
 	}
+	// Semantic refusals and answers append to the same append-only audit trail.
+	if err := store.AppendAudit(ctx, tenant, branch, AuditEvent{
+		ID: newID(), Actor: "principal-pg", Action: "ai.semantic.refused", Detail: "reason=unknown_metric", At: now,
+	}); err != nil {
+		t.Fatalf("append audit: %v", err)
+	}
+	afterAudit, err := reloaded.Overview(ctx, tenant, branch, "auditor-pg")
+	if err != nil || afterAudit.AuditCount != overview.AuditCount+1 {
+		t.Fatalf("audit count after append: %d want %d err=%v", afterAudit.AuditCount, overview.AuditCount+1, err)
+	}
 
 	// Hard cap persisted: a cap equal to the spend blocks the next call.
 	if _, err := svc.ConfigureSettings(ctx, tenant, branch, "principal-pg", SettingsInput{
