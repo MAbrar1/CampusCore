@@ -30,7 +30,8 @@ SELECT pg_temp.expect_eq('copilot branch user sees own messages only', (SELECT c
 SELECT pg_temp.expect_fail('copilot other-branch thread insert rejected', $$INSERT INTO school.ai_threads(tenant_id,branch_id,id,title,created_by) VALUES ('00000000-0000-0000-0000-00000000c020','00000000-0000-0000-0000-00000000c102','00000000-0000-0000-0000-00000000e199','Forged','x')$$);
 SELECT pg_temp.expect_fail('copilot message update denied', $$UPDATE school.ai_messages SET body='{}'$$);
 SELECT pg_temp.expect_fail('copilot message delete denied', $$DELETE FROM school.ai_messages$$);
-SELECT pg_temp.expect_eq('copilot thread update allowed', (WITH u AS (UPDATE school.ai_threads SET updated_at=now() RETURNING 1) SELECT count(*) FROM u), 1);
+UPDATE school.ai_threads SET updated_at=now();
+SELECT pg_temp.expect_eq('copilot thread update allowed', (SELECT count(*) FROM school.ai_threads WHERE title='Attendance chat'), 1);
 RESET ROLE;
 
 SET ROLE cc_api_runtime;

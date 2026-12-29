@@ -849,7 +849,7 @@ func loadThreadTx(ctx context.Context, tx *sql.Tx, tenant, branch, threadID stri
 	rows, err := tx.QueryContext(ctx, `
 		SELECT id::text, role, body, created_at FROM school.ai_messages
 		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND thread_id = $3::uuid
-		ORDER BY created_at, id`, tenant, branch, threadID)
+		ORDER BY created_at, seq, id`, tenant, branch, threadID)
 	if err != nil {
 		return Thread{}, err
 	}
@@ -976,7 +976,15 @@ func (s *PostgresStore) SaveThreadTurn(ctx context.Context, tenantID, branchID, 
 			return Thread{}, err
 		}
 	}
+	var seq int64
+	if err := tx.QueryRowContext(ctx, `
+		SELECT COALESCE(MAX(seq), 0) FROM school.ai_messages
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND thread_id = $3::uuid`,
+		tenantID, branchID, id).Scan(&seq); err != nil {
+		return Thread{}, err
+	}
 	for _, message := range messages {
+		seq++
 		msgID := strings.TrimSpace(message.ID)
 		if msgID == "" {
 			msgID = newID()
@@ -991,9 +999,9 @@ func (s *PostgresStore) SaveThreadTurn(ctx context.Context, tenantID, branchID, 
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO school.ai_messages
-			  (tenant_id, branch_id, thread_id, id, role, body, created_at)
-			VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6::jsonb, $7::timestamptz)`,
-			tenantID, branchID, id, msgID, message.Role, body, at); err != nil {
+			  (tenant_id, branch_id, thread_id, id, role, body, created_at, seq)
+			VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6::jsonb, $7::timestamptz, $8)`,
+			tenantID, branchID, id, msgID, message.Role, body, at, seq); err != nil {
 			return Thread{}, err
 		}
 	}
