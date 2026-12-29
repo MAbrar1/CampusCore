@@ -6,8 +6,10 @@
 package imports
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -43,22 +45,64 @@ func NewServer(store Store, logger *slog.Logger) (*Server, error) {
 	}, nil
 }
 
-// Mount registers the preview, commit and undo routes.
+// Mount registers the analyze, preview, commit and undo routes.
 func (s *Server) Mount(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/imports/students/analyze", s.analyze)
 	mux.HandleFunc("POST /v1/imports/students/preview", s.preview)
 	mux.HandleFunc("POST /v1/imports/students/commit", s.commit)
 	mux.HandleFunc("POST /v1/imports/students/undo", s.undo)
 }
 
 type importBody struct {
-	BranchID string            `json:"branchId"`
-	CSV      string            `json:"csv"`
-	Mapping  map[string]string `json:"mapping"`
+	BranchID          string            `json:"branchId"`
+	CSV               string            `json:"csv"`
+	SpreadsheetBase64 string            `json:"spreadsheetBase64"`
+	Mapping           map[string]string `json:"mapping"`
 }
 
-type undoBody struct {
+type undoImportBody struct {
 	BranchID string `json:"branchId"`
 	BundleID string `json:"bundleId"`
+}
+
+func (b importBody) table() (sheet, string, error) {
+	csvText := b.CSV
+	spreadsheet := strings.TrimSpace(b.SpreadsheetBase64)
+	if strings.TrimSpace(csvText) != "" && spreadsheet != "" {
+		return sheet{}, "", fmt.Errorf("%w: send csv or spreadsheetBase64, not both", ErrFile)
+	}
+	if spreadsheet != "" {
+		raw, err := base64.StdEncoding.DecodeString(spreadsheet)
+		if err != nil {
+			return sheet{}, "", fmt.Errorf("%w: spreadsheetBase64 is not valid base64", ErrFile)
+		}
+		table, err := parseXLSX(raw)
+		return table, "xlsx", err
+	}
+	if strings.TrimSpace(csvText) == "" {
+		return sheet{}, "", fmt.Errorf("%w: csv or spreadsheetBase64 is required", ErrFile)
+	}
+	table, err := parseCSV(strings.NewReader(csvText))
+	return table, "csv", err
+}
+
+func (s *Server) analyze(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.authorize(w, r); !ok {
+		return
+	}
+	var body importBody
+	if !decodeImport(w, r, &body) {
+		return
+	}
+	if _, ok := branchScope(w, r, body.BranchID); !ok {
+		return
+	}
+	table, format, err := body.table()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, analysisFor(format, table, table.mergedCells))
 }
 
 func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +111,31 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) commit(w http.ResponseWriter, r *http.Request) {
 	s.handle(w, r, true)
+}
+
+func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r)
+	if !ok {
+		return
+	}
+	var body undoImportBody
+	if !decodeImport(w, r, &body) {
+		return
+	}
+	branch, ok := branchScope(w, r, body.BranchID)
+	if !ok {
+		return
+	}
+	if strings.TrimSpace(body.BundleID) == "" {
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "bundleId is required.")
+		return
+	}
+	result, err := s.Importer.Undo(r.Context(), tenant, branch, subjectID(r), body.BundleID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) handle(w http.ResponseWriter, r *http.Request, commit bool) {
@@ -82,14 +151,16 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, commit bool) {
 	if !ok {
 		return
 	}
-	var (
-		report Report
-		err    error
-	)
+	table, _, err := body.table()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var report Report
 	if commit {
-		report, err = s.Importer.CommitAs(r.Context(), tenant, branch, subjectOf(r), strings.NewReader(body.CSV), body.Mapping)
+		report, err = s.Importer.CommitTable(r.Context(), tenant, branch, subjectID(r), table, body.Mapping)
 	} else {
-		report, err = s.Importer.Preview(r.Context(), tenant, branch, strings.NewReader(body.CSV), body.Mapping)
+		report, err = s.Importer.PreviewTable(r.Context(), tenant, branch, table, body.Mapping)
 	}
 	if err != nil {
 		s.fail(w, err)
@@ -98,28 +169,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, commit bool) {
 	writeJSON(w, http.StatusOK, report)
 }
 
-func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
-	tenant, ok := s.authorize(w, r)
-	if !ok {
-		return
-	}
-	var body undoBody
-	if !decodeImport(w, r, &body) {
-		return
-	}
-	branch, ok := branchScope(w, r, body.BranchID)
-	if !ok {
-		return
-	}
-	result, err := s.Importer.Undo(r.Context(), tenant, branch, subjectOf(r), body.BundleID)
-	if err != nil {
-		s.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, result)
-}
-
-func subjectOf(r *http.Request) string {
+func subjectID(r *http.Request) string {
 	if p := httpx.PrincipalFrom(r.Context()); p != nil {
 		return strings.TrimSpace(p.Subject)
 	}
@@ -188,12 +238,14 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrMapping):
 		writeProblem(w, http.StatusBadRequest, "invalid_mapping", err.Error())
+	case errors.Is(err, ErrBundle):
+		writeProblem(w, http.StatusNotFound, "not_found", "The undo bundle was not found in this branch.")
+	case errors.Is(err, ErrUndoConflict):
+		writeProblem(w, http.StatusConflict, "bundle_already_undone", "The undo bundle was already undone.")
+	case errors.Is(err, ErrInvalid):
+		writeProblem(w, http.StatusBadRequest, "invalid_request", strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 	case errors.Is(err, ErrFile):
 		writeProblem(w, http.StatusBadRequest, "invalid_csv", err.Error())
-	case errors.Is(err, ErrUndo):
-		writeProblem(w, http.StatusBadRequest, "invalid_undo", err.Error())
-	case errors.Is(err, ErrNotFound):
-		writeProblem(w, http.StatusNotFound, "not_found", "The import undo bundle was not found in this branch.")
 	case errors.Is(err, ErrScope):
 		writeProblem(w, http.StatusBadRequest, "invalid_scope", "Tenant and branch are required and must be valid ids.")
 	case errors.Is(err, ErrStore):

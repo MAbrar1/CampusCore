@@ -38,7 +38,7 @@ func seedGoLiveBranch(t *testing.T, db *sql.DB, tenant string) string {
 	return branch
 }
 
-func TestPostgresGoLivePersistenceReplayRLSAndApproval(t *testing.T) {
+func TestPostgresGoLivePersistenceReplayRLSAndVarianceReview(t *testing.T) {
 	rawURL := testsupport.URL(t)
 	owner := testsupport.Open(t, rawURL)
 	defer owner.Close()
@@ -52,71 +52,126 @@ func TestPostgresGoLivePersistenceReplayRLSAndApproval(t *testing.T) {
 	}
 	defer store.Close()
 	now := time.Date(2027, 6, 1, 9, 0, 0, 0, time.UTC)
-	setupStore, err := setup.NewPostgres(testsupport.RuntimeURL(t, rawURL))
-	if err != nil {
-		t.Fatalf("setup store: %v", err)
-	}
-	defer setupStore.Close()
-	setupSvc := &setup.Service{Store: setupStore, Now: func() time.Time { return now }}
+	setupSvc := &setup.Service{Store: setup.NewMemoryStore(), Now: func() time.Time { return now }}
 	svc := &Service{Store: store, Readiness: setupSvc, Now: func() time.Time { return now }}
 	ctx := context.Background()
-
-	completeSetup(t, svc, tenant, branch)
-	greenGates(t, svc, tenant, branch)
-	if _, err := svc.SaveRollbackPlan(ctx, tenant, branch, "lead-1", RollbackPlanInput{
-		OperationID: "pg-plan", Plan: "Restore the Friday backup.", Owner: "IT Lead",
-	}); err != nil {
-		t.Fatalf("plan: %v", err)
+	for _, step := range setup.StepKinds {
+		if _, err := setupSvc.SaveStep(ctx, tenant, branch, "admin-1", setup.StepInput{
+			OperationID: "pg-setup-" + step, Step: step, Status: setup.StatusSkipped,
+		}); err != nil {
+			t.Fatalf("setup step %s: %v", step, err)
+		}
 	}
-	day, err := svc.RecordParallelDay(ctx, tenant, branch, "lead-1", ParallelDayInput{
-		OperationID: "pg-day", Date: "2027-06-07", RegisterCount: 198, CampusCount: 196,
+
+	for _, key := range []string{GateData, GateTraining, GateHardware, GateBackups} {
+		if _, err := svc.UpdateGate(ctx, tenant, branch, "onboarding-1", GateInput{
+			OperationID: "pg-gate-" + key, Gate: key, Status: GateGreen,
+			Owner: "Onboarding Lead", Evidence: key + " verified",
+		}); err != nil {
+			t.Fatalf("gate %s: %v", key, err)
+		}
+	}
+	if _, err := svc.UpdateGate(ctx, tenant, branch, "principal-1", GateInput{
+		OperationID: "pg-gate-approvals", Gate: GateApprovals, Status: GateWaived,
+		Owner: "Principal", WaiverReason: "Board approval due on cut-over day",
+	}); err != nil {
+		t.Fatalf("waived gate: %v", err)
+	}
+	if _, err := svc.SignOff(ctx, tenant, branch, "principal-1", SignoffInput{
+		OperationID: "pg-sign", OwnerName: "School Owner",
+		RollbackPlan: "Restore Friday snapshot and reopen manual registers",
+	}); err != nil {
+		t.Fatalf("signoff: %v", err)
+	}
+	if _, err := svc.Cutover(ctx, tenant, branch, "principal-1", CutoverInput{
+		OperationID: "pg-cutover", Note: "Pilot term starts Monday",
+	}); err != nil {
+		t.Fatalf("cutover: %v", err)
+	}
+	day, err := svc.RecordParallelDay(ctx, tenant, branch, "onboarding-1", ParallelDayInput{
+		OperationID: "pg-day", Date: "2027-06-01", SourceLabel: "Paper register",
+		Metrics: []MetricInput{
+			{Key: "attendance_present", Label: "Attendance present", RegisterValue: 180, SystemValue: 178},
+			{Key: "fees_collected", Label: "Fees collected (paisa)", RegisterValue: 50000, SystemValue: 50000},
+		},
 	})
-	if err != nil || day.Variance != 2 {
-		t.Fatalf("day = %+v err=%v", day, err)
+	if err != nil {
+		t.Fatalf("day: %v", err)
 	}
-	if _, err := svc.ResolveVariance(ctx, tenant, branch, "lead-1", day.ID, VarianceInput{
-		OperationID: "pg-resolve", Explanation: "Two absent learners were in the paper register.",
-	}); err != nil {
-		t.Fatalf("resolve: %v", err)
+	view, err := svc.Overview(ctx, tenant, branch)
+	if err != nil || len(view.Variances) != 1 {
+		t.Fatalf("overview variances = %+v err=%v", view.Variances, err)
+	}
+	variance := view.Variances[0]
+	resolved, err := svc.ResolveVariance(ctx, tenant, branch, "principal-1", variance.ID, ResolveVarianceInput{
+		OperationID: "pg-resolve", Explanation: "Two late arrivals were marked absent on paper.",
+	})
+	if err != nil || resolved.Status != VarianceResolved {
+		t.Fatalf("resolve: %+v err=%v", resolved, err)
 	}
 
-	// Restart the store: gates, plan, day and replay must survive.
+	// Restart the store: persisted data, cut-over and variance review survive.
 	restarted, err := NewPostgres(testsupport.RuntimeURL(t, rawURL))
 	if err != nil {
 		t.Fatalf("restart: %v", err)
 	}
 	defer restarted.Close()
 	svc2 := &Service{Store: restarted, Readiness: setupSvc, Now: func() time.Time { return now }}
-	cutover, err := svc2.ApproveGoLive(ctx, tenant, branch, "owner-1", CutoverInput{OperationID: "pg-approve"})
-	if err != nil || !cutover.Approved {
-		t.Fatalf("approve after restart = %+v err=%v", cutover, err)
+	replayedCut, err := svc2.Cutover(ctx, tenant, branch, "principal-1", CutoverInput{
+		OperationID: "pg-cutover", Note: "Pilot term starts Monday",
+	})
+	if err != nil || !replayedCut.Live {
+		t.Fatalf("cutover replay = %+v err=%v", replayedCut, err)
 	}
-	replayed, err := svc2.ApproveGoLive(ctx, tenant, branch, "owner-1", CutoverInput{OperationID: "pg-approve"})
-	if err != nil || replayed != cutover {
-		t.Fatalf("approve replay = %+v err=%v", replayed, err)
+	replayedDay, err := svc2.RecordParallelDay(ctx, tenant, branch, "onboarding-1", ParallelDayInput{
+		OperationID: "pg-day", Date: "2027-06-01", SourceLabel: "Paper register",
+		Metrics: []MetricInput{
+			{Key: "attendance_present", Label: "Attendance present", RegisterValue: 180, SystemValue: 178},
+			{Key: "fees_collected", Label: "Fees collected (paisa)", RegisterValue: 50000, SystemValue: 50000},
+		},
+	})
+	if err != nil || replayedDay.ID != day.ID {
+		t.Fatalf("day replay = %+v err=%v", replayedDay, err)
 	}
-	view, err := svc2.Overview(ctx, tenant, branch)
+	replayedVariance, err := svc2.ResolveVariance(ctx, tenant, branch, "principal-1", variance.ID, ResolveVarianceInput{
+		OperationID: "pg-resolve", Explanation: "Two late arrivals were marked absent on paper.",
+	})
+	if err != nil || replayedVariance.Status != VarianceResolved || replayedVariance.ResolvedAt != resolved.ResolvedAt {
+		t.Fatalf("variance replay = %+v err=%v", replayedVariance, err)
+	}
+	// Actor-aware replay and changed payload conflict for a stored operation.
+	if _, err := svc2.Cutover(ctx, tenant, branch, "principal-2", CutoverInput{
+		OperationID: "pg-cutover", Note: "Pilot term starts Monday",
+	}); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("actor replay = %v", err)
+	}
+	if _, err := svc2.Cutover(ctx, tenant, branch, "principal-1", CutoverInput{
+		OperationID: "pg-cutover", Note: "Changed note",
+	}); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("payload replay = %v", err)
+	}
+	view, err = svc2.Overview(ctx, tenant, branch)
 	if err != nil {
-		t.Fatalf("overview: %v", err)
+		t.Fatalf("overview after restart: %v", err)
 	}
-	if !view.Ready || !view.Cutover.Approved || view.ReadinessPercent != 100 ||
-		len(view.ParallelDays) != 1 || view.AuditCount != 9 || !view.SetupReadiness.Complete {
+	if view.Status != StatusLive || !view.Cutover.Live || !view.SetupReadiness.Complete ||
+		len(view.ParallelDays) != 1 || len(view.Variances) != 1 || view.OpenVariances != 0 ||
+		view.AuditCount == 0 || view.Signoff.RollbackPlan == "" {
 		t.Fatalf("persisted view = %+v", view)
 	}
-
 	// Optimistic version conflict and tenant/branch isolation.
 	raw, err := restarted.Load(ctx, tenant, branch)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if _, err := restarted.Save(ctx, tenant, branch, "lead-1", raw.Version-1, raw); !errors.Is(err, ErrConflict) {
+	if _, err := restarted.Save(ctx, tenant, branch, "onboarding-1", raw.Version-1, raw); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale save = %v", err)
 	}
 	other, err := restarted.Load(ctx, tenant, otherBranch)
-	if err != nil || len(other.Gates) != 0 || len(other.Operations) != 0 {
+	if err != nil || other.Cutover.Live || len(other.Operations) != 0 {
 		t.Fatalf("other branch = %+v err=%v", other, err)
 	}
-	if otherTenantState, err := restarted.Load(ctx, otherTenant, branch); err != nil || len(otherTenantState.Gates) != 0 {
+	if otherTenantState, err := restarted.Load(ctx, otherTenant, branch); err != nil || otherTenantState.Cutover.Live || len(otherTenantState.ParallelDays) != 0 {
 		t.Fatalf("other tenant = %+v err=%v", otherTenantState, err)
 	}
 

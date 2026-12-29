@@ -1,8 +1,9 @@
-/// Bulk student import models for DAY-02.
+/// Bulk student import models for DAY-02 and Z-01.
 ///
 /// The server returns a preview report and a commit report with the same shape.
 /// Errors carry the 1-based file row so the wizard can show or download the
-/// failed rows without blocking the valid ones.
+/// failed rows without blocking the valid ones. A commit also returns one undo
+/// bundle that can reverse exactly the rows it wrote.
 const Map<String, String> importFields = <String, String>{
   'admission_number': 'Admission number (required)',
   'legal_name': 'Legal name (required)',
@@ -17,6 +18,119 @@ const Map<String, String> importFields = <String, String>{
 const String importTemplateCsv =
     'admission_number,legal_name,call_name,urdu_name,academic_year,class_label,section_label,roll_number\n';
 
+/// One CSV or XLSX source. Exactly one field is filled.
+class ImportPayload {
+  const ImportPayload.csv(this.csv) : spreadsheetBase64 = '';
+  const ImportPayload.spreadsheet(this.spreadsheetBase64) : csv = '';
+
+  final String csv;
+  final String spreadsheetBase64;
+
+  bool get isSpreadsheet => spreadsheetBase64.isNotEmpty;
+
+  Map<String, Object?> toJson() => isSpreadsheet
+      ? <String, Object?>{'spreadsheetBase64': spreadsheetBase64}
+      : <String, Object?>{'csv': csv};
+}
+
+class ImportSuggestion {
+  const ImportSuggestion({
+    required this.source,
+    required this.target,
+    required this.confidence,
+  });
+
+  final String source;
+  final String target;
+  final String confidence;
+
+  factory ImportSuggestion.fromJson(Map<String, Object?> raw) =>
+      ImportSuggestion(
+        source: _text(raw['source']),
+        target: _text(raw['target']),
+        confidence: _text(raw['confidence']),
+      );
+}
+
+/// Header analysis returned before any preview or commit.
+class ImportAnalysis {
+  const ImportAnalysis({
+    required this.format,
+    required this.headers,
+    required this.suggestions,
+    required this.missingRequired,
+    required this.mergedCells,
+  });
+
+  final String format;
+  final List<String> headers;
+  final List<ImportSuggestion> suggestions;
+  final List<String> missingRequired;
+  final int mergedCells;
+
+  factory ImportAnalysis.fromJson(Map<String, Object?> raw) {
+    final rawHeaders = raw['headers'];
+    final rawSuggestions = raw['suggestions'];
+    final rawMissing = raw['missingRequired'];
+    return ImportAnalysis(
+      format: _text(raw['format']),
+      headers: <String>[
+        if (rawHeaders is List)
+          for (final item in rawHeaders)
+            if (item != null && '$item'.trim().isNotEmpty) '$item'.trim(),
+      ],
+      suggestions: <ImportSuggestion>[
+        if (rawSuggestions is List)
+          for (final item in rawSuggestions)
+            if (item is Map)
+              ImportSuggestion.fromJson(Map<String, Object?>.from(item)),
+      ],
+      missingRequired: <String>[
+        if (rawMissing is List)
+          for (final item in rawMissing)
+            if (item != null && '$item'.trim().isNotEmpty) '$item'.trim(),
+      ],
+      mergedCells: _int(raw['mergedCells']),
+    );
+  }
+}
+
+class ImportUndoBundle {
+  const ImportUndoBundle({
+    required this.id,
+    required this.status,
+    required this.importedRows,
+    this.removedRows = 0,
+    this.createdBy = '',
+    this.createdAt = '',
+    this.undoneBy = '',
+    this.undoneAt = '',
+  });
+
+  final String id;
+  final String status;
+  final int importedRows;
+  final int removedRows;
+  final String createdBy;
+  final String createdAt;
+  final String undoneBy;
+  final String undoneAt;
+
+  bool get active => status == 'active';
+
+  factory ImportUndoBundle.fromJson(Map<String, Object?> raw) =>
+      ImportUndoBundle(
+        id: _text(raw['id']),
+        status: _text(raw['status']),
+        importedRows: _int(raw['importedRows']),
+        removedRows: _int(raw['removedRows']),
+        createdBy: _text(raw['createdBy']),
+        createdAt: _text(raw['createdAt']),
+        undoneBy: _text(raw['undoneBy']),
+        undoneAt: _text(raw['undoneAt']),
+      );
+}
+
 class ImportRowError {
   const ImportRowError({
     required this.row,
@@ -29,10 +143,10 @@ class ImportRowError {
   final String reason;
 
   factory ImportRowError.fromJson(Map<String, Object?> raw) => ImportRowError(
-        row: _int(raw['row']),
-        admissionNumber: _text(raw['admissionNumber']),
-        reason: _text(raw['reason']),
-      );
+    row: _int(raw['row']),
+    admissionNumber: _text(raw['admissionNumber']),
+    reason: _text(raw['reason']),
+  );
 }
 
 class ImportReport {
@@ -46,8 +160,7 @@ class ImportReport {
     required this.failedRows,
     required this.chunks,
     required this.errors,
-    this.undoBundleId = '',
-    this.suggestions = const <String, String>{},
+    this.undoBundle,
   });
 
   final bool dryRun;
@@ -59,17 +172,11 @@ class ImportReport {
   final int failedRows;
   final int chunks;
   final List<ImportRowError> errors;
-
-  /// Bundle that can undo this commit. Empty for a preview or a re-run that
-  /// imported no new rows.
-  final String undoBundleId;
-
-  /// Mapping suggestions returned by the server for the file headers.
-  final Map<String, String> suggestions;
+  final ImportUndoBundle? undoBundle;
 
   factory ImportReport.fromJson(Map<String, Object?> raw) {
     final rawErrors = raw['errors'];
-    final rawSuggestions = raw['suggestions'];
+    final rawBundle = raw['undoBundle'];
     return ImportReport(
       dryRun: raw['dryRun'] == true,
       totalRows: _int(raw['totalRows']),
@@ -82,21 +189,35 @@ class ImportReport {
       errors: <ImportRowError>[
         if (rawErrors is List)
           for (final item in rawErrors)
-            if (item is Map) ImportRowError.fromJson(Map<String, Object?>.from(item)),
+            if (item is Map)
+              ImportRowError.fromJson(Map<String, Object?>.from(item)),
       ],
-      undoBundleId: _text(raw['undoBundleId']),
-      suggestions: <String, String>{
-        if (rawSuggestions is Map)
-          for (final entry in rawSuggestions.entries) '${entry.key}': '${entry.value}',
-      },
+      undoBundle: rawBundle is Map
+          ? ImportUndoBundle.fromJson(Map<String, Object?>.from(rawBundle))
+          : null,
     );
   }
+
+  ImportReport withUndoBundle(ImportUndoBundle bundle) => ImportReport(
+    dryRun: dryRun,
+    totalRows: totalRows,
+    validRows: validRows,
+    newRows: newRows,
+    existingRows: existingRows,
+    importedRows: importedRows,
+    failedRows: failedRows,
+    chunks: chunks,
+    errors: errors,
+    undoBundle: bundle,
+  );
 
   /// Row failures as CSV with row, admission number and reason.
   String get errorCsv {
     final lines = <String>['row,admission_number,reason'];
     for (final error in errors) {
-      lines.add('${error.row},${_csvCell(error.admissionNumber)},${_csvCell(error.reason)}');
+      lines.add(
+        '${error.row},${_csvCell(error.admissionNumber)},${_csvCell(error.reason)}',
+      );
     }
     return '${lines.join('\n')}\n';
   }
@@ -109,43 +230,17 @@ String _csvCell(String value) {
   return value;
 }
 
-class ImportUndoResult {
-  const ImportUndoResult({
-    required this.bundleId,
-    required this.removedRows,
-    required this.alreadyUndone,
-  });
-
-  final String bundleId;
-  final int removedRows;
-  final bool alreadyUndone;
-
-  factory ImportUndoResult.fromJson(Map<String, Object?> raw) => ImportUndoResult(
-        bundleId: _text(raw['bundleId']),
-        removedRows: _int(raw['removedRows']),
-        alreadyUndone: raw['alreadyUndone'] == true,
-      );
-}
-
 String _text(Object? value) => value == null ? '' : '$value';
 
 int _int(Object? value) => value is num ? value.toInt() : 0;
 
-final RegExp _importBidi = RegExp('[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]');
-
-/// Removes direction marks and byte-order marks around a pasted header.
-String cleanImportText(String value) => value.replaceAll(_importBidi, '').trim();
-
-/// Reads the first CSV or TSV line into headers. This is only for the mapping
-/// step; the server does the full parse and validation.
+/// Reads the first CSV line into headers. This is only for the mapping step;
+/// the server does the full CSV parse and validation.
 List<String> importCsvHeaders(String csv) {
   final text = csv.replaceFirst('\ufeff', '');
   final lineEnd = text.indexOf('\n');
   final firstLine = (lineEnd < 0 ? text : text.substring(0, lineEnd)).trim();
   if (firstLine.isEmpty) return const <String>[];
-  final delimiter = '\t'.allMatches(firstLine).length > ','.allMatches(firstLine).length
-      ? '\t'
-      : ',';
   final cells = <String>[];
   final cell = StringBuffer();
   var quoted = false;
@@ -158,108 +253,148 @@ List<String> importCsvHeaders(String csv) {
       } else {
         quoted = !quoted;
       }
-    } else if (ch == delimiter && !quoted) {
-      cells.add(cleanImportText(cell.toString()));
+    } else if (ch == ',' && !quoted) {
+      cells.add(cell.toString().trim());
       cell.clear();
     } else {
       cell.write(ch);
     }
   }
-  cells.add(cleanImportText(cell.toString()));
+  cells.add(cell.toString().trim());
   return cells.where((value) => value.isNotEmpty).toList(growable: false);
 }
 
+/// Keeps letters and digits only, lowercases Latin and folds common
+/// Arabic/Urdu letter variants, matching the server header normalizer.
+String compactImportHeader(String value) {
+  final out = StringBuffer();
+  for (final rune in value.trim().toLowerCase().runes) {
+    var ch = String.fromCharCode(rune);
+    if (rune == 0x0640 || (rune >= 0x064b && rune <= 0x0652)) continue;
+    switch (ch) {
+      case 'ي':
+      case 'ى':
+      case 'ۍ':
+        ch = 'ی';
+      case 'ك':
+        ch = 'ک';
+      case 'ة':
+      case 'ه':
+        ch = 'ہ';
+    }
+    final code = ch.runes.first;
+    final ascii =
+        (code >= 0x30 && code <= 0x39) || (code >= 0x61 && code <= 0x7a);
+    final arabic =
+        (code >= 0x0600 && code <= 0x06ff) ||
+        (code >= 0x0750 && code <= 0x077f) ||
+        (code >= 0xfb50 && code <= 0xfdff) ||
+        (code >= 0xfe70 && code <= 0xfeff);
+    if (ascii || arabic) out.write(ch);
+  }
+  return out.toString();
+}
+
 const Map<String, String> _importAliases = <String, String>{
-  'admission_no': 'admission_number',
-  'admission': 'admission_number',
   'admissionnumber': 'admission_number',
+  'admissionno': 'admission_number',
+  'admission': 'admission_number',
+  'admissionid': 'admission_number',
+  'admno': 'admission_number',
+  'adm': 'admission_number',
+  'registrationnumber': 'admission_number',
+  'registrationno': 'admission_number',
+  'regno': 'admission_number',
+  'regnumber': 'admission_number',
+  'داخلہنمبر': 'admission_number',
+  'داخلہ': 'admission_number',
+  'رجسٹریشننمبر': 'admission_number',
+  'رجسٹریشن': 'admission_number',
   'legalname': 'legal_name',
   'legal': 'legal_name',
-  'student_name': 'legal_name',
+  'studentname': 'legal_name',
+  'name': 'legal_name',
+  'fullname': 'legal_name',
+  'learnername': 'legal_name',
+  'نام': 'legal_name',
+  'طالبعلمکانام': 'legal_name',
+  'طالبعلم': 'legal_name',
+  'مکملنام': 'legal_name',
+  'شاگردکانام': 'legal_name',
   'callname': 'call_name',
+  'call': 'call_name',
   'preferred': 'call_name',
-  'preferred_name': 'call_name',
   'preferredname': 'call_name',
+  'nickname': 'call_name',
+  'petname': 'call_name',
+  'عرفینام': 'call_name',
+  'عرفی': 'call_name',
+  'پکارکانام': 'call_name',
+  'مختصرنام': 'call_name',
   'urduname': 'urdu_name',
   'urdu': 'urdu_name',
-  'year': 'academic_year',
+  'اردونام': 'urdu_name',
+  'اردو': 'urdu_name',
   'academicyear': 'academic_year',
+  'academicyr': 'academic_year',
+  'year': 'academic_year',
+  'session': 'academic_year',
+  'sessionyear': 'academic_year',
+  'تعلیمیسال': 'academic_year',
+  'سال': 'academic_year',
+  'سیشن': 'academic_year',
   'class': 'class_label',
-  'grade': 'class_label',
   'classlabel': 'class_label',
-  'grade_label': 'class_label',
+  'grade': 'class_label',
+  'gradelabel': 'class_label',
+  'gradelevel': 'class_label',
+  'کلاس': 'class_label',
+  'درجہ': 'class_label',
+  'جماعت': 'class_label',
   'section': 'section_label',
   'sectionlabel': 'section_label',
+  'sec': 'section_label',
+  'سیکشن': 'section_label',
+  'حصہ': 'section_label',
   'roll': 'roll_number',
-  'roll_no': 'roll_number',
   'rollno': 'roll_number',
   'rollnumber': 'roll_number',
-  // Urdu header aliases, normalized so spaces become underscores.
-  'داخلہ_نمبر': 'admission_number',
-  'داخلہ': 'admission_number',
-  'نام': 'legal_name',
-  'طالب_علم_کا_نام': 'legal_name',
-  'طالب_علم': 'legal_name',
-  'نام_طالب_علم': 'legal_name',
-  'کال_نام': 'call_name',
-  'پکارنے_کا_نام': 'call_name',
-  'مختصر_نام': 'call_name',
-  'عرفیت': 'call_name',
-  'اردو_نام': 'urdu_name',
-  'تعلیمی_سال': 'academic_year',
-  'سال': 'academic_year',
-  'کلاس': 'class_label',
-  'جماعت': 'class_label',
-  'درجہ': 'class_label',
-  'سیکشن': 'section_label',
-  'شعبہ': 'section_label',
-  'رول_نمبر': 'roll_number',
+  'rollnum': 'roll_number',
+  'رولنمبر': 'roll_number',
   'رول': 'roll_number',
 };
 
-bool _importIsLetterOrDigit(int rune) {
-  if ((rune >= 0x30 && rune <= 0x39) || (rune >= 0x61 && rune <= 0x7a)) return true;
-  return (rune >= 0x0621 && rune <= 0x063a) ||
-      (rune >= 0x0641 && rune <= 0x064a) ||
-      (rune >= 0x0660 && rune <= 0x0669) ||
-      (rune >= 0x066e && rune <= 0x06d3) ||
-      (rune >= 0x06f0 && rune <= 0x06f9) ||
-      (rune >= 0x06fa && rune <= 0x06ff) ||
-      (rune >= 0x0750 && rune <= 0x077f) ||
-      (rune >= 0xfb50 && rune <= 0xfdff) ||
-      (rune >= 0xfe70 && rune <= 0xfeff);
-}
-
-String normalizeImportHeader(String header) {
-  final cleaned = cleanImportText(header).toLowerCase();
-  final buffer = StringBuffer();
-  var lastUnderscore = false;
-  for (final rune in cleaned.runes) {
-    if (_importIsLetterOrDigit(rune)) {
-      buffer.writeCharCode(rune);
-      lastUnderscore = false;
-    } else if (!lastUnderscore) {
-      buffer.write('_');
-      lastUnderscore = true;
+/// Guesses mappings for English and Urdu headers. One suggestion per target
+/// field, in header order.
+List<ImportSuggestion> suggestImportMapping(List<String> headers) {
+  final out = <ImportSuggestion>[];
+  final used = <String>{};
+  for (final raw in headers) {
+    final source = raw.trim();
+    final compact = compactImportHeader(source);
+    if (source.isEmpty || compact.isEmpty) continue;
+    var target = '';
+    var confidence = 'medium';
+    for (final field in importFields.keys) {
+      if (compact == compactImportHeader(field)) {
+        target = field;
+        confidence = 'high';
+        break;
+      }
     }
-  }
-  return buffer.toString().replaceAll(RegExp(r'^_+|_+$'), '');
-}
-
-/// Returns the suggested target field for one header, or an empty string.
-String importFieldForHeader(String header) {
-  final normalized = normalizeImportHeader(header);
-  if (importFields.containsKey(normalized)) return normalized;
-  return _importAliases[normalized] ?? '';
-}
-
-/// Guesses a mapping for headers that look like the template columns or their
-/// English/Urdu aliases.
-Map<String, String> defaultImportMapping(List<String> headers) {
-  final out = <String, String>{};
-  for (final header in headers) {
-    final field = importFieldForHeader(header);
-    if (field.isNotEmpty) out[header] = field;
+    if (target.isEmpty) target = _importAliases[compact] ?? '';
+    if (target.isEmpty || used.contains(target)) continue;
+    used.add(target);
+    out.add(
+      ImportSuggestion(source: source, target: target, confidence: confidence),
+    );
   }
   return out;
 }
+
+/// Guesses a mapping for headers that look like the template columns.
+Map<String, String> defaultImportMapping(
+  List<String> headers,
+) => <String, String>{
+  for (final item in suggestImportMapping(headers)) item.source: item.target,
+};

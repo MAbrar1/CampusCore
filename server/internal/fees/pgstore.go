@@ -30,6 +30,7 @@ var (
 type StoredVoucher struct {
 	ID        string
 	Key       string
+	Number    string
 	StudentID string
 	Amount    money.Money
 	PostedAt  time.Time
@@ -147,6 +148,10 @@ func (s *PostgresStore) Save(
 		}
 		var id string
 		var postedAt time.Time
+		reference := strings.TrimSpace(v.Number)
+		if reference == "" {
+			reference = v.Key
+		}
 		err := tx.QueryRowContext(ctx, `
 			INSERT INTO school.fee_ledger_entries
 			  (tenant_id, branch_id, student_id, entry_type, amount_minor, currency,
@@ -155,7 +160,7 @@ func (s *PostgresStore) Save(
 			ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
 			RETURNING id::text, posted_at`,
 			tenant, branch, v.StudentID, v.Total.Minor, v.Currency,
-			v.Key, v.Key, actor).Scan(&id, &postedAt)
+			reference, v.Key, actor).Scan(&id, &postedAt)
 		if errors.Is(err, sql.ErrNoRows) {
 			existing, err := readStored(ctx, tx, tenant, branch, v.Key)
 			if err != nil {
@@ -173,6 +178,7 @@ func (s *PostgresStore) Save(
 		out.Created = append(out.Created, StoredVoucher{
 			ID:        id,
 			Key:       v.Key,
+			Number:    strings.TrimSpace(v.Number),
 			StudentID: v.StudentID,
 			Amount:    money.Money{Minor: v.Total.Minor, Currency: v.Currency},
 			PostedAt:  postedAt.UTC(),
@@ -215,7 +221,7 @@ func (s *PostgresStore) List(
 
 	prefix := VoucherKey(tenant, branch, period, "")
 	rows, err := tx.QueryContext(ctx, `
-		SELECT id::text, idempotency_key, student_id::text, amount_minor, currency, posted_at
+		SELECT id::text, idempotency_key, reference, student_id::text, amount_minor, currency, posted_at
 		FROM school.fee_ledger_entries
 		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid
 		  AND entry_type = 'charge' AND starts_with(idempotency_key, $3)
@@ -228,9 +234,13 @@ func (s *PostgresStore) List(
 	for rows.Next() {
 		var v StoredVoucher
 		var currency string
-		if err := rows.Scan(&v.ID, &v.Key, &v.StudentID, &v.Amount.Minor, &currency, &v.PostedAt); err != nil {
+		var reference string
+		if err := rows.Scan(&v.ID, &v.Key, &reference, &v.StudentID, &v.Amount.Minor, &currency, &v.PostedAt); err != nil {
 			_ = rows.Close()
 			return nil, err
+		}
+		if reference != v.Key {
+			v.Number = reference
 		}
 		v.Amount.Currency = strings.TrimSpace(currency)
 		v.PostedAt = v.PostedAt.UTC()
@@ -360,16 +370,20 @@ func readDetails(ctx context.Context, tx *sql.Tx, tenant string, v *StoredVouche
 func readStored(ctx context.Context, tx *sql.Tx, tenant, branch, key string) (StoredVoucher, error) {
 	var v StoredVoucher
 	var currency string
+	var reference string
 	err := tx.QueryRowContext(ctx, `
-		SELECT id::text, idempotency_key, student_id::text, amount_minor, currency, posted_at
+		SELECT id::text, idempotency_key, reference, student_id::text, amount_minor, currency, posted_at
 		FROM school.fee_ledger_entries
 		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND idempotency_key = $3`,
-		tenant, branch, key).Scan(&v.ID, &v.Key, &v.StudentID, &v.Amount.Minor, &currency, &v.PostedAt)
+		tenant, branch, key).Scan(&v.ID, &v.Key, &reference, &v.StudentID, &v.Amount.Minor, &currency, &v.PostedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return StoredVoucher{}, fmt.Errorf("%w: %s not found", ErrVoucher, key)
 	}
 	if err != nil {
 		return StoredVoucher{}, mapFeeSQLError(err)
+	}
+	if reference != v.Key {
+		v.Number = reference
 	}
 	v.Amount.Currency = strings.TrimSpace(currency)
 	v.PostedAt = v.PostedAt.UTC()

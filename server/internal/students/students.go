@@ -219,8 +219,8 @@ func normalizeStudentInput(in StudentInput) (StudentInput, error) {
 	in.ClassLabel = strings.TrimSpace(in.ClassLabel)
 	in.SectionLabel = strings.TrimSpace(in.SectionLabel)
 	in.RollNumber = strings.TrimSpace(in.RollNumber)
-	if in.AdmissionNumber == "" || len(in.AdmissionNumber) > 40 {
-		return in, fmt.Errorf("%w: admission number is required", ErrStudent)
+	if len(in.AdmissionNumber) > 40 {
+		return in, fmt.Errorf("%w: admission number must be 40 characters or fewer", ErrStudent)
 	}
 	if in.LegalName == "" {
 		return in, fmt.Errorf("%w: legal name is required", ErrStudent)

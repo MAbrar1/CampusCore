@@ -142,6 +142,22 @@ void main() {
     );
   });
 
+  test('reads the saved receipt pattern stored with the block', () async {
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final fixture = _Fixture(db);
+    await fixture.setUp();
+    db.execute(
+      'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?)',
+      [
+        'receipt_block.number_pattern.$_branch',
+        'RCP-{year}-{seq}',
+        DateTime.utc(2026).toIso8601String(),
+      ],
+    );
+    expect(fixture.issuer().receiptNumberPattern, 'RCP-{year}-{seq}');
+  });
+
   test('a device with no pinned key refuses to spend a number', () async {
     final db = sqlite3.openInMemory();
     addTearDown(db.close);

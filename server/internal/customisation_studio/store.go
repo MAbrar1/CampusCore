@@ -157,11 +157,6 @@ func (s *PostgresStore) Save(ctx context.Context, tenantID, branchID, actorID st
 	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
 		return State{}, err
 	}
-	if _, err := tx.ExecContext(ctx,
-		`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
-		"setup-readiness-state|"+strings.TrimSpace(tenantID)+"|"+strings.TrimSpace(branchID)); err != nil {
-		return State{}, err
-	}
 	next := expectedVersion + 1
 	state.Version = next
 	raw, err := json.Marshal(state)

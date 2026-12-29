@@ -51,7 +51,7 @@ class _ReceiptPrintDialogState extends State<ReceiptPrintDialog> {
         action: () async {
           final page = await widget.service.capturePng(boundaryKey: _captureKey);
           await widget.queue.add(
-            receiptReference: 'Receipt ${widget.document.number}',
+            receiptReference: 'Receipt ${widget.document.numberText}',
             paper: _paper,
             language: _language,
             pagePng: page.png,
@@ -118,7 +118,7 @@ class _ReceiptPrintDialogState extends State<ReceiptPrintDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Print receipt ${widget.document.number}',
+                      'Print receipt ${widget.document.numberText}',
                       key: const Key('print-dialog-title'),
                       style: theme.textTheme.titleLarge,
                     ),

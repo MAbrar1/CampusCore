@@ -6,6 +6,8 @@ import 'package:campuscore_app/features/lifecycle/lifecycle_models.dart';
 import 'package:campuscore_app/features/lifecycle/lifecycle_repository.dart';
 import 'package:campuscore_app/features/hostel/hostel_models.dart';
 import 'package:campuscore_app/features/hostel/hostel_repository.dart';
+import 'package:campuscore_app/features/go-live/go_live_models.dart';
+import 'package:campuscore_app/features/go-live/go_live_repository.dart';
 import 'package:campuscore_app/features/library/library_repository.dart';
 import 'package:campuscore_app/features/safety/safety_models.dart';
 import 'package:campuscore_app/features/consent/consent_models.dart';
@@ -39,6 +41,19 @@ class _EmptyHostelSource implements HostelDataSource {
 
   @override
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+}
+
+class _EmptyGoLiveSource implements GoLiveDataSource {
+  const _EmptyGoLiveSource();
+
+  @override
+  Future<GoLiveOverview> loadOverview() async => const GoLiveOverview();
+
+  @override
+  Future<Map<String, Object?>> execute(
+    String kind,
+    Map<String, Object?> payload,
+  ) async => const <String, Object?>{};
 }
 
 class _EmptySafetySource implements SafetyDataSource {
@@ -118,23 +133,27 @@ Future<void> _pump(
   AiRepository? aiRepository,
   LifecycleRepository? lifecycleRepository,
   HostelRepository? hostelRepository,
+  GoLiveRepository? goLiveRepository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(CampusCoreApp(
-    roles: roles,
-    initialLocation: initialLocation,
-    syncStatus: syncStatus,
-    libraryRepository: libraryRepository,
-    safetyRepository: safetyRepository,
-    consentRepository: consentRepository,
-    principalRepository: principalRepository,
-    publicRepository: publicRepository,
-    aiRepository: aiRepository,
-    lifecycleRepository: lifecycleRepository,
-    hostelRepository: hostelRepository,
-  ));
+  await tester.pumpWidget(
+    CampusCoreApp(
+      roles: roles,
+      initialLocation: initialLocation,
+      syncStatus: syncStatus,
+      libraryRepository: libraryRepository,
+      safetyRepository: safetyRepository,
+      consentRepository: consentRepository,
+      principalRepository: principalRepository,
+      publicRepository: publicRepository,
+      aiRepository: aiRepository,
+      lifecycleRepository: lifecycleRepository,
+      hostelRepository: hostelRepository,
+      goLiveRepository: goLiveRepository,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -827,6 +846,65 @@ void main() {
         expect(find.byKey(const Key('hostel-read-only')), findsNothing);
       },
     );
+
+    testWidgets(
+      'the go-live route is listed for principal, branch_manager, registrar, accountant and auditor',
+      (tester) async {
+        for (final role in const <TenantRole>[
+          TenantRole.principal,
+          TenantRole.branchManager,
+          TenantRole.registrar,
+          TenantRole.accountant,
+          TenantRole.auditor,
+        ]) {
+          await _pump(tester, const Size(1440, 900), roles: <TenantRole>{role});
+          expect(find.byKey(const Key('cc-nav-/go-live')), findsOneWidget);
+        }
+      },
+    );
+
+    testWidgets('the go-live route is guarded by golive.read', (tester) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.teacher},
+        initialLocation: CampusCorePaths.goLive,
+      );
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      expect(find.byKey(const Key('cc-nav-/go-live')), findsNothing);
+    });
+
+    testWidgets('a branch_manager opens go-live write and approval forms', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.branchManager},
+        initialLocation: CampusCorePaths.goLive,
+        goLiveRepository: GoLiveRepository(source: const _EmptyGoLiveSource()),
+      );
+      expect(find.byKey(const Key('golive-title')), findsOneWidget);
+      expect(find.byKey(const Key('golive-gate-save')), findsOneWidget);
+      expect(find.byKey(const Key('golive-day-save')), findsOneWidget);
+      expect(find.byKey(const Key('golive-cutover-save')), findsOneWidget);
+    });
+
+    testWidgets('an auditor opens go-live read-only without forms', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Size(1440, 900),
+        roles: const {TenantRole.auditor},
+        initialLocation: CampusCorePaths.goLive,
+        goLiveRepository: GoLiveRepository(source: const _EmptyGoLiveSource()),
+      );
+      expect(find.byKey(const Key('golive-title')), findsOneWidget);
+      expect(find.byKey(const Key('golive-read-only')), findsOneWidget);
+      expect(find.byKey(const Key('golive-gate-save')), findsNothing);
+      expect(find.byKey(const Key('golive-cutover-save')), findsNothing);
+    });
   });
 
   group('sync chip', () {

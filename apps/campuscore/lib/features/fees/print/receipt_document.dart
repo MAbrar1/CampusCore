@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 
 import '../fees_models.dart';
+import 'receipt_number.dart';
 
 /// Paper a receipt can print on.
 enum ReceiptPaper { a4, a5, thermal80 }
@@ -102,6 +103,7 @@ class ReceiptDocument {
     this.className,
     this.advanceMinor = 0,
     this.brand,
+    this.numberPattern = '',
   }) {
     if (tenant.name.trim().isEmpty) {
       throw ArgumentError('the tenant name is required');
@@ -130,11 +132,13 @@ class ReceiptDocument {
     String? className,
     TenantBrandVersion? brand,
     Map<String, String> voucherLabels = const <String, String>{},
+    String numberPattern = '',
   }) =>
       ReceiptDocument(
         tenant: tenant,
         brand: brand,
         number: number,
+        numberPattern: numberPattern,
         issuedAt: receipt.collectedAt,
         currency: receipt.currency,
         amountMinor: receipt.amountMinor,
@@ -157,6 +161,10 @@ class ReceiptDocument {
   /// templates. Null falls back to the tenant letterhead saved at setup.
   final TenantBrandVersion? brand;
   final int number;
+
+  /// Saved T-19 pattern, for example RCP-{year}-{seq}. Empty prints the plain
+  /// block number used before saved numbering was available.
+  final String numberPattern;
   final DateTime issuedAt;
   final String currency;
   final int amountMinor;
@@ -172,6 +180,14 @@ class ReceiptDocument {
     final day = utc.day.toString().padLeft(2, '0');
     return '${utc.year}-$month-$day';
   }
+
+  /// The number printed on the paper: the saved pattern when one arrived with
+  /// the device block, otherwise the plain block number.
+  String get numberText => formatReceiptNumber(
+        number,
+        pattern: numberPattern,
+        year: issuedAt.toUtc().year,
+      );
 
   /// Active brand name when a brand version exists, else the setup letterhead.
   String displayTenantName(ReceiptLanguage language) {

@@ -1,10 +1,12 @@
--- CampusCore v9 tenant migration 046: Go-live readiness and parallel run
--- (FAM-22: Z-02 readiness gates, Z-03 parallel-run reconciliation).
+-- CampusCore v9 tenant migration 046: Go-live readiness gates and parallel-run
+-- reconciliation (FAM-22: Z-02 go-live readiness gates, Z-03 parallel-run
+-- reconciliation console).
 --
--- One branch-scoped document holds the five readiness gates, the rollback
--- plan, the cut-over approval, parallel-run day comparisons and audit events.
--- RLS enforces tenant and branch scope; an optimistic version prevents
--- last-write-wins.
+-- One branch-scoped document holds the readiness gate checklist, the T-19
+-- readiness meter reading, owner sign-off and rollback plan, the cut-over
+-- record, daily parallel-run comparisons with differences and explanations,
+-- audit events and an idempotent operation log. RLS enforces tenant and branch
+-- scope; an optimistic version prevents last-write-wins.
 BEGIN;
 
 CREATE TABLE school.go_live_state (

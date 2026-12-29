@@ -2478,6 +2478,10 @@ class AppLocalizationsUr extends AppLocalizations {
       'صرف پڑھنے کی اجازت: آپ کا کردار ہاسٹل دیکھ سکتا ہے، بدل نہیں سکتا۔';
 
   @override
+  String get hostelConflict =>
+      'کوئی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
   String hostelQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2549,6 +2553,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get hostelWing => 'وِنگ';
 
   @override
+  String get hostelRoomActive => 'کمرہ فعال ہے';
+
+  @override
   String get hostelSaveRoom => 'کمرہ محفوظ کریں';
 
   @override
@@ -2588,6 +2595,9 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get hostelResidentSaved => 'مختصی محفوظ ہو گئی۔';
+
+  @override
+  String get hostelTransfer => 'منتقلی';
 
   @override
   String get hostelHistory => 'تاریخ';
@@ -2750,6 +2760,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get hostelPassStatusCheckedIn => 'چیک اِن';
 
   @override
+  String get hostelPassStatusVisitorOut => 'چیک آؤٹ';
+
+  @override
   String get hostelLateReturn => 'تاخیر سے واپسی';
 
   @override
@@ -2777,26 +2790,30 @@ class AppLocalizationsUr extends AppLocalizations {
   String get hostelMoveBedAllocation => 'بستر مختصی';
 
   @override
-  String get navGoLive => 'گو لائیو';
+  String get navGoLive => 'گو-لائیو';
 
   @override
-  String get goLiveTitle => 'گو لائیو تیاری اور متوازی آزمائش';
+  String get goLiveTitle => 'گو-لائیو تیاری اور متوازی آزمائش';
 
   @override
   String get goLiveCached =>
-      'محفوظ شدہ نقل دکھائی جا رہی ہے۔ یہ تازہ نہیں؛ تبدیلیاں اسی ڈیوائس پر قطار میں رہیں گی۔';
+      'محفوظ اسنیپ شاٹ دکھایا جا رہا ہے۔ یہ لائیو نہیں؛ تبدیلیاں اس ڈیوائس پر قطار میں ہیں۔';
 
   @override
   String get goLiveReadOnly =>
-      'صرف مطالعہ: آپ کا کردار گو لائیو تیاری دیکھ سکتا ہے، بدل نہیں سکتا۔';
+      'صرف پڑھنے کی اجازت: آپ کا کردار گو-لائیو ریکارڈ دیکھ سکتا ہے، بدل نہیں سکتا۔';
 
   @override
-  String goLiveQueued(int count) {
+  String get goLiveConflict =>
+      'کوئی اصول یا تضاد نے تبدیلی روک دی۔ ریکارڈ دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String goLiveQueued(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count تبدیلیاں بھیجنے کی منتظر ہیں۔',
-      one: '1 تبدیلی بھیجنے کی منتظر ہے۔',
+      other: '$count تبدیلیاں بھیجنے کے منتظر ہیں۔',
+      one: '1 تبدیلی بھیجنے کے منتظر ہے۔',
     );
     return '$_temp0';
   }
@@ -2806,11 +2823,11 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get goLiveStillOffline =>
-      'ابھی بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
+      'اب بھی آف لائن۔ قطار میں تبدیلیاں اسی ڈیوائس پر رہیں گی۔';
 
   @override
   String get goLiveNoticeOffline =>
-      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش کرے گی۔';
+      'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
 
   @override
   String get goLiveQueuedSent => 'قطار میں تبدیلیاں بھیج دی گئیں۔';
@@ -2819,50 +2836,44 @@ class AppLocalizationsUr extends AppLocalizations {
   String get goLiveRetry => 'دوبارہ کوشش کریں';
 
   @override
-  String get goLiveDenied => 'آپ کو گو لائیو تیاری دیکھنے کی اجازت نہیں۔';
+  String get goLiveDenied => 'آپ کو گو-لائیو ریکارڈ دیکھنے کی اجازت نہیں۔';
 
   @override
-  String get goLiveEmpty =>
-      'ابھی کوئی تیاری گیٹ یا متوازی آزمائش کا دن درج نہیں۔';
+  String get goLiveEmpty => 'ابھی کوئی گیٹ، دستخط یا متوازی دن درج نہیں۔';
 
   @override
   String get goLiveErrorOffline =>
-      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ نقل موجود نہیں۔ دوبارہ جڑ کر کوشش کریں۔';
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ اسنیپ شاٹ نہیں۔ دوبارہ جوڑیں اور کوشش کریں۔';
 
   @override
-  String get goLiveErrorPermission => 'آپ کو اس کام کی اجازت نہیں۔';
+  String get goLiveErrorPermission => 'آپ کو اس عمل کی اجازت نہیں۔';
 
   @override
-  String get goLiveErrorNotFound => 'ملتا جلتا ریکارڈ نہیں ملا۔';
+  String get goLiveErrorNotFound => 'کوئی مماثل ریکارڈ نہیں ملا۔';
 
   @override
-  String get goLiveErrorConflict => 'کسی قاعدے یا تضاد نے یہ تبدیلی روک دی۔';
+  String get goLiveErrorConflict => 'کوئی اصول یا تضاد نے تبدیلی روک دی۔';
 
   @override
-  String get goLiveErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+  String get goLiveErrorGeneric => 'درخواست پوری نہیں ہو سکی۔';
 
   @override
-  String goLiveReadiness(int percent) {
-    return 'تیاری $percent٪';
-  }
+  String get goLiveGates => 'تیاری کے گیٹس';
 
   @override
-  String get goLiveReadyNow =>
-      'تمام گیٹ تیار ہیں۔ گو لائیو منظور کیا جا سکتا ہے۔';
+  String get goLiveGateKey => 'گیٹ';
 
   @override
-  String get goLiveBlockedTitle => 'گو لائیو رکا ہوا ہے';
+  String get goLiveGateStatus => 'حالت';
 
   @override
-  String get goLiveLive => 'گو لائیو منظور ہو گیا۔';
+  String get goLiveGateOwner => 'گیٹ کا ذمہ دار';
 
   @override
-  String goLiveLiveBy(String actor, String at) {
-    return '$actor نے $at پر منظور کیا';
-  }
+  String get goLiveGateEvidence => 'ثبوت';
 
   @override
-  String get goLiveGates => 'تیاری کے گیٹ';
+  String get goLiveGateWaiverReason => 'چھوٹ کی وجہ';
 
   @override
   String get goLiveGateData => 'ڈیٹا';
@@ -2880,156 +2891,251 @@ class AppLocalizationsUr extends AppLocalizations {
   String get goLiveGateApprovals => 'منظوریاں';
 
   @override
-  String get goLiveStatusPending => 'زیر التوا';
+  String get goLiveGatePending => 'زیر التوا';
 
   @override
-  String get goLiveStatusGreen => 'سبز';
+  String get goLiveGateGreen => 'مکمل';
 
   @override
-  String get goLiveStatusWaived => 'مستثنیٰ';
+  String get goLiveGateWaived => 'چھوٹ';
 
   @override
-  String get goLiveGateKind => 'گیٹ';
+  String get goLiveSaveGate => 'گیٹ محفوظ کریں';
 
   @override
-  String get goLiveGateStatus => 'حالت';
+  String get goLiveGateSaved => 'گیٹ محفوظ ہو گیا۔';
 
   @override
-  String get goLiveGateOwner => 'ذمہ دار';
-
-  @override
-  String get goLiveGateNote => 'ثبوت کا نوٹ';
-
-  @override
-  String get goLiveGateWaiverReason => 'مستثنیٰ کی وجہ (مستثنیٰ کے لیے ضروری)';
-
-  @override
-  String get goLiveGateSave => 'گیٹ محفوظ کریں';
-
-  @override
-  String get goLiveGateSaved => 'تیاری گیٹ محفوظ ہو گیا۔';
-
-  @override
-  String goLiveGateSignedOff(String actor, String at) {
-    return '$actor نے $at پر تصدیق کی';
+  String goLiveOwnerLine(Object owner) {
+    return 'ذمہ دار: $owner';
   }
 
   @override
-  String goLiveWaiver(String reason) {
-    return 'مستثنیٰ: $reason';
+  String goLiveEvidenceLine(Object evidence) {
+    return 'ثبوت: $evidence';
   }
 
   @override
-  String get goLiveRollback => 'واپسی کا منصوبہ';
-
-  @override
-  String get goLiveRollbackField => 'واپسی کا منصوبہ اور مراحل';
-
-  @override
-  String get goLiveRollbackOwner => 'واپسی کا ذمہ دار';
-
-  @override
-  String get goLiveSaveRollback => 'واپسی کا منصوبہ محفوظ کریں';
-
-  @override
-  String get goLiveRollbackSaved => 'واپسی کا منصوبہ محفوظ ہو گیا۔';
-
-  @override
-  String get goLiveRollbackMissing => 'ابھی واپسی کا منصوبہ نہیں۔';
-
-  @override
-  String goLiveRollbackBy(String owner) {
-    return 'ذمہ دار $owner';
+  String goLiveWaiverLine(Object reason) {
+    return 'چھوٹ: $reason';
   }
 
   @override
-  String get goLiveApprove => 'گو لائیو منظور کریں';
+  String get goLiveGateOwnerRequired => 'گیٹ کا ذمہ دار درکار ہے۔';
 
   @override
-  String get goLiveApproved => 'گو لائیو منظور ہو گیا۔';
+  String get goLiveGateEvidenceRequired => 'مکمل گیٹ کے لیے ثبوت درکار ہے۔';
 
   @override
-  String goLiveBlockedGatePending(String kind) {
-    return 'گیٹ زیر التوا: $kind';
+  String get goLiveGateWaiverRequired => 'چھوٹ کے لیے وجہ درکار ہے۔';
+
+  @override
+  String get goLiveSignoff => 'مالک کا دستخط اور واپسی منصوبہ';
+
+  @override
+  String get goLiveOwnerName => 'مالک کا نام';
+
+  @override
+  String get goLiveRollbackPlan => 'واپسی منصوبہ';
+
+  @override
+  String get goLiveSignoffNote => 'دستخط کا نوٹ';
+
+  @override
+  String get goLiveSignOff => 'دستخط درج کریں';
+
+  @override
+  String get goLiveSignoffSaved => 'دستخط درج ہو گئے۔';
+
+  @override
+  String get goLiveSignoffMissing => 'ابھی دستخط نہیں ہوئے۔';
+
+  @override
+  String goLiveSignedOffBy(Object at, Object by) {
+    return 'دستخط: $by · $at';
   }
 
   @override
-  String goLiveBlockedGateNotReady(String kind) {
-    return 'گیٹ تیار نہیں: $kind';
+  String goLiveOwnerNameLine(Object owner) {
+    return 'مالک: $owner';
   }
 
   @override
-  String goLiveBlockedWaiverReason(String kind) {
-    return 'مستثنیٰ کی وجہ غائب: $kind';
+  String get goLiveSignoffRequired => 'مالک کا نام اور واپسی منصوبہ درکار ہے۔';
+
+  @override
+  String get goLiveStatus => 'گو-لائیو کی حالت';
+
+  @override
+  String get goLiveStatusNotReady => 'تیار نہیں';
+
+  @override
+  String get goLiveStatusReady => 'کٹ اوور کے لیے تیار';
+
+  @override
+  String get goLiveStatusLive => 'لائیو';
+
+  @override
+  String get goLiveBlockers => 'رکاوٹیں';
+
+  @override
+  String get goLiveNoBlockers =>
+      'کوئی رکاوٹ نہیں۔ تمام گیٹس مکمل یا چھوٹ یافتہ ہیں، تیاری مکمل ہے، اور دستخط اور واپسی منصوبہ درج ہیں۔';
+
+  @override
+  String goLiveBlockerGate(Object gate) {
+    return 'گیٹ تیار نہیں: $gate';
   }
 
   @override
-  String get goLiveBlockedRollback => 'واپسی کا منصوبہ موجود نہیں';
+  String get goLiveBlockerSignoff => 'مالک کے دستخط نہیں ہیں۔';
 
   @override
-  String goLiveBlockedVariance(String date) {
-    return '$date پر غیر واضح فرق';
+  String get goLiveBlockerRollback => 'واپسی منصوبہ نہیں ہے۔';
+
+  @override
+  String get goLiveCutoverNote => 'کٹ اوور نوٹ';
+
+  @override
+  String get goLiveCutover => 'گو-لائیو درج کریں';
+
+  @override
+  String get goLiveCutoverSaved => 'گو-لائیو درج ہو گیا۔';
+
+  @override
+  String goLiveLiveBy(Object at, Object by) {
+    return 'لائیو: $by · $at';
   }
 
   @override
-  String get goLiveParallelRun => 'متوازی آزمائش: رجسٹر بمقابلہ کیمپس کور';
+  String get goLiveParallelDays => 'متوازی آزمائش کا روزانہ موازنہ';
 
   @override
-  String get goLiveParallelDate => 'تاریخ (YYYY-MM-DD)';
+  String get goLiveNoParallelDays => 'ابھی متوازی آزمائش کا کوئی دن درج نہیں۔';
 
   @override
-  String get goLiveRegisterCount => 'رجسٹر گنتی';
+  String get goLiveDayDate => 'تاریخ (YYYY-MM-DD)';
 
   @override
-  String get goLiveCampusCount => 'کیمپس کور گنتی';
+  String get goLiveSourceLabel => 'رجسٹر کا نام';
 
   @override
-  String get goLiveParallelNote => 'نوٹ';
+  String get goLiveDayNote => 'دن کا نوٹ';
 
   @override
-  String get goLiveRecordDay => 'موازنہ درج کریں';
+  String get goLiveMetricKey => 'پیمانے کی کنجی';
 
   @override
-  String get goLiveDayRecorded => 'متوازی آزمائش کا دن درج ہو گیا۔';
+  String get goLiveMetricLabel => 'پیمانے کا نام';
 
   @override
-  String get goLiveNoParallelDays => 'ابھی کوئی متوازی موازنہ نہیں۔';
+  String get goLiveRegisterValue => 'رجسٹر کی قیمت';
 
   @override
-  String goLiveDaySummary(String date, int register, int campus) {
-    return '$date: رجسٹر $register، کیمپس کور $campus';
+  String get goLiveSystemValue => 'CampusCore کی قیمت';
+
+  @override
+  String get goLiveAddMetric => 'پیمانہ شامل کریں';
+
+  @override
+  String get goLiveRemoveMetric => 'ہٹائیں';
+
+  @override
+  String goLiveMetricsReady(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count پیمانے درج کرنے کے لیے تیار ہیں۔',
+      one: '1 پیمانہ درج کرنے کے لیے تیار ہے۔',
+    );
+    return '$_temp0';
   }
 
   @override
-  String goLiveVariance(String variance) {
-    return 'فرق $variance';
+  String get goLiveMetricsEmpty =>
+      'دن درج کرنے سے پہلے کم از کم ایک پیمانہ شامل کریں۔';
+
+  @override
+  String get goLiveDayFieldsError =>
+      'تاریخ، رجسٹر کا نام اور کم از کم ایک پیمانہ درکار ہے۔';
+
+  @override
+  String get goLiveMetricFieldsError => 'پیمانے کی کنجی اور نام درکار ہیں۔';
+
+  @override
+  String get goLiveMetricValuesError =>
+      'قیمتیں صفر یا اس سے زیادہ پورے نمبروں میں درج کریں۔';
+
+  @override
+  String get goLiveMetricDuplicate =>
+      'یہ پیمانے کی کنجی اس دن میں پہلے سے موجود ہے۔';
+
+  @override
+  String get goLiveMetricAdded => 'پیمانہ شامل ہو گیا۔';
+
+  @override
+  String get goLiveRecordDay => 'دن درج کریں';
+
+  @override
+  String get goLiveDaySaved => 'متوازی آزمائش کا دن درج ہو گیا۔';
+
+  @override
+  String goLiveDayLine(Object date, Object source) {
+    return '$date · $source';
   }
 
   @override
-  String get goLiveNoVariance => 'کوئی فرق نہیں';
+  String get goLiveDayMatched => 'تمام پیمانے برابر ہیں۔';
 
   @override
-  String get goLiveExplainDifference => 'فرق کی وضاحت کریں';
-
-  @override
-  String get goLiveResolveDifference => 'فرق واضح کریں';
-
-  @override
-  String get goLiveDifferenceExplained => 'فرق واضح ہو گیا۔';
-
-  @override
-  String goLiveExplainedBy(String actor) {
-    return '$actor نے وضاحت کی';
+  String goLiveDayVariance(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فرق ملے۔',
+      one: '1 فرق ملا۔',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get goLiveVarianceOpen => 'فرق کی ابھی وضاحت نہیں ہوئی۔';
+  String goLiveMetricLine(
+    Object difference,
+    Object label,
+    Object register,
+    Object system,
+  ) {
+    return '$label: رجسٹر $register، CampusCore $system، فرق $difference';
+  }
 
   @override
-  String get goLiveCountInvalid => 'گنتی صفر یا اس سے بڑی مکمل عدد ہونی چاہیے۔';
+  String get goLiveVariances => 'کھلے فرق';
 
   @override
-  String get goLiveExplanationRequired => 'فرق کی مختصر وجہ لکھیں۔';
+  String get goLiveNoVariances => 'وضاحت کے لیے کوئی فرق نہیں۔';
+
+  @override
+  String get goLiveVarianceOpen => 'کھلا';
+
+  @override
+  String get goLiveVarianceResolved => 'حل شدہ';
+
+  @override
+  String get goLiveVarianceExplanation => 'وضاحت';
+
+  @override
+  String get goLiveResolveVariance => 'وضاحت محفوظ کریں';
+
+  @override
+  String get goLiveVarianceSaved => 'وضاحت محفوظ ہو گئی۔';
+
+  @override
+  String get goLiveExplanationRequired => 'وضاحت درکار ہے۔';
+
+  @override
+  String goLiveVarianceResolvedLine(Object at, Object by) {
+    return 'وضاحت: $by · $at';
+  }
 
   @override
   String get navSetupReadiness => 'سیٹ اپ کی تیاری';
@@ -3038,12 +3144,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get setupTitle => 'سیٹ اپ کی تیاری';
 
   @override
-  String setupReadinessPercent(int percent) {
+  String setupReadinessPercent(Object percent) {
     return 'سیٹ اپ کی تیاری $percent٪';
   }
 
   @override
-  String setupNextStep(String step) {
+  String setupNextStep(Object step) {
     return 'اگلا بہترین قدم: $step';
   }
 
@@ -3111,7 +3217,7 @@ class AppLocalizationsUr extends AppLocalizations {
       'یہ ڈیوائس آف لائن ہے۔ تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
 
   @override
-  String setupQueued(int count) {
+  String setupQueued(Object count) {
     return 'قطار میں تبدیلیاں: $count';
   }
 
@@ -3162,27 +3268,135 @@ class AppLocalizationsUr extends AppLocalizations {
   String get setupStepCommunication => 'رابطہ';
 
   @override
-  String setupDependsOn(String steps) {
+  String setupDependsOn(Object steps) {
     return 'ضرورت: $steps';
   }
 
   @override
-  String setupUnlocks(String steps) {
+  String setupUnlocks(Object steps) {
     return 'آگے کھلتا ہے: $steps';
   }
 
   @override
-  String setupUpdatedBy(String actor, String at) {
+  String setupUpdatedBy(Object actor, Object at) {
     return '$actor نے $at پر نشان زد کیا';
   }
 
   @override
-  String goLiveSetupReadiness(int percent) {
-    return 'سیٹ اپ کی تیاری $percent٪';
+  String get setupConfigTitle => 'نمبرنگ، تاخیر فیس اور رسید ہیڈر';
+
+  @override
+  String get setupNumberingTitle => 'دستاویز نمبرنگ';
+
+  @override
+  String get setupNumberingAdmission => 'داخلہ نمبر';
+
+  @override
+  String get setupNumberingReceipt => 'رسید نمبر';
+
+  @override
+  String get setupNumberingVoucher => 'واؤچر نمبر';
+
+  @override
+  String get setupNumberingPattern => 'فارمیٹ';
+
+  @override
+  String get setupNumberingNext => 'اگلا نمبر';
+
+  @override
+  String setupNumberingExample(String example) {
+    return 'زندہ مثال: $example';
   }
 
   @override
-  String goLiveBlockedSetup(String step) {
-    return 'سیٹ اپ مرحلہ کھلا ہے: $step';
+  String setupNumberingHelp(String year, String seq) {
+    return 'سال کے لیے $year اور نمبر کے لیے $seq استعمال کریں۔';
+  }
+
+  @override
+  String setupNumberingInvalid(String seq) {
+    return 'ہر فارمیٹ میں $seq ایک بار ہونا چاہیے اور کوئی اور بریکٹ نہیں۔';
+  }
+
+  @override
+  String get setupLateFeeTitle => 'تاخیر فیس کا اصول';
+
+  @override
+  String get setupLateFeeEnabled => 'تاخیر فیس لیں';
+
+  @override
+  String get setupLateFeeGrace => 'رعایتی دن';
+
+  @override
+  String get setupLateFeeAmount => 'فیس کی رقم (روپے)';
+
+  @override
+  String get setupLateFeeFrequency => 'کتنی بار';
+
+  @override
+  String get setupLateFeeOneTime => 'ایک بار';
+
+  @override
+  String get setupLateFeeWeekly => 'ہر ہفتے';
+
+  @override
+  String get setupLateFeeMonthly => 'ہر ماہ';
+
+  @override
+  String setupLateFeeSummary(int grace, String amount, String frequency) {
+    return '$grace رعایتی دنوں کے بعد: $amount $frequency';
+  }
+
+  @override
+  String get setupLateFeeDisabled => 'تاخیر فیس بند ہے۔';
+
+  @override
+  String get setupReceiptHeaderTitle => 'رسید ہیڈر';
+
+  @override
+  String get setupReceiptNameLatin => 'اسکول کا نام (انگریزی)';
+
+  @override
+  String get setupReceiptNameUrdu => 'اسکول کا نام (اردو)';
+
+  @override
+  String get setupReceiptAddress => 'پتہ';
+
+  @override
+  String get setupReceiptFooter => 'فوٹر';
+
+  @override
+  String get setupReceiptPreviewTitle => 'رسید ہیڈر کا زندہ پیش منظر';
+
+  @override
+  String get setupReceiptPreviewPlaceholder => 'اسکول کا نام';
+
+  @override
+  String get setupReceiptPreviewReceipt => 'رسید';
+
+  @override
+  String get setupConfigSave => 'سیٹ اپ تفصیلات محفوظ کریں';
+
+  @override
+  String get setupConfigSaved =>
+      'نمبرنگ، تاخیر فیس اور رسید ہیڈر محفوظ ہو گئے۔';
+
+  @override
+  String get setupConfigNoticeOffline =>
+      'یہ ڈیوائس آف لائن ہے۔ ترتیب کی تبدیلی قطار میں ہے اور دوبارہ کوشش ہوگی۔';
+
+  @override
+  String get setupConfigInvalidAmount => 'روپوں میں درست فیس رقم درج کریں۔';
+
+  @override
+  String get setupConfigInvalidGrace => 'رعایتی دن 0 سے 60 تک پورے نمبر ہوں۔';
+
+  @override
+  String get setupConfigInvalidNext =>
+      'اگلا نمبر 1 سے 999999999 تک پورا نمبر ہو۔';
+
+  @override
+  String goLiveBlockerSetup(String step) {
+    return 'سیٹ اپ مرحلہ مکمل نہیں: $step';
   }
 }

@@ -178,6 +178,25 @@ void main() {
       expect(document.formattedDate, '2026-04-10');
       expect(document.lines.map((line) => line.label), ['March tuition', 'April tuition']);
     });
+
+    test('the saved T-19 pattern formats the printed number with a plain fallback', () {
+      expect(formatReceiptNumber(42, pattern: 'RCP-{year}-{seq}', year: 2026), 'RCP-2026-0042');
+      expect(formatReceiptNumber(42, pattern: 'VCH-{seq}', year: 2026), 'VCH-0042');
+      expect(formatReceiptNumber(42, pattern: 'BAD-{term}', year: 2026), '42');
+      expect(formatReceiptNumber(42, year: 2026), '42');
+      final patterned = ReceiptDocument(
+        tenant: _tenant(),
+        number: 42,
+        numberPattern: 'RCP-{year}-{seq}',
+        issuedAt: DateTime.utc(2026, 4, 10),
+        currency: 'PKR',
+        amountMinor: 100,
+        methodLabel: 'Cash',
+        lines: const [ReceiptPrintLine(label: 'Tuition', amountMinor: 100)],
+      );
+      expect(patterned.numberText, 'RCP-2026-0042');
+      expect(_document().numberText, '1234');
+    });
   });
 
   group('printed layouts', () {

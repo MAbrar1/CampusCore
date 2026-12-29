@@ -4,11 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import 'go_live_models.dart';
 import 'go_live_repository.dart';
 
-/// Go-live readiness and parallel-run screen (FAM-22: Z-02, Z-03).
+/// Go-live readiness and parallel-run console (FAM-22: Z-02, Z-03).
+///
+/// Z-02: checklist gates for data, training, hardware, backups and approvals;
+/// the T-19 guided setup readiness meter owned by setup readiness; owner
+/// sign-off and rollback plan; and a cut-over action that stays blocked until
+/// every gate is green or waived with a reason, every setup step is resolved
+/// and the sign-off and rollback plan are complete.
+///
+/// Z-03: daily register-versus-CampusCore comparisons with a difference per
+/// metric and an explanation for every open difference.
 ///
 /// States: loading, empty, error with retry, permission denied, read-only,
-/// offline saved snapshot, conflict and ready. Z-02 is T1: writes queue offline
-/// with a stable operation id and replay in order with the same id.
+/// offline saved snapshot, conflict and ready. Z-02 and Z-03 are T1: writes
+/// queue offline with a stable operation id and replay in order with the same
+/// id.
 class GoLiveScreen extends StatefulWidget {
   const GoLiveScreen({
     super.key,
@@ -30,10 +40,10 @@ class GoLiveScreen extends StatefulWidget {
 class _GoLiveScreenState extends State<GoLiveScreen> {
   final Map<String, TextEditingController> _controls =
       <String, TextEditingController>{};
-  final Map<String, String> _ops = <String, String>{};
   int _opSeq = 0;
 
   GoLiveOverview _overview = const GoLiveOverview();
+  List<GoLiveMetricInput> _draftMetrics = <GoLiveMetricInput>[];
   bool _loading = true;
   bool _busy = false;
   bool _cached = false;
@@ -41,12 +51,16 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
   GoLiveRepositoryException? _actionError;
   bool _conflict = false;
   String? _notice;
-  String _gateKind = 'data';
-  String _gateStatus = 'green';
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now().toUtc();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final today = '${now.year}-${two(now.month)}-${two(now.day)}';
+    _ctl('fGateKey').text = 'data';
+    _ctl('fGateStatus').text = 'green';
+    _ctl('fDayDate').text = today;
     _load();
   }
 
@@ -60,28 +74,32 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
-  /// Keeps a machine value (id, date, number, timestamp) left to right inside
+  /// Keeps a machine value (id, date, number) left to right inside
   /// right-to-left Urdu text, so the bidi algorithm does not reorder it.
-  String _ltr(Object? value) {
-    final text = '${value ?? ''}';
-    if (text.isEmpty || Directionality.of(context) != TextDirection.rtl) {
-      return text;
+  String _ltr(Object? value) => '\u2066${value ?? ''}\u2069';
+
+  /// Isolates human text so a long mixed sentence keeps one direction when it
+  /// wraps inside a right-to-left paragraph.
+  String _auto(Object? value) => '\u2068${value ?? ''}\u2069';
+
+  String _errorText(GoLiveRepositoryException error) {
+    if (error.code == 'validation') return error.message;
+    final urdu = Localizations.maybeLocaleOf(context)?.languageCode == 'ur';
+    if (!urdu && error.message.trim().isNotEmpty) return error.message;
+    if (error.isOffline) return _l10n.goLiveErrorOffline;
+    if (error.code == 'permission_missing' ||
+        error.code == 'permission_denied' ||
+        error.code == 'branch_scope' ||
+        error.code == 'tenant_scope') {
+      return _l10n.goLiveErrorPermission;
     }
-    return '\u2066$text\u2069';
+    if (error.code == 'not_found') return _l10n.goLiveErrorNotFound;
+    if (error.isRuleConflict) return _l10n.goLiveErrorConflict;
+    return _l10n.goLiveErrorGeneric;
   }
 
-  /// Isolates free text and names in Urdu so an English sentence keeps its
-  /// full stop and word order, while Urdu text still reads right to left.
-  String _auto(Object? value) {
-    final text = '${value ?? ''}';
-    if (text.isEmpty || Directionality.of(context) != TextDirection.rtl) {
-      return text;
-    }
-    return '\u2068$text\u2069';
-  }
-
-  String _gateKindLabel(String kind) {
-    final label = switch (kind.trim()) {
+  String _gateLabel(String key) {
+    final label = switch (key.trim()) {
       'data' => _l10n.goLiveGateData,
       'training' => _l10n.goLiveGateTraining,
       'hardware' => _l10n.goLiveGateHardware,
@@ -89,17 +107,27 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
       'approvals' => _l10n.goLiveGateApprovals,
       _ => null,
     };
-    return label ?? _ltr(kind);
+    return label ?? _ltr(key);
   }
 
-  String _gateStatusLabel(String status) {
-    final label = switch (status.trim()) {
-      'pending' => _l10n.goLiveStatusPending,
-      'green' => _l10n.goLiveStatusGreen,
-      'waived' => _l10n.goLiveStatusWaived,
+  String _gateStatusLabel(String value) {
+    final label = switch (value.trim()) {
+      'pending' => _l10n.goLiveGatePending,
+      'green' => _l10n.goLiveGateGreen,
+      'waived' => _l10n.goLiveGateWaived,
       _ => null,
     };
-    return label ?? _ltr(status);
+    return label ?? _ltr(value);
+  }
+
+  String _statusLabel(String value) {
+    final label = switch (value.trim()) {
+      'not_ready' => _l10n.goLiveStatusNotReady,
+      'ready' => _l10n.goLiveStatusReady,
+      'live' => _l10n.goLiveStatusLive,
+      _ => null,
+    };
+    return label ?? _ltr(value);
   }
 
   String _setupStepLabel(String kind) {
@@ -119,58 +147,36 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
   }
 
   String _blockerLabel(String code) {
-    if (code == 'rollback_plan_missing') return _l10n.goLiveBlockedRollback;
     if (code.startsWith('setup_readiness_incomplete:')) {
-      return _l10n.goLiveBlockedSetup(
+      return _l10n.goLiveBlockerSetup(
         _setupStepLabel(code.substring('setup_readiness_incomplete:'.length)),
       );
     }
-    for (final prefix in <String>[
-      'gate_pending:',
-      'gate_not_ready:',
-      'gate_waiver_reason_missing:',
-      'unresolved_variance:',
-    ]) {
-      if (!code.startsWith(prefix)) continue;
-      final value = code.substring(prefix.length);
-      return switch (prefix) {
-        'gate_pending:' => _l10n.goLiveBlockedGatePending(
-          _gateKindLabel(value),
-        ),
-        'gate_not_ready:' => _l10n.goLiveBlockedGateNotReady(
-          _gateKindLabel(value),
-        ),
-        'gate_waiver_reason_missing:' => _l10n.goLiveBlockedWaiverReason(
-          _gateKindLabel(value),
-        ),
-        _ => _l10n.goLiveBlockedVariance(_ltr(value)),
-      };
-    }
-    return _ltr(code);
+    final gate = switch (code) {
+      'gate_data' => _gateLabel('data'),
+      'gate_training' => _gateLabel('training'),
+      'gate_hardware' => _gateLabel('hardware'),
+      'gate_backups' => _gateLabel('backups'),
+      'gate_approvals' => _gateLabel('approvals'),
+      _ => null,
+    };
+    if (gate != null) return _l10n.goLiveBlockerGate(gate);
+    return switch (code) {
+      'owner_signoff_missing' => _l10n.goLiveBlockerSignoff,
+      'rollback_plan_missing' => _l10n.goLiveBlockerRollback,
+      _ => _ltr(code),
+    };
   }
 
-  String _errorText(GoLiveRepositoryException error) {
-    final urdu = Localizations.maybeLocaleOf(context)?.languageCode == 'ur';
-    if (!urdu && error.message.trim().isNotEmpty) return error.message;
-    if (error.isOffline) return _l10n.goLiveErrorOffline;
-    if (error.code == 'permission_missing' ||
-        error.code == 'permission_denied' ||
-        error.code == 'branch_scope' ||
-        error.code == 'tenant_scope') {
-      return _l10n.goLiveErrorPermission;
-    }
-    if (error.code == 'not_found') return _l10n.goLiveErrorNotFound;
-    if (error.isRuleConflict) return _l10n.goLiveErrorConflict;
-    return _l10n.goLiveErrorGeneric;
-  }
+  String _varianceStatusLabel(String value) => value.trim() == 'resolved'
+      ? _l10n.goLiveVarianceResolved
+      : _l10n.goLiveVarianceOpen;
 
   TextEditingController _ctl(String key) =>
       _controls.putIfAbsent(key, () => TextEditingController());
 
-  String _opId(String key) => _ops.putIfAbsent(
-    key,
-    () => '$key-${DateTime.now().microsecondsSinceEpoch}-${_opSeq++}',
-  );
+  String _opId(String key) =>
+      '$key-${DateTime.now().microsecondsSinceEpoch}-${_opSeq++}';
 
   String _text(String key) => _ctl(key).text.trim();
 
@@ -213,10 +219,18 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
     }
   }
 
+  void _validation(String message) {
+    setState(() {
+      _actionError = GoLiveRepositoryException('validation', message);
+      _conflict = false;
+      _notice = null;
+    });
+  }
+
   Future<void> _perform(
     Future<GoLiveCommandResult> Function() command,
     String okMessage, {
-    String opKey = '',
+    VoidCallback? onAccepted,
   }) async {
     if (_busy) return;
     setState(() {
@@ -228,25 +242,25 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
     try {
       final result = await command();
       if (!mounted) return;
-      if (opKey.isNotEmpty) _ops.remove(opKey);
+      onAccepted?.call();
       if (result.queued) {
-        setState(() => _notice = _l10n.goLiveNoticeOffline);
+        setState(() {
+          _notice = _l10n.goLiveNoticeOffline;
+        });
       } else {
-        setState(() => _notice = okMessage);
+        setState(() {
+          _notice = okMessage;
+        });
         await _refreshQuietly();
       }
     } on GoLiveRepositoryException catch (error) {
       if (!mounted) return;
-      // Keep the operation id so a retry of the same payload replays the same
-      // command. Only rotate it when the server already stored that id for
-      // another payload, or a queued entry would duplicate work.
-      if (error.code == 'operation_conflict' && opKey.isNotEmpty) {
-        _ops.remove(opKey);
-      }
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
-        if (error.isOffline) _notice = _l10n.goLiveNoticeOffline;
+        if (error.isOffline) {
+          _notice = _l10n.goLiveNoticeOffline;
+        }
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -265,17 +279,17 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
       final result = await widget.repository.flushQueued();
       if (!mounted) return;
       if (result.queued) {
-        setState(() => _notice = _l10n.goLiveStillOffline);
+        setState(() {
+          _notice = _l10n.goLiveStillOffline;
+        });
       } else {
         setState(() {
           _notice = _l10n.goLiveQueuedSent;
-          _ops.clear();
         });
         await _refreshQuietly();
       }
     } on GoLiveRepositoryException catch (error) {
       if (!mounted) return;
-      if (error.code == 'operation_conflict') _ops.clear();
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
@@ -286,93 +300,152 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
   }
 
   void _saveGate() {
-    const key = 'gate';
+    final status = _text('fGateStatus');
+    if (status == 'waived' ? !widget.canApprove : !widget.canWrite) {
+      _validation(_l10n.goLiveErrorPermission);
+      return;
+    }
+    if (_text('fGateOwner').isEmpty) {
+      _validation(_l10n.goLiveGateOwnerRequired);
+      return;
+    }
+    if (status == 'green' && _text('fGateEvidence').isEmpty) {
+      _validation(_l10n.goLiveGateEvidenceRequired);
+      return;
+    }
+    if (status == 'waived' && _text('fGateWaiver').isEmpty) {
+      _validation(_l10n.goLiveGateWaiverRequired);
+      return;
+    }
+    final key = 'gate';
     _perform(
-      () => widget.repository.saveGate(
+      () => widget.repository.updateGate(
         operationId: _opId(key),
-        kind: _gateKind,
-        status: _gateStatus,
+        gate: _text('fGateKey'),
+        status: status,
         owner: _text('fGateOwner'),
-        note: _text('fGateNote'),
+        evidence: _text('fGateEvidence'),
         waiverReason: _text('fGateWaiver'),
       ),
       _l10n.goLiveGateSaved,
-      opKey: key,
     );
   }
 
-  void _saveRollback() {
-    const key = 'rollback';
+  void _signOff() {
+    if (_text('fSignOwner').isEmpty || _text('fSignRollback').isEmpty) {
+      _validation(_l10n.goLiveSignoffRequired);
+      return;
+    }
+    final key = 'signoff';
     _perform(
-      () => widget.repository.saveRollbackPlan(
+      () => widget.repository.signOff(
         operationId: _opId(key),
-        plan: _text('fRollbackPlan'),
-        owner: _text('fRollbackOwner'),
+        ownerName: _text('fSignOwner'),
+        rollbackPlan: _text('fSignRollback'),
+        note: _text('fSignNote'),
       ),
-      _l10n.goLiveRollbackSaved,
-      opKey: key,
+      _l10n.goLiveSignoffSaved,
     );
   }
 
-  void _approve() {
-    const key = 'approve';
+  void _cutover() {
+    final key = 'cutover';
     _perform(
-      () => widget.repository.approveGoLive(operationId: _opId(key)),
-      _l10n.goLiveApproved,
-      opKey: key,
+      () => widget.repository.cutover(
+        operationId: _opId(key),
+        note: _text('fCutoverNote'),
+      ),
+      _l10n.goLiveCutoverSaved,
     );
+  }
+
+  void _addMetric() {
+    final keyText = _text('fMetricKey');
+    final label = _text('fMetricLabel');
+    final registerValue = int.tryParse(_text('fMetricRegister'));
+    final systemValue = int.tryParse(_text('fMetricSystem'));
+    if (keyText.isEmpty || label.isEmpty) {
+      _validation(_l10n.goLiveMetricFieldsError);
+      return;
+    }
+    if (registerValue == null ||
+        systemValue == null ||
+        registerValue < 0 ||
+        systemValue < 0) {
+      _validation(_l10n.goLiveMetricValuesError);
+      return;
+    }
+    final normalized = keyText.toLowerCase();
+    if (_draftMetrics.any((item) => item.key.toLowerCase() == normalized)) {
+      _validation(_l10n.goLiveMetricDuplicate);
+      return;
+    }
+    setState(() {
+      _draftMetrics = <GoLiveMetricInput>[
+        ..._draftMetrics,
+        GoLiveMetricInput(
+          key: keyText,
+          label: label,
+          registerValue: registerValue,
+          systemValue: systemValue,
+        ),
+      ];
+      _ctl('fMetricKey').clear();
+      _ctl('fMetricLabel').clear();
+      _ctl('fMetricRegister').clear();
+      _ctl('fMetricSystem').clear();
+      _actionError = null;
+      _conflict = false;
+      _notice = _l10n.goLiveMetricAdded;
+    });
+  }
+
+  void _removeMetric(int index) {
+    if (index < 0 || index >= _draftMetrics.length) return;
+    setState(() {
+      _draftMetrics = <GoLiveMetricInput>[
+        for (var i = 0; i < _draftMetrics.length; i++)
+          if (i != index) _draftMetrics[i],
+      ];
+    });
   }
 
   void _recordDay() {
-    const key = 'day';
-    final register = int.tryParse(_text('fRegisterCount'));
-    final campus = int.tryParse(_text('fCampusCount'));
-    if (register == null || campus == null || register < 0 || campus < 0) {
-      setState(() {
-        _actionError = GoLiveRepositoryException(
-          'invalid_request',
-          _l10n.goLiveCountInvalid,
-        );
-        _conflict = false;
-        _notice = null;
-      });
+    if (_text('fDayDate').isEmpty ||
+        _text('fSourceLabel').isEmpty ||
+        _draftMetrics.isEmpty) {
+      _validation(_l10n.goLiveDayFieldsError);
       return;
     }
+    final key = 'day';
+    final metrics = List<GoLiveMetricInput>.from(_draftMetrics);
     _perform(
       () => widget.repository.recordParallelDay(
         operationId: _opId(key),
-        date: _text('fParallelDate'),
-        registerCount: register,
-        campusCount: campus,
-        note: _text('fParallelNote'),
+        date: _text('fDayDate'),
+        sourceLabel: _text('fSourceLabel'),
+        note: _text('fDayNote'),
+        metrics: metrics,
       ),
-      _l10n.goLiveDayRecorded,
-      opKey: key,
+      _l10n.goLiveDaySaved,
+      onAccepted: () => _draftMetrics = <GoLiveMetricInput>[],
     );
   }
 
-  void _resolveDay(String dayId) {
-    final key = 'resolve-$dayId';
-    final explanation = _text('fExplain-$dayId');
+  void _resolveVariance(GoLiveVariance variance) {
+    final explanation = _text('fVar-${variance.id}');
     if (explanation.isEmpty) {
-      setState(() {
-        _actionError = GoLiveRepositoryException(
-          'invalid_request',
-          _l10n.goLiveExplanationRequired,
-        );
-        _conflict = false;
-        _notice = null;
-      });
+      _validation(_l10n.goLiveExplanationRequired);
       return;
     }
+    final key = 'resolve-${variance.id}';
     _perform(
       () => widget.repository.resolveVariance(
         operationId: _opId(key),
-        dayId: dayId,
+        varianceId: variance.id,
         explanation: explanation,
       ),
-      _l10n.goLiveDifferenceExplained,
-      opKey: key,
+      _l10n.goLiveVarianceSaved,
     );
   }
 
@@ -385,6 +458,20 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
       padding: const EdgeInsets.all(8),
       color: error ? scheme.errorContainer : scheme.secondaryContainer,
       child: Text(text),
+    );
+  }
+
+  Widget _field(
+    String key,
+    String controllerKey,
+    String label, {
+    required bool enabled,
+  }) {
+    return TextField(
+      key: Key(key),
+      controller: _ctl(controllerKey),
+      enabled: enabled && !_busy,
+      decoration: InputDecoration(labelText: label),
     );
   }
 
@@ -406,12 +493,17 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
     );
   }
 
-  Widget _field(String key, String controllerKey, String label) {
-    return TextField(
+  Widget _button(
+    String key,
+    String label,
+    VoidCallback? onPressed, {
+    bool approver = false,
+  }) {
+    final allowed = approver ? widget.canApprove : widget.canWrite;
+    return FilledButton(
       key: Key(key),
-      controller: _ctl(controllerKey),
-      enabled: widget.canWrite && !_busy,
-      decoration: InputDecoration(labelText: label, isDense: true),
+      onPressed: allowed && !_busy ? onPressed : null,
+      child: Text(label),
     );
   }
 
@@ -443,452 +535,469 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
     );
   }
 
-  Widget _statusChip(String status) {
-    final scheme = Theme.of(context).colorScheme;
-    final background = switch (status.trim()) {
-      'green' => scheme.primaryContainer,
-      'waived' => scheme.tertiaryContainer,
-      _ => scheme.surfaceContainerHighest,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(_gateStatusLabel(status)),
-    );
-  }
-
   List<Widget> _gateSection() {
-    final theme = Theme.of(context);
-    final children = <Widget>[];
-    if (widget.canWrite) {
-      children.addAll(<Widget>[
-        _formRow(<Widget>[
-          DropdownButtonFormField<String>(
-            key: const Key('go-live-gate-kind'),
-            initialValue: _gateKind,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: _l10n.goLiveGateKind,
-              isDense: true,
-            ),
-            items: <DropdownMenuItem<String>>[
-              for (final kind in goLiveGateKinds)
-                DropdownMenuItem<String>(
-                  value: kind,
-                  child: Text(_gateKindLabel(kind)),
-                ),
-            ],
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _gateKind = value ?? 'data'),
-          ),
-          DropdownButtonFormField<String>(
-            key: const Key('go-live-gate-status'),
-            initialValue: _gateStatus,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: _l10n.goLiveGateStatus,
-              isDense: true,
-            ),
-            items: <DropdownMenuItem<String>>[
-              DropdownMenuItem<String>(
-                value: 'green',
-                child: Text(_l10n.goLiveStatusGreen),
-              ),
-              DropdownMenuItem<String>(
-                value: 'waived',
-                child: Text(_l10n.goLiveStatusWaived),
-              ),
-            ],
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _gateStatus = value ?? 'green'),
-          ),
-        ]),
-        const SizedBox(height: 8),
-        _formRow(<Widget>[
-          _field('go-live-gate-owner', 'fGateOwner', _l10n.goLiveGateOwner),
-          _field('go-live-gate-note', 'fGateNote', _l10n.goLiveGateNote),
-        ]),
-        const SizedBox(height: 8),
-        _field(
-          'go-live-gate-waiver',
-          'fGateWaiver',
-          _l10n.goLiveGateWaiverReason,
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilledButton(
-            key: const Key('go-live-gate-save'),
-            onPressed: _busy ? null : _saveGate,
-            child: Text(_l10n.goLiveGateSave),
-          ),
-        ),
-      ]);
-    }
+    final rows = <Widget>[];
     for (final gate in _overview.gates) {
-      children.add(
+      rows.add(
         Container(
-          key: Key('go-live-gate-${gate.kind}'),
-          margin: const EdgeInsets.only(top: 12),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          key: Key('golive-gate-${gate.key}'),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Text(
-                    _gateKindLabel(gate.kind),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  _statusChip(gate.status),
-                  if (gate.owner.trim().isNotEmpty)
-                    Text(
-                      '${_l10n.goLiveGateOwner}: ${_auto(gate.owner)}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                ],
+              Text(
+                '${_gateLabel(gate.key)} · ${_gateStatusLabel(gate.status)}',
               ),
-              if (gate.note.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _auto(gate.note),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
+              if (gate.owner.trim().isNotEmpty)
+                Text(_l10n.goLiveOwnerLine(gate.owner)),
+              if (gate.evidence.trim().isNotEmpty)
+                Text(_l10n.goLiveEvidenceLine(gate.evidence)),
               if (gate.waiverReason.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _l10n.goLiveWaiver(_auto(gate.waiverReason)),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-              if (gate.signedOffBy.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _l10n.goLiveGateSignedOff(
-                      _auto(gate.signedOffBy),
-                      _ltr(gate.signedOffAt),
-                    ),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
+                Text(_l10n.goLiveWaiverLine(gate.waiverReason)),
             ],
           ),
         ),
       );
     }
-    return <Widget>[_section('go-live-gates', _l10n.goLiveGates, children)];
-  }
-
-  List<Widget> _rollbackSection() {
-    final theme = Theme.of(context);
-    final plan = _overview.rollbackPlan;
-    final children = <Widget>[];
-    if (plan.present) {
-      children.addAll(<Widget>[
-        Text(_auto(plan.plan), style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 4),
-        Text(
-          _l10n.goLiveRollbackBy(_auto(plan.owner)),
-          style: theme.textTheme.bodySmall,
-        ),
-      ]);
-    } else {
-      children.add(
-        Text(
-          _l10n.goLiveRollbackMissing,
-          key: const Key('go-live-rollback-missing'),
-        ),
-      );
-    }
     if (widget.canWrite) {
-      children.addAll(<Widget>[
-        const SizedBox(height: 10),
-        _field(
-          'go-live-rollback-plan',
-          'fRollbackPlan',
-          _l10n.goLiveRollbackField,
-        ),
-        const SizedBox(height: 8),
-        _field(
-          'go-live-rollback-owner',
-          'fRollbackOwner',
-          _l10n.goLiveRollbackOwner,
-        ),
-        const SizedBox(height: 8),
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        _formRow(<Widget>[
+          _field(
+            'golive-gate-key',
+            'fGateKey',
+            _l10n.goLiveGateKey,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-gate-status',
+            'fGateStatus',
+            _l10n.goLiveGateStatus,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-gate-owner',
+            'fGateOwner',
+            _l10n.goLiveGateOwner,
+            enabled: widget.canWrite,
+          ),
+        ]),
+      );
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        _formRow(<Widget>[
+          _field(
+            'golive-gate-evidence',
+            'fGateEvidence',
+            _l10n.goLiveGateEvidence,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-gate-waiver',
+            'fGateWaiver',
+            _l10n.goLiveGateWaiverReason,
+            enabled: widget.canWrite,
+          ),
+        ]),
+      );
+      rows.add(const SizedBox(height: 8));
+      rows.add(
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: FilledButton(
-            key: const Key('go-live-rollback-save'),
-            onPressed: _busy ? null : _saveRollback,
-            child: Text(_l10n.goLiveSaveRollback),
+            key: const Key('golive-gate-save'),
+            onPressed: !_busy ? _saveGate : null,
+            child: Text(_l10n.goLiveSaveGate),
           ),
         ),
-      ]);
+      );
+    }
+    return <Widget>[_section('golive-gates-section', _l10n.goLiveGates, rows)];
+  }
+
+  List<Widget> _setupReadinessSection() {
+    final meter = _overview.setupReadiness;
+    final nextStep = meter.nextStep.trim();
+    final rows = <Widget>[
+      Text(
+        _l10n.setupReadinessPercent(meter.readinessPercent),
+        key: const Key('golive-setup-percent'),
+      ),
+      if (meter.complete)
+        Text(_l10n.setupComplete, key: const Key('golive-setup-complete'))
+      else if (nextStep.isNotEmpty)
+        Text(
+          _l10n.setupNextStep(_setupStepLabel(nextStep)),
+          key: const Key('golive-setup-next-step'),
+        )
+      else
+        Text(_l10n.setupEmpty, key: const Key('golive-setup-empty')),
+    ];
+    return <Widget>[
+      _section('golive-setup-section', _l10n.setupTitle, rows),
+    ];
+  }
+
+  List<Widget> _signoffSection() {
+    final rows = <Widget>[];
+    final signoff = _overview.signoff;
+    if (!signoff.signed) {
+      rows.add(
+        Text(_l10n.goLiveSignoffMissing, key: const Key('golive-signoff-none')),
+      );
+    } else {
+      rows.add(
+        Text(
+          _l10n.goLiveSignedOffBy(
+            _ltr(signoff.signedOffAt),
+            _ltr(signoff.signedOffBy),
+          ),
+          key: const Key('golive-signoff-by'),
+        ),
+      );
+      if (signoff.ownerName.trim().isNotEmpty)
+        rows.add(Text(_l10n.goLiveOwnerNameLine(signoff.ownerName)));
+      if (signoff.rollbackPlan.trim().isNotEmpty) {
+        rows.add(
+          Text(
+            _l10n.goLiveRollbackPlan,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        );
+        rows.add(Text(_auto(signoff.rollbackPlan)));
+      }
+      if (signoff.note.trim().isNotEmpty) rows.add(Text(signoff.note));
+    }
+    if (widget.canApprove) {
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        _formRow(<Widget>[
+          _field(
+            'golive-signoff-owner',
+            'fSignOwner',
+            _l10n.goLiveOwnerName,
+            enabled: widget.canApprove,
+          ),
+          _field(
+            'golive-signoff-rollback',
+            'fSignRollback',
+            _l10n.goLiveRollbackPlan,
+            enabled: widget.canApprove,
+          ),
+          _field(
+            'golive-signoff-note',
+            'fSignNote',
+            _l10n.goLiveSignoffNote,
+            enabled: widget.canApprove,
+          ),
+        ]),
+      );
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: _button(
+            'golive-signoff-save',
+            _l10n.goLiveSignOff,
+            _signOff,
+            approver: true,
+          ),
+        ),
+      );
     }
     return <Widget>[
-      _section('go-live-rollback', _l10n.goLiveRollback, children),
+      _section('golive-signoff-section', _l10n.goLiveSignoff, rows),
+    ];
+  }
+
+  List<Widget> _cutoverSection() {
+    final rows = <Widget>[];
+    final cutover = _overview.cutover;
+    rows.add(
+      Text(
+        _statusLabel(_overview.status),
+        key: const Key('golive-status'),
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+    );
+    if (cutover.live) {
+      rows.add(const SizedBox(height: 4));
+      rows.add(
+        Text(
+          _l10n.goLiveLiveBy(_ltr(cutover.at), _ltr(cutover.by)),
+          key: const Key('golive-live-by'),
+        ),
+      );
+      if (cutover.note.trim().isNotEmpty) rows.add(Text(cutover.note));
+    } else {
+      rows.add(const SizedBox(height: 4));
+      rows.add(
+        Text(
+          _l10n.goLiveBlockers,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+      );
+      if (_overview.blockers.isEmpty) {
+        rows.add(
+          Text(_l10n.goLiveNoBlockers, key: const Key('golive-no-blockers')),
+        );
+      }
+      for (final code in _overview.blockers) {
+        rows.add(Text(_blockerLabel(code), key: Key('golive-blocker-$code')));
+      }
+      if (widget.canApprove) {
+        rows.add(const SizedBox(height: 8));
+        rows.add(
+          _field(
+            'golive-cutover-note',
+            'fCutoverNote',
+            _l10n.goLiveCutoverNote,
+            enabled: widget.canApprove,
+          ),
+        );
+        rows.add(const SizedBox(height: 8));
+        rows.add(
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _button(
+              'golive-cutover-save',
+              _l10n.goLiveCutover,
+              _cutover,
+              approver: true,
+            ),
+          ),
+        );
+      }
+    }
+    return <Widget>[
+      _section('golive-cutover-section', _l10n.goLiveStatus, rows),
     ];
   }
 
   List<Widget> _parallelSection() {
-    final theme = Theme.of(context);
-    final children = <Widget>[];
-    if (widget.canWrite) {
-      children.addAll(<Widget>[
-        _formRow(<Widget>[
-          _field(
-            'go-live-parallel-date',
-            'fParallelDate',
-            _l10n.goLiveParallelDate,
-          ),
-          _field(
-            'go-live-parallel-register',
-            'fRegisterCount',
-            _l10n.goLiveRegisterCount,
-          ),
-          _field(
-            'go-live-parallel-campus',
-            'fCampusCount',
-            _l10n.goLiveCampusCount,
-          ),
-        ]),
-        const SizedBox(height: 8),
-        _field(
-          'go-live-parallel-note',
-          'fParallelNote',
-          _l10n.goLiveParallelNote,
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilledButton(
-            key: const Key('go-live-parallel-save'),
-            onPressed: _busy ? null : _recordDay,
-            child: Text(_l10n.goLiveRecordDay),
-          ),
-        ),
-      ]);
-    }
+    final rows = <Widget>[];
     if (_overview.parallelDays.isEmpty) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Text(
-            _l10n.goLiveNoParallelDays,
-            key: const Key('go-live-no-parallel-days'),
+      rows.add(
+        Text(_l10n.goLiveNoParallelDays, key: const Key('golive-no-days')),
+      );
+    }
+    for (final day in _overview.parallelDays) {
+      final metrics = <Widget>[
+        for (final metric in day.metrics)
+          Text(
+            _l10n.goLiveMetricLine(
+              _ltr(metric.difference),
+              metric.label,
+              _ltr(metric.registerValue),
+              _ltr(metric.systemValue),
+            ),
+          ),
+      ];
+      rows.add(
+        Container(
+          key: Key('golive-day-${day.id}'),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(_l10n.goLiveDayLine(_ltr(day.date), day.sourceLabel)),
+              if (day.note.trim().isNotEmpty) Text(day.note),
+              ...metrics,
+              Text(
+                day.matched
+                    ? _l10n.goLiveDayMatched
+                    : _l10n.goLiveDayVariance(day.varianceCount),
+              ),
+            ],
           ),
         ),
       );
     }
-    for (final day in _overview.parallelDays) {
-      children.add(
-        Container(
-          key: Key('go-live-day-${day.id}'),
-          margin: const EdgeInsets.only(top: 10),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(8),
+    if (widget.canWrite) {
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        _formRow(<Widget>[
+          _field(
+            'golive-day-date',
+            'fDayDate',
+            _l10n.goLiveDayDate,
+            enabled: widget.canWrite,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                _l10n.goLiveDaySummary(
-                  _ltr(day.date),
-                  day.registerCount,
-                  day.campusCount,
-                ),
-                style: theme.textTheme.bodyMedium,
-              ),
-              Text(
-                day.hasVariance
-                    ? _l10n.goLiveVariance(
-                        _ltr(
-                          day.variance > 0
-                              ? '+${day.variance}'
-                              : '${day.variance}',
-                        ),
-                      )
-                    : _l10n.goLiveNoVariance,
-                style: theme.textTheme.bodySmall,
-              ),
-              if (day.note.trim().isNotEmpty)
-                Text(_auto(day.note), style: theme.textTheme.bodySmall),
-              if (day.hasVariance && day.resolved) ...<Widget>[
-                const SizedBox(height: 4),
-                Text(_auto(day.explanation), style: theme.textTheme.bodySmall),
-                Text(
-                  _l10n.goLiveExplainedBy(_auto(day.resolvedBy)),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-              if (day.hasVariance && !day.resolved) ...<Widget>[
-                const SizedBox(height: 4),
-                if (widget.canWrite) ...<Widget>[
-                  _field(
-                    'go-live-day-explain-${day.id}',
-                    'fExplain-${day.id}',
-                    _l10n.goLiveExplainDifference,
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: OutlinedButton(
-                      key: Key('go-live-day-resolve-${day.id}'),
-                      onPressed: _busy ? null : () => _resolveDay(day.id),
-                      child: Text(_l10n.goLiveResolveDifference),
+          _field(
+            'golive-day-source',
+            'fSourceLabel',
+            _l10n.goLiveSourceLabel,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-day-note',
+            'fDayNote',
+            _l10n.goLiveDayNote,
+            enabled: widget.canWrite,
+          ),
+        ]),
+      );
+      if (_draftMetrics.isNotEmpty) {
+        rows.add(const SizedBox(height: 8));
+        rows.add(
+          Text(
+            _l10n.goLiveMetricsReady(_draftMetrics.length),
+            key: const Key('golive-metrics-ready'),
+          ),
+        );
+        for (var i = 0; i < _draftMetrics.length; i++) {
+          final metric = _draftMetrics[i];
+          rows.add(
+            Row(
+              key: Key('golive-draft-metric-$i'),
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    _l10n.goLiveMetricLine(
+                      _ltr(metric.systemValue - metric.registerValue),
+                      metric.label,
+                      _ltr(metric.registerValue),
+                      _ltr(metric.systemValue),
                     ),
                   ),
-                ] else
-                  Text(
-                    _l10n.goLiveVarianceOpen,
-                    key: Key('go-live-day-open-${day.id}'),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                ),
+                TextButton(
+                  key: Key('golive-metric-remove-$i'),
+                  onPressed: _busy ? null : () => _removeMetric(i),
+                  child: Text(_l10n.goLiveRemoveMetric),
+                ),
               ],
-            ],
+            ),
+          );
+        }
+      }
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        _formRow(<Widget>[
+          _field(
+            'golive-metric-key',
+            'fMetricKey',
+            _l10n.goLiveMetricKey,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-metric-label',
+            'fMetricLabel',
+            _l10n.goLiveMetricLabel,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-metric-register',
+            'fMetricRegister',
+            _l10n.goLiveRegisterValue,
+            enabled: widget.canWrite,
+          ),
+          _field(
+            'golive-metric-system',
+            'fMetricSystem',
+            _l10n.goLiveSystemValue,
+            enabled: widget.canWrite,
+          ),
+        ]),
+      );
+      rows.add(const SizedBox(height: 8));
+      rows.add(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            OutlinedButton(
+              key: const Key('golive-metric-add'),
+              onPressed: widget.canWrite && !_busy ? _addMetric : null,
+              child: Text(_l10n.goLiveAddMetric),
+            ),
+            _button('golive-day-save', _l10n.goLiveRecordDay, _recordDay),
+          ],
+        ),
+      );
+    }
+    return <Widget>[
+      _section('golive-parallel-section', _l10n.goLiveParallelDays, rows),
+    ];
+  }
+
+  List<Widget> _varianceSection() {
+    final rows = <Widget>[];
+    if (_overview.variances.isEmpty) {
+      rows.add(
+        Text(_l10n.goLiveNoVariances, key: const Key('golive-no-variances')),
+      );
+    }
+    for (final variance in _overview.variances) {
+      final children = <Widget>[
+        Text(
+          _l10n.goLiveMetricLine(
+            _ltr(variance.difference),
+            variance.metricLabel,
+            _ltr(variance.registerValue),
+            _ltr(variance.systemValue),
+          ),
+        ),
+        Text(
+          '${_varianceStatusLabel(variance.status)} · ${_ltr(variance.date)}',
+        ),
+      ];
+      if (variance.explanation.trim().isNotEmpty)
+        children.add(Text(variance.explanation));
+      if (variance.resolvedBy.trim().isNotEmpty)
+        children.add(
+          Text(
+            _l10n.goLiveVarianceResolvedLine(
+              _ltr(variance.resolvedAt),
+              _ltr(variance.resolvedBy),
+            ),
+            key: Key('golive-variance-resolved-${variance.id}'),
+          ),
+        );
+      if (variance.open && widget.canApprove) {
+        children.add(const SizedBox(height: 8));
+        children.add(
+          _field(
+            'golive-variance-explanation-${variance.id}',
+            'fVar-${variance.id}',
+            _l10n.goLiveVarianceExplanation,
+            enabled: widget.canApprove,
+          ),
+        );
+        children.add(const SizedBox(height: 8));
+        children.add(
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _button(
+              'golive-variance-resolve-${variance.id}',
+              _l10n.goLiveResolveVariance,
+              () => _resolveVariance(variance),
+              approver: true,
+            ),
+          ),
+        );
+      }
+      rows.add(
+        Container(
+          key: Key('golive-variance-${variance.id}'),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
           ),
         ),
       );
     }
     return <Widget>[
-      _section('go-live-parallel', _l10n.goLiveParallelRun, children),
+      _section('golive-variance-section', _l10n.goLiveVariances, rows),
     ];
-  }
-
-  Widget _readinessSection() {
-    final theme = Theme.of(context);
-    final overview = _overview;
-    if (overview.isLive) {
-      return Card(
-        key: const Key('go-live-live'),
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(_l10n.goLiveLive, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                _l10n.goLiveLiveBy(
-                  _auto(overview.cutover.approvedBy),
-                  _ltr(overview.cutover.approvedAt),
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Card(
-      key: const Key('go-live-readiness'),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              _l10n.goLiveReadiness(overview.readinessPercent),
-              key: const Key('go-live-ready-percent'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(
-              key: const Key('go-live-meter'),
-              value: (overview.readinessPercent.clamp(0, 100)) / 100,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              _l10n.goLiveSetupReadiness(
-                overview.setupReadiness.readinessPercent,
-              ),
-              key: const Key('go-live-setup-percent'),
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 4),
-            LinearProgressIndicator(
-              key: const Key('go-live-setup-meter'),
-              value:
-                  (overview.setupReadiness.readinessPercent.clamp(0, 100)) /
-                  100,
-            ),
-            const SizedBox(height: 4),
-            if (overview.setupReadiness.complete)
-              Text(
-                _l10n.setupComplete,
-                key: const Key('go-live-setup-complete'),
-                style: theme.textTheme.bodySmall,
-              )
-            else
-              Text(
-                _l10n.setupNextStep(
-                  _setupStepLabel(overview.setupReadiness.nextStep),
-                ),
-                key: const Key('go-live-setup-next-step'),
-                style: theme.textTheme.bodySmall,
-              ),
-            const SizedBox(height: 8),
-            if (overview.ready)
-              Text(
-                _l10n.goLiveReadyNow,
-                key: const Key('go-live-ready'),
-                style: theme.textTheme.bodyMedium,
-              )
-            else ...<Widget>[
-              Text(_l10n.goLiveBlockedTitle, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 4),
-              for (final code in overview.blocking)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    '• ${_blockerLabel(code)}',
-                    key: Key('go-live-blocker-$code'),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-            ],
-            if (widget.canApprove) ...<Widget>[
-              const SizedBox(height: 10),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton(
-                  key: const Key('go-live-approve'),
-                  onPressed: _busy ? null : _approve,
-                  child: Text(_l10n.goLiveApprove),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.canRead) {
       return Center(
-        key: const Key('go-live-denied'),
+        key: const Key('golive-denied'),
         child: Text(_l10n.goLiveDenied),
       );
     }
@@ -900,32 +1009,32 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
         children: <Widget>[
           Text(
             _l10n.goLiveTitle,
-            key: const Key('go-live-title'),
+            key: const Key('golive-title'),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
           if (_cached && !_loading && _error == null)
-            _banner('go-live-cached', _l10n.goLiveCached),
+            _banner('golive-cached', _l10n.goLiveCached),
           if (!widget.canWrite &&
               !widget.canApprove &&
               !_loading &&
               _error == null)
-            _banner('go-live-read-only', _l10n.goLiveReadOnly),
+            _banner('golive-read-only', _l10n.goLiveReadOnly),
           if (_actionError != null && !_conflict)
             _banner(
-              'go-live-action-error',
+              'golive-action-error',
               _errorText(_actionError!),
               error: true,
             ),
           if (_actionError != null && _conflict)
-            _banner('go-live-conflict', _errorText(_actionError!), error: true),
-          if (queued > 0) _banner('go-live-queued', _l10n.goLiveQueued(queued)),
-          if (_notice != null) _banner('go-live-notice', _notice!),
+            _banner('golive-conflict', _errorText(_actionError!), error: true),
+          if (queued > 0) _banner('golive-queued', _l10n.goLiveQueued(queued)),
+          if (_notice != null) _banner('golive-notice', _notice!),
           if (queued > 0 && !_busy && !_loading)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
-                key: const Key('go-live-flush'),
+                key: const Key('golive-flush'),
                 onPressed: _flush,
                 child: Text(_l10n.goLiveFlush),
               ),
@@ -939,12 +1048,12 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
                   children: <Widget>[
                     Text(
                       _errorText(_error!),
-                      key: const Key('go-live-error'),
+                      key: const Key('golive-error'),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton(
-                      key: const Key('go-live-retry'),
+                      key: const Key('golive-retry'),
                       onPressed: _load,
                       child: Text(_l10n.goLiveRetry),
                     ),
@@ -955,23 +1064,25 @@ class _GoLiveScreenState extends State<GoLiveScreen> {
           else if (!_loading)
             Expanded(
               child: SingleChildScrollView(
-                key: const Key('go-live-scroll'),
+                key: const Key('golive-scroll'),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     if (_overview.empty)
                       Card(
-                        key: const Key('go-live-empty'),
+                        key: const Key('golive-empty'),
                         margin: const EdgeInsets.only(bottom: 12),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Text(_l10n.goLiveEmpty),
                         ),
                       ),
-                    _readinessSection(),
                     ..._gateSection(),
-                    ..._rollbackSection(),
+                    ..._setupReadinessSection(),
+                    ..._signoffSection(),
+                    ..._cutoverSection(),
                     ..._parallelSection(),
+                    ..._varianceSection(),
                   ],
                 ),
               ),

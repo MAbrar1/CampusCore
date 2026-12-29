@@ -17,12 +17,13 @@ class GoLiveRepositoryException implements Exception {
   String toString() => message;
 }
 
+/// Real domain refusals and state conflicts. Permission, scope and validation
+/// errors are not rule conflicts and are shown with their own message.
 const Set<String> _ruleCodes = <String>{
-  'not_ready',
+  'gates_incomplete',
   'already_live',
   'duplicate_day',
-  'no_variance',
-  'already_resolved',
+  'variance_resolved',
   'operation_conflict',
   'state_conflict',
 };
@@ -38,11 +39,12 @@ abstract interface class GoLiveDataSource {
 }
 
 const Map<String, String> _commandPaths = <String, String>{
-  'gate_save': '/v1/go-live/gates',
-  'rollback_plan_save': '/v1/go-live/rollback-plan',
-  'go_live_approve': '/v1/go-live/approve',
+  'gate_update': '/v1/go-live/gates',
+  'readiness_record': '/v1/go-live/readiness',
+  'signoff_record': '/v1/go-live/signoff',
+  'cutover': '/v1/go-live/cutover',
   'parallel_day_record': '/v1/go-live/parallel-days',
-  'variance_resolve': '/v1/go-live/parallel-days/{id}/resolve',
+  'variance_resolve': '/v1/go-live/variances/{id}/resolve',
 };
 
 class UnavailableGoLiveDataSource implements GoLiveDataSource {
@@ -83,7 +85,8 @@ class HttpGoLiveDataSource implements GoLiveDataSource {
   Future<GoLiveOverview> loadOverview() async {
     final query = Uri(queryParameters: <String, String>{'branchId': branchId})
         .query;
-    return GoLiveOverview.fromJson(await _send('GET', '/v1/go-live?$query'));
+    final body = await _send('GET', '/v1/go-live?$query');
+    return GoLiveOverview.fromJson(body);
   }
 
   @override
@@ -99,13 +102,13 @@ class HttpGoLiveDataSource implements GoLiveDataSource {
       );
     }
     final body = Map<String, Object?>.from(payload)
-      ..remove('dayId')
+      ..remove('varianceId')
       ..['branchId'] = branchId;
     var resolved = path;
     if (path.contains('{id}')) {
       resolved = path.replaceFirst(
         '{id}',
-        Uri.encodeComponent('${payload['dayId'] ?? ''}'.trim()),
+        Uri.encodeComponent('${payload['varianceId'] ?? ''}'.trim()),
       );
     }
     return _send('POST', resolved, body);
@@ -204,9 +207,10 @@ class GoLiveCommandResult {
   final bool queued;
 }
 
-/// Go-live repository. Z-02 is T1: writes commit on the server when online;
-/// offline they are queued with a stable operation id and replay in order with
-/// the same id. The last good overview is shown offline, marked as not live.
+/// Go-live repository. Z-02 and Z-03 are T1: writes commit on the server when
+/// online; offline they are queued with a stable operation id and replay in
+/// order with the same id. The last good overview is shown offline, marked as
+/// not live.
 class GoLiveRepository {
   GoLiveRepository({required this.source, GoLiveOutboxStore? outbox})
     : _outbox = outbox ?? MemoryGoLiveOutboxStore();
@@ -265,28 +269,25 @@ class GoLiveRepository {
       );
     }
     final entries = _entries();
-    var targetOp = opId;
     final existing = entries.indexWhere((entry) => '${entry['opId']}' == opId);
     if (existing >= 0) {
       final entry = entries[existing];
       if ('${entry['kind']}' != kind ||
-          jsonEncode(_payloadOf(entry)) != jsonEncode(payload)) {
+          !_samePayload(_payloadOf(entry), payload)) {
         throw const GoLiveRepositoryException(
           'operation_conflict',
           'This operation id was already queued with different data.',
         );
       }
     } else {
-      // Retrying the same change with a fresh operation id must reuse the
-      // queued entry, not add a duplicate command.
+      // A retry of the same change with a fresh operation id reuses the queued
+      // entry instead of adding a duplicate command.
       final duplicate = entries.indexWhere(
         (entry) =>
             '${entry['kind']}' == kind &&
             _samePayload(_payloadOf(entry), payload),
       );
-      if (duplicate >= 0) {
-        targetOp = '${entries[duplicate]['opId']}';
-      } else {
+      if (duplicate < 0) {
         entries.add(<String, Object?>{
           'opId': opId,
           'kind': kind,
@@ -295,11 +296,12 @@ class GoLiveRepository {
         _writeEntries(entries);
       }
     }
-    return _drain(stopOp: targetOp);
+    return _drain();
   }
 
   bool _samePayload(Map<String, Object?> first, Map<String, Object?> second) {
-    final keys = <String>{...first.keys, ...second.keys}..remove('operationId');
+    final keys = <String>{...first.keys, ...second.keys}
+      ..remove('operationId');
     for (final key in keys) {
       if (jsonEncode(first[key]) != jsonEncode(second[key])) return false;
     }
@@ -310,19 +312,19 @@ class GoLiveRepository {
   /// keeps the remaining entries; a rule conflict drops that entry and throws.
   Future<GoLiveCommandResult> flushQueued() => _drain();
 
-  Future<GoLiveCommandResult> _drain({String? stopOp}) async {
+  Future<GoLiveCommandResult> _drain() async {
     final entries = _entries();
     var index = 0;
     while (index < entries.length) {
       final entry = entries[index];
-      final entryOp = '${entry['opId']}';
       try {
         await source.execute('${entry['kind']}', _payloadOf(entry));
         entries.removeAt(index);
         _writeEntries(entries);
-        if (entryOp == stopOp) return const GoLiveCommandResult();
       } on GoLiveRepositoryException catch (error) {
-        if (error.isOffline) return const GoLiveCommandResult(queued: true);
+        if (error.isOffline) {
+          return const GoLiveCommandResult(queued: true);
+        }
         entries.removeAt(index);
         _writeEntries(entries);
         rethrow;
@@ -331,56 +333,65 @@ class GoLiveRepository {
     return const GoLiveCommandResult();
   }
 
-  Future<GoLiveCommandResult> saveGate({
+  Future<GoLiveCommandResult> updateGate({
     required String operationId,
-    required String kind,
+    required String gate,
     required String status,
     required String owner,
-    String note = '',
+    String evidence = '',
     String waiverReason = '',
-  }) => _send('gate_save', <String, Object?>{
+  }) => _send('gate_update', <String, Object?>{
     'operationId': operationId,
-    'kind': kind.trim(),
+    'gate': gate.trim(),
     'status': status.trim(),
     'owner': owner.trim(),
-    'note': note.trim(),
+    'evidence': evidence.trim(),
     'waiverReason': waiverReason.trim(),
   });
 
-  Future<GoLiveCommandResult> saveRollbackPlan({
+  Future<GoLiveCommandResult> signOff({
     required String operationId,
-    required String plan,
-    required String owner,
-  }) => _send('rollback_plan_save', <String, Object?>{
+    required String ownerName,
+    required String rollbackPlan,
+    String note = '',
+  }) => _send('signoff_record', <String, Object?>{
     'operationId': operationId,
-    'plan': plan.trim(),
-    'owner': owner.trim(),
+    'ownerName': ownerName.trim(),
+    'rollbackPlan': rollbackPlan.trim(),
+    'note': note.trim(),
   });
 
-  Future<GoLiveCommandResult> approveGoLive({required String operationId}) =>
-      _send('go_live_approve', <String, Object?>{'operationId': operationId});
+  Future<GoLiveCommandResult> cutover({
+    required String operationId,
+    String note = '',
+  }) => _send('cutover', <String, Object?>{
+    'operationId': operationId,
+    'note': note.trim(),
+  });
 
   Future<GoLiveCommandResult> recordParallelDay({
     required String operationId,
     required String date,
-    required int registerCount,
-    required int campusCount,
+    required String sourceLabel,
     String note = '',
+    required List<GoLiveMetricInput> metrics,
   }) => _send('parallel_day_record', <String, Object?>{
     'operationId': operationId,
     'date': date.trim(),
-    'registerCount': registerCount,
-    'campusCount': campusCount,
+    'sourceLabel': sourceLabel.trim(),
     'note': note.trim(),
+    'metrics': <Map<String, Object?>>[
+      for (final metric in metrics) metric.toJson(),
+    ],
   });
 
   Future<GoLiveCommandResult> resolveVariance({
     required String operationId,
-    required String dayId,
+    required String varianceId,
     required String explanation,
   }) => _send('variance_resolve', <String, Object?>{
     'operationId': operationId,
-    'dayId': dayId.trim(),
+    'varianceId': varianceId.trim(),
     'explanation': explanation.trim(),
   });
 }

@@ -32,7 +32,7 @@ import (
 	"campuscore/server/internal/exam"
 	"campuscore/server/internal/fees"
 	"campuscore/server/internal/gate"
-	golive "campuscore/server/internal/go-live"
+	"campuscore/server/internal/go-live"
 	"campuscore/server/internal/hostel"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/identity"
@@ -312,7 +312,7 @@ func buildSyncAPI(log *slog.Logger) (*syncapi.Server, error) {
 // buildReceiptBlockAPI mounts POST /v1/sync/receipt-blocks. A device prints receipts
 // from a signed block, so without a signing key the route answers 503 instead of
 // issuing numbers the device cannot trust.
-func buildReceiptBlockAPI(log *slog.Logger) (*receiptblock.Server, error) {
+func buildReceiptBlockAPI(log *slog.Logger, setup *setupstudio.Service) (*receiptblock.Server, error) {
 	dbURL := databaseURL()
 	if dbURL == "" {
 		return nil, nil
@@ -347,13 +347,17 @@ func buildReceiptBlockAPI(log *slog.Logger) (*receiptblock.Server, error) {
 	} else {
 		log.Warn("receipt signing key not set; receipt blocks cannot be issued")
 	}
-	return receiptblock.NewServer(&receiptblock.Service{Store: store, Signer: signer}, log)
+	svc := &receiptblock.Service{Store: store, Signer: signer}
+	if setup != nil {
+		svc.Numbering = setup
+	}
+	return receiptblock.NewServer(svc, log)
 }
 
 // buildFeesAPI mounts the fee voucher and reversal routes. The reversal approval
 // limit is server policy from the environment, so a client cannot lower it to skip
 // the second approver.
-func buildFeesAPI(log *slog.Logger) (*fees.Server, error) {
+func buildFeesAPI(log *slog.Logger, setup *setupstudio.Service) (*fees.Server, error) {
 	dbURL := databaseURL()
 	if dbURL == "" {
 		return nil, nil
@@ -375,6 +379,10 @@ func buildFeesAPI(log *slog.Logger) (*fees.Server, error) {
 	srv, err := fees.NewServer(store, reversals, log)
 	if err != nil {
 		return nil, err
+	}
+	if setup != nil {
+		srv.Numbers = setup
+		srv.Setup = setup
 	}
 	voids := &fees.VoidService{
 		Store:  fees.NewAuditVoidStore(store),
@@ -806,7 +814,7 @@ func buildExamAPI(log *slog.Logger) (*exam.Server, error) {
 }
 
 // buildStudentsAPI mounts the student record and identity review routes.
-func buildStudentsAPI(log *slog.Logger) (*students.Server, error) {
+func buildStudentsAPI(log *slog.Logger, setup *setupstudio.Service) (*students.Server, error) {
 	dbURL := databaseURL()
 	if dbURL == "" {
 		return nil, nil
@@ -815,7 +823,14 @@ func buildStudentsAPI(log *slog.Logger) (*students.Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return students.NewServer(store, log)
+	srv, err := students.NewServer(store, log)
+	if err != nil {
+		return nil, err
+	}
+	if setup != nil {
+		srv.Service.AdmissionNumbers = setup
+	}
+	return srv, nil
 }
 
 // buildImportsAPI mounts the student bulk import preview and commit routes.
@@ -1098,14 +1113,26 @@ func run(log *slog.Logger) error {
 		log.Info("sync push route mounted")
 	}
 
-	if blockAPI, err := buildReceiptBlockAPI(log); err != nil {
+	setupAPI, err := buildSetupReadinessAPI(log)
+	if err != nil {
+		log.Error("setup readiness routes not mounted", "error", err)
+	} else if setupAPI != nil {
+		setupAPI.Mount(mux)
+		log.Info("setup readiness routes mounted")
+	}
+	var setupService *setupstudio.Service
+	if setupAPI != nil {
+		setupService = setupAPI.Service
+	}
+
+	if blockAPI, err := buildReceiptBlockAPI(log, setupService); err != nil {
 		log.Error("receipt block route not mounted", "error", err)
 	} else if blockAPI != nil {
 		blockAPI.Mount(mux)
 		log.Info("receipt block route mounted")
 	}
 
-	if feesAPI, err := buildFeesAPI(log); err != nil {
+	if feesAPI, err := buildFeesAPI(log, setupService); err != nil {
 		log.Error("fee routes not mounted", "error", err)
 	} else if feesAPI != nil {
 		feesAPI.Mount(mux)
@@ -1133,7 +1160,7 @@ func run(log *slog.Logger) error {
 		log.Info("admissions routes mounted")
 	}
 
-	if studentsAPI, err := buildStudentsAPI(log); err != nil {
+	if studentsAPI, err := buildStudentsAPI(log, setupService); err != nil {
 		log.Error("student routes not mounted", "error", err)
 	} else if studentsAPI != nil {
 		studentsAPI.Mount(mux)
@@ -1315,17 +1342,6 @@ func run(log *slog.Logger) error {
 		log.Info("hostel routes mounted")
 	}
 
-	setupAPI, err := buildSetupReadinessAPI(log)
-	if err != nil {
-		log.Error("setup readiness routes not mounted", "error", err)
-	} else if setupAPI != nil {
-		setupAPI.Mount(mux)
-		log.Info("setup readiness routes mounted")
-	}
-	var setupService *setupstudio.Service
-	if setupAPI != nil {
-		setupService = setupAPI.Service
-	}
 	if api, err := buildGoLiveAPI(log, setupService); err != nil {
 		log.Error("go-live routes not mounted", "error", err)
 	} else if api != nil {

@@ -126,12 +126,33 @@ class ReceiptNumberUnavailable implements Exception {
   String toString() => 'ReceiptNumberUnavailable: $message';
 }
 
+/// Formats a numeric receipt number with the saved T-19 pattern.
+///
+/// An empty or invalid pattern falls back to the plain block number, so an old
+/// block still prints honestly.
+String formatReceiptNumber(int number, {String pattern = '', int? year}) {
+  final raw = pattern.trim();
+  if (raw.isEmpty || !raw.contains('{seq}') || raw.contains('{seq}{seq}')) {
+    return '$number';
+  }
+  final rest = raw.replaceAll('{seq}', '').replaceAll('{year}', '');
+  if (rest.contains('{') || rest.contains('}')) return '$number';
+  final formattedYear = (year ?? DateTime.now().year).toString().padLeft(4, '0');
+  final formattedSeq = number.toString().padLeft(4, '0');
+  return raw.replaceAll('{year}', formattedYear).replaceAll('{seq}', formattedSeq);
+}
+
 /// Supplies the receipt number for one saved receipt.
 ///
-/// A durable issuer returns the same number for the same receipt, so a reprint
+/// A durable issuer receives the same number for the same receipt, so a reprint
 /// never spends a second number.
 abstract interface class ReceiptNumberIssuer {
   Future<int> issue({required String receiptReference});
+}
+
+/// An issuer that also knows the saved T-19 receipt number pattern.
+abstract interface class ReceiptNumberPatternSource {
+  String get receiptNumberPattern;
 }
 
 /// Issues from the saved device block, creating the block from [blockFirst] and

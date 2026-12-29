@@ -8,11 +8,8 @@
 package imports
 
 import (
-	"bytes"
 	"context"
-	"crypto/rand"
 	"encoding/csv"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -20,8 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"unicode"
-	"unicode/utf8"
+	"time"
 )
 
 const (
@@ -47,10 +43,12 @@ var (
 	ErrFile = errors.New("imports: invalid CSV")
 	// ErrMapping means a mapped column or required field is missing or repeated.
 	ErrMapping = errors.New("imports: invalid column mapping")
-	// ErrUndo means the undo request has no valid bundle id.
-	ErrUndo = errors.New("imports: invalid undo request")
-	// ErrNotFound means the undo bundle does not exist in this branch.
-	ErrNotFound = errors.New("imports: undo bundle not found")
+	// ErrInvalid means a request field is missing or malformed.
+	ErrInvalid = errors.New("imports: invalid request")
+	// ErrBundle means the undo bundle does not exist in this branch.
+	ErrBundle = errors.New("imports: undo bundle not found")
+	// ErrUndoConflict means the undo bundle was already undone.
+	ErrUndoConflict = errors.New("imports: undo bundle is no longer active")
 )
 
 var rollNumberPattern = regexp.MustCompile(`^[0-9]{1,6}$`)
@@ -79,41 +77,45 @@ type RowError struct {
 // InsertResult reports how many rows a store wrote and any rows the database
 // refused individually (for example a roll number already used in the class).
 type InsertResult struct {
-	Inserted           int
-	InsertedAdmissions []string
-	Errors             []RowError
+	Inserted    int
+	InsertedIDs []string
+	Errors      []RowError
 }
 
-// UndoResult reports what an undo bundle removed.
-type UndoResult struct {
-	BundleID      string `json:"bundleId"`
-	RemovedRows   int    `json:"removedRows"`
-	AlreadyUndone bool   `json:"alreadyUndone"`
+// UndoBundle records the students created by one commit so the import can be
+// undone as one reversible bundle. A bundle is active until it is undone.
+type UndoBundle struct {
+	ID           string `json:"id"`
+	Status       string `json:"status"`
+	ImportedRows int    `json:"importedRows"`
+	RemovedRows  int    `json:"removedRows,omitempty"`
+	CreatedBy    string `json:"createdBy,omitempty"`
+	CreatedAt    string `json:"createdAt,omitempty"`
+	UndoneBy     string `json:"undoneBy,omitempty"`
+	UndoneAt     string `json:"undoneAt,omitempty"`
 }
 
 // Store persists imported students. InsertStudents must be idempotent on the
-// natural key (tenant, branch, admission number). SaveUndoBundle records the
-// admissions written by one commit so UndoBundle can remove them once.
+// natural key (tenant, branch, admission number).
 type Store interface {
 	ExistingAdmissionNumbers(ctx context.Context, tenantID, branchID string, admissionNumbers []string) (map[string]struct{}, error)
 	InsertStudents(ctx context.Context, tenantID, branchID string, rows []StudentRow) (InsertResult, error)
-	SaveUndoBundle(ctx context.Context, tenantID, branchID, bundleID, actorID string, admissions []string) error
-	UndoBundle(ctx context.Context, tenantID, branchID, bundleID, actorID string) (UndoResult, error)
+	CreateUndoBundle(ctx context.Context, tenantID, branchID, actorID string, studentIDs []string) (UndoBundle, error)
+	UndoImport(ctx context.Context, tenantID, branchID, actorID, bundleID string) (UndoBundle, error)
 }
 
 // Report is the preview or commit result.
 type Report struct {
-	DryRun       bool              `json:"dryRun"`
-	TotalRows    int               `json:"totalRows"`
-	ValidRows    int               `json:"validRows"`
-	NewRows      int               `json:"newRows"`
-	ExistingRows int               `json:"existingRows"`
-	ImportedRows int               `json:"importedRows"`
-	FailedRows   int               `json:"failedRows"`
-	Chunks       int               `json:"chunks"`
-	Errors       []RowError        `json:"errors"`
-	Suggestions  map[string]string `json:"suggestions,omitempty"`
-	UndoBundleID string            `json:"undoBundleId,omitempty"`
+	DryRun       bool        `json:"dryRun"`
+	TotalRows    int         `json:"totalRows"`
+	ValidRows    int         `json:"validRows"`
+	NewRows      int         `json:"newRows"`
+	ExistingRows int         `json:"existingRows"`
+	ImportedRows int         `json:"importedRows"`
+	FailedRows   int         `json:"failedRows"`
+	Chunks       int         `json:"chunks"`
+	Errors       []RowError  `json:"errors"`
+	UndoBundle   *UndoBundle `json:"undoBundle,omitempty"`
 }
 
 // ErrorCSV returns the row failures as a CSV with row, admission number and
@@ -149,44 +151,65 @@ func (i *Importer) chunkSize() int {
 func (i *Importer) Preview(
 	ctx context.Context, tenantID, branchID string, r io.Reader, mapping map[string]string,
 ) (Report, error) {
-	return i.run(ctx, tenantID, branchID, "", r, mapping, false)
+	table, err := parseCSV(r)
+	if err != nil {
+		return Report{}, err
+	}
+	return i.PreviewTable(ctx, tenantID, branchID, table, mapping)
 }
 
 // Commit validates, then writes the valid new rows in chunks. Rows already in
-// the store are counted as existing and skipped. The undo bundle records the
-// actor as empty when the caller does not name one.
+// the store are counted as existing and skipped.
 func (i *Importer) Commit(
 	ctx context.Context, tenantID, branchID string, r io.Reader, mapping map[string]string,
 ) (Report, error) {
-	return i.run(ctx, tenantID, branchID, "", r, mapping, true)
+	table, err := parseCSV(r)
+	if err != nil {
+		return Report{}, err
+	}
+	return i.CommitTable(ctx, tenantID, branchID, "import", table, mapping)
 }
 
-// CommitAs is Commit with the actor recorded on the undo bundle.
-func (i *Importer) CommitAs(
-	ctx context.Context, tenantID, branchID, actorID string, r io.Reader, mapping map[string]string,
+// PreviewTable is Preview over an already parsed CSV or spreadsheet table.
+func (i *Importer) PreviewTable(
+	ctx context.Context, tenantID, branchID string, table sheet, mapping map[string]string,
 ) (Report, error) {
-	return i.run(ctx, tenantID, branchID, strings.TrimSpace(actorID), r, mapping, true)
+	return i.runTable(ctx, tenantID, branchID, "", table, mapping, false)
 }
 
-// Undo removes the students written by one commit bundle. A second undo of the
-// same bundle reports AlreadyUndone and removes nothing.
-func (i *Importer) Undo(ctx context.Context, tenantID, branchID, actorID, bundleID string) (UndoResult, error) {
+// CommitTable is Commit over an already parsed CSV or spreadsheet table. actor
+// is stored on the undo bundle created for the rows written by this commit.
+func (i *Importer) CommitTable(
+	ctx context.Context, tenantID, branchID, actor string, table sheet, mapping map[string]string,
+) (Report, error) {
+	return i.runTable(ctx, tenantID, branchID, actor, table, mapping, true)
+}
+
+// Undo removes the students created by one commit bundle. A bundle can be
+// undone once; a second attempt is refused.
+func (i *Importer) Undo(
+	ctx context.Context, tenantID, branchID, actorID, bundleID string,
+) (UndoBundle, error) {
 	tenant, branch := strings.TrimSpace(tenantID), strings.TrimSpace(branchID)
 	if tenant == "" || branch == "" {
-		return UndoResult{}, ErrScope
+		return UndoBundle{}, ErrScope
 	}
 	if i == nil || i.Store == nil {
-		return UndoResult{}, ErrStore
+		return UndoBundle{}, ErrStore
 	}
 	id := strings.TrimSpace(bundleID)
 	if !uuidPattern.MatchString(id) {
-		return UndoResult{}, fmt.Errorf("%w: bundleId must be a UUID", ErrUndo)
+		return UndoBundle{}, fmt.Errorf("%w: bundleId must be a UUID", ErrInvalid)
 	}
-	return i.Store.UndoBundle(ctx, tenant, branch, id, strings.TrimSpace(actorID))
+	actor := strings.TrimSpace(actorID)
+	if actor == "" {
+		return UndoBundle{}, fmt.Errorf("%w: actor is required", ErrInvalid)
+	}
+	return i.Store.UndoImport(ctx, tenant, branch, actor, id)
 }
 
-func (i *Importer) run(
-	ctx context.Context, tenantID, branchID, actorID string, r io.Reader, mapping map[string]string, commit bool,
+func (i *Importer) runTable(
+	ctx context.Context, tenantID, branchID, actor string, table sheet, mapping map[string]string, commit bool,
 ) (Report, error) {
 	tenant, branch := strings.TrimSpace(tenantID), strings.TrimSpace(branchID)
 	if tenant == "" || branch == "" {
@@ -195,7 +218,7 @@ func (i *Importer) run(
 	if i == nil || i.Store == nil {
 		return Report{}, ErrStore
 	}
-	rows, failures, total, suggestions, err := parseStudents(r, mapping)
+	rows, failures, total, err := parseStudentsFrom(table, mapping)
 	if err != nil {
 		return Report{}, err
 	}
@@ -203,12 +226,11 @@ func (i *Importer) run(
 		failures = []RowError{}
 	}
 	report := Report{
-		DryRun:      !commit,
-		TotalRows:   total,
-		ValidRows:   total - len(failures),
-		FailedRows:  len(failures),
-		Errors:      failures,
-		Suggestions: suggestions,
+		DryRun:     !commit,
+		TotalRows:  total,
+		ValidRows:  total - len(failures),
+		FailedRows: len(failures),
+		Errors:     failures,
 	}
 	if len(rows) == 0 {
 		return report, nil
@@ -230,8 +252,8 @@ func (i *Importer) run(
 		return report, nil
 	}
 
+	insertedIDs := []string{}
 	size := i.chunkSize()
-	insertedAdmissions := make([]string, 0, len(rows))
 	for start := 0; start < len(rows); start += size {
 		end := start + size
 		if end > len(rows) {
@@ -260,18 +282,21 @@ func (i *Importer) run(
 			return report, err
 		}
 		report.ImportedRows += result.Inserted
-		insertedAdmissions = append(insertedAdmissions, result.InsertedAdmissions...)
+		insertedIDs = append(insertedIDs, result.InsertedIDs...)
 		if len(result.Errors) > 0 {
 			report.Errors = append(report.Errors, result.Errors...)
 		}
 		report.ExistingRows += len(fresh) - result.Inserted - len(result.Errors)
 	}
-	if len(insertedAdmissions) > 0 {
-		bundleID := newID()
-		if err := i.Store.SaveUndoBundle(ctx, tenant, branch, bundleID, actorID, insertedAdmissions); err != nil {
+	if len(insertedIDs) > 0 {
+		if strings.TrimSpace(actor) == "" {
+			actor = "import"
+		}
+		bundle, err := i.Store.CreateUndoBundle(ctx, tenant, branch, actor, insertedIDs)
+		if err != nil {
 			return report, err
 		}
-		report.UndoBundleID = bundleID
+		report.UndoBundle = &bundle
 	}
 	report.FailedRows = len(report.Errors)
 	report.ValidRows = total - report.FailedRows
@@ -289,134 +314,30 @@ func admissionKeys(rows []StudentRow) []string {
 	return keys
 }
 
-// bidiTrim removes direction marks and byte-order marks around cell text so a
-// pasted Urdu/English spreadsheet header or name matches cleanly.
-const bidiTrim = "\ufeff\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
-
-func cleanText(value string) string {
-	return strings.Trim(value, " \t\r\n"+bidiTrim)
-}
-
-func newID() string {
-	bytes := make([]byte, 16)
-	_, _ = rand.Read(bytes)
-	bytes[6] = (bytes[6] & 0x0f) | 0x40
-	bytes[8] = (bytes[8] & 0x3f) | 0x80
-	h := hex.EncodeToString(bytes)
-	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
-}
-
-// DefaultMapping maps headers that look like the template columns, including
-// common English/Urdu aliases. A caller can override it with an explicit map of
-// source header to target field.
+// DefaultMapping maps headers that look like the template columns in English
+// or Urdu. A caller can override it with an explicit source-to-target map.
 func DefaultMapping(headers []string) map[string]string {
 	out := make(map[string]string)
-	for _, raw := range headers {
-		h := cleanText(strings.TrimPrefix(raw, "\ufeff"))
-		if h == "" {
-			continue
-		}
-		if target := fieldForHeader(h); target != "" {
-			out[h] = target
-		}
+	for _, item := range SuggestMapping(headers) {
+		out[item.Source] = item.Target
 	}
 	return out
 }
 
-var headerAliases = map[string]string{
-	"admission_no": FieldAdmissionNumber, "admission": FieldAdmissionNumber,
-	"admissionnumber": FieldAdmissionNumber,
-	"legalname":       FieldLegalName, "legal": FieldLegalName, "student_name": FieldLegalName,
-	"callname": FieldCallName, "preferred": FieldCallName, "preferred_name": FieldCallName, "preferredname": FieldCallName,
-	"urduname": FieldUrduName, "urdu": FieldUrduName,
-	"year": FieldAcademicYear, "academicyear": FieldAcademicYear,
-	"class": FieldClassLabel, "grade": FieldClassLabel, "classlabel": FieldClassLabel, "grade_label": FieldClassLabel,
-	"section": FieldSectionLabel, "sectionlabel": FieldSectionLabel,
-	"roll": FieldRollNumber, "roll_no": FieldRollNumber, "rollno": FieldRollNumber, "rollnumber": FieldRollNumber,
-	// Urdu headers, normalized so spaces become underscores.
-	"داخلہ_نمبر": FieldAdmissionNumber, "داخلہ": FieldAdmissionNumber,
-	"نام": FieldLegalName, "طالب_علم_کا_نام": FieldLegalName, "طالب_علم": FieldLegalName, "نام_طالب_علم": FieldLegalName,
-	"کال_نام": FieldCallName, "پکارنے_کا_نام": FieldCallName, "مختصر_نام": FieldCallName, "عرفیت": FieldCallName,
-	"اردو_نام":   FieldUrduName,
-	"تعلیمی_سال": FieldAcademicYear, "سال": FieldAcademicYear,
-	"کلاس": FieldClassLabel, "جماعت": FieldClassLabel, "درجہ": FieldClassLabel,
-	"سیکشن": FieldSectionLabel, "شعبہ": FieldSectionLabel,
-	"رول_نمبر": FieldRollNumber, "رول": FieldRollNumber,
-}
-
-var knownFields = map[string]bool{
-	FieldAdmissionNumber: true, FieldLegalName: true, FieldCallName: true, FieldUrduName: true,
-	FieldAcademicYear: true, FieldClassLabel: true, FieldSectionLabel: true, FieldRollNumber: true,
-}
-
-func fieldForHeader(h string) string {
-	normal := normalizeHeader(h)
-	if knownFields[normal] {
-		return normal
-	}
-	return headerAliases[normal]
-}
-
-func normalizeHeader(h string) string {
-	h = strings.ToLower(cleanText(strings.TrimPrefix(h, "\ufeff")))
-	var b strings.Builder
-	lastUnderscore := false
-	for _, r := range h {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			b.WriteRune(r)
-			lastUnderscore = false
-		} else if !lastUnderscore {
-			b.WriteByte('_')
-			lastUnderscore = true
-		}
-	}
-	return strings.Trim(b.String(), "_")
-}
-
-func detectDelimiter(data []byte) rune {
-	first := data
-	if i := bytes.IndexByte(data, '\n'); i >= 0 {
-		first = data[:i]
-	}
-	if bytes.Count(first, []byte("\t")) > bytes.Count(first, []byte(",")) {
-		return '\t'
-	}
-	return ','
-}
-
-func parseStudents(r io.Reader, mapping map[string]string) ([]StudentRow, []RowError, int, map[string]string, error) {
+func parseCSV(r io.Reader) (sheet, error) {
 	if r == nil {
-		return nil, nil, 0, nil, fmt.Errorf("%w: the file is empty", ErrFile)
+		return sheet{}, fmt.Errorf("%w: the file is empty", ErrFile)
 	}
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return nil, nil, 0, nil, fmt.Errorf("%w: %v", ErrFile, err)
-	}
-	reader := csv.NewReader(bytes.NewReader(data))
-	reader.Comma = detectDelimiter(data)
+	reader := csv.NewReader(r)
 	reader.FieldsPerRecord = -1
 	header, err := reader.Read()
 	if errors.Is(err, io.EOF) {
-		return nil, nil, 0, nil, fmt.Errorf("%w: the file is empty", ErrFile)
+		return sheet{}, fmt.Errorf("%w: the file is empty", ErrFile)
 	}
 	if err != nil {
-		return nil, nil, 0, nil, fmt.Errorf("%w: %v", ErrFile, err)
+		return sheet{}, fmt.Errorf("%w: %v", ErrFile, err)
 	}
-	for i := range header {
-		header[i] = cleanText(strings.TrimPrefix(header[i], "\ufeff"))
-	}
-	suggestions := DefaultMapping(header)
-	columns, err := resolveMapping(header, mapping)
-	if err != nil {
-		return nil, nil, 0, nil, err
-	}
-
-	rows := make([]StudentRow, 0)
-	failures := make([]RowError, 0)
-	seenAdmission := make(map[string]int)
-	seenRoll := make(map[string]int)
-	carry := make(map[string]string)
-	total := 0
+	rows := make([]sourceRow, 0)
 	rowNumber := 1
 	for {
 		record, err := reader.Read()
@@ -425,53 +346,48 @@ func parseStudents(r io.Reader, mapping map[string]string) ([]StudentRow, []RowE
 		}
 		rowNumber++
 		if err != nil {
-			return nil, nil, total, nil, fmt.Errorf("%w: row %d: %v", ErrFile, rowNumber, err)
+			return sheet{}, fmt.Errorf("%w: row %d: %v", ErrFile, rowNumber, err)
 		}
 		if allEmpty(record) {
+			continue
+		}
+		rows = append(rows, sourceRow{number: rowNumber, cells: record})
+	}
+	return sheet{header: uniqueHeaders(header), rows: rows}, nil
+}
+
+func parseStudentsFrom(table sheet, mapping map[string]string) ([]StudentRow, []RowError, int, error) {
+	columns, err := resolveMapping(table.header, mapping)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	rows := make([]StudentRow, 0)
+	failures := make([]RowError, 0)
+	seenAdmission := make(map[string]int)
+	seenRoll := make(map[string]int)
+	total := 0
+	for _, record := range table.rows {
+		if allEmpty(record.cells) {
 			continue
 		}
 		total++
 		cell := func(field string) string {
 			idx, ok := columns[field]
-			if !ok || idx >= len(record) {
+			if !ok || idx >= len(record.cells) {
 				return ""
 			}
-			return cleanText(record[idx])
-		}
-		// A legacy spreadsheet with vertically merged cells repeats the value
-		// only on the first row of each group. Carry the last value down for
-		// the grouping columns when the row belongs to a class group, never for
-		// admission, name or roll number. A row with no class, section or roll
-		// stays unplaced instead of inheriting an earlier group.
-		rawYear := cell(FieldAcademicYear)
-		rawClass := cell(FieldClassLabel)
-		rawSection := cell(FieldSectionLabel)
-		rawRoll := cell(FieldRollNumber)
-		academicYear, classLabel, sectionLabel := rawYear, rawClass, rawSection
-		if rawClass != "" || rawSection != "" || rawRoll != "" {
-			group := func(field, value string) string {
-				if value != "" {
-					carry[field] = value
-					return value
-				}
-				return carry[field]
-			}
-			academicYear = group(FieldAcademicYear, rawYear)
-			classLabel = group(FieldClassLabel, rawClass)
-			sectionLabel = group(FieldSectionLabel, rawSection)
-		} else if rawYear != "" {
-			carry[FieldAcademicYear] = rawYear
+			return strings.TrimSpace(record.cells[idx])
 		}
 		row := StudentRow{
-			Row:             rowNumber,
+			Row:             record.number,
 			AdmissionNumber: cell(FieldAdmissionNumber),
 			LegalName:       cell(FieldLegalName),
 			CallName:        cell(FieldCallName),
 			UrduName:        cell(FieldUrduName),
-			AcademicYear:    academicYear,
-			ClassLabel:      classLabel,
-			SectionLabel:    sectionLabel,
-			RollNumber:      rawRoll,
+			AcademicYear:    cell(FieldAcademicYear),
+			ClassLabel:      cell(FieldClassLabel),
+			SectionLabel:    cell(FieldSectionLabel),
+			RollNumber:      cell(FieldRollNumber),
 		}
 		reason := validateRow(row)
 		if reason == "" && row.AdmissionNumber != "" {
@@ -497,7 +413,7 @@ func parseStudents(r io.Reader, mapping map[string]string) ([]StudentRow, []RowE
 		}
 		rows = append(rows, row)
 	}
-	return rows, failures, total, suggestions, nil
+	return rows, failures, total, nil
 }
 
 func resolveMapping(header []string, mapping map[string]string) (map[string]int, error) {
@@ -506,12 +422,15 @@ func resolveMapping(header []string, mapping map[string]string) (map[string]int,
 	}
 	indexBySource := make(map[string]int, len(header))
 	for i, h := range header {
-		indexBySource[cleanText(strings.TrimPrefix(h, "\ufeff"))] = i
+		key := strings.TrimSpace(strings.TrimPrefix(h, "\ufeff"))
+		if key != "" {
+			indexBySource[key] = i
+		}
 	}
 	columns := make(map[string]int)
 	sourceFor := make(map[string]string)
 	for source, target := range mapping {
-		source = cleanText(strings.TrimPrefix(source, "\ufeff"))
+		source = strings.TrimSpace(strings.TrimPrefix(source, "\ufeff"))
 		target = strings.TrimSpace(target)
 		if source == "" || target == "" || target == "ignore" {
 			continue
@@ -537,11 +456,18 @@ func resolveMapping(header []string, mapping map[string]string) (map[string]int,
 	return columns, nil
 }
 
-func isKnownField(target string) bool { return knownFields[target] }
+func isKnownField(target string) bool {
+	switch target {
+	case FieldAdmissionNumber, FieldLegalName, FieldCallName, FieldUrduName,
+		FieldAcademicYear, FieldClassLabel, FieldSectionLabel, FieldRollNumber:
+		return true
+	}
+	return false
+}
 
 func allEmpty(record []string) bool {
 	for _, cell := range record {
-		if cleanText(cell) != "" {
+		if strings.TrimSpace(cell) != "" {
 			return false
 		}
 	}
@@ -552,16 +478,16 @@ func validateRow(row StudentRow) string {
 	if row.AdmissionNumber == "" {
 		return "admission number is required"
 	}
-	if utf8.RuneCountInString(row.AdmissionNumber) > 40 {
+	if len(row.AdmissionNumber) > 40 {
 		return "admission number must be 40 characters or fewer"
 	}
 	if row.LegalName == "" {
 		return "legal name is required"
 	}
-	if utf8.RuneCountInString(row.LegalName) > 200 || utf8.RuneCountInString(row.CallName) > 200 || utf8.RuneCountInString(row.UrduName) > 200 {
+	if len(row.LegalName) > 200 || len(row.CallName) > 200 || len(row.UrduName) > 200 {
 		return "names must be 200 characters or fewer"
 	}
-	if utf8.RuneCountInString(row.AcademicYear) > 32 {
+	if len(row.AcademicYear) > 32 {
 		return "academic year must be 32 characters or fewer"
 	}
 	if row.ClassLabel == "" && row.SectionLabel == "" && row.RollNumber == "" {
@@ -570,7 +496,7 @@ func validateRow(row StudentRow) string {
 	if row.ClassLabel == "" || row.SectionLabel == "" || row.RollNumber == "" {
 		return "class, section and roll number are all required"
 	}
-	if utf8.RuneCountInString(row.ClassLabel) > 32 || utf8.RuneCountInString(row.SectionLabel) > 32 {
+	if len(row.ClassLabel) > 32 || len(row.SectionLabel) > 32 {
 		return "class and section must be 32 characters or fewer"
 	}
 	if !rollNumberPattern.MatchString(row.RollNumber) {
@@ -583,23 +509,33 @@ func rollKey(row StudentRow) string {
 	return row.AcademicYear + "|" + row.ClassLabel + "|" + row.SectionLabel + "|" + row.RollNumber
 }
 
-type memoryUndoBundle struct {
-	admissions []string
-	undone     bool
-}
-
 // MemoryStore is an idempotent in-memory store for tests and previews.
 type MemoryStore struct {
-	mu      sync.Mutex
-	rows    map[string]map[string]StudentRow
-	bundles map[string]map[string]*memoryUndoBundle
+	mu        sync.Mutex
+	rows      map[string]map[string]StudentRow
+	ids       map[string]map[string]string
+	bundles   map[string]*memoryBundle
+	seq       uint64
+	bundleSeq uint64
+}
+
+type memoryBundle struct {
+	tenant     string
+	branch     string
+	info       UndoBundle
+	studentIDs []string
+}
+
+func memoryUUID(n uint64) string {
+	return fmt.Sprintf("%08x-0000-4000-8000-%012x", n&0xffffffff, n)
 }
 
 // NewMemoryStore creates an empty store.
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
 		rows:    make(map[string]map[string]StudentRow),
-		bundles: make(map[string]map[string]*memoryUndoBundle),
+		ids:     make(map[string]map[string]string),
+		bundles: make(map[string]*memoryBundle),
 	}
 }
 
@@ -635,59 +571,85 @@ func (m *MemoryStore) InsertStudents(
 		bucket = make(map[string]StudentRow)
 		m.rows[key] = bucket
 	}
+	idBucket := m.ids[key]
+	if idBucket == nil {
+		idBucket = make(map[string]string)
+		m.ids[key] = idBucket
+	}
 	result := InsertResult{Errors: []RowError{}}
 	for _, row := range rows {
 		if _, exists := bucket[row.AdmissionNumber]; exists {
 			continue
 		}
+		m.seq++
+		studentID := memoryUUID(m.seq)
 		bucket[row.AdmissionNumber] = row
+		idBucket[row.AdmissionNumber] = studentID
 		result.Inserted++
-		result.InsertedAdmissions = append(result.InsertedAdmissions, row.AdmissionNumber)
+		result.InsertedIDs = append(result.InsertedIDs, studentID)
 	}
 	return result, nil
 }
 
-// SaveUndoBundle records which admissions one commit wrote.
-func (m *MemoryStore) SaveUndoBundle(
-	_ context.Context, tenantID, branchID, bundleID, _ string, admissions []string,
-) error {
+// CreateUndoBundle records the student ids written by one commit.
+func (m *MemoryStore) CreateUndoBundle(
+	_ context.Context, tenantID, branchID, actorID string, studentIDs []string,
+) (UndoBundle, error) {
+	if len(studentIDs) == 0 {
+		return UndoBundle{}, fmt.Errorf("%w: an undo bundle needs at least one row", ErrInvalid)
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	key := storeKey(tenantID, branchID)
-	if m.bundles[key] == nil {
-		m.bundles[key] = make(map[string]*memoryUndoBundle)
+	m.bundleSeq++
+	actor := strings.TrimSpace(actorID)
+	if actor == "" {
+		actor = "import"
 	}
-	m.bundles[key][bundleID] = &memoryUndoBundle{
-		admissions: append([]string(nil), admissions...),
+	info := UndoBundle{
+		ID: memoryUUID(m.bundleSeq), Status: "active", ImportedRows: len(studentIDs),
+		CreatedBy: actor, CreatedAt: time.Now().UTC().Format(time.RFC3339),
 	}
-	return nil
+	m.bundles[info.ID] = &memoryBundle{
+		tenant: strings.TrimSpace(tenantID), branch: strings.TrimSpace(branchID),
+		info: info, studentIDs: append([]string(nil), studentIDs...),
+	}
+	return info, nil
 }
 
-// UndoBundle removes the students of one bundle once.
-func (m *MemoryStore) UndoBundle(
-	_ context.Context, tenantID, branchID, bundleID, _ string,
-) (UndoResult, error) {
+// UndoImport removes the students created by one bundle and closes the bundle.
+func (m *MemoryStore) UndoImport(
+	_ context.Context, tenantID, branchID, actorID, bundleID string,
+) (UndoBundle, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	key := storeKey(tenantID, branchID)
-	bundle := m.bundles[key][bundleID]
-	if bundle == nil {
-		return UndoResult{}, ErrNotFound
+	tenant, branch := strings.TrimSpace(tenantID), strings.TrimSpace(branchID)
+	bundle := m.bundles[strings.TrimSpace(bundleID)]
+	if bundle == nil || bundle.tenant != tenant || bundle.branch != branch {
+		return UndoBundle{}, ErrBundle
 	}
-	result := UndoResult{BundleID: bundleID}
-	if bundle.undone {
-		result.AlreadyUndone = true
-		return result, nil
+	if bundle.info.Status != "active" {
+		return UndoBundle{}, ErrUndoConflict
 	}
-	bucket := m.rows[key]
-	for _, admission := range bundle.admissions {
-		if _, ok := bucket[admission]; ok {
-			delete(bucket, admission)
-			result.RemovedRows++
+	wanted := make(map[string]bool, len(bundle.studentIDs))
+	for _, id := range bundle.studentIDs {
+		wanted[id] = true
+	}
+	key := storeKey(tenant, branch)
+	rows := m.rows[key]
+	idBucket := m.ids[key]
+	removed := 0
+	for admission, studentID := range idBucket {
+		if wanted[studentID] {
+			delete(rows, admission)
+			delete(idBucket, admission)
+			removed++
 		}
 	}
-	bundle.undone = true
-	return result, nil
+	bundle.info.Status = "undone"
+	bundle.info.RemovedRows = removed
+	bundle.info.UndoneBy = strings.TrimSpace(actorID)
+	bundle.info.UndoneAt = time.Now().UTC().Format(time.RFC3339)
+	return bundle.info, nil
 }
 
 // Count returns the number of students stored for one branch.

@@ -1,4 +1,5 @@
 import 'package:campuscore_l10n/campuscore_l10n.dart';
+import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'setup_readiness_models.dart';
@@ -28,7 +29,6 @@ class SetupReadinessScreen extends StatefulWidget {
 class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
   final Map<String, TextEditingController> _controls =
       <String, TextEditingController>{};
-  final Map<String, String> _ops = <String, String>{};
   int _opSeq = 0;
 
   SetupMeter? _meter;
@@ -39,6 +39,9 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
   SetupReadinessRepositoryException? _actionError;
   bool _conflict = false;
   String? _notice;
+  bool _lateFeeEnabled = false;
+  String _lateFeeFrequency = 'one_time';
+  bool _configSeeded = false;
 
   @override
   void initState() {
@@ -66,9 +69,9 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
 
   String _auto(Object? value) {
     final text = '${value ?? ''}';
-    if (text.isEmpty || Directionality.of(context) != TextDirection.rtl) {
-      return text;
-    }
+    if (text.isEmpty) return text;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    if (!rtl && !RegExp(r'[\u0600-\u06FF]').hasMatch(text)) return text;
     return '\u2068$text\u2069';
   }
 
@@ -105,6 +108,7 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
   }
 
   String _errorText(SetupReadinessRepositoryException error) {
+    if (error.code == 'validation') return error.message;
     final urdu = Localizations.maybeLocaleOf(context)?.languageCode == 'ur';
     if (!urdu && error.message.trim().isNotEmpty) return error.message;
     if (error.isOffline) return _l10n.setupErrorOffline;
@@ -122,12 +126,38 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
   TextEditingController _ctl(String key) =>
       _controls.putIfAbsent(key, () => TextEditingController());
 
-  String _opId(String key) => _ops.putIfAbsent(
-    key,
-    () => 'setup-$key-${DateTime.now().microsecondsSinceEpoch}-${_opSeq++}',
-  );
+  String _opId(String key) =>
+      'setup-$key-${DateTime.now().microsecondsSinceEpoch}-${_opSeq++}';
 
   String _text(String key) => _ctl(key).text.trim();
+
+  SetupNumberingFormat _formatFor(SetupMeter meter, String kind) {
+    for (final format in meter.numbering) {
+      if (format.kind == kind) return format;
+    }
+    for (final format in defaultSetupNumbering) {
+      if (format.kind == kind) return format;
+    }
+    return SetupNumberingFormat(kind: kind);
+  }
+
+  void _seedConfig(SetupMeter meter, {bool force = false}) {
+    if (_configSeeded && !force) return;
+    _configSeeded = true;
+    for (final kind in setupNumberingKinds) {
+      final format = _formatFor(meter, kind);
+      _ctl('numbering-$kind-pattern').text = format.pattern;
+      _ctl('numbering-$kind-next').text = '${format.nextNumber}';
+    }
+    _lateFeeEnabled = meter.lateFee.enabled;
+    _lateFeeFrequency = meter.lateFee.frequency;
+    _ctl('late-fee-grace').text = '${meter.lateFee.graceDays}';
+    _ctl('late-fee-amount').text = _plainRupees(meter.lateFee.amountMinor);
+    _ctl('receipt-name-latin').text = meter.receiptHeader.nameLatin;
+    _ctl('receipt-name-urdu').text = meter.receiptHeader.nameUrdu;
+    _ctl('receipt-address').text = meter.receiptHeader.address;
+    _ctl('receipt-footer').text = meter.receiptHeader.footer;
+  }
 
   Future<void> _load() async {
     if (!widget.canRead) {
@@ -141,6 +171,7 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
     try {
       final meter = await widget.repository.loadMeter();
       if (!mounted) return;
+      _seedConfig(meter);
       setState(() {
         _meter = meter;
         _cached = widget.repository.servedFromCache;
@@ -155,16 +186,132 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
     }
   }
 
-  Future<void> _refreshQuietly() async {
+  Future<void> _refreshQuietly({bool reseedConfig = false}) async {
     try {
       final meter = await widget.repository.loadMeter();
       if (!mounted) return;
+      _seedConfig(meter, force: reseedConfig);
       setState(() {
         _meter = meter;
         _cached = widget.repository.servedFromCache;
       });
     } on SetupReadinessRepositoryException catch (_) {
       // The accepted change is already recorded; keep the visible meter.
+    }
+  }
+
+  String _plainRupees(int minor) {
+    final whole = minor ~/ 100;
+    final paisa = minor % 100;
+    return paisa == 0 ? '$whole' : '$whole.${paisa.toString().padLeft(2, '0')}';
+  }
+
+  int? _parseRupees(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    final parts = text.split('.');
+    if (parts.length > 2) return null;
+    final whole = parts[0].isEmpty ? '0' : parts[0];
+    final fraction = parts.length == 2 ? parts[1] : '';
+    if (fraction.length > 2) return null;
+    if (!RegExp(r'^[0-9]+$').hasMatch(whole) ||
+        (fraction.isNotEmpty && !RegExp(r'^[0-9]+$').hasMatch(fraction))) {
+      return null;
+    }
+    final rupees = int.tryParse(whole);
+    if (rupees == null) return null;
+    return rupees * 100 + int.parse(fraction.padRight(2, '0'));
+  }
+
+  String _frequencyLabel(String value) => switch (value.trim()) {
+    'weekly' => _l10n.setupLateFeeWeekly,
+    'monthly' => _l10n.setupLateFeeMonthly,
+    'one_time' => _l10n.setupLateFeeOneTime,
+    _ => value,
+  };
+
+  void _validationError(String message) {
+    setState(() {
+      _actionError = SetupReadinessRepositoryException('validation', message);
+      _conflict = false;
+      _notice = null;
+    });
+  }
+
+  Future<void> _saveConfig() async {
+    if (_busy || !widget.canWrite) return;
+    final formats = <SetupNumberingFormat>[];
+    for (final kind in setupNumberingKinds) {
+      final pattern = _text('numbering-$kind-pattern');
+      final next = int.tryParse(_text('numbering-$kind-next'));
+      if (next == null || next < 1 || next > 999999999) {
+        _validationError(_l10n.setupConfigInvalidNext);
+        return;
+      }
+      if (setupNumberingExample(pattern, next).isEmpty) {
+        _validationError(_l10n.setupNumberingInvalid(_ltr('{seq}')));
+        return;
+      }
+      formats.add(
+        SetupNumberingFormat(
+          kind: kind,
+          pattern: pattern,
+          nextNumber: next,
+        ),
+      );
+    }
+    final grace = int.tryParse(_text('late-fee-grace'));
+    if (grace == null || grace < 0 || grace > 60) {
+      _validationError(_l10n.setupConfigInvalidGrace);
+      return;
+    }
+    final amountMinor = _parseRupees(_text('late-fee-amount'));
+    if (amountMinor == null ||
+        amountMinor > 1000000000 ||
+        (_lateFeeEnabled && amountMinor == 0)) {
+      _validationError(_l10n.setupConfigInvalidAmount);
+      return;
+    }
+    final header = SetupReceiptHeader(
+      nameLatin: _text('receipt-name-latin'),
+      nameUrdu: _text('receipt-name-urdu'),
+      address: _text('receipt-address'),
+      footer: _text('receipt-footer'),
+    );
+    final lateFee = SetupLateFeeRule(
+      enabled: _lateFeeEnabled,
+      graceDays: grace,
+      amountMinor: amountMinor,
+      frequency: _lateFeeFrequency,
+    );
+    setState(() {
+      _busy = true;
+      _actionError = null;
+      _conflict = false;
+      _notice = null;
+    });
+    try {
+      final result = await widget.repository.saveConfig(
+        operationId: _opId('config'),
+        numbering: formats,
+        lateFee: lateFee,
+        receiptHeader: header,
+      );
+      if (!mounted) return;
+      if (result.queued) {
+        setState(() => _notice = _l10n.setupConfigNoticeOffline);
+      } else {
+        setState(() => _notice = _l10n.setupConfigSaved);
+        await _refreshQuietly(reseedConfig: true);
+      }
+    } on SetupReadinessRepositoryException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _actionError = error;
+        _conflict = error.isRuleConflict;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -186,7 +333,6 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
         note: note,
       );
       if (!mounted) return;
-      _ops.remove(opKey);
       if (result.queued) {
         setState(() => _notice = _l10n.setupNoticeOffline);
       } else {
@@ -195,7 +341,6 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
       }
     } on SetupReadinessRepositoryException catch (error) {
       if (!mounted) return;
-      if (error.code == 'operation_conflict') _ops.remove(opKey);
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
@@ -222,13 +367,11 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
       } else {
         setState(() {
           _notice = _l10n.setupQueuedSent;
-          _ops.clear();
         });
-        await _refreshQuietly();
+        await _refreshQuietly(reseedConfig: true);
       }
     } on SetupReadinessRepositoryException catch (error) {
       if (!mounted) return;
-      if (error.code == 'operation_conflict') _ops.clear();
       setState(() {
         _actionError = error;
         _conflict = error.isRuleConflict;
@@ -395,6 +538,345 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
     );
   }
 
+  bool _hasRtlText(String value) =>
+      RegExp(r'[\u0600-\u06FF]').hasMatch(value);
+
+  TextDirection _configFieldDirection(String key, String value) {
+    if (key == 'receipt-name-latin') return TextDirection.ltr;
+    if (key == 'receipt-name-urdu') return TextDirection.rtl;
+    return _hasRtlText(value)
+        ? TextDirection.rtl
+        : TextDirection.ltr;
+  }
+
+  Widget _configField(
+    String key,
+    String label, {
+    int maxLength = 200,
+  }) {
+    final theme = Theme.of(context);
+    final urduName = key == 'receipt-name-urdu';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: TextField(
+        key: Key('setup-$key'),
+        controller: _ctl(key),
+        enabled: widget.canWrite && !_busy,
+        maxLength: maxLength,
+        textDirection: _configFieldDirection(key, _ctl(key).text),
+        textAlign: _configFieldDirection(key, _ctl(key).text) ==
+                TextDirection.ltr
+            ? TextAlign.left
+            : TextAlign.right,
+        style: urduName
+            ? theme.textTheme.bodyLarge?.copyWith(
+                fontFamily: 'Noto Nastaliq Urdu',
+                fontFamilyFallback: CampusCoreTypography.urduFallbacks,
+                height: 1.9,
+              )
+            : null,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(labelText: label),
+      ),
+    );
+  }
+
+  Widget _numberingRow(String kind, ThemeData theme) {
+    final label = switch (kind) {
+      'admission' => _l10n.setupNumberingAdmission,
+      'receipt' => _l10n.setupNumberingReceipt,
+      'voucher' => _l10n.setupNumberingVoucher,
+      _ => kind,
+    };
+    final pattern = _ctl('numbering-$kind-pattern').text;
+    final next = int.tryParse(_text('numbering-$kind-next')) ?? 0;
+    final example = setupNumberingExample(pattern, next);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(label, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  key: Key('setup-numbering-$kind-pattern'),
+                  controller: _ctl('numbering-$kind-pattern'),
+                  enabled: widget.canWrite && !_busy,
+                  maxLength: 80,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.left,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: _l10n.setupNumberingPattern,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 120,
+                child: TextField(
+                  key: Key('setup-numbering-$kind-next'),
+                  controller: _ctl('numbering-$kind-next'),
+                  enabled: widget.canWrite && !_busy,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: _l10n.setupNumberingNext,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            example.isEmpty
+                ? _l10n.setupNumberingInvalid(_ltr('{seq}'))
+                : _l10n.setupNumberingExample(_ltr(example)),
+            key: Key('setup-numbering-$kind-example'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lateFeeSection(ThemeData theme) {
+    final grace = int.tryParse(_text('late-fee-grace')) ?? 0;
+    final amountMinor = _parseRupees(_text('late-fee-amount')) ?? 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(_l10n.setupLateFeeTitle, style: theme.textTheme.titleSmall),
+        Row(
+          children: <Widget>[
+            Expanded(child: Text(_l10n.setupLateFeeEnabled)),
+            Switch(
+              key: const Key('setup-late-fee-enabled'),
+              value: _lateFeeEnabled,
+              onChanged: widget.canWrite && !_busy
+                  ? (value) => setState(() => _lateFeeEnabled = value)
+                  : null,
+            ),
+          ],
+        ),
+        if (_lateFeeEnabled) ...<Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  key: const Key('setup-late-fee-grace'),
+                  controller: _ctl('late-fee-grace'),
+                  enabled: widget.canWrite && !_busy,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: _l10n.setupLateFeeGrace,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const Key('setup-late-fee-amount'),
+                  controller: _ctl('late-fee-amount'),
+                  enabled: widget.canWrite && !_busy,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: _l10n.setupLateFeeAmount,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            key: const Key('setup-late-fee-frequency'),
+            initialValue: _lateFeeFrequency,
+            decoration: InputDecoration(
+              labelText: _l10n.setupLateFeeFrequency,
+            ),
+            items: <DropdownMenuItem<String>>[
+              for (final value in const <String>[
+                'one_time',
+                'weekly',
+                'monthly',
+              ])
+                DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(_frequencyLabel(value)),
+                ),
+            ],
+            onChanged: widget.canWrite && !_busy
+                ? (value) {
+                    if (value == null) return;
+                    setState(() => _lateFeeFrequency = value);
+                  }
+                : null,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _l10n.setupLateFeeSummary(
+              grace,
+              _ltr('PKR ${_plainRupees(amountMinor)}'),
+              _frequencyLabel(_lateFeeFrequency),
+            ),
+            key: const Key('setup-late-fee-summary'),
+            style: theme.textTheme.bodySmall,
+          ),
+        ] else
+          Text(
+            _l10n.setupLateFeeDisabled,
+            key: const Key('setup-late-fee-off'),
+            style: theme.textTheme.bodySmall,
+          ),
+      ],
+    );
+  }
+
+  Widget _receiptPreview(ThemeData theme) {
+    final latin = _text('receipt-name-latin');
+    final urdu = _text('receipt-name-urdu');
+    final address = _text('receipt-address');
+    final footer = _text('receipt-footer');
+    final noName = latin.isEmpty && urdu.isEmpty;
+    return Container(
+      key: const Key('setup-receipt-preview'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            _l10n.setupReceiptPreviewTitle,
+            style: theme.textTheme.labelLarge,
+          ),
+          const SizedBox(height: 8),
+          if (noName)
+            Text(
+              _l10n.setupReceiptPreviewPlaceholder,
+              key: const Key('setup-receipt-preview-name'),
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            )
+          else ...<Widget>[
+            if (latin.isNotEmpty)
+              Text(
+                _auto(latin),
+                key: const Key('setup-receipt-preview-name-latin'),
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+            if (urdu.isNotEmpty)
+              Text(
+                urdu,
+                key: const Key('setup-receipt-preview-name-urdu'),
+                textDirection: TextDirection.rtl,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: 'Noto Nastaliq Urdu',
+                  fontFamilyFallback: CampusCoreTypography.urduFallbacks,
+                  height: 1.9,
+                ),
+                textAlign: TextAlign.center,
+              ),
+          ],
+          if (address.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              _auto(address),
+              key: const Key('setup-receipt-preview-address'),
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const Divider(height: 20),
+          Text(
+            _l10n.setupReceiptPreviewReceipt,
+            style: theme.textTheme.labelLarge,
+            textAlign: TextAlign.center,
+          ),
+          const Divider(height: 20),
+          if (footer.isNotEmpty)
+            Text(
+              _auto(footer),
+              key: const Key('setup-receipt-preview-footer'),
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _configSection(SetupMeter meter, ThemeData theme) {
+    return Card(
+      key: const Key('setup-config-card'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              _l10n.setupConfigTitle,
+              key: const Key('setup-config-title'),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(_l10n.setupNumberingTitle, style: theme.textTheme.titleSmall),
+            Text(
+              _l10n.setupNumberingHelp(_ltr('{year}'), _ltr('{seq}')),
+              style: theme.textTheme.bodySmall,
+            ),
+            for (final kind in setupNumberingKinds)
+              _numberingRow(kind, theme),
+            const Divider(height: 24),
+            _lateFeeSection(theme),
+            const Divider(height: 24),
+            Text(
+              _l10n.setupReceiptHeaderTitle,
+              style: theme.textTheme.titleSmall,
+            ),
+            _configField(
+              'receipt-name-latin',
+              _l10n.setupReceiptNameLatin,
+            ),
+            _configField('receipt-name-urdu', _l10n.setupReceiptNameUrdu),
+            _configField(
+              'receipt-address',
+              _l10n.setupReceiptAddress,
+              maxLength: 300,
+            ),
+            _configField(
+              'receipt-footer',
+              _l10n.setupReceiptFooter,
+              maxLength: 300,
+            ),
+            _receiptPreview(theme),
+            if (widget.canWrite) ...<Widget>[
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('setup-config-save'),
+                onPressed: _busy ? null : _saveConfig,
+                child: Text(_l10n.setupConfigSave),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.canRead) {
@@ -479,6 +961,7 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
                         ),
                       ),
                     if (meter != null) _meterSection(meter, theme),
+                    if (meter != null) _configSection(meter, theme),
                     if (meter != null)
                       for (final step in meter.steps) _stepCard(step, theme),
                   ],

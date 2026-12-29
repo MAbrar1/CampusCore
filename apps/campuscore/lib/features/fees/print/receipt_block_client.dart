@@ -19,6 +19,7 @@ class SignedReceiptBlock {
     required this.signature,
     required this.issuedAt,
     required this.publicKey,
+    this.numberPattern = '',
   });
 
   final String blockId;
@@ -35,6 +36,10 @@ class SignedReceiptBlock {
   /// `workspace_meta` after verification, so a later print can check the block
   /// again without asking the server.
   final Uint8List publicKey;
+
+  /// Saved T-19 receipt pattern sent with the block, for example
+  /// RCP-{year}-{seq}. Empty keeps the plain numeric number.
+  final String numberPattern;
 
   /// The exact bytes the server signed. The server builds the same string in
   /// `receiptblock.Payload`, so both sides must change together.
@@ -223,10 +228,15 @@ class ReceiptBlockBootstrap {
   /// the pin; the block that arrives must still verify with that key.
   void _rememberKey(SignedReceiptBlock block) {
     final now = DateTime.now().toUtc().toIso8601String();
-    for (final entry in <String, String>{
+    final entries = <String, String>{
       'receipt_block.key_id': block.keyId,
       'receipt_block.public_key': base64Encode(block.publicKey),
-    }.entries) {
+    };
+    if (block.numberPattern.trim().isNotEmpty) {
+      entries['receipt_block.number_pattern.${block.branchId}'] =
+          block.numberPattern.trim();
+    }
+    for (final entry in entries.entries) {
       _execute(
         'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?) '
         'ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
@@ -258,6 +268,7 @@ class ReceiptBlockBootstrap {
     final first = (json['firstNumber'] as num?)?.toInt() ?? 0;
     final last = (json['lastNumber'] as num?)?.toInt() ?? 0;
     final issuedAt = DateTime.tryParse(text('issuedAt'));
+    final numberPattern = text('numberPattern');
     final Uint8List signature;
     final Uint8List publicKey;
     try {
@@ -300,6 +311,7 @@ class ReceiptBlockBootstrap {
       signature: signature,
       issuedAt: issuedAt.toUtc(),
       publicKey: publicKey,
+      numberPattern: numberPattern,
     );
     final ok = await Ed25519().verify(
       utf8.encode(block.signedMessage),

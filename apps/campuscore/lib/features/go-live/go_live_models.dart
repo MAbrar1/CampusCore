@@ -1,194 +1,298 @@
-/// Go-live readiness and parallel-run models (FAM-22: Z-02, Z-03).
-const List<String> goLiveGateKinds = <String>[
-  'data',
-  'training',
-  'hardware',
-  'backups',
-  'approvals',
+import '../customisation_studio/setup_readiness_models.dart';
+
+List<Map<String, Object?>> _mapList(Object? value) => <Map<String, Object?>>[
+  if (value is List)
+    for (final item in value)
+      if (item is Map) Map<String, Object?>.from(item),
 ];
+
+List<String> _stringList(Object? value) => <String>[
+  if (value is List)
+    for (final item in value)
+      if (item != null && '$item'.trim().isNotEmpty) '$item',
+];
+
+int _intOf(Object? value) =>
+    value is num ? value.toInt() : int.tryParse('$value') ?? 0;
+
+bool _boolOf(Object? value) => value == true || '$value' == 'true';
 
 class GoLiveGate {
   const GoLiveGate({
-    this.kind = '',
+    this.key = '',
+    this.title = '',
     this.status = 'pending',
     this.owner = '',
-    this.note = '',
+    this.evidence = '',
     this.waiverReason = '',
-    this.signedOffBy = '',
-    this.signedOffAt = '',
+    this.decidedBy = '',
+    this.decidedAt = '',
   });
 
-  final String kind;
+  final String key;
+  final String title;
   final String status;
   final String owner;
-  final String note;
+  final String evidence;
   final String waiverReason;
-  final String signedOffBy;
-  final String signedOffAt;
+  final String decidedBy;
+  final String decidedAt;
 
   factory GoLiveGate.fromJson(Map<String, Object?> json) => GoLiveGate(
-    kind: '${json['kind'] ?? ''}',
+    key: '${json['key'] ?? ''}',
+    title: '${json['title'] ?? ''}',
     status: '${json['status'] ?? 'pending'}',
     owner: '${json['owner'] ?? ''}',
-    note: '${json['note'] ?? ''}',
+    evidence: '${json['evidence'] ?? ''}',
     waiverReason: '${json['waiverReason'] ?? ''}',
-    signedOffBy: '${json['signedOffBy'] ?? ''}',
-    signedOffAt: '${json['signedOffAt'] ?? ''}',
+    decidedBy: '${json['decidedBy'] ?? ''}',
+    decidedAt: '${json['decidedAt'] ?? ''}',
   );
 }
 
-class GoLiveRollbackPlan {
-  const GoLiveRollbackPlan({this.plan = '', this.owner = ''});
+class GoLiveSignoff {
+  const GoLiveSignoff({
+    this.ownerName = '',
+    this.rollbackPlan = '',
+    this.signedOffBy = '',
+    this.signedOffAt = '',
+    this.note = '',
+  });
 
-  final String plan;
-  final String owner;
+  final String ownerName;
+  final String rollbackPlan;
+  final String signedOffBy;
+  final String signedOffAt;
+  final String note;
 
-  bool get present => plan.trim().isNotEmpty;
+  bool get signed => signedOffBy.trim().isNotEmpty;
 
-  factory GoLiveRollbackPlan.fromJson(Map<String, Object?> json) =>
-      GoLiveRollbackPlan(
-        plan: '${json['plan'] ?? ''}',
-        owner: '${json['owner'] ?? ''}',
-      );
+  factory GoLiveSignoff.fromJson(Map<String, Object?> json) => GoLiveSignoff(
+    ownerName: '${json['ownerName'] ?? ''}',
+    rollbackPlan: '${json['rollbackPlan'] ?? ''}',
+    signedOffBy: '${json['signedOffBy'] ?? ''}',
+    signedOffAt: '${json['signedOffAt'] ?? ''}',
+    note: '${json['note'] ?? ''}',
+  );
 }
 
 class GoLiveCutover {
   const GoLiveCutover({
-    this.approved = false,
-    this.approvedBy = '',
-    this.approvedAt = '',
+    this.live = false,
+    this.by = '',
+    this.at = '',
+    this.note = '',
   });
 
-  final bool approved;
-  final String approvedBy;
-  final String approvedAt;
+  final bool live;
+  final String by;
+  final String at;
+  final String note;
 
   factory GoLiveCutover.fromJson(Map<String, Object?> json) => GoLiveCutover(
-    approved: json['approved'] == true,
-    approvedBy: '${json['approvedBy'] ?? ''}',
-    approvedAt: '${json['approvedAt'] ?? ''}',
+    live: _boolOf(json['live']),
+    by: '${json['by'] ?? ''}',
+    at: '${json['at'] ?? ''}',
+    note: '${json['note'] ?? ''}',
   );
+}
+
+class GoLiveMetric {
+  const GoLiveMetric({
+    this.key = '',
+    this.label = '',
+    this.registerValue = 0,
+    this.systemValue = 0,
+    this.difference = 0,
+  });
+
+  final String key;
+  final String label;
+  final int registerValue;
+  final int systemValue;
+  final int difference;
+
+  factory GoLiveMetric.fromJson(Map<String, Object?> json) => GoLiveMetric(
+    key: '${json['key'] ?? ''}',
+    label: '${json['label'] ?? ''}',
+    registerValue: _intOf(json['registerValue']),
+    systemValue: _intOf(json['systemValue']),
+    difference: _intOf(json['difference']),
+  );
+}
+
+class GoLiveMetricInput {
+  const GoLiveMetricInput({
+    required this.key,
+    required this.label,
+    required this.registerValue,
+    required this.systemValue,
+  });
+
+  final String key;
+  final String label;
+  final int registerValue;
+  final int systemValue;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key.trim(),
+    'label': label.trim(),
+    'registerValue': registerValue,
+    'systemValue': systemValue,
+  };
 }
 
 class GoLiveParallelDay {
   const GoLiveParallelDay({
     this.id = '',
     this.date = '',
-    this.registerCount = 0,
-    this.campusCount = 0,
-    this.variance = 0,
+    this.sourceLabel = '',
     this.note = '',
-    this.explanation = '',
-    this.resolvedBy = '',
-    this.resolvedAt = '',
+    this.metrics = const <GoLiveMetric>[],
+    this.matched = false,
+    this.varianceCount = 0,
+    this.recordedBy = '',
+    this.recordedAt = '',
   });
 
   final String id;
   final String date;
-  final int registerCount;
-  final int campusCount;
-  final int variance;
+  final String sourceLabel;
   final String note;
-  final String explanation;
-  final String resolvedBy;
-  final String resolvedAt;
-
-  bool get hasVariance => variance != 0;
-  bool get resolved => resolvedAt.trim().isNotEmpty;
+  final List<GoLiveMetric> metrics;
+  final bool matched;
+  final int varianceCount;
+  final String recordedBy;
+  final String recordedAt;
 
   factory GoLiveParallelDay.fromJson(Map<String, Object?> json) =>
       GoLiveParallelDay(
         id: '${json['id'] ?? ''}',
         date: '${json['date'] ?? ''}',
-        registerCount: _int(json['registerCount']),
-        campusCount: _int(json['campusCount']),
-        variance: _int(json['variance']),
+        sourceLabel: '${json['sourceLabel'] ?? ''}',
         note: '${json['note'] ?? ''}',
-        explanation: '${json['explanation'] ?? ''}',
-        resolvedBy: '${json['resolvedBy'] ?? ''}',
-        resolvedAt: '${json['resolvedAt'] ?? ''}',
+        metrics: <GoLiveMetric>[
+          for (final item in _mapList(json['metrics']))
+            GoLiveMetric.fromJson(item),
+        ],
+        matched: _boolOf(json['matched']),
+        varianceCount: _intOf(json['varianceCount']),
+        recordedBy: '${json['recordedBy'] ?? ''}',
+        recordedAt: '${json['recordedAt'] ?? ''}',
       );
 }
 
-class GoLiveSetupReadiness {
-  const GoLiveSetupReadiness({
-    this.readinessPercent = 100,
-    this.resolved = 9,
-    this.total = 9,
-    this.complete = true,
-    this.nextStep = '',
+class GoLiveVariance {
+  const GoLiveVariance({
+    this.id = '',
+    this.dayId = '',
+    this.date = '',
+    this.metricKey = '',
+    this.metricLabel = '',
+    this.registerValue = 0,
+    this.systemValue = 0,
+    this.difference = 0,
+    this.status = 'open',
+    this.explanation = '',
+    this.resolvedBy = '',
+    this.resolvedAt = '',
+    this.createdAt = '',
   });
 
-  final int readinessPercent;
-  final int resolved;
-  final int total;
-  final bool complete;
-  final String nextStep;
+  final String id;
+  final String dayId;
+  final String date;
+  final String metricKey;
+  final String metricLabel;
+  final int registerValue;
+  final int systemValue;
+  final int difference;
+  final String status;
+  final String explanation;
+  final String resolvedBy;
+  final String resolvedAt;
+  final String createdAt;
 
-  factory GoLiveSetupReadiness.fromJson(Map<String, Object?> json) =>
-      GoLiveSetupReadiness(
-        readinessPercent: _int(json['readinessPercent']),
-        resolved: _int(json['resolved']),
-        total: _int(json['total'], fallback: 9),
-        complete: json['complete'] == true,
-        nextStep: '${json['nextStep'] ?? ''}',
-      );
+  bool get open => status == 'open';
+
+  factory GoLiveVariance.fromJson(Map<String, Object?> json) => GoLiveVariance(
+    id: '${json['id'] ?? ''}',
+    dayId: '${json['dayId'] ?? ''}',
+    date: '${json['date'] ?? ''}',
+    metricKey: '${json['metricKey'] ?? ''}',
+    metricLabel: '${json['metricLabel'] ?? ''}',
+    registerValue: _intOf(json['registerValue']),
+    systemValue: _intOf(json['systemValue']),
+    difference: _intOf(json['difference']),
+    status: '${json['status'] ?? 'open'}',
+    explanation: '${json['explanation'] ?? ''}',
+    resolvedBy: '${json['resolvedBy'] ?? ''}',
+    resolvedAt: '${json['resolvedAt'] ?? ''}',
+    createdAt: '${json['createdAt'] ?? ''}',
+  );
 }
 
 class GoLiveOverview {
   const GoLiveOverview({
+    this.generatedAt = '',
+    this.status = 'not_ready',
     this.gates = const <GoLiveGate>[],
-    this.rollbackPlan = const GoLiveRollbackPlan(),
+    this.setupReadiness = const SetupMeter(),
+    this.signoff = const GoLiveSignoff(),
     this.cutover = const GoLiveCutover(),
+    this.blockers = const <String>[],
     this.parallelDays = const <GoLiveParallelDay>[],
-    this.setupReadiness = const GoLiveSetupReadiness(),
-    this.readinessPercent = 0,
-    this.ready = false,
-    this.blocking = const <String>[],
-    this.empty = false,
+    this.variances = const <GoLiveVariance>[],
+    this.openVariances = 0,
+    this.auditCount = 0,
+    this.empty = true,
   });
 
+  final String generatedAt;
+  final String status;
   final List<GoLiveGate> gates;
-  final GoLiveRollbackPlan rollbackPlan;
+  final SetupMeter setupReadiness;
+  final GoLiveSignoff signoff;
   final GoLiveCutover cutover;
+  final List<String> blockers;
   final List<GoLiveParallelDay> parallelDays;
-  final GoLiveSetupReadiness setupReadiness;
-  final int readinessPercent;
-  final bool ready;
-  final List<String> blocking;
+  final List<GoLiveVariance> variances;
+  final int openVariances;
+  final int auditCount;
   final bool empty;
 
-  bool get isLive => cutover.approved;
-
   factory GoLiveOverview.fromJson(Map<String, Object?> json) => GoLiveOverview(
+    generatedAt: '${json['generatedAt'] ?? ''}',
+    status: '${json['status'] ?? 'not_ready'}',
     gates: <GoLiveGate>[
-      for (final item in _maps(json['gates'])) GoLiveGate.fromJson(item),
-    ],
-    rollbackPlan: GoLiveRollbackPlan.fromJson(_map(json['rollbackPlan'])),
-    cutover: GoLiveCutover.fromJson(_map(json['cutover'])),
-    parallelDays: <GoLiveParallelDay>[
-      for (final item in _maps(json['parallelDays']))
-        GoLiveParallelDay.fromJson(item),
+      for (final item in _mapList(json['gates'])) GoLiveGate.fromJson(item),
     ],
     setupReadiness: json['setupReadiness'] is Map
-        ? GoLiveSetupReadiness.fromJson(_map(json['setupReadiness']))
-        : const GoLiveSetupReadiness(),
-    readinessPercent: _int(json['readinessPercent']),
-    ready: json['ready'] == true,
-    blocking: <String>[for (final item in _list(json['blocking'])) '$item'],
-    empty: json['empty'] == true,
+        ? SetupMeter.fromJson(
+            Map<String, Object?>.from(json['setupReadiness'] as Map),
+          )
+        : const SetupMeter(),
+    signoff: json['signoff'] is Map
+        ? GoLiveSignoff.fromJson(
+            Map<String, Object?>.from(json['signoff'] as Map),
+          )
+        : const GoLiveSignoff(),
+    cutover: json['cutover'] is Map
+        ? GoLiveCutover.fromJson(
+            Map<String, Object?>.from(json['cutover'] as Map),
+          )
+        : const GoLiveCutover(),
+    blockers: _stringList(json['blockers']),
+    parallelDays: <GoLiveParallelDay>[
+      for (final item in _mapList(json['parallelDays']))
+        GoLiveParallelDay.fromJson(item),
+    ],
+    variances: <GoLiveVariance>[
+      for (final item in _mapList(json['variances']))
+        GoLiveVariance.fromJson(item),
+    ],
+    openVariances: _intOf(json['openVariances']),
+    auditCount: _intOf(json['auditCount']),
+    empty: _boolOf(json['empty']),
   );
 }
-
-Map<String, Object?> _map(Object? value) =>
-    value is Map ? Map<String, Object?>.from(value) : const <String, Object?>{};
-
-List<Map<String, Object?>> _maps(Object? value) => <Map<String, Object?>>[
-  for (final item in _list(value))
-    if (item is Map) Map<String, Object?>.from(item),
-];
-
-List<Object?> _list(Object? value) => value is List ? value : const <Object?>[];
-
-int _int(Object? value, {int fallback = 0}) =>
-    value is num ? value.toInt() : fallback;

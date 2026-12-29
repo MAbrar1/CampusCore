@@ -4537,6 +4537,12 @@ abstract class AppLocalizations {
   /// **'Read-only: your role can view the hostel but not change it.'**
   String get hostelReadOnly;
 
+  /// No description provided for @hostelConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get hostelConflict;
+
   /// No description provided for @hostelQueued.
   ///
   /// In en, this message translates to:
@@ -4657,6 +4663,12 @@ abstract class AppLocalizations {
   /// **'Wing'**
   String get hostelWing;
 
+  /// No description provided for @hostelRoomActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Room is active'**
+  String get hostelRoomActive;
+
   /// No description provided for @hostelSaveRoom.
   ///
   /// In en, this message translates to:
@@ -4734,6 +4746,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allocation saved.'**
   String get hostelResidentSaved;
+
+  /// No description provided for @hostelTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get hostelTransfer;
 
   /// No description provided for @hostelHistory.
   ///
@@ -5047,6 +5065,12 @@ abstract class AppLocalizations {
   /// **'Checked in'**
   String get hostelPassStatusCheckedIn;
 
+  /// No description provided for @hostelPassStatusVisitorOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked out'**
+  String get hostelPassStatusVisitorOut;
+
   /// No description provided for @hostelLateReturn.
   ///
   /// In en, this message translates to:
@@ -5122,14 +5146,20 @@ abstract class AppLocalizations {
   /// No description provided for @goLiveReadOnly.
   ///
   /// In en, this message translates to:
-  /// **'Read-only: your role can view go-live readiness but not change it.'**
+  /// **'Read-only: your role can view go-live records but not change them.'**
   String get goLiveReadOnly;
+
+  /// No description provided for @goLiveConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A rule or conflict stopped that change. Review the record and try again.'**
+  String get goLiveConflict;
 
   /// No description provided for @goLiveQueued.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 change waiting to be sent.} other{{count} changes waiting to be sent.}}'**
-  String goLiveQueued(int count);
+  String goLiveQueued(num count);
 
   /// No description provided for @goLiveFlush.
   ///
@@ -5164,13 +5194,13 @@ abstract class AppLocalizations {
   /// No description provided for @goLiveDenied.
   ///
   /// In en, this message translates to:
-  /// **'You do not have permission to view go-live readiness.'**
+  /// **'You do not have permission to view go-live records.'**
   String get goLiveDenied;
 
   /// No description provided for @goLiveEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No readiness gates or parallel-run days yet.'**
+  /// **'No gates, sign-off or parallel-run days recorded yet.'**
   String get goLiveEmpty;
 
   /// No description provided for @goLiveErrorOffline.
@@ -5203,41 +5233,41 @@ abstract class AppLocalizations {
   /// **'The request could not be completed.'**
   String get goLiveErrorGeneric;
 
-  /// No description provided for @goLiveReadiness.
-  ///
-  /// In en, this message translates to:
-  /// **'Readiness {percent}%'**
-  String goLiveReadiness(int percent);
-
-  /// No description provided for @goLiveReadyNow.
-  ///
-  /// In en, this message translates to:
-  /// **'All gates are ready. Go-live can be approved.'**
-  String get goLiveReadyNow;
-
-  /// No description provided for @goLiveBlockedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Go-live is blocked'**
-  String get goLiveBlockedTitle;
-
-  /// No description provided for @goLiveLive.
-  ///
-  /// In en, this message translates to:
-  /// **'Go-live is approved.'**
-  String get goLiveLive;
-
-  /// No description provided for @goLiveLiveBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Approved by {actor} at {at}'**
-  String goLiveLiveBy(String actor, String at);
-
   /// No description provided for @goLiveGates.
   ///
   /// In en, this message translates to:
   /// **'Readiness gates'**
   String get goLiveGates;
+
+  /// No description provided for @goLiveGateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate'**
+  String get goLiveGateKey;
+
+  /// No description provided for @goLiveGateStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get goLiveGateStatus;
+
+  /// No description provided for @goLiveGateOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate owner'**
+  String get goLiveGateOwner;
+
+  /// No description provided for @goLiveGateEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence'**
+  String get goLiveGateEvidence;
+
+  /// No description provided for @goLiveGateWaiverReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiver reason'**
+  String get goLiveGateWaiverReason;
 
   /// No description provided for @goLiveGateData.
   ///
@@ -5269,269 +5299,412 @@ abstract class AppLocalizations {
   /// **'Approvals'**
   String get goLiveGateApprovals;
 
-  /// No description provided for @goLiveStatusPending.
+  /// No description provided for @goLiveGatePending.
   ///
   /// In en, this message translates to:
   /// **'Pending'**
-  String get goLiveStatusPending;
+  String get goLiveGatePending;
 
-  /// No description provided for @goLiveStatusGreen.
+  /// No description provided for @goLiveGateGreen.
   ///
   /// In en, this message translates to:
   /// **'Green'**
-  String get goLiveStatusGreen;
+  String get goLiveGateGreen;
 
-  /// No description provided for @goLiveStatusWaived.
+  /// No description provided for @goLiveGateWaived.
   ///
   /// In en, this message translates to:
   /// **'Waived'**
-  String get goLiveStatusWaived;
+  String get goLiveGateWaived;
 
-  /// No description provided for @goLiveGateKind.
-  ///
-  /// In en, this message translates to:
-  /// **'Gate'**
-  String get goLiveGateKind;
-
-  /// No description provided for @goLiveGateStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get goLiveGateStatus;
-
-  /// No description provided for @goLiveGateOwner.
-  ///
-  /// In en, this message translates to:
-  /// **'Owner'**
-  String get goLiveGateOwner;
-
-  /// No description provided for @goLiveGateNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Evidence note'**
-  String get goLiveGateNote;
-
-  /// No description provided for @goLiveGateWaiverReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiver reason (required for a waiver)'**
-  String get goLiveGateWaiverReason;
-
-  /// No description provided for @goLiveGateSave.
+  /// No description provided for @goLiveSaveGate.
   ///
   /// In en, this message translates to:
   /// **'Save gate'**
-  String get goLiveGateSave;
+  String get goLiveSaveGate;
 
   /// No description provided for @goLiveGateSaved.
   ///
   /// In en, this message translates to:
-  /// **'Readiness gate saved.'**
+  /// **'Gate saved.'**
   String get goLiveGateSaved;
 
-  /// No description provided for @goLiveGateSignedOff.
+  /// No description provided for @goLiveOwnerLine.
   ///
   /// In en, this message translates to:
-  /// **'Signed off by {actor} at {at}'**
-  String goLiveGateSignedOff(String actor, String at);
+  /// **'Owner: {owner}'**
+  String goLiveOwnerLine(Object owner);
 
-  /// No description provided for @goLiveWaiver.
+  /// No description provided for @goLiveEvidenceLine.
   ///
   /// In en, this message translates to:
-  /// **'Waiver: {reason}'**
-  String goLiveWaiver(String reason);
+  /// **'Evidence: {evidence}'**
+  String goLiveEvidenceLine(Object evidence);
 
-  /// No description provided for @goLiveRollback.
+  /// No description provided for @goLiveWaiverLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Waived: {reason}'**
+  String goLiveWaiverLine(Object reason);
+
+  /// No description provided for @goLiveGateOwnerRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate owner is required.'**
+  String get goLiveGateOwnerRequired;
+
+  /// No description provided for @goLiveGateEvidenceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence is required for a green gate.'**
+  String get goLiveGateEvidenceRequired;
+
+  /// No description provided for @goLiveGateWaiverRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A reason is required to waive a gate.'**
+  String get goLiveGateWaiverRequired;
+
+  /// No description provided for @goLiveSignoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner sign-off and rollback plan'**
+  String get goLiveSignoff;
+
+  /// No description provided for @goLiveOwnerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner name'**
+  String get goLiveOwnerName;
+
+  /// No description provided for @goLiveRollbackPlan.
   ///
   /// In en, this message translates to:
   /// **'Rollback plan'**
-  String get goLiveRollback;
+  String get goLiveRollbackPlan;
 
-  /// No description provided for @goLiveRollbackField.
+  /// No description provided for @goLiveSignoffNote.
   ///
   /// In en, this message translates to:
-  /// **'Rollback plan and steps'**
-  String get goLiveRollbackField;
+  /// **'Sign-off note'**
+  String get goLiveSignoffNote;
 
-  /// No description provided for @goLiveRollbackOwner.
+  /// No description provided for @goLiveSignOff.
   ///
   /// In en, this message translates to:
-  /// **'Rollback owner'**
-  String get goLiveRollbackOwner;
+  /// **'Record sign-off'**
+  String get goLiveSignOff;
 
-  /// No description provided for @goLiveSaveRollback.
+  /// No description provided for @goLiveSignoffSaved.
   ///
   /// In en, this message translates to:
-  /// **'Save rollback plan'**
-  String get goLiveSaveRollback;
+  /// **'Sign-off recorded.'**
+  String get goLiveSignoffSaved;
 
-  /// No description provided for @goLiveRollbackSaved.
+  /// No description provided for @goLiveSignoffMissing.
   ///
   /// In en, this message translates to:
-  /// **'Rollback plan saved.'**
-  String get goLiveRollbackSaved;
+  /// **'Not signed off yet.'**
+  String get goLiveSignoffMissing;
 
-  /// No description provided for @goLiveRollbackMissing.
+  /// No description provided for @goLiveSignedOffBy.
   ///
   /// In en, this message translates to:
-  /// **'No rollback plan yet.'**
-  String get goLiveRollbackMissing;
+  /// **'Signed off by {by} at {at}'**
+  String goLiveSignedOffBy(Object at, Object by);
 
-  /// No description provided for @goLiveRollbackBy.
+  /// No description provided for @goLiveOwnerNameLine.
   ///
   /// In en, this message translates to:
-  /// **'Owner {owner}'**
-  String goLiveRollbackBy(String owner);
+  /// **'Owner: {owner}'**
+  String goLiveOwnerNameLine(Object owner);
 
-  /// No description provided for @goLiveApprove.
+  /// No description provided for @goLiveSignoffRequired.
   ///
   /// In en, this message translates to:
-  /// **'Approve go-live'**
-  String get goLiveApprove;
+  /// **'Owner name and rollback plan are required.'**
+  String get goLiveSignoffRequired;
 
-  /// No description provided for @goLiveApproved.
+  /// No description provided for @goLiveStatus.
   ///
   /// In en, this message translates to:
-  /// **'Go-live approved.'**
-  String get goLiveApproved;
+  /// **'Go-live status'**
+  String get goLiveStatus;
 
-  /// No description provided for @goLiveBlockedGatePending.
+  /// No description provided for @goLiveStatusNotReady.
   ///
   /// In en, this message translates to:
-  /// **'Gate pending: {kind}'**
-  String goLiveBlockedGatePending(String kind);
+  /// **'Not ready'**
+  String get goLiveStatusNotReady;
 
-  /// No description provided for @goLiveBlockedGateNotReady.
+  /// No description provided for @goLiveStatusReady.
   ///
   /// In en, this message translates to:
-  /// **'Gate not ready: {kind}'**
-  String goLiveBlockedGateNotReady(String kind);
+  /// **'Ready for cut-over'**
+  String get goLiveStatusReady;
 
-  /// No description provided for @goLiveBlockedWaiverReason.
+  /// No description provided for @goLiveStatusLive.
   ///
   /// In en, this message translates to:
-  /// **'Waiver reason missing: {kind}'**
-  String goLiveBlockedWaiverReason(String kind);
+  /// **'Live'**
+  String get goLiveStatusLive;
 
-  /// No description provided for @goLiveBlockedRollback.
+  /// No description provided for @goLiveBlockers.
   ///
   /// In en, this message translates to:
-  /// **'Rollback plan is missing'**
-  String get goLiveBlockedRollback;
+  /// **'Blockers'**
+  String get goLiveBlockers;
 
-  /// No description provided for @goLiveBlockedVariance.
+  /// No description provided for @goLiveNoBlockers.
   ///
   /// In en, this message translates to:
-  /// **'Unexplained difference on {date}'**
-  String goLiveBlockedVariance(String date);
+  /// **'No blockers. All gates are green or waived, readiness is complete, and sign-off and rollback plan are recorded.'**
+  String get goLiveNoBlockers;
 
-  /// No description provided for @goLiveParallelRun.
+  /// No description provided for @goLiveBlockerGate.
   ///
   /// In en, this message translates to:
-  /// **'Parallel run: register versus CampusCore'**
-  String get goLiveParallelRun;
+  /// **'Gate not ready: {gate}'**
+  String goLiveBlockerGate(Object gate);
 
-  /// No description provided for @goLiveParallelDate.
+  /// No description provided for @goLiveBlockerSignoff.
   ///
   /// In en, this message translates to:
-  /// **'Date (YYYY-MM-DD)'**
-  String get goLiveParallelDate;
+  /// **'Owner sign-off is missing.'**
+  String get goLiveBlockerSignoff;
 
-  /// No description provided for @goLiveRegisterCount.
+  /// No description provided for @goLiveBlockerRollback.
   ///
   /// In en, this message translates to:
-  /// **'Register count'**
-  String get goLiveRegisterCount;
+  /// **'Rollback plan is missing.'**
+  String get goLiveBlockerRollback;
 
-  /// No description provided for @goLiveCampusCount.
+  /// No description provided for @goLiveCutoverNote.
   ///
   /// In en, this message translates to:
-  /// **'CampusCore count'**
-  String get goLiveCampusCount;
+  /// **'Cut-over note'**
+  String get goLiveCutoverNote;
 
-  /// No description provided for @goLiveParallelNote.
+  /// No description provided for @goLiveCutover.
   ///
   /// In en, this message translates to:
-  /// **'Note'**
-  String get goLiveParallelNote;
+  /// **'Record go-live'**
+  String get goLiveCutover;
 
-  /// No description provided for @goLiveRecordDay.
+  /// No description provided for @goLiveCutoverSaved.
   ///
   /// In en, this message translates to:
-  /// **'Record comparison'**
-  String get goLiveRecordDay;
+  /// **'Go-live recorded.'**
+  String get goLiveCutoverSaved;
 
-  /// No description provided for @goLiveDayRecorded.
+  /// No description provided for @goLiveLiveBy.
   ///
   /// In en, this message translates to:
-  /// **'Parallel-run day recorded.'**
-  String get goLiveDayRecorded;
+  /// **'Live by {by} at {at}'**
+  String goLiveLiveBy(Object at, Object by);
+
+  /// No description provided for @goLiveParallelDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Parallel-run daily comparison'**
+  String get goLiveParallelDays;
 
   /// No description provided for @goLiveNoParallelDays.
   ///
   /// In en, this message translates to:
-  /// **'No parallel-run comparisons yet.'**
+  /// **'No parallel-run days recorded yet.'**
   String get goLiveNoParallelDays;
 
-  /// No description provided for @goLiveDaySummary.
+  /// No description provided for @goLiveDayDate.
   ///
   /// In en, this message translates to:
-  /// **'{date}: register {register}, CampusCore {campus}'**
-  String goLiveDaySummary(String date, int register, int campus);
+  /// **'Date (YYYY-MM-DD)'**
+  String get goLiveDayDate;
 
-  /// No description provided for @goLiveVariance.
+  /// No description provided for @goLiveSourceLabel.
   ///
   /// In en, this message translates to:
-  /// **'Difference {variance}'**
-  String goLiveVariance(String variance);
+  /// **'Register name'**
+  String get goLiveSourceLabel;
 
-  /// No description provided for @goLiveNoVariance.
+  /// No description provided for @goLiveDayNote.
   ///
   /// In en, this message translates to:
-  /// **'No difference'**
-  String get goLiveNoVariance;
+  /// **'Day note'**
+  String get goLiveDayNote;
 
-  /// No description provided for @goLiveExplainDifference.
+  /// No description provided for @goLiveMetricKey.
   ///
   /// In en, this message translates to:
-  /// **'Explain the difference'**
-  String get goLiveExplainDifference;
+  /// **'Metric key'**
+  String get goLiveMetricKey;
 
-  /// No description provided for @goLiveResolveDifference.
+  /// No description provided for @goLiveMetricLabel.
   ///
   /// In en, this message translates to:
-  /// **'Explain difference'**
-  String get goLiveResolveDifference;
+  /// **'Metric label'**
+  String get goLiveMetricLabel;
 
-  /// No description provided for @goLiveDifferenceExplained.
+  /// No description provided for @goLiveRegisterValue.
   ///
   /// In en, this message translates to:
-  /// **'Difference explained.'**
-  String get goLiveDifferenceExplained;
+  /// **'Register value'**
+  String get goLiveRegisterValue;
 
-  /// No description provided for @goLiveExplainedBy.
+  /// No description provided for @goLiveSystemValue.
   ///
   /// In en, this message translates to:
-  /// **'Explained by {actor}'**
-  String goLiveExplainedBy(String actor);
+  /// **'CampusCore value'**
+  String get goLiveSystemValue;
+
+  /// No description provided for @goLiveAddMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Add metric'**
+  String get goLiveAddMetric;
+
+  /// No description provided for @goLiveRemoveMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get goLiveRemoveMetric;
+
+  /// No description provided for @goLiveMetricsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 metric ready to record.} other{{count} metrics ready to record.}}'**
+  String goLiveMetricsReady(num count);
+
+  /// No description provided for @goLiveMetricsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one metric before recording the day.'**
+  String get goLiveMetricsEmpty;
+
+  /// No description provided for @goLiveDayFieldsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Date, register name and at least one metric are required.'**
+  String get goLiveDayFieldsError;
+
+  /// No description provided for @goLiveMetricFieldsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric key and label are required.'**
+  String get goLiveMetricFieldsError;
+
+  /// No description provided for @goLiveMetricValuesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter whole numbers of zero or more for the values.'**
+  String get goLiveMetricValuesError;
+
+  /// No description provided for @goLiveMetricDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'That metric key is already in this day.'**
+  String get goLiveMetricDuplicate;
+
+  /// No description provided for @goLiveMetricAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric added.'**
+  String get goLiveMetricAdded;
+
+  /// No description provided for @goLiveRecordDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Record day'**
+  String get goLiveRecordDay;
+
+  /// No description provided for @goLiveDaySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Parallel-run day recorded.'**
+  String get goLiveDaySaved;
+
+  /// No description provided for @goLiveDayLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {source}'**
+  String goLiveDayLine(Object date, Object source);
+
+  /// No description provided for @goLiveDayMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'All metrics matched.'**
+  String get goLiveDayMatched;
+
+  /// No description provided for @goLiveDayVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 difference found.} other{{count} differences found.}}'**
+  String goLiveDayVariance(num count);
+
+  /// No description provided for @goLiveMetricLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: register {register}, CampusCore {system}, difference {difference}'**
+  String goLiveMetricLine(
+    Object difference,
+    Object label,
+    Object register,
+    Object system,
+  );
+
+  /// No description provided for @goLiveVariances.
+  ///
+  /// In en, this message translates to:
+  /// **'Open differences'**
+  String get goLiveVariances;
+
+  /// No description provided for @goLiveNoVariances.
+  ///
+  /// In en, this message translates to:
+  /// **'No differences to explain.'**
+  String get goLiveNoVariances;
 
   /// No description provided for @goLiveVarianceOpen.
   ///
   /// In en, this message translates to:
-  /// **'Difference not explained yet.'**
+  /// **'Open'**
   String get goLiveVarianceOpen;
 
-  /// No description provided for @goLiveCountInvalid.
+  /// No description provided for @goLiveVarianceResolved.
   ///
   /// In en, this message translates to:
-  /// **'Counts must be whole numbers of zero or more.'**
-  String get goLiveCountInvalid;
+  /// **'Resolved'**
+  String get goLiveVarianceResolved;
+
+  /// No description provided for @goLiveVarianceExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation'**
+  String get goLiveVarianceExplanation;
+
+  /// No description provided for @goLiveResolveVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Save explanation'**
+  String get goLiveResolveVariance;
+
+  /// No description provided for @goLiveVarianceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation saved.'**
+  String get goLiveVarianceSaved;
 
   /// No description provided for @goLiveExplanationRequired.
   ///
   /// In en, this message translates to:
-  /// **'Write a short reason for the difference.'**
+  /// **'An explanation is required.'**
   String get goLiveExplanationRequired;
+
+  /// No description provided for @goLiveVarianceResolvedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Explained by {by} at {at}'**
+  String goLiveVarianceResolvedLine(Object at, Object by);
 
   /// No description provided for @navSetupReadiness.
   ///
@@ -5549,13 +5722,13 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Setup readiness {percent}%'**
-  String setupReadinessPercent(int percent);
+  String setupReadinessPercent(Object percent);
 
   /// No description provided for @setupNextStep.
   ///
   /// In en, this message translates to:
   /// **'Next best step: {step}'**
-  String setupNextStep(String step);
+  String setupNextStep(Object step);
 
   /// No description provided for @setupComplete.
   ///
@@ -5675,7 +5848,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Queued changes: {count}'**
-  String setupQueued(int count);
+  String setupQueued(Object count);
 
   /// No description provided for @setupFlush.
   ///
@@ -5771,31 +5944,229 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Needs: {steps}'**
-  String setupDependsOn(String steps);
+  String setupDependsOn(Object steps);
 
   /// No description provided for @setupUnlocks.
   ///
   /// In en, this message translates to:
   /// **'Unlocks: {steps}'**
-  String setupUnlocks(String steps);
+  String setupUnlocks(Object steps);
 
   /// No description provided for @setupUpdatedBy.
   ///
   /// In en, this message translates to:
   /// **'Marked by {actor} at {at}'**
-  String setupUpdatedBy(String actor, String at);
+  String setupUpdatedBy(Object actor, Object at);
 
-  /// No description provided for @goLiveSetupReadiness.
+  /// No description provided for @setupConfigTitle.
   ///
   /// In en, this message translates to:
-  /// **'Setup readiness {percent}%'**
-  String goLiveSetupReadiness(int percent);
+  /// **'Numbering, late fee and receipt header'**
+  String get setupConfigTitle;
 
-  /// No description provided for @goLiveBlockedSetup.
+  /// No description provided for @setupNumberingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Setup step open: {step}'**
-  String goLiveBlockedSetup(String step);
+  /// **'Document numbering'**
+  String get setupNumberingTitle;
+
+  /// No description provided for @setupNumberingAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission number'**
+  String get setupNumberingAdmission;
+
+  /// No description provided for @setupNumberingReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt number'**
+  String get setupNumberingReceipt;
+
+  /// No description provided for @setupNumberingVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher number'**
+  String get setupNumberingVoucher;
+
+  /// No description provided for @setupNumberingPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern'**
+  String get setupNumberingPattern;
+
+  /// No description provided for @setupNumberingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next number'**
+  String get setupNumberingNext;
+
+  /// No description provided for @setupNumberingExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Live example: {example}'**
+  String setupNumberingExample(String example);
+
+  /// No description provided for @setupNumberingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {year} for the year and {seq} for the number.'**
+  String setupNumberingHelp(String year, String seq);
+
+  /// No description provided for @setupNumberingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Each pattern needs {seq} once and no other braces.'**
+  String setupNumberingInvalid(String seq);
+
+  /// No description provided for @setupLateFeeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Late-fee rule'**
+  String get setupLateFeeTitle;
+
+  /// No description provided for @setupLateFeeEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge a late fee'**
+  String get setupLateFeeEnabled;
+
+  /// No description provided for @setupLateFeeGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days'**
+  String get setupLateFeeGrace;
+
+  /// No description provided for @setupLateFeeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee amount (rupees)'**
+  String get setupLateFeeAmount;
+
+  /// No description provided for @setupLateFeeFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get setupLateFeeFrequency;
+
+  /// No description provided for @setupLateFeeOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One time'**
+  String get setupLateFeeOneTime;
+
+  /// No description provided for @setupLateFeeWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get setupLateFeeWeekly;
+
+  /// No description provided for @setupLateFeeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get setupLateFeeMonthly;
+
+  /// No description provided for @setupLateFeeSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'After {grace} grace days: {amount} {frequency}'**
+  String setupLateFeeSummary(int grace, String amount, String frequency);
+
+  /// No description provided for @setupLateFeeDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Late fee is off.'**
+  String get setupLateFeeDisabled;
+
+  /// No description provided for @setupReceiptHeaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt header'**
+  String get setupReceiptHeaderTitle;
+
+  /// No description provided for @setupReceiptNameLatin.
+  ///
+  /// In en, this message translates to:
+  /// **'School name (English)'**
+  String get setupReceiptNameLatin;
+
+  /// No description provided for @setupReceiptNameUrdu.
+  ///
+  /// In en, this message translates to:
+  /// **'School name (Urdu)'**
+  String get setupReceiptNameUrdu;
+
+  /// No description provided for @setupReceiptAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get setupReceiptAddress;
+
+  /// No description provided for @setupReceiptFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Footer'**
+  String get setupReceiptFooter;
+
+  /// No description provided for @setupReceiptPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live receipt header preview'**
+  String get setupReceiptPreviewTitle;
+
+  /// No description provided for @setupReceiptPreviewPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'School name'**
+  String get setupReceiptPreviewPlaceholder;
+
+  /// No description provided for @setupReceiptPreviewReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'RECEIPT'**
+  String get setupReceiptPreviewReceipt;
+
+  /// No description provided for @setupConfigSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save setup details'**
+  String get setupConfigSave;
+
+  /// No description provided for @setupConfigSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbering, late fee and receipt header saved.'**
+  String get setupConfigSaved;
+
+  /// No description provided for @setupConfigNoticeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline. The configuration change is queued and will retry.'**
+  String get setupConfigNoticeOffline;
+
+  /// No description provided for @setupConfigInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid fee amount in rupees.'**
+  String get setupConfigInvalidAmount;
+
+  /// No description provided for @setupConfigInvalidGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days must be a whole number from 0 to 60.'**
+  String get setupConfigInvalidGrace;
+
+  /// No description provided for @setupConfigInvalidNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next number must be a whole number from 1 to 999999999.'**
+  String get setupConfigInvalidNext;
+
+  /// No description provided for @goLiveBlockerSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup step not complete: {step}'**
+  String goLiveBlockerSetup(String step);
 }
 
 class _AppLocalizationsDelegate

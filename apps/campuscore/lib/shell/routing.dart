@@ -144,7 +144,7 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
   CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
   CampusCorePaths.hostel: ShellPermission.hostelRead,
-  CampusCorePaths.goLive: ShellPermission.goLiveRead,
+  CampusCorePaths.goLive: ShellPermission.goliveRead,
   CampusCorePaths.setupReadiness: ShellPermission.settingsRead,
   CampusCorePaths.studentImport: ShellPermission.studentsWrite,
   CampusCorePaths.fees: ShellPermission.feesRead,
@@ -768,9 +768,9 @@ GoRouter campusCoreRouter({
                   ),
                   CampusCorePaths.goLive => GoLiveScreen(
                     repository: goLiveRepo,
-                    canWrite: permissions.allows(ShellPermission.goLiveWrite),
+                    canWrite: permissions.allows(ShellPermission.goliveWrite),
                     canApprove: permissions.allows(
-                      ShellPermission.goLiveApprove,
+                      ShellPermission.goliveApprove,
                     ),
                   ),
                   CampusCorePaths.setupReadiness => SetupReadinessScreen(

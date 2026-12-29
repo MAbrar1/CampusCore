@@ -2,7 +2,6 @@ package golive
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -31,7 +30,7 @@ func (s *Service) now() time.Time {
 }
 
 func (s *Service) requireStore() error {
-	if s == nil || s.Store == nil || s.Readiness == nil {
+	if s == nil || s.Store == nil {
 		return ErrStore
 	}
 	return nil
@@ -52,29 +51,19 @@ func (s *Service) update(ctx context.Context, tenant, branch, actor string, appl
 	if err := s.requireStore(); err != nil {
 		return State{}, err
 	}
-	for attempt := 0; attempt < 3; attempt++ {
-		state, err := s.Store.Load(ctx, tenant, branch)
-		if err != nil {
-			return State{}, err
-		}
-		ensureState(&state)
-		changed, err := apply(&state, s.now())
-		if err != nil {
-			return State{}, err
-		}
-		if !changed {
-			return state, nil
-		}
-		saved, err := s.Store.Save(ctx, tenant, branch, actor, state.Version, state)
-		if errors.Is(err, ErrConflict) {
-			continue
-		}
-		if err != nil {
-			return State{}, err
-		}
-		return saved, nil
+	state, err := s.Store.Load(ctx, tenant, branch)
+	if err != nil {
+		return State{}, err
 	}
-	return State{}, ErrConflict
+	ensureState(&state)
+	changed, err := apply(&state, s.now())
+	if err != nil {
+		return State{}, err
+	}
+	if !changed {
+		return state, nil
+	}
+	return s.Store.Save(ctx, tenant, branch, actor, state.Version, state)
 }
 
 func actorOf(value string) (string, error) {
@@ -116,7 +105,23 @@ func replay(state *State, op, kind, hash, actor string) (OperationRecord, bool, 
 	return record, true, nil
 }
 
-func dayIndex(state *State, id string) int {
+func addAudit(state *State, branch, actor, action, targetID, detail string, at time.Time) {
+	state.Audit = append(state.Audit, AuditEvent{
+		ID: newID(), Actor: actor, Action: action, BranchID: branch,
+		TargetID: targetID, Detail: detail, At: at.UTC().Format(time.RFC3339),
+	})
+}
+
+func findGate(state State, key string) int {
+	for i := range state.Gates {
+		if state.Gates[i].Key == key {
+			return i
+		}
+	}
+	return -1
+}
+
+func findDay(state State, id string) int {
 	for i := range state.ParallelDays {
 		if state.ParallelDays[i].ID == id {
 			return i
@@ -125,86 +130,39 @@ func dayIndex(state *State, id string) int {
 	return -1
 }
 
-func addAudit(state *State, branch, actor, action, targetID, detail string, at time.Time) {
-	state.Audit = append(state.Audit, AuditEvent{
-		ID: newID(), Actor: actor, Action: action, BranchID: branch,
-		TargetID: targetID, Detail: detail, At: at.UTC().Format(time.RFC3339),
-	})
+func findVariance(state State, id string) int {
+	for i := range state.Variances {
+		if state.Variances[i].ID == id {
+			return i
+		}
+	}
+	return -1
 }
 
-// blockers lists every reason go-live cannot be approved yet.
-func blockers(state State, readiness setup.Meter) []string {
+func blockers(state State, meter setup.Meter) []string {
 	out := []string{}
-	for _, kind := range GateKinds {
-		gate, ok := state.Gates[kind]
-		if !ok || gate.Status == "" || gate.Status == GatePending {
-			out = append(out, "gate_pending:"+kind)
-			continue
-		}
-		if gate.Status == GateWaived {
-			if strings.TrimSpace(gate.WaiverReason) == "" {
-				out = append(out, "gate_waiver_reason_missing:"+kind)
-			}
-			continue
-		}
-		if gate.Status != GateGreen {
-			out = append(out, "gate_not_ready:"+kind)
+	for _, gate := range state.Gates {
+		if gate.Status != GateGreen && gate.Status != GateWaived {
+			out = append(out, "gate_"+gate.Key)
 		}
 	}
-	if strings.TrimSpace(state.RollbackPlan.Plan) == "" {
-		out = append(out, "rollback_plan_missing")
-	}
-	for _, day := range state.ParallelDays {
-		if day.Variance != 0 && strings.TrimSpace(day.ResolvedAt) == "" {
-			out = append(out, "unresolved_variance:"+day.Date)
+	if !meter.Complete {
+		code := BlockerSetupReadiness
+		if step := strings.TrimSpace(meter.NextStep); step != "" {
+			code += ":" + step
 		}
+		out = append(out, code)
 	}
-	if !readiness.Complete {
-		out = append(out, "setup_readiness_incomplete:"+readiness.NextStep)
+	if strings.TrimSpace(state.Signoff.OwnerName) == "" || strings.TrimSpace(state.Signoff.SignedOffBy) == "" {
+		out = append(out, BlockerSignoff)
+	}
+	if strings.TrimSpace(state.Signoff.RollbackPlan) == "" {
+		out = append(out, BlockerRollback)
 	}
 	return out
 }
 
-func readinessPercent(state State) int {
-	passed := 0
-	for _, kind := range GateKinds {
-		gate, ok := state.Gates[kind]
-		if !ok {
-			continue
-		}
-		if gate.Status == GateGreen || (gate.Status == GateWaived && strings.TrimSpace(gate.WaiverReason) != "") {
-			passed++
-		}
-	}
-	return passed * 100 / len(GateKinds)
-}
-
-func gateList(state State) []Gate {
-	// One entry per canonical gate, with pending for the missing ones.
-	gates := make([]Gate, 0, len(GateKinds))
-	for _, kind := range GateKinds {
-		if gate, ok := state.Gates[kind]; ok && gate.Status != "" {
-			gates = append(gates, gate)
-			continue
-		}
-		gates = append(gates, Gate{Kind: kind, Status: GatePending})
-	}
-	return gates
-}
-
-func isEmpty(state State) bool {
-	if state.Cutover.Approved || len(state.ParallelDays) > 0 || strings.TrimSpace(state.RollbackPlan.Plan) != "" {
-		return false
-	}
-	for _, gate := range state.Gates {
-		if gate.Status != "" && gate.Status != GatePending {
-			return false
-		}
-	}
-	return true
-}
-
-// Overview returns the branch go-live document with readiness and blockers.
+// Overview returns the branch go-live document with all lists non-nil.
 func (s *Service) Overview(ctx context.Context, tenantID, branchID string) (Overview, error) {
 	if err := s.requireStore(); err != nil {
 		return Overview{}, err
@@ -222,31 +180,43 @@ func (s *Service) Overview(ctx context.Context, tenantID, branchID string) (Over
 	if err != nil {
 		return Overview{}, err
 	}
-	blocked := blockers(state, meter)
-	view := Overview{
-		GeneratedAt:      s.now().Format(time.RFC3339),
-		Gates:            gateList(state),
-		RollbackPlan:     state.RollbackPlan,
-		Cutover:          state.Cutover,
-		ParallelDays:     state.ParallelDays,
-		SetupReadiness:   meter,
-		ReadinessPercent: readinessPercent(state),
-		Ready:            len(blocked) == 0 && !state.Cutover.Approved,
-		Blocking:         blocked,
-		Empty:            isEmpty(state),
-		AuditCount:       len(state.Audit),
+	open := 0
+	for _, variance := range state.Variances {
+		if variance.Status == VarianceOpen {
+			open++
+		}
 	}
-	if state.Cutover.Approved {
-		view.Ready = true
-		view.ReadinessPercent = 100
-		view.Blocking = []string{}
+	view := Overview{
+		GeneratedAt:    s.now().Format(time.RFC3339),
+		Gates:          state.Gates,
+		SetupReadiness: meter,
+		Signoff:        state.Signoff,
+		Cutover:        state.Cutover,
+		Blockers:       blockers(state, meter),
+		ParallelDays:   state.ParallelDays,
+		Variances:      state.Variances,
+		OpenVariances:  open,
+		AuditCount:     len(state.Audit),
+	}
+	view.Status = StatusNotReady
+	if state.Cutover.Live {
+		view.Status = StatusLive
+	} else if len(view.Blockers) == 0 {
+		view.Status = StatusReady
+	}
+	view.Empty = len(state.ParallelDays) == 0 && len(state.Variances) == 0 &&
+		strings.TrimSpace(state.Signoff.OwnerName) == "" && !state.Cutover.Live
+	for _, gate := range state.Gates {
+		if gate.Status != GatePending {
+			view.Empty = false
+			break
+		}
 	}
 	return view, nil
 }
 
-// SaveGate marks one readiness gate green or waived. A waiver needs a reason;
-// the actor signs the gate off, and the owner is named on the gate.
-func (s *Service) SaveGate(ctx context.Context, tenantID, branchID, actorID string, in GateInput) (Gate, error) {
+// UpdateGate sets a readiness gate green, waived with a reason, or pending.
+func (s *Service) UpdateGate(ctx context.Context, tenantID, branchID, actorID string, in GateInput) (Gate, error) {
 	tenant, branch, err := scopeOf(tenantID, branchID)
 	if err != nil {
 		return Gate{}, err
@@ -259,102 +229,129 @@ func (s *Service) SaveGate(ctx context.Context, tenantID, branchID, actorID stri
 	if err != nil {
 		return Gate{}, err
 	}
-	kind := strings.TrimSpace(in.Kind)
-	if !knownGateKind(kind) {
-		return Gate{}, fmt.Errorf("%w: kind must be data, training, hardware, backups or approvals", ErrInvalid)
+	gateKey := strings.ToLower(strings.TrimSpace(in.Gate))
+	if _, ok := gateTitles[gateKey]; !ok {
+		return Gate{}, fmt.Errorf("%w: gate must be data, training, hardware, backups or approvals", ErrInvalid)
 	}
-	status := strings.TrimSpace(in.Status)
-	if status != GateGreen && status != GateWaived {
-		return Gate{}, fmt.Errorf("%w: status must be green or waived", ErrInvalid)
+	status := strings.ToLower(strings.TrimSpace(in.Status))
+	if status != GatePending && status != GateGreen && status != GateWaived {
+		return Gate{}, fmt.Errorf("%w: status must be pending, green or waived", ErrInvalid)
 	}
 	owner, err := textOf(in.Owner, 120, "owner", true)
 	if err != nil {
 		return Gate{}, err
 	}
-	note, err := textOf(in.Note, 500, "note", false)
+	evidence, err := textOf(in.Evidence, 300, "evidence", status == GateGreen)
 	if err != nil {
 		return Gate{}, err
 	}
-	waiverReason, err := textOf(in.WaiverReason, 500, "waiverReason", status == GateWaived)
+	waiverReason, err := textOf(in.WaiverReason, 300, "waiverReason", status == GateWaived)
 	if err != nil {
 		return Gate{}, err
-	}
-	if status == GateGreen {
-		waiverReason = ""
 	}
 	hash := hashOf(in)
 	var result Gate
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		if _, ok, err := replay(state, op, "gate_save", hash, actor); err != nil {
+		if _, ok, err := replay(state, op, "gate_update", hash, actor); err != nil || ok {
+			if ok {
+				if index := findGate(*state, gateKey); index >= 0 {
+					result = state.Gates[index]
+				}
+			}
 			return false, err
-		} else if ok {
-			result = state.Gates[kind]
-			return false, nil
 		}
-		result = Gate{
-			Kind: kind, Status: status, Owner: owner, Note: note,
-			WaiverReason: waiverReason,
-			SignedOffBy:  actor, SignedOffAt: now.UTC().Format(time.RFC3339),
+		index := findGate(*state, gateKey)
+		if index < 0 {
+			return false, rule("unknown_gate", "The readiness gate does not exist.")
 		}
-		state.Gates[kind] = result
-		remember(state, op, "gate_save", hash, actor, kind)
-		detail := kind + " " + status
-		if waiverReason != "" {
+		gate := &state.Gates[index]
+		gate.Owner = owner
+		gate.UpdatedBy = actor
+		stamp := now.UTC().Format(time.RFC3339)
+		gate.UpdatedAt = stamp
+		switch status {
+		case GatePending:
+			gate.Status = GatePending
+			gate.Evidence = ""
+			gate.WaiverReason = ""
+			gate.DecidedBy = ""
+			gate.DecidedAt = ""
+		case GateGreen:
+			gate.Status = GateGreen
+			gate.Evidence = evidence
+			gate.WaiverReason = ""
+			gate.DecidedBy = actor
+			gate.DecidedAt = stamp
+		case GateWaived:
+			gate.Status = GateWaived
+			gate.Evidence = evidence
+			gate.WaiverReason = waiverReason
+			gate.DecidedBy = actor
+			gate.DecidedAt = stamp
+		}
+		remember(state, op, "gate_update", hash, actor, gateKey)
+		detail := gateKey + " " + status
+		if status == GateWaived {
 			detail += ": " + waiverReason
 		}
-		addAudit(state, branch, actor, "gate.updated", kind, detail, now)
+		addAudit(state, branch, actor, "golive.gate."+status, gateKey, detail, now)
+		result = *gate
 		return true, nil
 	})
 	return result, err
 }
 
-// SaveRollbackPlan stores the rollback plan and its owner.
-func (s *Service) SaveRollbackPlan(ctx context.Context, tenantID, branchID, actorID string, in RollbackPlanInput) (RollbackPlan, error) {
+// SignOff records the owner sign-off and rollback plan.
+func (s *Service) SignOff(ctx context.Context, tenantID, branchID, actorID string, in SignoffInput) (Signoff, error) {
 	tenant, branch, err := scopeOf(tenantID, branchID)
 	if err != nil {
-		return RollbackPlan{}, err
+		return Signoff{}, err
 	}
 	actor, err := actorOf(actorID)
 	if err != nil {
-		return RollbackPlan{}, err
+		return Signoff{}, err
 	}
 	op, err := requireOp(in.OperationID)
 	if err != nil {
-		return RollbackPlan{}, err
+		return Signoff{}, err
 	}
-	plan, err := textOf(in.Plan, 2000, "plan", true)
+	ownerName, err := textOf(in.OwnerName, 120, "ownerName", true)
 	if err != nil {
-		return RollbackPlan{}, err
+		return Signoff{}, err
 	}
-	owner, err := textOf(in.Owner, 120, "owner", true)
+	rollbackPlan, err := textOf(in.RollbackPlan, 1000, "rollbackPlan", true)
 	if err != nil {
-		return RollbackPlan{}, err
+		return Signoff{}, err
+	}
+	note, err := textOf(in.Note, 300, "note", false)
+	if err != nil {
+		return Signoff{}, err
 	}
 	hash := hashOf(in)
-	var result RollbackPlan
+	var result Signoff
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		if _, ok, err := replay(state, op, "rollback_plan_save", hash, actor); err != nil {
+		if _, ok, err := replay(state, op, "signoff_record", hash, actor); err != nil || ok {
+			if ok {
+				result = state.Signoff
+			}
 			return false, err
-		} else if ok {
-			result = state.RollbackPlan
-			return false, nil
 		}
-		result = RollbackPlan{
-			Plan: plan, Owner: owner, UpdatedBy: actor,
-			UpdatedAt: now.UTC().Format(time.RFC3339),
+		signoff := Signoff{
+			OwnerName: ownerName, RollbackPlan: rollbackPlan, Note: note,
+			SignedOffBy: actor, SignedOffAt: now.UTC().Format(time.RFC3339),
 		}
-		state.RollbackPlan = result
-		remember(state, op, "rollback_plan_save", hash, actor, "rollback-plan")
-		addAudit(state, branch, actor, "rollback_plan.saved", "rollback-plan", owner, now)
+		state.Signoff = signoff
+		remember(state, op, "signoff_record", hash, actor, "signoff")
+		addAudit(state, branch, actor, "golive.signoff.recorded", "signoff",
+			"owner sign-off and rollback plan recorded", now)
+		result = signoff
 		return true, nil
 	})
 	return result, err
 }
 
-// ApproveGoLive records cut-over approval. It is refused while any gate is
-// missing, pending or waived without a reason, the rollback plan is empty, or
-// a parallel-run difference is unexplained.
-func (s *Service) ApproveGoLive(ctx context.Context, tenantID, branchID, actorID string, in CutoverInput) (Cutover, error) {
+// Cutover records go-live only when no gate, setup readiness or sign-off blocker remains.
+func (s *Service) Cutover(ctx context.Context, tenantID, branchID, actorID string, in CutoverInput) (Cutover, error) {
 	tenant, branch, err := scopeOf(tenantID, branchID)
 	if err != nil {
 		return Cutover{}, err
@@ -364,42 +361,44 @@ func (s *Service) ApproveGoLive(ctx context.Context, tenantID, branchID, actorID
 		return Cutover{}, err
 	}
 	op, err := requireOp(in.OperationID)
+	if err != nil {
+		return Cutover{}, err
+	}
+	note, err := textOf(in.Note, 300, "note", false)
 	if err != nil {
 		return Cutover{}, err
 	}
 	hash := hashOf(in)
 	var result Cutover
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		if _, ok, err := replay(state, op, "go_live_approve", hash, actor); err != nil {
+		if _, ok, err := replay(state, op, "cutover", hash, actor); err != nil || ok {
+			if ok {
+				result = state.Cutover
+			}
 			return false, err
-		} else if ok {
-			result = state.Cutover
-			return false, nil
 		}
-		if state.Cutover.Approved {
-			return false, rule("already_live", "Go-live is already approved.")
+		if state.Cutover.Live {
+			return false, rule("already_live", "Go-live has already been recorded.")
 		}
 		meter, err := s.readinessMeter(ctx, tenant, branch)
 		if err != nil {
 			return false, err
 		}
-		if blocked := blockers(*state, meter); len(blocked) > 0 {
-			return false, rule("not_ready", "Go-live is blocked: "+strings.Join(blocked, ", "))
+		if open := blockers(*state, meter); len(open) > 0 {
+			return false, rule("gates_incomplete", "Go-live is blocked by: "+blockerMessage(open)+".")
 		}
-		result = Cutover{
-			Approved: true, ApprovedBy: actor,
-			ApprovedAt: now.UTC().Format(time.RFC3339),
-		}
-		state.Cutover = result
-		remember(state, op, "go_live_approve", hash, actor, "cutover")
-		addAudit(state, branch, actor, "go_live.approved", "cutover", "all gates ready", now)
+		cutover := Cutover{Live: true, By: actor, At: now.UTC().Format(time.RFC3339), Note: note}
+		state.Cutover = cutover
+		remember(state, op, "cutover", hash, actor, "cutover")
+		addAudit(state, branch, actor, "golive.cutover.recorded", "cutover", "go-live recorded", now)
+		result = cutover
 		return true, nil
 	})
 	return result, err
 }
 
-// RecordParallelDay stores one daily register-versus-CampusCore comparison.
-// The variance is register count minus CampusCore count.
+// RecordParallelDay stores one daily register-versus-CampusCore comparison and
+// opens a variance for every metric whose values differ.
 func (s *Service) RecordParallelDay(ctx context.Context, tenantID, branchID, actorID string, in ParallelDayInput) (ParallelDay, error) {
 	tenant, branch, err := scopeOf(tenantID, branchID)
 	if err != nil {
@@ -417,94 +416,145 @@ func (s *Service) RecordParallelDay(ctx context.Context, tenantID, branchID, act
 	if !validDate(date) {
 		return ParallelDay{}, fmt.Errorf("%w: date must be YYYY-MM-DD", ErrInvalid)
 	}
-	if in.RegisterCount < 0 || in.RegisterCount > 10_000_000 || in.CampusCount < 0 || in.CampusCount > 10_000_000 {
-		return ParallelDay{}, fmt.Errorf("%w: counts must be between 0 and 10000000", ErrInvalid)
-	}
-	note, err := textOf(in.Note, 500, "note", false)
+	sourceLabel, err := textOf(in.SourceLabel, 120, "sourceLabel", true)
 	if err != nil {
 		return ParallelDay{}, err
+	}
+	note, err := textOf(in.Note, 300, "note", false)
+	if err != nil {
+		return ParallelDay{}, err
+	}
+	if len(in.Metrics) < 1 || len(in.Metrics) > 20 {
+		return ParallelDay{}, fmt.Errorf("%w: metrics must contain 1 to 20 entries", ErrInvalid)
+	}
+	seen := make(map[string]struct{}, len(in.Metrics))
+	metrics := make([]Metric, 0, len(in.Metrics))
+	for _, item := range in.Metrics {
+		key := strings.ToLower(strings.TrimSpace(item.Key))
+		if key == "" || len(key) > 60 || !metricKeyPattern.MatchString(key) {
+			return ParallelDay{}, fmt.Errorf("%w: metric key must start with a letter and use lowercase letters, digits, underscore, dot or dash", ErrInvalid)
+		}
+		if _, dup := seen[key]; dup {
+			return ParallelDay{}, fmt.Errorf("%w: metric %s appears more than once", ErrInvalid, key)
+		}
+		seen[key] = struct{}{}
+		label, err := textOf(item.Label, 120, "metric label", true)
+		if err != nil {
+			return ParallelDay{}, err
+		}
+		if item.RegisterValue < 0 || item.SystemValue < 0 ||
+			item.RegisterValue > maxMetricValue || item.SystemValue > maxMetricValue {
+			return ParallelDay{}, fmt.Errorf("%w: metric values must be between 0 and %d", ErrInvalid, maxMetricValue)
+		}
+		metrics = append(metrics, Metric{
+			Key: key, Label: label, RegisterValue: item.RegisterValue,
+			SystemValue: item.SystemValue, Difference: item.SystemValue - item.RegisterValue,
+		})
 	}
 	hash := hashOf(in)
 	var result ParallelDay
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		if rec, ok, err := replay(state, op, "parallel_day_record", hash, actor); err != nil {
-			return false, err
-		} else if ok {
-			if i := dayIndex(state, rec.ResultID); i >= 0 {
-				result = state.ParallelDays[i]
+		if rec, ok, err := replay(state, op, "parallel_day_record", hash, actor); err != nil || ok {
+			if ok {
+				if index := findDay(*state, rec.ResultID); index >= 0 {
+					result = state.ParallelDays[index]
+				}
 			}
-			return false, nil
+			return false, err
 		}
 		for _, day := range state.ParallelDays {
 			if day.Date == date {
 				return false, rule("duplicate_day", "A parallel-run comparison already exists for that date.")
 			}
 		}
-		result = ParallelDay{
-			ID: newID(), Date: date,
-			RegisterCount: in.RegisterCount, CampusCount: in.CampusCount,
-			Variance: in.RegisterCount - in.CampusCount, Note: note,
-			RecordedBy: actor, RecordedAt: now.UTC().Format(time.RFC3339),
+		stamp := now.UTC().Format(time.RFC3339)
+		varianceCount := 0
+		for _, metric := range metrics {
+			if metric.Difference != 0 {
+				varianceCount++
+			}
 		}
-		state.ParallelDays = append(state.ParallelDays, result)
-		remember(state, op, "parallel_day_record", hash, actor, result.ID)
-		addAudit(state, branch, actor, "parallel_day.recorded", result.ID,
-			fmt.Sprintf("%s register=%d campus=%d variance=%d", date, in.RegisterCount, in.CampusCount, result.Variance), now)
+		day := ParallelDay{
+			ID: newID(), Date: date, SourceLabel: sourceLabel, Note: note,
+			Metrics: metrics, Matched: varianceCount == 0, VarianceCount: varianceCount,
+			RecordedBy: actor, RecordedAt: stamp,
+		}
+		state.ParallelDays = append(state.ParallelDays, day)
+		for _, metric := range metrics {
+			if metric.Difference == 0 {
+				continue
+			}
+			variance := Variance{
+				ID: newID(), DayID: day.ID, Date: date,
+				MetricKey: metric.Key, MetricLabel: metric.Label,
+				RegisterValue: metric.RegisterValue, SystemValue: metric.SystemValue,
+				Difference: metric.Difference, Status: VarianceOpen, CreatedAt: stamp,
+			}
+			state.Variances = append(state.Variances, variance)
+			addAudit(state, branch, actor, "golive.variance.opened", variance.ID, date+" "+metric.Key, now)
+		}
+		remember(state, op, "parallel_day_record", hash, actor, day.ID)
+		addAudit(state, branch, actor, "golive.parallel_day.recorded", day.ID,
+			fmt.Sprintf("%s %d metrics %d variances", date, len(metrics), varianceCount), now)
+		result = day
 		return true, nil
 	})
 	return result, err
 }
 
-// ResolveVariance explains a non-zero parallel-run difference.
-func (s *Service) ResolveVariance(ctx context.Context, tenantID, branchID, actorID, dayID string, in VarianceInput) (ParallelDay, error) {
+// ResolveVariance appends the explanation for an open daily difference. A
+// resolved variance is never overwritten; a second explanation is refused.
+func (s *Service) ResolveVariance(ctx context.Context, tenantID, branchID, actorID, varianceID string, in ResolveVarianceInput) (Variance, error) {
 	tenant, branch, err := scopeOf(tenantID, branchID)
 	if err != nil {
-		return ParallelDay{}, err
+		return Variance{}, err
 	}
 	actor, err := actorOf(actorID)
 	if err != nil {
-		return ParallelDay{}, err
+		return Variance{}, err
 	}
 	op, err := requireOp(in.OperationID)
 	if err != nil {
-		return ParallelDay{}, err
+		return Variance{}, err
+	}
+	id := strings.TrimSpace(varianceID)
+	if !isUUID(id) {
+		return Variance{}, fmt.Errorf("%w: varianceId must be a UUID", ErrInvalid)
 	}
 	explanation, err := textOf(in.Explanation, 500, "explanation", true)
 	if err != nil {
-		return ParallelDay{}, err
+		return Variance{}, err
 	}
-	id := strings.TrimSpace(dayID)
 	hash := hashOf(struct {
-		DayID string        `json:"dayId"`
-		Input VarianceInput `json:"input"`
-	}{DayID: id, Input: in})
-	var result ParallelDay
+		ID          string
+		Explanation string
+	}{id, explanation})
+	var result Variance
 	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
-		if rec, ok, err := replay(state, op, "variance_resolve", hash, actor); err != nil {
-			return false, err
-		} else if ok {
-			if i := dayIndex(state, rec.ResultID); i >= 0 {
-				result = state.ParallelDays[i]
+		if rec, ok, err := replay(state, op, "variance_resolve", hash, actor); err != nil || ok {
+			if ok {
+				if index := findVariance(*state, rec.ResultID); index >= 0 {
+					result = state.Variances[index]
+				}
 			}
-			return false, nil
+			return false, err
 		}
-		index := dayIndex(state, id)
+		index := findVariance(*state, id)
 		if index < 0 {
 			return false, ErrNotFound
 		}
-		day := &state.ParallelDays[index]
-		if day.Variance == 0 {
-			return false, rule("no_variance", "This day has no difference to explain.")
+		variance := &state.Variances[index]
+		if variance.Status != VarianceOpen {
+			return false, rule("variance_resolved", "The difference already has an explanation.")
 		}
-		if strings.TrimSpace(day.ResolvedAt) != "" {
-			return false, rule("already_resolved", "This difference is already explained.")
-		}
-		day.Explanation = explanation
-		day.ResolvedBy = actor
-		day.ResolvedAt = now.UTC().Format(time.RFC3339)
-		remember(state, op, "variance_resolve", hash, actor, day.ID)
-		addAudit(state, branch, actor, "variance.resolved", day.ID, day.Date+": "+explanation, now)
-		result = *day
+		variance.Status = VarianceResolved
+		variance.Explanation = explanation
+		variance.ResolvedBy = actor
+		variance.ResolvedAt = now.UTC().Format(time.RFC3339)
+		remember(state, op, "variance_resolve", hash, actor, id)
+		addAudit(state, branch, actor, "golive.variance.resolved", id,
+			variance.Date+" "+variance.MetricKey, now)
+		result = *variance
 		return true, nil
 	})
 	return result, err

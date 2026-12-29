@@ -15,7 +15,8 @@ import 'receipt_number.dart';
 /// a reprint after a restart shows the same number instead of spending a second
 /// one. The advance is guarded by the value it read, so a second writer cannot
 /// take the same number.
-class WorkspaceReceiptNumberIssuer implements ReceiptNumberIssuer {
+class WorkspaceReceiptNumberIssuer
+    implements ReceiptNumberIssuer, ReceiptNumberPatternSource {
   WorkspaceReceiptNumberIssuer({
     required OutboxExecute execute,
     required OutboxSelect select,
@@ -30,6 +31,10 @@ class WorkspaceReceiptNumberIssuer implements ReceiptNumberIssuer {
   final OutboxSelect _select;
   final String _branchId;
   final DateTime Function() _clock;
+
+  @override
+  String get receiptNumberPattern =>
+      _meta('receipt_block.number_pattern.$_branchId');
 
   @override
   Future<int> issue({required String receiptReference}) async {

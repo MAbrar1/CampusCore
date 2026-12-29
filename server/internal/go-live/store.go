@@ -31,7 +31,7 @@ func cloneState(state State) State {
 	raw, _ := json.Marshal(state)
 	var out State
 	_ = json.Unmarshal(raw, &out)
-	ensureState(&out)
+	out.Version = state.Version
 	return out
 }
 
@@ -140,7 +140,6 @@ func (s *PostgresStore) Load(ctx context.Context, tenantID, branchID string) (St
 		}
 	}
 	state.Version = version
-	ensureState(&state)
 	return state, nil
 }
 
@@ -154,11 +153,6 @@ func (s *PostgresStore) Save(ctx context.Context, tenantID, branchID, actorID st
 	}
 	defer func() { _ = tx.Rollback() }()
 	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return State{}, err
-	}
-	if _, err := tx.ExecContext(ctx,
-		`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
-		"go-live-state|"+strings.TrimSpace(tenantID)+"|"+strings.TrimSpace(branchID)); err != nil {
 		return State{}, err
 	}
 	next := expectedVersion + 1

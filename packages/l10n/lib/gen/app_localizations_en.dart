@@ -2490,6 +2490,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read-only: your role can view the hostel but not change it.';
 
   @override
+  String get hostelConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
   String hostelQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2563,6 +2567,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostelWing => 'Wing';
 
   @override
+  String get hostelRoomActive => 'Room is active';
+
+  @override
   String get hostelSaveRoom => 'Save room';
 
   @override
@@ -2602,6 +2609,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostelResidentSaved => 'Allocation saved.';
+
+  @override
+  String get hostelTransfer => 'Transfer';
 
   @override
   String get hostelHistory => 'History';
@@ -2764,6 +2774,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostelPassStatusCheckedIn => 'Checked in';
 
   @override
+  String get hostelPassStatusVisitorOut => 'Checked out';
+
+  @override
   String get hostelLateReturn => 'Late return';
 
   @override
@@ -2802,10 +2815,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goLiveReadOnly =>
-      'Read-only: your role can view go-live readiness but not change it.';
+      'Read-only: your role can view go-live records but not change them.';
 
   @override
-  String goLiveQueued(int count) {
+  String get goLiveConflict =>
+      'A rule or conflict stopped that change. Review the record and try again.';
+
+  @override
+  String goLiveQueued(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -2834,10 +2851,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goLiveDenied =>
-      'You do not have permission to view go-live readiness.';
+      'You do not have permission to view go-live records.';
 
   @override
-  String get goLiveEmpty => 'No readiness gates or parallel-run days yet.';
+  String get goLiveEmpty =>
+      'No gates, sign-off or parallel-run days recorded yet.';
 
   @override
   String get goLiveErrorOffline =>
@@ -2857,26 +2875,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goLiveErrorGeneric => 'The request could not be completed.';
 
   @override
-  String goLiveReadiness(int percent) {
-    return 'Readiness $percent%';
-  }
-
-  @override
-  String get goLiveReadyNow => 'All gates are ready. Go-live can be approved.';
-
-  @override
-  String get goLiveBlockedTitle => 'Go-live is blocked';
-
-  @override
-  String get goLiveLive => 'Go-live is approved.';
-
-  @override
-  String goLiveLiveBy(String actor, String at) {
-    return 'Approved by $actor at $at';
-  }
-
-  @override
   String get goLiveGates => 'Readiness gates';
+
+  @override
+  String get goLiveGateKey => 'Gate';
+
+  @override
+  String get goLiveGateStatus => 'Status';
+
+  @override
+  String get goLiveGateOwner => 'Gate owner';
+
+  @override
+  String get goLiveGateEvidence => 'Evidence';
+
+  @override
+  String get goLiveGateWaiverReason => 'Waiver reason';
 
   @override
   String get goLiveGateData => 'Data';
@@ -2894,158 +2908,253 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goLiveGateApprovals => 'Approvals';
 
   @override
-  String get goLiveStatusPending => 'Pending';
+  String get goLiveGatePending => 'Pending';
 
   @override
-  String get goLiveStatusGreen => 'Green';
+  String get goLiveGateGreen => 'Green';
 
   @override
-  String get goLiveStatusWaived => 'Waived';
+  String get goLiveGateWaived => 'Waived';
 
   @override
-  String get goLiveGateKind => 'Gate';
+  String get goLiveSaveGate => 'Save gate';
 
   @override
-  String get goLiveGateStatus => 'Status';
+  String get goLiveGateSaved => 'Gate saved.';
 
   @override
-  String get goLiveGateOwner => 'Owner';
-
-  @override
-  String get goLiveGateNote => 'Evidence note';
-
-  @override
-  String get goLiveGateWaiverReason => 'Waiver reason (required for a waiver)';
-
-  @override
-  String get goLiveGateSave => 'Save gate';
-
-  @override
-  String get goLiveGateSaved => 'Readiness gate saved.';
-
-  @override
-  String goLiveGateSignedOff(String actor, String at) {
-    return 'Signed off by $actor at $at';
+  String goLiveOwnerLine(Object owner) {
+    return 'Owner: $owner';
   }
 
   @override
-  String goLiveWaiver(String reason) {
-    return 'Waiver: $reason';
+  String goLiveEvidenceLine(Object evidence) {
+    return 'Evidence: $evidence';
   }
 
   @override
-  String get goLiveRollback => 'Rollback plan';
-
-  @override
-  String get goLiveRollbackField => 'Rollback plan and steps';
-
-  @override
-  String get goLiveRollbackOwner => 'Rollback owner';
-
-  @override
-  String get goLiveSaveRollback => 'Save rollback plan';
-
-  @override
-  String get goLiveRollbackSaved => 'Rollback plan saved.';
-
-  @override
-  String get goLiveRollbackMissing => 'No rollback plan yet.';
-
-  @override
-  String goLiveRollbackBy(String owner) {
-    return 'Owner $owner';
+  String goLiveWaiverLine(Object reason) {
+    return 'Waived: $reason';
   }
 
   @override
-  String get goLiveApprove => 'Approve go-live';
+  String get goLiveGateOwnerRequired => 'Gate owner is required.';
 
   @override
-  String get goLiveApproved => 'Go-live approved.';
+  String get goLiveGateEvidenceRequired =>
+      'Evidence is required for a green gate.';
 
   @override
-  String goLiveBlockedGatePending(String kind) {
-    return 'Gate pending: $kind';
+  String get goLiveGateWaiverRequired =>
+      'A reason is required to waive a gate.';
+
+  @override
+  String get goLiveSignoff => 'Owner sign-off and rollback plan';
+
+  @override
+  String get goLiveOwnerName => 'Owner name';
+
+  @override
+  String get goLiveRollbackPlan => 'Rollback plan';
+
+  @override
+  String get goLiveSignoffNote => 'Sign-off note';
+
+  @override
+  String get goLiveSignOff => 'Record sign-off';
+
+  @override
+  String get goLiveSignoffSaved => 'Sign-off recorded.';
+
+  @override
+  String get goLiveSignoffMissing => 'Not signed off yet.';
+
+  @override
+  String goLiveSignedOffBy(Object at, Object by) {
+    return 'Signed off by $by at $at';
   }
 
   @override
-  String goLiveBlockedGateNotReady(String kind) {
-    return 'Gate not ready: $kind';
+  String goLiveOwnerNameLine(Object owner) {
+    return 'Owner: $owner';
   }
 
   @override
-  String goLiveBlockedWaiverReason(String kind) {
-    return 'Waiver reason missing: $kind';
+  String get goLiveSignoffRequired =>
+      'Owner name and rollback plan are required.';
+
+  @override
+  String get goLiveStatus => 'Go-live status';
+
+  @override
+  String get goLiveStatusNotReady => 'Not ready';
+
+  @override
+  String get goLiveStatusReady => 'Ready for cut-over';
+
+  @override
+  String get goLiveStatusLive => 'Live';
+
+  @override
+  String get goLiveBlockers => 'Blockers';
+
+  @override
+  String get goLiveNoBlockers =>
+      'No blockers. All gates are green or waived, readiness is complete, and sign-off and rollback plan are recorded.';
+
+  @override
+  String goLiveBlockerGate(Object gate) {
+    return 'Gate not ready: $gate';
   }
 
   @override
-  String get goLiveBlockedRollback => 'Rollback plan is missing';
+  String get goLiveBlockerSignoff => 'Owner sign-off is missing.';
 
   @override
-  String goLiveBlockedVariance(String date) {
-    return 'Unexplained difference on $date';
+  String get goLiveBlockerRollback => 'Rollback plan is missing.';
+
+  @override
+  String get goLiveCutoverNote => 'Cut-over note';
+
+  @override
+  String get goLiveCutover => 'Record go-live';
+
+  @override
+  String get goLiveCutoverSaved => 'Go-live recorded.';
+
+  @override
+  String goLiveLiveBy(Object at, Object by) {
+    return 'Live by $by at $at';
   }
 
   @override
-  String get goLiveParallelRun => 'Parallel run: register versus CampusCore';
+  String get goLiveParallelDays => 'Parallel-run daily comparison';
 
   @override
-  String get goLiveParallelDate => 'Date (YYYY-MM-DD)';
+  String get goLiveNoParallelDays => 'No parallel-run days recorded yet.';
 
   @override
-  String get goLiveRegisterCount => 'Register count';
+  String get goLiveDayDate => 'Date (YYYY-MM-DD)';
 
   @override
-  String get goLiveCampusCount => 'CampusCore count';
+  String get goLiveSourceLabel => 'Register name';
 
   @override
-  String get goLiveParallelNote => 'Note';
+  String get goLiveDayNote => 'Day note';
 
   @override
-  String get goLiveRecordDay => 'Record comparison';
+  String get goLiveMetricKey => 'Metric key';
 
   @override
-  String get goLiveDayRecorded => 'Parallel-run day recorded.';
+  String get goLiveMetricLabel => 'Metric label';
 
   @override
-  String get goLiveNoParallelDays => 'No parallel-run comparisons yet.';
+  String get goLiveRegisterValue => 'Register value';
 
   @override
-  String goLiveDaySummary(String date, int register, int campus) {
-    return '$date: register $register, CampusCore $campus';
+  String get goLiveSystemValue => 'CampusCore value';
+
+  @override
+  String get goLiveAddMetric => 'Add metric';
+
+  @override
+  String get goLiveRemoveMetric => 'Remove';
+
+  @override
+  String goLiveMetricsReady(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count metrics ready to record.',
+      one: '1 metric ready to record.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String goLiveVariance(String variance) {
-    return 'Difference $variance';
+  String get goLiveMetricsEmpty =>
+      'Add at least one metric before recording the day.';
+
+  @override
+  String get goLiveDayFieldsError =>
+      'Date, register name and at least one metric are required.';
+
+  @override
+  String get goLiveMetricFieldsError => 'Metric key and label are required.';
+
+  @override
+  String get goLiveMetricValuesError =>
+      'Enter whole numbers of zero or more for the values.';
+
+  @override
+  String get goLiveMetricDuplicate => 'That metric key is already in this day.';
+
+  @override
+  String get goLiveMetricAdded => 'Metric added.';
+
+  @override
+  String get goLiveRecordDay => 'Record day';
+
+  @override
+  String get goLiveDaySaved => 'Parallel-run day recorded.';
+
+  @override
+  String goLiveDayLine(Object date, Object source) {
+    return '$date · $source';
   }
 
   @override
-  String get goLiveNoVariance => 'No difference';
+  String get goLiveDayMatched => 'All metrics matched.';
 
   @override
-  String get goLiveExplainDifference => 'Explain the difference';
-
-  @override
-  String get goLiveResolveDifference => 'Explain difference';
-
-  @override
-  String get goLiveDifferenceExplained => 'Difference explained.';
-
-  @override
-  String goLiveExplainedBy(String actor) {
-    return 'Explained by $actor';
+  String goLiveDayVariance(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count differences found.',
+      one: '1 difference found.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get goLiveVarianceOpen => 'Difference not explained yet.';
+  String goLiveMetricLine(
+    Object difference,
+    Object label,
+    Object register,
+    Object system,
+  ) {
+    return '$label: register $register, CampusCore $system, difference $difference';
+  }
 
   @override
-  String get goLiveCountInvalid =>
-      'Counts must be whole numbers of zero or more.';
+  String get goLiveVariances => 'Open differences';
 
   @override
-  String get goLiveExplanationRequired =>
-      'Write a short reason for the difference.';
+  String get goLiveNoVariances => 'No differences to explain.';
+
+  @override
+  String get goLiveVarianceOpen => 'Open';
+
+  @override
+  String get goLiveVarianceResolved => 'Resolved';
+
+  @override
+  String get goLiveVarianceExplanation => 'Explanation';
+
+  @override
+  String get goLiveResolveVariance => 'Save explanation';
+
+  @override
+  String get goLiveVarianceSaved => 'Explanation saved.';
+
+  @override
+  String get goLiveExplanationRequired => 'An explanation is required.';
+
+  @override
+  String goLiveVarianceResolvedLine(Object at, Object by) {
+    return 'Explained by $by at $at';
+  }
 
   @override
   String get navSetupReadiness => 'Setup readiness';
@@ -3054,12 +3163,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupTitle => 'Setup readiness';
 
   @override
-  String setupReadinessPercent(int percent) {
+  String setupReadinessPercent(Object percent) {
     return 'Setup readiness $percent%';
   }
 
   @override
-  String setupNextStep(String step) {
+  String setupNextStep(Object step) {
     return 'Next best step: $step';
   }
 
@@ -3129,7 +3238,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device is offline. The step change is queued and will retry.';
 
   @override
-  String setupQueued(int count) {
+  String setupQueued(Object count) {
     return 'Queued changes: $count';
   }
 
@@ -3180,27 +3289,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupStepCommunication => 'Communication';
 
   @override
-  String setupDependsOn(String steps) {
+  String setupDependsOn(Object steps) {
     return 'Needs: $steps';
   }
 
   @override
-  String setupUnlocks(String steps) {
+  String setupUnlocks(Object steps) {
     return 'Unlocks: $steps';
   }
 
   @override
-  String setupUpdatedBy(String actor, String at) {
+  String setupUpdatedBy(Object actor, Object at) {
     return 'Marked by $actor at $at';
   }
 
   @override
-  String goLiveSetupReadiness(int percent) {
-    return 'Setup readiness $percent%';
+  String get setupConfigTitle => 'Numbering, late fee and receipt header';
+
+  @override
+  String get setupNumberingTitle => 'Document numbering';
+
+  @override
+  String get setupNumberingAdmission => 'Admission number';
+
+  @override
+  String get setupNumberingReceipt => 'Receipt number';
+
+  @override
+  String get setupNumberingVoucher => 'Voucher number';
+
+  @override
+  String get setupNumberingPattern => 'Pattern';
+
+  @override
+  String get setupNumberingNext => 'Next number';
+
+  @override
+  String setupNumberingExample(String example) {
+    return 'Live example: $example';
   }
 
   @override
-  String goLiveBlockedSetup(String step) {
-    return 'Setup step open: $step';
+  String setupNumberingHelp(String year, String seq) {
+    return 'Use $year for the year and $seq for the number.';
+  }
+
+  @override
+  String setupNumberingInvalid(String seq) {
+    return 'Each pattern needs $seq once and no other braces.';
+  }
+
+  @override
+  String get setupLateFeeTitle => 'Late-fee rule';
+
+  @override
+  String get setupLateFeeEnabled => 'Charge a late fee';
+
+  @override
+  String get setupLateFeeGrace => 'Grace days';
+
+  @override
+  String get setupLateFeeAmount => 'Fee amount (rupees)';
+
+  @override
+  String get setupLateFeeFrequency => 'How often';
+
+  @override
+  String get setupLateFeeOneTime => 'One time';
+
+  @override
+  String get setupLateFeeWeekly => 'Every week';
+
+  @override
+  String get setupLateFeeMonthly => 'Every month';
+
+  @override
+  String setupLateFeeSummary(int grace, String amount, String frequency) {
+    return 'After $grace grace days: $amount $frequency';
+  }
+
+  @override
+  String get setupLateFeeDisabled => 'Late fee is off.';
+
+  @override
+  String get setupReceiptHeaderTitle => 'Receipt header';
+
+  @override
+  String get setupReceiptNameLatin => 'School name (English)';
+
+  @override
+  String get setupReceiptNameUrdu => 'School name (Urdu)';
+
+  @override
+  String get setupReceiptAddress => 'Address';
+
+  @override
+  String get setupReceiptFooter => 'Footer';
+
+  @override
+  String get setupReceiptPreviewTitle => 'Live receipt header preview';
+
+  @override
+  String get setupReceiptPreviewPlaceholder => 'School name';
+
+  @override
+  String get setupReceiptPreviewReceipt => 'RECEIPT';
+
+  @override
+  String get setupConfigSave => 'Save setup details';
+
+  @override
+  String get setupConfigSaved =>
+      'Numbering, late fee and receipt header saved.';
+
+  @override
+  String get setupConfigNoticeOffline =>
+      'This device is offline. The configuration change is queued and will retry.';
+
+  @override
+  String get setupConfigInvalidAmount => 'Enter a valid fee amount in rupees.';
+
+  @override
+  String get setupConfigInvalidGrace =>
+      'Grace days must be a whole number from 0 to 60.';
+
+  @override
+  String get setupConfigInvalidNext =>
+      'Next number must be a whole number from 1 to 999999999.';
+
+  @override
+  String goLiveBlockerSetup(String step) {
+    return 'Setup step not complete: $step';
   }
 }

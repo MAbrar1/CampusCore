@@ -22,6 +22,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -41,7 +42,29 @@ const (
 	StatusTodo    = "todo"
 	StatusDone    = "done"
 	StatusSkipped = "skipped"
+
+	NumberingAdmission = "admission"
+	NumberingReceipt   = "receipt"
+	NumberingVoucher   = "voucher"
+
+	LateFeeOneTime = "one_time"
+	LateFeeWeekly  = "weekly"
+	LateFeeMonthly = "monthly"
 )
+
+// NumberingKinds is the canonical order of document numbering formats.
+var NumberingKinds = []string{NumberingAdmission, NumberingReceipt, NumberingVoucher}
+
+var defaultNumberingPatterns = map[string]string{
+	NumberingAdmission: "ADM-{year}-{seq}",
+	NumberingReceipt:   "RCP-{year}-{seq}",
+	NumberingVoucher:   "VCH-{year}-{seq}",
+}
+
+// DefaultNumberingPattern returns the built-in pattern for one document kind.
+func DefaultNumberingPattern(kind string) string {
+	return defaultNumberingPatterns[kind]
+}
 
 // StepKinds is the canonical guided setup order.
 var StepKinds = []string{
@@ -73,11 +96,18 @@ var stepLabels = map[string]string{
 	StepCommunication: "communication",
 }
 
+// StepLabel returns the plain-language name of a guided setup step.
+func StepLabel(kind string) string {
+	if label, ok := stepLabels[kind]; ok {
+		return label
+	}
+	return kind
+}
+
 var (
 	ErrScope      = errors.New("setup readiness: tenant and branch are required")
 	ErrStore      = errors.New("setup readiness: store is not configured")
 	ErrInvalid    = errors.New("setup readiness: invalid request")
-	ErrNotFound   = errors.New("setup readiness: not found")
 	ErrConflict   = errors.New("setup readiness: state changed on another device")
 	ErrOpConflict = errors.New("setup readiness: operation id was used for another payload")
 
@@ -142,6 +172,157 @@ func textOf(value string, max int, field string, required bool) (string, error) 
 	return trimmed, nil
 }
 
+func runeTextOf(value string, max int, field string) (string, error) {
+	trimmed := strings.TrimSpace(value)
+	if utf8.RuneCountInString(trimmed) > max {
+		return "", fmt.Errorf("%w: %s is too long", ErrInvalid, field)
+	}
+	return trimmed, nil
+}
+
+func knownNumbering(kind string) bool {
+	for _, candidate := range NumberingKinds {
+		if candidate == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func knownFrequency(value string) bool {
+	return value == LateFeeOneTime || value == LateFeeWeekly || value == LateFeeMonthly
+}
+
+func validateNumberingPattern(pattern string) error {
+	if pattern == "" {
+		return fmt.Errorf("%w: numbering pattern is required", ErrInvalid)
+	}
+	if utf8.RuneCountInString(pattern) > 80 {
+		return fmt.Errorf("%w: numbering pattern is too long", ErrInvalid)
+	}
+	if strings.Count(pattern, "{seq}") != 1 {
+		return fmt.Errorf("%w: numbering pattern must contain {seq} once", ErrInvalid)
+	}
+	if strings.Count(pattern, "{year}") > 1 {
+		return fmt.Errorf("%w: numbering pattern can contain {year} only once", ErrInvalid)
+	}
+	rest := strings.NewReplacer("{seq}", "", "{year}", "").Replace(pattern)
+	if strings.ContainsAny(rest, "{}") {
+		return fmt.Errorf("%w: numbering pattern has an unknown placeholder", ErrInvalid)
+	}
+	return nil
+}
+
+// NumberingRule is the stored format and next number for one document kind.
+type NumberingRule struct {
+	Pattern    string `json:"pattern"`
+	NextNumber int    `json:"nextNumber"`
+}
+
+// NumberingInput is one numbering format sent to the server.
+type NumberingInput struct {
+	Kind       string `json:"kind"`
+	Pattern    string `json:"pattern"`
+	NextNumber int    `json:"nextNumber"`
+}
+
+// NumberingView adds the live example computed from the pattern.
+type NumberingView struct {
+	Kind       string `json:"kind"`
+	Pattern    string `json:"pattern"`
+	NextNumber int    `json:"nextNumber"`
+	Example    string `json:"example"`
+}
+
+// LateFeeRule configures the late fee. AmountMinor is whole paisa (minor units).
+type LateFeeRule struct {
+	Enabled     bool   `json:"enabled"`
+	GraceDays   int    `json:"graceDays"`
+	AmountMinor int64  `json:"amountMinor"`
+	Frequency   string `json:"frequency"`
+}
+
+// ReceiptHeader holds the school receipt header fields shown in the preview.
+type ReceiptHeader struct {
+	NameLatin string `json:"nameLatin"`
+	NameUrdu  string `json:"nameUrdu"`
+	Address   string `json:"address"`
+	Footer    string `json:"footer"`
+}
+
+// Config is the stored numbering, late-fee and receipt-header setup.
+type Config struct {
+	Numbering     map[string]NumberingRule `json:"numbering"`
+	LateFee       LateFeeRule              `json:"lateFee"`
+	ReceiptHeader ReceiptHeader            `json:"receiptHeader"`
+}
+
+// ConfigInput replaces the branch setup configuration. Every section is sent
+// together so the live preview and saved values match.
+type ConfigInput struct {
+	OperationID   string           `json:"operationId"`
+	BranchID      string           `json:"branchId"`
+	Numbering     []NumberingInput `json:"numbering"`
+	LateFee       LateFeeRule      `json:"lateFee"`
+	ReceiptHeader ReceiptHeader    `json:"receiptHeader"`
+}
+
+// ConfigView is the saved setup configuration with live numbering examples.
+type ConfigView struct {
+	Numbering     []NumberingView `json:"numbering"`
+	LateFee       LateFeeRule     `json:"lateFee"`
+	ReceiptHeader ReceiptHeader   `json:"receiptHeader"`
+}
+
+func defaultConfig() Config {
+	numbering := make(map[string]NumberingRule, len(NumberingKinds))
+	for _, kind := range NumberingKinds {
+		numbering[kind] = NumberingRule{Pattern: defaultNumberingPatterns[kind], NextNumber: 1}
+	}
+	return Config{
+		Numbering: numbering,
+		LateFee:   LateFeeRule{Frequency: LateFeeOneTime},
+	}
+}
+
+func ensureConfig(cfg *Config) {
+	if cfg.Numbering == nil {
+		cfg.Numbering = map[string]NumberingRule{}
+	}
+	for _, kind := range NumberingKinds {
+		rule, ok := cfg.Numbering[kind]
+		if !ok || strings.TrimSpace(rule.Pattern) == "" {
+			rule.Pattern = defaultNumberingPatterns[kind]
+		}
+		if rule.NextNumber < 1 {
+			rule.NextNumber = 1
+		}
+		cfg.Numbering[kind] = rule
+	}
+	if !knownFrequency(cfg.LateFee.Frequency) {
+		cfg.LateFee.Frequency = LateFeeOneTime
+	}
+}
+
+func numberingExample(pattern string, year, next int) string {
+	example := strings.ReplaceAll(pattern, "{year}", fmt.Sprintf("%04d", year))
+	example = strings.ReplaceAll(example, "{seq}", fmt.Sprintf("%04d", next))
+	return example
+}
+
+func configView(cfg Config, year int) ConfigView {
+	ensureConfig(&cfg)
+	views := make([]NumberingView, 0, len(NumberingKinds))
+	for _, kind := range NumberingKinds {
+		rule := cfg.Numbering[kind]
+		views = append(views, NumberingView{
+			Kind: kind, Pattern: rule.Pattern, NextNumber: rule.NextNumber,
+			Example: numberingExample(rule.Pattern, year, rule.NextNumber),
+		})
+	}
+	return ConfigView{Numbering: views, LateFee: cfg.LateFee, ReceiptHeader: cfg.ReceiptHeader}
+}
+
 // StepInput is one status change for a guided setup step.
 type StepInput struct {
 	OperationID string `json:"operationId"`
@@ -194,24 +375,29 @@ type OperationRecord struct {
 type State struct {
 	Version    int64                      `json:"version"`
 	Steps      map[string]Step            `json:"steps"`
+	Config     Config                     `json:"config"`
 	Audit      []AuditEvent               `json:"audit"`
 	Operations map[string]OperationRecord `json:"operations"`
 }
 
 // Meter is the readiness meter read by the setup screen and the go-live gates.
 type Meter struct {
-	GeneratedAt      string     `json:"generatedAt"`
-	Steps            []StepView `json:"steps"`
-	Resolved         int        `json:"resolved"`
-	Total            int        `json:"total"`
-	ReadinessPercent int        `json:"readinessPercent"`
-	Complete         bool       `json:"complete"`
-	NextStep         string     `json:"nextStep,omitempty"`
-	Started          bool       `json:"started"`
-	AuditCount       int        `json:"auditCount"`
+	GeneratedAt      string          `json:"generatedAt"`
+	Steps            []StepView      `json:"steps"`
+	Resolved         int             `json:"resolved"`
+	Total            int             `json:"total"`
+	ReadinessPercent int             `json:"readinessPercent"`
+	Complete         bool            `json:"complete"`
+	NextStep         string          `json:"nextStep,omitempty"`
+	Started          bool            `json:"started"`
+	AuditCount       int             `json:"auditCount"`
+	Numbering        []NumberingView `json:"numbering"`
+	LateFee          LateFeeRule     `json:"lateFee"`
+	ReceiptHeader    ReceiptHeader   `json:"receiptHeader"`
 }
 
 func ensureState(state *State) {
+	ensureConfig(&state.Config)
 	if state.Steps == nil {
 		state.Steps = map[string]Step{}
 	}
@@ -294,29 +480,19 @@ func (s *Service) update(ctx context.Context, tenant, branch, actor string, appl
 	if err := s.requireStore(); err != nil {
 		return State{}, err
 	}
-	for attempt := 0; attempt < 3; attempt++ {
-		state, err := s.Store.Load(ctx, tenant, branch)
-		if err != nil {
-			return State{}, err
-		}
-		ensureState(&state)
-		changed, err := apply(&state, s.now())
-		if err != nil {
-			return State{}, err
-		}
-		if !changed {
-			return state, nil
-		}
-		saved, err := s.Store.Save(ctx, tenant, branch, actor, state.Version, state)
-		if errors.Is(err, ErrConflict) {
-			continue
-		}
-		if err != nil {
-			return State{}, err
-		}
-		return saved, nil
+	state, err := s.Store.Load(ctx, tenant, branch)
+	if err != nil {
+		return State{}, err
 	}
-	return State{}, ErrConflict
+	ensureState(&state)
+	changed, err := apply(&state, s.now())
+	if err != nil {
+		return State{}, err
+	}
+	if !changed {
+		return state, nil
+	}
+	return s.Store.Save(ctx, tenant, branch, actor, state.Version, state)
 }
 
 func actorOf(value string) (string, error) {
@@ -390,8 +566,10 @@ func (s *Service) Meter(ctx context.Context, tenantID, branchID string) (Meter, 
 		}
 	}
 	total := len(StepKinds)
+	now := s.now()
+	config := configView(state.Config, now.Year())
 	return Meter{
-		GeneratedAt:      s.now().Format(time.RFC3339),
+		GeneratedAt:      now.Format(time.RFC3339),
 		Steps:            views,
 		Resolved:         resolvedCount,
 		Total:            total,
@@ -400,6 +578,9 @@ func (s *Service) Meter(ctx context.Context, tenantID, branchID string) (Meter, 
 		NextStep:         next,
 		Started:          resolvedCount > 0 || len(state.Audit) > 0,
 		AuditCount:       len(state.Audit),
+		Numbering:        config.Numbering,
+		LateFee:          config.LateFee,
+		ReceiptHeader:    config.ReceiptHeader,
 	}, nil
 }
 
@@ -472,4 +653,181 @@ func (s *Service) SaveStep(ctx context.Context, tenantID, branchID, actorID stri
 		return true, nil
 	})
 	return result, err
+}
+
+func validateConfigInput(in ConfigInput) (Config, error) {
+	cfg := Config{Numbering: map[string]NumberingRule{}}
+	for _, item := range in.Numbering {
+		kind := strings.TrimSpace(item.Kind)
+		if !knownNumbering(kind) {
+			return Config{}, fmt.Errorf("%w: numbering kind must be admission, receipt or voucher", ErrInvalid)
+		}
+		if _, exists := cfg.Numbering[kind]; exists {
+			return Config{}, fmt.Errorf("%w: numbering kind %s is repeated", ErrInvalid, kind)
+		}
+		pattern := strings.TrimSpace(item.Pattern)
+		if err := validateNumberingPattern(pattern); err != nil {
+			return Config{}, fmt.Errorf("%w: %s numbering: %s", ErrInvalid, kind, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
+		}
+		if item.NextNumber < 1 || item.NextNumber > 999999999 {
+			return Config{}, fmt.Errorf("%w: %s next number must be between 1 and 999999999", ErrInvalid, kind)
+		}
+		cfg.Numbering[kind] = NumberingRule{Pattern: pattern, NextNumber: item.NextNumber}
+	}
+	if len(cfg.Numbering) != len(NumberingKinds) {
+		return Config{}, fmt.Errorf("%w: numbering needs admission, receipt and voucher formats", ErrInvalid)
+	}
+	late := in.LateFee
+	late.Frequency = strings.ToLower(strings.TrimSpace(late.Frequency))
+	if !knownFrequency(late.Frequency) {
+		return Config{}, fmt.Errorf("%w: late fee frequency must be one_time, weekly or monthly", ErrInvalid)
+	}
+	if late.GraceDays < 0 || late.GraceDays > 60 {
+		return Config{}, fmt.Errorf("%w: late fee grace days must be between 0 and 60", ErrInvalid)
+	}
+	if late.AmountMinor < 0 || late.AmountMinor > 1000000000 {
+		return Config{}, fmt.Errorf("%w: late fee amount must be between 0 and 1000000000 minor units", ErrInvalid)
+	}
+	if late.Enabled && late.AmountMinor == 0 {
+		return Config{}, fmt.Errorf("%w: late fee amount must be positive when enabled", ErrInvalid)
+	}
+	cfg.LateFee = late
+
+	nameLatin, err := runeTextOf(in.ReceiptHeader.NameLatin, 200, "receipt header nameLatin")
+	if err != nil {
+		return Config{}, err
+	}
+	nameUrdu, err := runeTextOf(in.ReceiptHeader.NameUrdu, 200, "receipt header nameUrdu")
+	if err != nil {
+		return Config{}, err
+	}
+	address, err := runeTextOf(in.ReceiptHeader.Address, 300, "receipt header address")
+	if err != nil {
+		return Config{}, err
+	}
+	footer, err := runeTextOf(in.ReceiptHeader.Footer, 300, "receipt header footer")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.ReceiptHeader = ReceiptHeader{
+		NameLatin: nameLatin, NameUrdu: nameUrdu, Address: address, Footer: footer,
+	}
+	return cfg, nil
+}
+
+// Config returns the branch setup configuration. A branch with no saved
+// document gets the defaults: built-in numbering patterns, late fee off and an
+// empty receipt header.
+func (s *Service) Config(ctx context.Context, tenantID, branchID string) (Config, error) {
+	if err := s.requireStore(); err != nil {
+		return Config{}, err
+	}
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return Config{}, err
+	}
+	state, err := s.Store.Load(ctx, tenant, branch)
+	if err != nil {
+		return Config{}, err
+	}
+	ensureState(&state)
+	return state.Config, nil
+}
+
+// NumberingFormat returns the saved format for one document kind.
+func (s *Service) NumberingFormat(ctx context.Context, tenantID, branchID, kind string) (NumberingRule, error) {
+	if !knownNumbering(kind) {
+		return NumberingRule{}, fmt.Errorf("%w: numbering kind must be admission, receipt or voucher", ErrInvalid)
+	}
+	cfg, err := s.Config(ctx, tenantID, branchID)
+	if err != nil {
+		return NumberingRule{}, err
+	}
+	return cfg.Numbering[kind], nil
+}
+
+// NextDocumentNumber formats and advances the saved sequence for one document
+// kind. The state document is saved with its optimistic version, so two callers
+// cannot take the same sequence number; a lost version race reloads and retries.
+func (s *Service) NextDocumentNumber(ctx context.Context, tenantID, branchID, actorID, kind string) (string, error) {
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return "", err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return "", err
+	}
+	if !knownNumbering(kind) {
+		return "", fmt.Errorf("%w: numbering kind must be admission, receipt or voucher", ErrInvalid)
+	}
+	for attempt := 0; attempt < 5; attempt++ {
+		var number string
+		_, err := s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
+			ensureConfig(&state.Config)
+			rule := state.Config.Numbering[kind]
+			if strings.TrimSpace(rule.Pattern) == "" {
+				rule.Pattern = defaultNumberingPatterns[kind]
+			}
+			if rule.NextNumber < 1 {
+				rule.NextNumber = 1
+			}
+			number = numberingExample(rule.Pattern, now.Year(), rule.NextNumber)
+			rule.NextNumber++
+			state.Config.Numbering[kind] = rule
+			addAudit(state, branch, actor, "number.allocated", kind, number, now)
+			return true, nil
+		})
+		if errors.Is(err, ErrConflict) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		return number, nil
+	}
+	return "", ErrConflict
+}
+
+// SaveConfig replaces the branch numbering formats, late-fee rule and receipt
+// header. The whole configuration is validated and saved in one versioned
+// change so the preview and the saved values always agree.
+func (s *Service) SaveConfig(ctx context.Context, tenantID, branchID, actorID string, in ConfigInput) (ConfigView, error) {
+	tenant, branch, err := scopeOf(tenantID, branchID)
+	if err != nil {
+		return ConfigView{}, err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return ConfigView{}, err
+	}
+	op, err := requireOp(in.OperationID)
+	if err != nil {
+		return ConfigView{}, err
+	}
+	cfg, err := validateConfigInput(in)
+	if err != nil {
+		return ConfigView{}, err
+	}
+	hash := hashOf(in)
+	var result ConfigView
+	_, err = s.update(ctx, tenant, branch, actor, func(state *State, now time.Time) (bool, error) {
+		if _, ok, err := replay(state, op, "config_save", hash, actor); err != nil {
+			return false, err
+		} else if ok {
+			result = configView(state.Config, now.Year())
+			return false, nil
+		}
+		state.Config = cfg
+		ensureConfig(&state.Config)
+		remember(state, op, "config_save", hash, actor, "config")
+		addAudit(state, branch, actor, "config.saved", "config",
+			"numbering formats, late fee rule and receipt header saved", now)
+		result = configView(state.Config, now.Year())
+		return true, nil
+	})
+	if err != nil {
+		return ConfigView{}, err
+	}
+	return result, nil
 }

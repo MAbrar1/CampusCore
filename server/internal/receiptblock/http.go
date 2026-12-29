@@ -8,7 +8,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
+
+	"campuscore/server/internal/customisation_studio"
 )
 
 const maxBodyBytes = 8 << 10
@@ -51,9 +54,11 @@ type blockView struct {
 	DeviceID    string `json:"deviceId"`
 	FirstNumber int64  `json:"firstNumber"`
 	LastNumber  int64  `json:"lastNumber"`
-	KeyID       string `json:"keyId"`
-	Algorithm   string `json:"algorithm"`
-	Signature   string `json:"signature"`
+	// NumberPattern is the saved T-19 receipt format applied to each number.
+	NumberPattern string `json:"numberPattern,omitempty"`
+	KeyID         string `json:"keyId"`
+	Algorithm     string `json:"algorithm"`
+	Signature     string `json:"signature"`
 	// PublicKey is present only for an ed25519 block, so the device can verify
 	// the signature before it stores one number. An HMAC block has no public
 	// half and is refused by a verifying device.
@@ -63,17 +68,22 @@ type blockView struct {
 
 func (s *Server) view(b Block) blockView {
 	signature := base64.StdEncoding.EncodeToString(b.Signature)
+	pattern := strings.TrimSpace(b.NumberPattern)
+	if pattern == "" {
+		pattern = customisationstudio.DefaultNumberingPattern(customisationstudio.NumberingReceipt)
+	}
 	out := blockView{
-		BlockID:     b.ID,
-		TenantID:    b.TenantID,
-		BranchID:    b.BranchID,
-		DeviceID:    b.DeviceID,
-		FirstNumber: b.First,
-		LastNumber:  b.Last,
-		KeyID:       b.KeyID,
-		Algorithm:   Algorithm(s.svc.Signer),
-		Signature:   signature,
-		IssuedAt:    b.IssuedAt.UTC().Format(time.RFC3339),
+		BlockID:       b.ID,
+		TenantID:      b.TenantID,
+		BranchID:      b.BranchID,
+		DeviceID:      b.DeviceID,
+		FirstNumber:   b.First,
+		LastNumber:    b.Last,
+		NumberPattern: pattern,
+		KeyID:         b.KeyID,
+		Algorithm:     Algorithm(s.svc.Signer),
+		Signature:     signature,
+		IssuedAt:      b.IssuedAt.UTC().Format(time.RFC3339),
 	}
 	if key := PublicKeyOf(s.svc.Signer); len(key) > 0 {
 		out.PublicKey = base64.StdEncoding.EncodeToString(key)

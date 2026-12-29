@@ -3,7 +3,6 @@ package imports
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -169,17 +168,25 @@ func (s *PostgresStore) InsertStudents(
 		if _, err := tx.ExecContext(ctx, "SAVEPOINT "+savepoint); err != nil {
 			return result, err
 		}
-		res, err := tx.ExecContext(ctx, `
+		var studentID string
+		err = tx.QueryRowContext(ctx, `
 			INSERT INTO school.students
 			  (tenant_id, branch_id, admission_number, legal_name, preferred_name,
 			   urdu_name, academic_year, class_label, section_label, roll_number,
 			   status, profile_revision)
 			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, 'active', 1)
-			ON CONFLICT (tenant_id, branch_id, admission_number) DO NOTHING`,
+			ON CONFLICT (tenant_id, branch_id, admission_number) DO NOTHING
+			RETURNING id::text`,
 			tenant, branch, row.AdmissionNumber, row.LegalName,
 			nullableText(row.CallName), nullableText(row.UrduName),
 			nullableText(row.AcademicYear), nullableText(row.ClassLabel),
-			nullableText(row.SectionLabel), nullableText(row.RollNumber))
+			nullableText(row.SectionLabel), nullableText(row.RollNumber)).Scan(&studentID)
+		if errors.Is(err, sql.ErrNoRows) {
+			if _, releaseErr := tx.ExecContext(ctx, "RELEASE SAVEPOINT "+savepoint); releaseErr != nil {
+				return result, releaseErr
+			}
+			continue
+		}
 		if err != nil {
 			_, _ = tx.ExecContext(ctx, "ROLLBACK TO SAVEPOINT "+savepoint)
 			_, _ = tx.ExecContext(ctx, "RELEASE SAVEPOINT "+savepoint)
@@ -198,14 +205,8 @@ func (s *PostgresStore) InsertStudents(
 		if _, err := tx.ExecContext(ctx, "RELEASE SAVEPOINT "+savepoint); err != nil {
 			return result, err
 		}
-		affected, err := res.RowsAffected()
-		if err != nil {
-			return result, err
-		}
-		result.Inserted += int(affected)
-		if affected > 0 {
-			result.InsertedAdmissions = append(result.InsertedAdmissions, row.AdmissionNumber)
-		}
+		result.Inserted++
+		result.InsertedIDs = append(result.InsertedIDs, studentID)
 	}
 	if err := tx.Commit(); err != nil {
 		return result, err
@@ -213,91 +214,156 @@ func (s *PostgresStore) InsertStudents(
 	return result, nil
 }
 
-// SaveUndoBundle stores the admissions written by one commit.
-func (s *PostgresStore) SaveUndoBundle(
-	ctx context.Context, tenantID, branchID, bundleID, actorID string, admissions []string,
-) error {
+func uuidArray(ids []string) (string, error) {
+	for _, id := range ids {
+		if !uuidPattern.MatchString(id) {
+			return "", fmt.Errorf("%w: invalid student id", ErrInvalid)
+		}
+	}
+	return "{" + strings.Join(ids, ",") + "}", nil
+}
+
+// CreateUndoBundle stores the student ids written by one commit so the import
+// can be reversed once without touching earlier records.
+func (s *PostgresStore) CreateUndoBundle(
+	ctx context.Context, tenantID, branchID, actorID string, studentIDs []string,
+) (UndoBundle, error) {
 	if err := s.ready(); err != nil {
-		return err
+		return UndoBundle{}, err
+	}
+	if len(studentIDs) == 0 {
+		return UndoBundle{}, fmt.Errorf("%w: an undo bundle needs at least one row", ErrInvalid)
 	}
 	tenant, branch, err := postgresScope(tenantID, branchID)
 	if err != nil {
-		return err
+		return UndoBundle{}, err
 	}
-	raw, err := json.Marshal(admissions)
+	array, err := uuidArray(studentIDs)
 	if err != nil {
-		return err
+		return UndoBundle{}, err
+	}
+	actor := strings.TrimSpace(actorID)
+	if actor == "" {
+		actor = "import"
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return UndoBundle{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
 	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
-		return err
+		return UndoBundle{}, err
 	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO school.import_undo_bundles
-		  (tenant_id, branch_id, id, admissions, created_by)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4::jsonb, $5)`,
-		tenant, branch, bundleID, raw, nullableText(actorID)); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-// UndoBundle removes the students of one bundle once and marks it undone.
-func (s *PostgresStore) UndoBundle(
-	ctx context.Context, tenantID, branchID, bundleID, actorID string,
-) (UndoResult, error) {
-	if err := s.ready(); err != nil {
-		return UndoResult{}, err
-	}
-	result := UndoResult{BundleID: bundleID}
-	tenant, branch, scopeErr := postgresScope(tenantID, branchID)
-	if scopeErr != nil {
-		return result, scopeErr
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return result, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
-		return result, err
-	}
-	var raw []byte
-	var undoneAt sql.NullTime
-	err = tx.QueryRowContext(ctx, `
-		SELECT admissions, undone_at FROM school.import_undo_bundles
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid
-		FOR UPDATE`, tenant, branch, bundleID).Scan(&raw, &undoneAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return result, ErrNotFound
-	}
-	if err != nil {
-		return result, err
-	}
-	if undoneAt.Valid {
-		result.AlreadyUndone = true
-		return result, nil
-	}
+	var id, status string
+	var imported int
+	var created time.Time
 	if err := tx.QueryRowContext(ctx, `
-		SELECT school.import_undo_remove_students($1::uuid, $2::uuid, $3::jsonb)`,
-		tenant, branch, raw).Scan(&result.RemovedRows); err != nil {
-		return result, err
+		INSERT INTO school.import_undo_bundles
+		  (id, tenant_id, branch_id, created_by, status, imported_rows)
+		VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3, 'active', $4)
+		RETURNING id::text, status, imported_rows, created_at`,
+		tenant, branch, actor, len(studentIDs)).Scan(&id, &status, &imported, &created); err != nil {
+		return UndoBundle{}, err
 	}
 	if _, err := tx.ExecContext(ctx, `
-		UPDATE school.import_undo_bundles
-		SET undone_at = now(), undone_by = $4
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
-		tenant, branch, bundleID, nullableText(actorID)); err != nil {
-		return result, err
+		INSERT INTO school.import_undo_bundle_students
+		  (tenant_id, branch_id, bundle_id, student_id)
+		SELECT $1::uuid, $2::uuid, $3::uuid, unnest($4::uuid[])`,
+		tenant, branch, id, array); err != nil {
+		return UndoBundle{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		return result, err
+		return UndoBundle{}, err
 	}
-	return result, nil
+	return UndoBundle{
+		ID: id, Status: status, ImportedRows: imported, CreatedBy: actor,
+		CreatedAt: created.UTC().Format(time.RFC3339),
+	}, nil
+}
+
+// UndoImport deletes only the students in one active bundle and marks the
+// bundle undone. The bundle rows stay as an audit record.
+func (s *PostgresStore) UndoImport(
+	ctx context.Context, tenantID, branchID, actorID, bundleID string,
+) (UndoBundle, error) {
+	if err := s.ready(); err != nil {
+		return UndoBundle{}, err
+	}
+	tenant, branch, err := postgresScope(tenantID, branchID)
+	if err != nil {
+		return UndoBundle{}, err
+	}
+	id := strings.TrimSpace(bundleID)
+	if !uuidPattern.MatchString(id) {
+		return UndoBundle{}, fmt.Errorf("%w: bundleId must be a UUID", ErrInvalid)
+	}
+	actor := strings.TrimSpace(actorID)
+	if actor == "" {
+		actor = "import"
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return UndoBundle{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setImportTenant(ctx, tx, tenant, branch); err != nil {
+		return UndoBundle{}, err
+	}
+	var status string
+	var imported int
+	var created time.Time
+	err = tx.QueryRowContext(ctx, `
+		SELECT status, imported_rows, created_at FROM school.import_undo_bundles
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid
+		FOR UPDATE`, tenant, branch, id).Scan(&status, &imported, &created)
+	if errors.Is(err, sql.ErrNoRows) {
+		return UndoBundle{}, ErrBundle
+	}
+	if err != nil {
+		return UndoBundle{}, err
+	}
+	if status != "active" {
+		return UndoBundle{}, ErrUndoConflict
+	}
+	if _, err := tx.ExecContext(ctx,
+		`SELECT set_config('app.import_undo_bundle', $1, true)`, id); err != nil {
+		return UndoBundle{}, err
+	}
+	res, err := tx.ExecContext(ctx, `
+		DELETE FROM school.students
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid
+		  AND id IN (
+		    SELECT student_id FROM school.import_undo_bundle_students
+		    WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND bundle_id = $3::uuid
+		  )`, tenant, branch, id)
+	if err != nil {
+		return UndoBundle{}, err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return UndoBundle{}, err
+	}
+	var undoneAt time.Time
+	err = tx.QueryRowContext(ctx, `
+		UPDATE school.import_undo_bundles
+		SET status = 'undone', undone_by = $4, undone_at = now()
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid
+		  AND status = 'active'
+		RETURNING undone_at`, tenant, branch, id, actor).Scan(&undoneAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return UndoBundle{}, ErrUndoConflict
+	}
+	if err != nil {
+		return UndoBundle{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return UndoBundle{}, err
+	}
+	return UndoBundle{
+		ID: id, Status: "undone", ImportedRows: imported, RemovedRows: int(affected),
+		CreatedAt: created.UTC().Format(time.RFC3339),
+		UndoneBy:  actor, UndoneAt: undoneAt.UTC().Format(time.RFC3339),
+	}, nil
 }
 
 func nullableText(value string) any {

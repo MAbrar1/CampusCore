@@ -38,6 +38,7 @@ func NewServer(store Store, logger *slog.Logger) (*Server, error) {
 func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/setup/readiness", s.meter)
 	mux.HandleFunc("POST /v1/setup/readiness/steps", s.saveStep)
+	mux.HandleFunc("POST /v1/setup/readiness/config", s.saveConfig)
 }
 
 func (s *Server) meter(w http.ResponseWriter, r *http.Request) {
@@ -71,6 +72,27 @@ func (s *Server) saveStep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := s.Service.SaveStep(r.Context(), tenant, branch, subject(r), body)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (s *Server) saveConfig(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r, ActionWrite)
+	if !ok {
+		return
+	}
+	var body ConfigInput
+	if !decode(w, r, &body) {
+		return
+	}
+	branch, ok := branchScope(w, r, body.BranchID)
+	if !ok {
+		return
+	}
+	result, err := s.Service.SaveConfig(r.Context(), tenant, branch, subject(r), body)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -156,8 +178,6 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeProblem(w, http.StatusConflict, "operation_conflict", "This operation id was already used with different data.")
 	case errors.Is(err, ErrConflict):
 		writeProblem(w, http.StatusConflict, "state_conflict", "Setup progress changed on another device. Reload and try again.")
-	case errors.Is(err, ErrNotFound):
-		writeProblem(w, http.StatusNotFound, "not_found", "The setup step was not found.")
 	case errors.Is(err, ErrScope):
 		writeProblem(w, http.StatusBadRequest, "invalid_scope", "Tenant and branch are required.")
 	case errors.Is(err, ErrInvalid):

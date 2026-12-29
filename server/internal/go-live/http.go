@@ -1,10 +1,11 @@
-// HTTP routes for go-live readiness and the parallel-run console (FAM-22:
-// Z-02, Z-03).
+// HTTP routes for go-live readiness and the parallel-run console
+// (FAM-22: Z-02 and Z-03).
 //
-// Reads need go-live.read, gate/plan/parallel-run writes need go-live.write and
-// cut-over approval needs go-live.approve. Tenant identity comes from the
-// verified principal and the branch from the request, checked against the
-// token branch scope.
+// Reads need golive.read. Gates and parallel-run days need golive.write;
+// waiving a gate, owner sign-off, cut-over and variance explanations need
+// golive.approve. Tenant identity comes from the verified
+// principal and the branch from the request, checked against the token branch
+// scope.
 package golive
 
 import (
@@ -40,11 +41,11 @@ func NewServer(store Store, readiness setup.Reader, logger *slog.Logger) (*Serve
 
 func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/go-live", s.overview)
-	mux.HandleFunc("POST /v1/go-live/gates", s.saveGate)
-	mux.HandleFunc("POST /v1/go-live/rollback-plan", s.saveRollbackPlan)
-	mux.HandleFunc("POST /v1/go-live/approve", s.approveGoLive)
+	mux.HandleFunc("POST /v1/go-live/gates", s.updateGate)
+	mux.HandleFunc("POST /v1/go-live/signoff", s.signOff)
+	mux.HandleFunc("POST /v1/go-live/cutover", s.cutover)
 	mux.HandleFunc("POST /v1/go-live/parallel-days", s.recordParallelDay)
-	mux.HandleFunc("POST /v1/go-live/parallel-days/{dayId}/resolve", s.resolveVariance)
+	mux.HandleFunc("POST /v1/go-live/variances/{varianceId}/resolve", s.resolveVariance)
 }
 
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
@@ -64,8 +65,8 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
-func (s *Server) saveGate(w http.ResponseWriter, r *http.Request) {
-	tenant, ok := s.authorize(w, r, ActionWrite)
+func (s *Server) updateGate(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := tenantScope(w, r)
 	if !ok {
 		return
 	}
@@ -73,11 +74,18 @@ func (s *Server) saveGate(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	action := ActionWrite
+	if strings.EqualFold(strings.TrimSpace(body.Status), GateWaived) {
+		action = ActionApprove
+	}
+	if !s.allowed(w, r, tenant, action) {
+		return
+	}
 	branch, ok := branchScope(w, r, body.BranchID)
 	if !ok {
 		return
 	}
-	result, err := s.Service.SaveGate(r.Context(), tenant, branch, subject(r), body)
+	result, err := s.Service.UpdateGate(r.Context(), tenant, branch, subject(r), body)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -85,12 +93,12 @@ func (s *Server) saveGate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
-func (s *Server) saveRollbackPlan(w http.ResponseWriter, r *http.Request) {
-	tenant, ok := s.authorize(w, r, ActionWrite)
+func (s *Server) signOff(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r, ActionApprove)
 	if !ok {
 		return
 	}
-	var body RollbackPlanInput
+	var body SignoffInput
 	if !decode(w, r, &body) {
 		return
 	}
@@ -98,7 +106,7 @@ func (s *Server) saveRollbackPlan(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.Service.SaveRollbackPlan(r.Context(), tenant, branch, subject(r), body)
+	result, err := s.Service.SignOff(r.Context(), tenant, branch, subject(r), body)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -106,7 +114,7 @@ func (s *Server) saveRollbackPlan(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
-func (s *Server) approveGoLive(w http.ResponseWriter, r *http.Request) {
+func (s *Server) cutover(w http.ResponseWriter, r *http.Request) {
 	tenant, ok := s.authorize(w, r, ActionApprove)
 	if !ok {
 		return
@@ -119,7 +127,7 @@ func (s *Server) approveGoLive(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.Service.ApproveGoLive(r.Context(), tenant, branch, subject(r), body)
+	result, err := s.Service.Cutover(r.Context(), tenant, branch, subject(r), body)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -145,15 +153,15 @@ func (s *Server) recordParallelDay(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, result)
+	writeJSON(w, http.StatusCreated, result)
 }
 
 func (s *Server) resolveVariance(w http.ResponseWriter, r *http.Request) {
-	tenant, ok := s.authorize(w, r, ActionWrite)
+	tenant, ok := s.authorize(w, r, ActionApprove)
 	if !ok {
 		return
 	}
-	var body VarianceInput
+	var body ResolveVarianceInput
 	if !decode(w, r, &body) {
 		return
 	}
@@ -161,7 +169,7 @@ func (s *Server) resolveVariance(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.Service.ResolveVariance(r.Context(), tenant, branch, subject(r), r.PathValue("dayId"), body)
+	result, err := s.Service.ResolveVariance(r.Context(), tenant, branch, subject(r), r.PathValue("varianceId"), body)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -176,7 +184,7 @@ func subject(r *http.Request) string {
 	return ""
 }
 
-func (s *Server) authorize(w http.ResponseWriter, r *http.Request, action string) (string, bool) {
+func tenantScope(w http.ResponseWriter, r *http.Request) (string, bool) {
 	p := httpx.PrincipalFrom(r.Context())
 	if p == nil {
 		writeProblem(w, http.StatusUnauthorized, "unauthenticated", "Authentication is required.")
@@ -186,15 +194,31 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request, action string
 		writeProblem(w, http.StatusForbidden, "tenant_scope", "A tenant token is required.")
 		return "", false
 	}
+	return p.TenantID, true
+}
+
+func (s *Server) allowed(w http.ResponseWriter, r *http.Request, tenant, action string) bool {
+	p := httpx.PrincipalFrom(r.Context())
 	decision := policy.Decide(
 		&policy.Principal{Subject: p.Subject, TenantID: p.TenantID, Permissions: p.Permissions},
-		action, policy.Resource{TenantID: p.TenantID}, policy.Entitlements{}, "",
+		action, policy.Resource{TenantID: tenant}, policy.Entitlements{}, "",
 	)
 	if !decision.Allow {
 		writeProblem(w, http.StatusForbidden, decision.Reason, "You do not have permission for this action.")
+		return false
+	}
+	return true
+}
+
+func (s *Server) authorize(w http.ResponseWriter, r *http.Request, action string) (string, bool) {
+	tenant, ok := tenantScope(w, r)
+	if !ok {
 		return "", false
 	}
-	return p.TenantID, true
+	if !s.allowed(w, r, tenant, action) {
+		return "", false
+	}
+	return tenant, true
 }
 
 func branchScope(w http.ResponseWriter, r *http.Request, branchID string) (string, bool) {

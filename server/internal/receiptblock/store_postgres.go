@@ -81,12 +81,30 @@ func (s *PostgresStore) NextFreeNumber(ctx context.Context, tenantID, branchID s
 	if err := setScope(ctx, tx, tenantID, branchID); err != nil {
 		return 0, err
 	}
-	var next int64
+	var maxLast int64
 	if err := tx.QueryRowContext(ctx, `
-		SELECT COALESCE(MAX(last_number), 0) + 1
+		SELECT COALESCE(MAX(last_number), 0)
 		FROM school.receipt_blocks
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`, tenantID, branchID).Scan(&next); err != nil {
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`, tenantID, branchID).Scan(&maxLast); err != nil {
 		return 0, err
+	}
+	next := maxLast + 1
+	if maxLast == 0 {
+		// The first block starts at the saved T-19 receipt next number when it
+		// is set, so the configured display and the first printed receipt agree.
+		var configured int64
+		err := tx.QueryRowContext(ctx, `
+			SELECT COALESCE(NULLIF(state #>> '{config,numbering,receipt,nextNumber}', '')::bigint, 1)
+			FROM school.setup_readiness_state
+			WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`, tenantID, branchID).Scan(&configured)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
+		if configured > 1 {
+			next = configured
+		} else {
+			next = 1
+		}
 	}
 	return next, tx.Commit()
 }

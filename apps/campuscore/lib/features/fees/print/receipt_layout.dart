@@ -197,7 +197,7 @@ class _Letterhead extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text('${labels.number} ${document.number}', style: _text(11 * scale, weight: FontWeight.w600)),
+            Text('${labels.number} ${document.numberText}', style: _text(11 * scale, weight: FontWeight.w600)),
             Text('${labels.date} ${document.formattedDate}', style: _text(10 * scale, color: _muted)),
           ],
         ),
@@ -377,7 +377,7 @@ class _ThermalBody extends StatelessWidget {
         const SizedBox(height: 6),
         Text(labels.title, textAlign: TextAlign.center, style: _text(12, weight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text('${labels.number} ${document.number}', textAlign: TextAlign.center, style: _text(9)),
+        Text('${labels.number} ${document.numberText}', textAlign: TextAlign.center, style: _text(9)),
         Text('${labels.date} ${document.formattedDate}', textAlign: TextAlign.center,
             style: _text(9, color: _muted)),
         Divider(color: _brandRule(document), height: 12, thickness: 1),

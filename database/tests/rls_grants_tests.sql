@@ -52,8 +52,9 @@ SELECT pg_temp.expect_zero(
 );
 
 -- Exact runtime table grants. Default tenant table: SELECT, INSERT, UPDATE.
--- Exceptions: private_vault tables also allow DELETE; append-only and lookup
--- tables allow only the privileges listed below.
+-- Exceptions: private_vault tables also allow DELETE; school.students allows
+-- DELETE only under the restrictive import-undo policy (migration 047);
+-- append-only and lookup tables allow only the privileges listed below.
 DO $$
 DECLARE
   mismatches bigint;
@@ -73,6 +74,7 @@ BEGIN
       t.oid,
       CASE
         WHEN t.table_schema = 'private_vault' THEN 'DELETE,INSERT,SELECT,UPDATE'
+        WHEN t.table_schema = 'school' AND t.table_name = 'students' THEN 'DELETE,INSERT,SELECT,UPDATE'
         WHEN t.table_name = 'parent_activation_codes' THEN 'SELECT,UPDATE'
         WHEN t.table_name IN (
           'admission_families', 'admission_scores', 'admission_stage_events',
@@ -81,7 +83,8 @@ BEGIN
           'cash_expense_photos', 'cash_expenses', 'cash_handover_receipts',
           'cash_handovers', 'consent_records', 'fee_ledger_entries',
           'fee_voucher_lines', 'gate_collector_approvals', 'gate_events',
-          'gate_pickups', 'gate_scans', 'journal_lines', 'journals',
+          'gate_pickups', 'gate_scans', 'import_undo_bundle_students',
+          'journal_lines', 'journals',
           'mark_revisions', 'notice_dispatches', 'owner_draws',
           'parent_sessions', 'receipts', 'sync_inbox', 'tenant_audit_events'
         ) THEN 'INSERT,SELECT'

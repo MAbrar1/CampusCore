@@ -4,6 +4,7 @@ package imports
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -40,22 +41,41 @@ func TestPostgresImportIsIdempotentUnderRuntimeRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("preview: %v", err)
 	}
-	if preview.TotalRows != 4 || preview.ValidRows != 3 || preview.NewRows != 3 || preview.FailedRows != 1 {
+	if preview.TotalRows != 4 || preview.ValidRows != 3 || preview.NewRows != 3 || preview.FailedRows != 1 || preview.UndoBundle != nil {
 		t.Fatalf("preview report = %+v", preview)
+	}
+	var bundles int
+	if err := owner.QueryRow(`
+		SELECT count(*) FROM school.import_undo_bundles
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`, tenant, branch).Scan(&bundles); err != nil {
+		t.Fatalf("bundle count after preview: %v", err)
+	}
+	if bundles != 0 {
+		t.Fatalf("preview created %d undo bundles, want 0", bundles)
 	}
 
 	committed, err := imp.Commit(ctx, tenant, branch, strings.NewReader(csvText), nil)
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	if committed.ImportedRows != 3 || committed.FailedRows != 1 || committed.Chunks != 2 || committed.UndoBundleID == "" {
+	if committed.ImportedRows != 3 || committed.FailedRows != 1 || committed.Chunks != 2 ||
+		committed.UndoBundle == nil || committed.UndoBundle.Status != "active" ||
+		committed.UndoBundle.ImportedRows != 3 {
 		t.Fatalf("commit report = %+v", committed)
+	}
+	if err := owner.QueryRow(`
+		SELECT count(*) FROM school.import_undo_bundles
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`, tenant, branch).Scan(&bundles); err != nil {
+		t.Fatalf("bundle count after commit: %v", err)
+	}
+	if bundles != 1 {
+		t.Fatalf("commit created %d undo bundles, want 1", bundles)
 	}
 	rerun, err := imp.Commit(ctx, tenant, branch, strings.NewReader(csvText), nil)
 	if err != nil {
 		t.Fatalf("rerun: %v", err)
 	}
-	if rerun.ImportedRows != 0 || rerun.ExistingRows != 3 || rerun.FailedRows != 1 {
+	if rerun.ImportedRows != 0 || rerun.ExistingRows != 3 || rerun.FailedRows != 1 || rerun.UndoBundle != nil {
 		t.Fatalf("rerun report = %+v", rerun)
 	}
 	var count int
@@ -78,13 +98,14 @@ func TestPostgresImportIsIdempotentUnderRuntimeRole(t *testing.T) {
 	if legal != "Legal One" || urdu != "اردو ایک" {
 		t.Fatalf("PG-1 = %q / %q", legal, urdu)
 	}
-	undone, err := imp.Undo(ctx, tenant, branch, "registrar-1", committed.UndoBundleID)
-	if err != nil || undone.RemovedRows != 3 || undone.AlreadyUndone {
-		t.Fatalf("undo = %+v, %v", undone, err)
+
+	// Undo removes only the students written by this commit and can run once.
+	undone, err := imp.Undo(ctx, tenant, branch, "registrar-1", committed.UndoBundle.ID)
+	if err != nil {
+		t.Fatalf("undo: %v", err)
 	}
-	again, err := imp.Undo(ctx, tenant, branch, "registrar-1", committed.UndoBundleID)
-	if err != nil || again.RemovedRows != 0 || !again.AlreadyUndone {
-		t.Fatalf("second undo = %+v, %v", again, err)
+	if undone.Status != "undone" || undone.RemovedRows != 3 || undone.UndoneBy != "registrar-1" {
+		t.Fatalf("undo result = %+v", undone)
 	}
 	if err := owner.QueryRow(`
 		SELECT count(*) FROM school.students
@@ -93,16 +114,27 @@ func TestPostgresImportIsIdempotentUnderRuntimeRole(t *testing.T) {
 		t.Fatalf("count after undo: %v", err)
 	}
 	if count != 0 {
-		t.Fatalf("stored students after undo = %d, want 0", count)
+		t.Fatalf("students after undo = %d, want 0", count)
 	}
-	var undoneBy string
+	if _, err := imp.Undo(ctx, tenant, branch, "registrar-1", committed.UndoBundle.ID); !errors.Is(err, ErrUndoConflict) {
+		t.Fatalf("second undo = %v, want ErrUndoConflict", err)
+	}
 	if err := owner.QueryRow(`
-		SELECT coalesce(undone_by, '') FROM school.import_undo_bundles
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
-		tenant, branch, committed.UndoBundleID).Scan(&undoneBy); err != nil {
-		t.Fatalf("read bundle: %v", err)
+		SELECT count(*) FROM school.import_undo_bundles
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid`, tenant, branch).Scan(&bundles); err != nil {
+		t.Fatalf("bundle count after undo: %v", err)
 	}
-	if undoneBy != "registrar-1" {
-		t.Fatalf("undone_by = %q", undoneBy)
+	if bundles != 1 {
+		t.Fatalf("undo bundles = %d, want 1 audit row", bundles)
+	}
+
+	// After an undo the same file imports cleanly again with a new bundle.
+	reimported, err := imp.Commit(ctx, tenant, branch, strings.NewReader(csvText), nil)
+	if err != nil {
+		t.Fatalf("re-import: %v", err)
+	}
+	if reimported.ImportedRows != 3 || reimported.UndoBundle == nil ||
+		reimported.UndoBundle.ID == committed.UndoBundle.ID {
+		t.Fatalf("re-import report = %+v", reimported)
 	}
 }

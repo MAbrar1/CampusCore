@@ -222,15 +222,15 @@ The guardian role holds `hostel.read` and `hostel.approve` only, so a guardian c
 
 The catalogue names Warden as the primary role for module Y. CampusCore has no separate tenant `warden` role; branch managers and principals hold the warden duties, and the guardian role holds read and approval permissions only.
 
-## Go-live readiness permissions
+## Go-live readiness and parallel run permissions
 
 | Permission | Meaning | Default holders |
 |---|---|---|
-| `go-live.read` | Read readiness gates, the rollback plan, cut-over approval and parallel-run comparisons | tenant_admin through `*`; principal, branch_manager, registrar, auditor |
-| `go-live.write` | Mark readiness gates green or waived, save the rollback plan, and record parallel-run days or explain a variance | tenant_admin through `*`; principal, branch_manager, registrar |
-| `go-live.approve` | Approve go-live cut-over when every gate is ready and every variance is explained | tenant_admin through `*`; principal, branch_manager |
+| `golive.read` | Read readiness gates, the T-19 setup readiness meter, owner sign-off and rollback plan, cut-over status, parallel-run days and variances | tenant_admin through `*`; principal, branch_manager, registrar, accountant, auditor |
+| `golive.write` | Mark a readiness gate green or pending, and record parallel-run days | tenant_admin through `*`; principal, branch_manager, registrar |
+| `golive.approve` | Waive a readiness gate with a reason, record owner sign-off and rollback plan, record go-live cut-over, and explain an open variance | tenant_admin through `*`; principal, branch_manager |
 
-The go-live route is branch-scoped. The `go-live.approve` caller cannot approve while a gate is pending, a waiver has no reason, the rollback plan is empty or a parallel-run variance is unexplained. Go-live approval also reads the T-19 setup readiness meter and stays blocked while a setup step is open.
+Go-live cut-over is refused with `gates_incomplete` until every gate is green or waived with a reason, the setup readiness meter is complete, owner sign-off is recorded and the rollback plan is present. The go-live route is branch-scoped and stays blocked while a setup step is open.
 
 ## Setup readiness permissions
 

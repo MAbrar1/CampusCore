@@ -75,9 +75,9 @@ enum ShellPermission {
   hostelRead('hostel.read'),
   hostelWrite('hostel.write'),
   hostelApprove('hostel.approve'),
-  goLiveRead('go-live.read'),
-  goLiveWrite('go-live.write'),
-  goLiveApprove('go-live.approve'),
+  goliveRead('golive.read'),
+  goliveWrite('golive.write'),
+  goliveApprove('golive.approve'),
   parentRead('parent.read'),
   settingsRead('settings.read'),
   settingsWrite('settings.write'),
@@ -299,19 +299,30 @@ enum ShellPermission {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
       TenantRole.guardian,
     },
-    ShellPermission.goLiveRead: {
-      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
-      TenantRole.registrar, TenantRole.auditor,
+    ShellPermission.goliveRead: {
+      TenantRole.tenantAdmin,
+      TenantRole.principal,
+      TenantRole.branchManager,
+      TenantRole.registrar,
+      TenantRole.accountant,
+      TenantRole.auditor,
     },
-    ShellPermission.goLiveWrite: {
-      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+    ShellPermission.goliveWrite: {
+      TenantRole.tenantAdmin,
+      TenantRole.principal,
+      TenantRole.branchManager,
       TenantRole.registrar,
     },
-    ShellPermission.goLiveApprove: {
-      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+    ShellPermission.goliveApprove: {
+      TenantRole.tenantAdmin,
+      TenantRole.principal,
+      TenantRole.branchManager,
     },
     ShellPermission.parentRead: {TenantRole.tenantAdmin, TenantRole.guardian},
-    ShellPermission.settingsRead: {TenantRole.tenantAdmin, TenantRole.branchManager},
+    ShellPermission.settingsRead: {
+      TenantRole.tenantAdmin,
+      TenantRole.branchManager,
+    },
     ShellPermission.settingsWrite: {TenantRole.tenantAdmin},
     ShellPermission.syncRead: {
       TenantRole.tenantAdmin, TenantRole.branchManager, TenantRole.principal,

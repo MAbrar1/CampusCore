@@ -253,8 +253,8 @@ class WorkspaceServices {
   /// (FAM-21).
   final HostelRepository? hostelRepository;
 
-  /// The go-live readiness routes with the pending outbox in `workspace_meta`
-  /// (FAM-22).
+  /// The go-live readiness and parallel-run routes with the pending outbox in
+  /// `workspace_meta` (FAM-22).
   final GoLiveRepository? goLiveRepository;
 
   /// The T-19 guided setup readiness routes with the pending outbox in

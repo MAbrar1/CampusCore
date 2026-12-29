@@ -119,9 +119,10 @@ paths:
         A device prints receipts from a contiguous block. The server signs the tenant,
         branch, device and range with ed25519 when CAMPUSCORE_RECEIPT_BLOCK_ED25519_KEY is
         set, so the device verifies the block itself with the published key; HMAC blocks
-        stay issuable but a verifying device refuses them. Ranges of one branch never
-        overlap; a retry issues a new block and never the same numbers. Without a signing
-        key the route answers 503 and signs nothing.
+        stay issuable but a verifying device refuses them. The response also carries the
+        saved T-19 receipt number pattern, and the first block starts at its next number.
+        Ranges of one branch never overlap; a retry issues a new block and never the same
+        numbers. Without a signing key the route answers 503 and signs nothing.
       requestBody:
         required: true
         content:
@@ -167,6 +168,8 @@ paths:
         The tenant comes from the token and the branch is checked against the branch list.
         Amounts are integer minor units. A rerun of the same period returns the vouchers
         stored first in `existing`, because the voucher key is unique in the database.
+        New vouchers take the next saved T-19 voucher number, and the saved T-19 late-fee
+        rule is added as a `late_fee` line when the due date and grace days have passed.
         Permission: fees.voucher.generate.
       requestBody:
         required: true
@@ -1301,8 +1304,9 @@ paths:
       summary: Create a student with guardians
       description: >-
         Requires students.write. The tenant comes from the token and the branch from
-        the body. Legal, call and Urdu names, placement and guardian rights are saved in
-        one transaction; a duplicate roll number in the same class and section is refused.
+        the body. An empty admissionNumber takes the next saved T-19 admission number.
+        Legal, call and Urdu names, placement and guardian rights are saved in one
+        transaction; a duplicate roll number in the same class and section is refused.
       requestBody:
         required: true
         content:
@@ -1434,17 +1438,14 @@ paths:
         '403': { description: 'No students.write permission, wrong branch or the requester' }
         '404': { description: No such review in this branch }
         '409': { description: 'Already decided or stale revision' }
-  /v1/imports/students/preview:
+  /v1/imports/students/analyze:
     post:
-      summary: Preview a mapped student spreadsheet as a dry run
+      summary: Suggest a column mapping for a CSV or merged-cell XLSX spreadsheet
       description: >-
         Requires students.write. The tenant comes from the token and the branch from
-        the body. The file may be comma-separated or tab-separated; headers accept
-        template names, English aliases and Urdu aliases, and merged-cell blank
-        grouping cells inherit the value above them when a row has a class, section
-        or roll number. `suggestions` maps recognised source headers to target
-        fields. Nothing is written; valid rows are counted as new or already present
-        and bad rows are returned with their 1-based file row and reason.
+        the body. Send csv or spreadsheetBase64 (not both). Nothing is written;
+        English and Urdu headers get one mapping suggestion per target field and
+        merged spreadsheet cells are counted.
       requestBody:
         required: true
         content:
@@ -1452,7 +1453,29 @@ paths:
             schema: { $ref: '#/components/schemas/StudentImportRequest' }
       responses:
         '200':
-          description: The dry-run report with mapping suggestions
+          description: Header analysis and mapping suggestions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentImportAnalysis' }
+        '400': { description: 'Invalid source, file, scope or JSON body' }
+        '403': { description: 'No students.write permission or wrong branch' }
+        '503': { description: Student import is not configured on this server }
+  /v1/imports/students/preview:
+    post:
+      summary: Preview a mapped student CSV or XLSX as a dry run
+      description: >-
+        Requires students.write. The tenant comes from the token and the branch from
+        the body. Nothing is written; valid rows are counted as new or already present
+        and bad rows are returned with their 1-based file row and reason. Merged
+        spreadsheet cells are expanded before validation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentImportRequest' }
+      responses:
+        '200':
+          description: The dry-run report
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StudentImportReport' }
@@ -1461,13 +1484,12 @@ paths:
         '503': { description: Student import is not configured on this server }
   /v1/imports/students/commit:
     post:
-      summary: Commit valid rows of a mapped student spreadsheet
+      summary: Commit valid rows of a mapped student CSV or XLSX
       description: >-
         Requires students.write. Valid new rows are written in chunks. Rows whose
         admission number already exists in the branch are skipped, so a re-run creates
-        no duplicates. When new rows are written, `undoBundleId` identifies the bundle
-        that can remove exactly those rows once. Bad rows are returned with their
-        1-based file row and reason.
+        no duplicates. Bad rows are returned with their 1-based file row and reason.
+        A commit that writes rows returns one undo bundle listing exactly those rows.
       requestBody:
         required: true
         content:
@@ -1475,7 +1497,7 @@ paths:
             schema: { $ref: '#/components/schemas/StudentImportRequest' }
       responses:
         '200':
-          description: The commit report with its undo bundle id when rows were imported
+          description: The commit report
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StudentImportReport' }
@@ -1484,11 +1506,11 @@ paths:
         '503': { description: Student import is not configured on this server }
   /v1/imports/students/undo:
     post:
-      summary: Undo one student import bundle
+      summary: Undo one import bundle
       description: >-
-        Requires students.write. Removes the students written by the named commit
-        bundle in this branch and marks the bundle undone. A second undo reports
-        `alreadyUndone` and removes nothing.
+        Requires students.write. Deletes only the students written by the named
+        active bundle in this branch and marks the bundle undone. A second undo is
+        409; bundle rows stay as an audit record.
       requestBody:
         required: true
         content:
@@ -1496,194 +1518,15 @@ paths:
             schema: { $ref: '#/components/schemas/StudentImportUndoRequest' }
       responses:
         '200':
-          description: The rows removed or that the bundle was already undone
+          description: The undone bundle
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/StudentImportUndoResult' }
+              schema: { $ref: '#/components/schemas/StudentImportUndoBundle' }
         '400': { description: 'Invalid bundle id, scope or JSON body' }
         '403': { description: 'No students.write permission or wrong branch' }
-        '404': { description: The bundle is not in this branch }
+        '404': { description: 'The undo bundle was not found in this branch' }
+        '409': { description: 'The undo bundle was already undone' }
         '503': { description: Student import is not configured on this server }
-  /v1/go-live:
-    get:
-      summary: Read go-live readiness and the parallel-run console
-      description: >-
-        Requires go-live.read. Returns the five readiness gates, the rollback plan,
-        cut-over approval, parallel-run day comparisons and the blocking reasons.
-      parameters:
-        - in: query
-          name: branchId
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '200':
-          description: The branch go-live overview
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GoLiveOverview' }
-        '400': { description: 'Missing or invalid branchId' }
-        '403': { description: 'No go-live.read permission or wrong branch' }
-        '503': { description: Go-live is not configured on this server }
-  /v1/setup/readiness:
-    get:
-      summary: Read the T-19 guided setup readiness meter
-      description: >-
-        Requires settings.read. Returns the nine setup steps in guided order with
-        their status (todo, done or skipped), dependencies, unlocks, readiness
-        percent and next best step. Go-live approval reads the same meter and stays
-        blocked until every step is resolved.
-      parameters:
-        - in: query
-          name: branchId
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '200':
-          description: The branch setup readiness meter
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SetupReadinessMeter' }
-        '400': { description: 'Missing or invalid branchId' }
-        '403': { description: 'No settings.read permission or wrong branch' }
-        '503': { description: 'Setup readiness is not configured on this server' }
-  /v1/setup/readiness/steps:
-    post:
-      summary: Mark one guided setup step done, skipped or open again
-      description: >-
-        Requires settings.write. A step can be skipped at any time and revisited.
-        Marking a step done needs its earlier steps resolved (done or skipped), else
-        the request fails with 409 dependency_incomplete. Repeating the same
-        operationId with the same data returns the saved step.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/SetupReadinessStepInput' }
-      responses:
-        '200':
-          description: The saved step
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SetupReadinessStep' }
-        '400': { description: 'Invalid step, status, note, scope or JSON body' }
-        '403': { description: 'No settings.write permission or wrong branch' }
-        '409': { description: 'dependency_incomplete, operation_conflict or state_conflict' }
-        '503': { description: 'Setup readiness is not configured on this server' }
-  /v1/go-live/gates:
-    post:
-      summary: Save one readiness gate as green or waived
-      description: >-
-        Requires go-live.write. A waiver needs a reason. The signed-in actor signs
-        the gate off. Repeating the same operationId with the same data returns the
-        saved gate; reusing it with different data is 409.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GoLiveGateInput' }
-      responses:
-        '200':
-          description: The saved gate
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GoLiveGate' }
-        '400': { description: 'Invalid gate kind, status, waiver, scope or JSON body' }
-        '403': { description: 'No go-live.write permission or wrong branch' }
-        '409': { description: 'Operation id reused with other data or state conflict' }
-        '503': { description: Go-live is not configured on this server }
-  /v1/go-live/rollback-plan:
-    post:
-      summary: Save the rollback plan and its owner
-      description: >-
-        Requires go-live.write. The plan and owner are required before go-live can be
-        approved. Repeating the same operationId with the same data is idempotent.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GoLiveRollbackPlanInput' }
-      responses:
-        '200':
-          description: The saved rollback plan
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GoLiveRollbackPlan' }
-        '400': { description: 'Missing plan or owner, invalid scope or JSON body' }
-        '403': { description: 'No go-live.write permission or wrong branch' }
-        '409': { description: 'Operation id conflict or state conflict' }
-        '503': { description: Go-live is not configured on this server }
-  /v1/go-live/approve:
-    post:
-      summary: Approve go-live cut-over
-      description: >-
-        Requires go-live.approve. Refused with 409 not_ready while a gate is pending,
-        not green or waived without a reason, the rollback plan is missing, a
-        parallel-run difference is unexplained, or the T-19 setup readiness meter
-        is incomplete. Repeating the same operationId with the same data returns the
-        stored approval.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GoLiveCutoverInput' }
-      responses:
-        '200':
-          description: The cut-over approval
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GoLiveCutover' }
-        '400': { description: 'Invalid scope or JSON body' }
-        '403': { description: 'No go-live.approve permission or wrong branch' }
-        '409': { description: 'not_ready, already_live, operation_conflict or state_conflict' }
-        '503': { description: Go-live is not configured on this server }
-  /v1/go-live/parallel-days:
-    post:
-      summary: Record one parallel-run day comparison
-      description: >-
-        Requires go-live.write. The variance is the register count minus the
-        CampusCore count. One comparison is allowed per date.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GoLiveParallelDayInput' }
-      responses:
-        '200':
-          description: The recorded comparison with its variance
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GoLiveParallelDay' }
-        '400': { description: 'Invalid date, counts, scope or JSON body' }
-        '403': { description: 'No go-live.write permission or wrong branch' }
-        '409': { description: 'duplicate_day, operation_conflict or state_conflict' }
-        '503': { description: Go-live is not configured on this server }
-  /v1/go-live/parallel-days/{dayId}/resolve:
-    post:
-      summary: Explain a parallel-run difference
-      description: >-
-        Requires go-live.write. A non-zero variance stays a blocker until it is
-        explained. A zero difference or an already explained day is refused with 409.
-      parameters:
-        - in: path
-          name: dayId
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GoLiveVarianceInput' }
-      responses:
-        '200':
-          description: The comparison with its explanation
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/GoLiveParallelDay' }
-        '400': { description: 'Missing explanation, invalid scope or JSON body' }
-        '403': { description: 'No go-live.write permission or wrong branch' }
-        '404': { description: The parallel-run day is not in this branch }
-        '409': { description: 'no_variance, already_resolved, operation_conflict or state_conflict' }
-        '503': { description: Go-live is not configured on this server }
   /v1/attendance/events:
     post:
       summary: Append an attendance mark event
@@ -5194,6 +5037,175 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PublicVerifyStatus' }
+  /v1/setup/readiness:
+    get:
+      summary: Read the T-19 guided setup readiness meter
+      description: >-
+        Requires settings.read. Returns the nine setup steps in guided order with
+        their status (todo, done or skipped), dependencies, unlocks, readiness
+        percent and next best step. Go-live approval reads the same meter and stays
+        blocked until every step is resolved.
+      parameters:
+        - in: query
+          name: branchId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The branch setup readiness meter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupReadinessMeter' }
+        '400': { description: 'Missing or invalid branchId' }
+        '403': { description: 'No settings.read permission or wrong branch' }
+        '503': { description: 'Setup readiness is not configured on this server' }
+  /v1/setup/readiness/steps:
+    post:
+      summary: Mark one guided setup step done, skipped or open again
+      description: >-
+        Requires settings.write. A step can be skipped at any time and revisited.
+        Marking a step done needs its earlier steps resolved (done or skipped), else
+        the request fails with 409 dependency_incomplete. Repeating the same
+        operationId with the same data returns the saved step.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetupReadinessStepInput' }
+      responses:
+        '200':
+          description: The saved step
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupReadinessStep' }
+        '400': { description: 'Invalid step, status, note, scope or JSON body' }
+        '403': { description: 'No settings.write permission or wrong branch' }
+        '409': { description: 'dependency_incomplete, operation_conflict or state_conflict' }
+        '503': { description: 'Setup readiness is not configured on this server' }
+  /v1/setup/readiness/config:
+    post:
+      summary: Save numbering formats, late-fee rules and the receipt header
+      description: >-
+        Requires settings.write. Sends all three numbering formats, the late-fee
+        rule and the receipt header together. Amounts are integer minor units.
+        Returns live numbering examples. Repeating the same operationId with the
+        same data returns the saved configuration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetupConfigInput' }
+      responses:
+        '200':
+          description: The saved configuration with live numbering examples
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SetupConfig' }
+        '400': { description: 'Invalid numbering pattern, late-fee rule, receipt header or JSON body' }
+        '403': { description: 'No settings.write permission or wrong branch' }
+        '409': { description: 'operation_conflict or state_conflict' }
+        '503': { description: 'Setup readiness is not configured on this server' }
+  /v1/go-live:
+    get:
+      summary: Read readiness gates, the T-19 setup readiness meter, owner sign-off and rollback plan, cut-over status, parallel-run days and variances
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Go-live overview with blockers and open variances
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveOverview' }
+        '401': { description: unauthenticated }
+        '403': { description: 'golive.read permission required and branch scope checked' }
+  /v1/go-live/gates:
+    post:
+      summary: Set a readiness gate green, waived with a reason or pending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveGateInput' }
+      responses:
+        '200':
+          description: Saved gate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveGate' }
+        '400': { description: invalid_request }
+        '403': { description: 'golive.write permission required; waiving needs golive.approve' }
+        '409': { description: 'operation_conflict or state_conflict' }
+  /v1/go-live/signoff:
+    post:
+      summary: Record owner sign-off and the rollback plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveSignoffInput' }
+      responses:
+        '200':
+          description: Recorded sign-off
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveSignoff' }
+        '400': { description: invalid_request }
+        '403': { description: golive.approve permission required }
+        '409': { description: 'operation_conflict or state_conflict' }
+  /v1/go-live/cutover:
+    post:
+      summary: Record go-live cut-over; blocked until every gate, T-19 setup readiness step, sign-off and rollback plan are complete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveCutoverInput' }
+      responses:
+        '200':
+          description: Recorded cut-over
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveCutover' }
+        '400': { description: invalid_request }
+        '403': { description: golive.approve permission required }
+        '409': { description: 'gates_incomplete, already_live, operation_conflict or state_conflict' }
+  /v1/go-live/parallel-days:
+    post:
+      summary: Record one daily parallel-run comparison and open a variance for each difference
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveParallelDayInput' }
+      responses:
+        '201':
+          description: Recorded comparison with matched metrics and opened variances
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveParallelDay' }
+        '400': { description: invalid_request }
+        '403': { description: golive.write permission required }
+        '409': { description: 'duplicate_day, operation_conflict or state_conflict' }
+  /v1/go-live/variances/{varianceId}/resolve:
+    post:
+      summary: Explain an open parallel-run difference; a resolved variance is never overwritten
+      parameters:
+        - { name: varianceId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoLiveVarianceInput' }
+      responses:
+        '200':
+          description: Explained variance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoLiveVariance' }
+        '400': { description: invalid_request }
+        '403': { description: golive.approve permission required }
+        '404': { description: not_found }
+        '409': { description: 'variance_resolved, operation_conflict or state_conflict' }
   /v1/hostel:
     get:
       summary: Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement log
@@ -7691,6 +7703,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
+        number: { type: string, description: Saved T-19 voucher number }
         studentId: { type: string, format: uuid }
         period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
         currency: { type: string }
@@ -7712,6 +7725,7 @@ components:
               amountMinor: { type: integer }
         grossMinor: { type: integer }
         discountTotalMinor: { type: integer }
+        lateFeeMinor: { type: integer, description: Late fee included in totalMinor }
         totalMinor: { type: integer }
         postedAt: { type: string, format: date-time }
         detailsMissing: { type: boolean, description: 'Legacy charge without its breakdown' }
@@ -7832,6 +7846,7 @@ components:
         deviceId: { type: string, format: uuid }
         firstNumber: { type: integer, minimum: 1 }
         lastNumber: { type: integer, minimum: 1 }
+        numberPattern: { type: string, description: 'Saved T-19 receipt pattern for printed numbers' }
         keyId: { type: string }
         algorithm: { type: string, enum: [ed25519, hmac-sha256] }
         signature:
@@ -8075,10 +8090,10 @@ components:
     StudentCreateRequest:
       type: object
       additionalProperties: false
-      required: [branchId, admissionNumber, legalName]
+      required: [branchId, legalName]
       properties:
         branchId: { type: string, format: uuid }
-        admissionNumber: { type: string }
+        admissionNumber: { type: string, description: 'Optional; when empty the next saved T-19 admission number is used' }
         legalName: { type: string }
         callName: { type: string }
         urduName: { type: string }
@@ -8142,13 +8157,53 @@ components:
     StudentImportRequest:
       type: object
       additionalProperties: false
-      required: [branchId, csv]
+      required: [branchId]
       properties:
         branchId: { type: string, format: uuid }
         csv: { type: string }
+        spreadsheetBase64:
+          type: string
+          description: Base64 XLSX workbook; merged cells are expanded and mixed Urdu/English values kept
         mapping:
           type: object
           additionalProperties: { type: string }
+    StudentImportMappingSuggestion:
+      type: object
+      required: [source, target, confidence]
+      properties:
+        source: { type: string }
+        target: { type: string }
+        confidence: { type: string, enum: [high, medium] }
+    StudentImportAnalysis:
+      type: object
+      required: [format, headers, suggestions, missingRequired, mergedCells]
+      properties:
+        format: { type: string, enum: [csv, xlsx] }
+        headers: { type: array, items: { type: string } }
+        suggestions:
+          type: array
+          items: { $ref: '#/components/schemas/StudentImportMappingSuggestion' }
+        missingRequired: { type: array, items: { type: string } }
+        mergedCells: { type: integer, minimum: 0 }
+    StudentImportUndoRequest:
+      type: object
+      additionalProperties: false
+      required: [branchId, bundleId]
+      properties:
+        branchId: { type: string, format: uuid }
+        bundleId: { type: string, format: uuid }
+    StudentImportUndoBundle:
+      type: object
+      required: [id, status, importedRows]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [active, undone] }
+        importedRows: { type: integer, minimum: 1 }
+        removedRows: { type: integer, minimum: 0 }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        undoneBy: { type: string }
+        undoneAt: { type: string, format: date-time }
     StudentImportRowError:
       type: object
       required: [row, reason]
@@ -8180,24 +8235,7 @@ components:
         errors:
           type: array
           items: { $ref: '#/components/schemas/StudentImportRowError' }
-        suggestions:
-          type: object
-          additionalProperties: { type: string }
-        undoBundleId: { type: string, format: uuid }
-    StudentImportUndoRequest:
-      type: object
-      additionalProperties: false
-      required: [branchId, bundleId]
-      properties:
-        branchId: { type: string, format: uuid }
-        bundleId: { type: string, format: uuid }
-    StudentImportUndoResult:
-      type: object
-      required: [bundleId, removedRows, alreadyUndone]
-      properties:
-        bundleId: { type: string, format: uuid }
-        removedRows: { type: integer, minimum: 0 }
-        alreadyUndone: { type: boolean }
+        undoBundle: { $ref: '#/components/schemas/StudentImportUndoBundle' }
     AttendanceMarkRequest:
       type: object
       additionalProperties: false
@@ -11573,6 +11611,227 @@ components:
         feeStructures: { type: array, items: { $ref: '#/components/schemas/MultiBranchFeeStructure' } }
         audit: { type: array, items: { type: object } }
         empty: { type: boolean }
+    GoLiveGate:
+      type: object
+      properties:
+        key: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [pending, green, waived] }
+        owner: { type: string }
+        evidence: { type: string }
+        waiverReason: { type: string }
+        decidedBy: { type: string }
+        decidedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+    GoLiveGateInput:
+      type: object
+      required: [operationId, branchId, gate, status, owner]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        gate: { type: string, enum: [data, training, hardware, backups, approvals] }
+        status: { type: string, enum: [pending, green, waived] }
+        owner: { type: string }
+        evidence: { type: string }
+        waiverReason: { type: string }
+    GoLiveSignoff:
+      type: object
+      properties:
+        ownerName: { type: string }
+        rollbackPlan: { type: string }
+        signedOffBy: { type: string }
+        signedOffAt: { type: string, format: date-time }
+        note: { type: string }
+    GoLiveSignoffInput:
+      type: object
+      required: [operationId, branchId, ownerName, rollbackPlan]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        ownerName: { type: string }
+        rollbackPlan: { type: string }
+        note: { type: string }
+    GoLiveCutover:
+      type: object
+      properties:
+        live: { type: boolean }
+        by: { type: string }
+        at: { type: string, format: date-time }
+        note: { type: string }
+    GoLiveCutoverInput:
+      type: object
+      required: [operationId, branchId]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        note: { type: string }
+    GoLiveMetric:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        registerValue: { type: integer }
+        systemValue: { type: integer }
+        difference: { type: integer }
+    GoLiveMetricInput:
+      type: object
+      required: [key, label, registerValue, systemValue]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        registerValue: { type: integer }
+        systemValue: { type: integer }
+    GoLiveParallelDay:
+      type: object
+      required: [id, date, sourceLabel, metrics, matched, varianceCount, recordedBy, recordedAt]
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        sourceLabel: { type: string }
+        note: { type: string }
+        metrics: { type: array, items: { $ref: '#/components/schemas/GoLiveMetric' } }
+        matched: { type: boolean }
+        varianceCount: { type: integer }
+        recordedBy: { type: string }
+        recordedAt: { type: string, format: date-time }
+    GoLiveParallelDayInput:
+      type: object
+      required: [operationId, branchId, date, sourceLabel, metrics]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        sourceLabel: { type: string }
+        note: { type: string }
+        metrics: { type: array, items: { $ref: '#/components/schemas/GoLiveMetricInput' } }
+    GoLiveVariance:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        dayId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        metricKey: { type: string }
+        metricLabel: { type: string }
+        registerValue: { type: integer }
+        systemValue: { type: integer }
+        difference: { type: integer }
+        status: { type: string, enum: [open, resolved] }
+        explanation: { type: string }
+        resolvedBy: { type: string }
+        resolvedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    GoLiveVarianceInput:
+      type: object
+      required: [operationId, branchId, explanation]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        explanation: { type: string }
+    SetupReadinessStep:
+      type: object
+      required: [kind, status]
+      properties:
+        kind: { type: string, enum: [campus, classes, subjects, teachers, fee_plans, students, id_cards, attendance, communication] }
+        status: { type: string, enum: [todo, done, skipped] }
+        note: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+        dependsOn: { type: array, items: { type: string } }
+        unlocks: { type: array, items: { type: string } }
+    SetupReadinessStepInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, step, status]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        step: { type: string, enum: [campus, classes, subjects, teachers, fee_plans, students, id_cards, attendance, communication] }
+        status: { type: string, enum: [todo, done, skipped] }
+        note: { type: string, maxLength: 500 }
+    SetupReadinessMeter:
+      type: object
+      required: [generatedAt, steps, resolved, total, readinessPercent, complete, started, auditCount, numbering, lateFee, receiptHeader]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        steps: { type: array, items: { $ref: '#/components/schemas/SetupReadinessStep' } }
+        resolved: { type: integer, minimum: 0, maximum: 9 }
+        total: { type: integer, minimum: 9, maximum: 9 }
+        readinessPercent: { type: integer, minimum: 0, maximum: 100 }
+        complete: { type: boolean }
+        nextStep: { type: string }
+        started: { type: boolean }
+        auditCount: { type: integer, minimum: 0 }
+        numbering: { type: array, items: { $ref: '#/components/schemas/SetupNumberingFormat' } }
+        lateFee: { $ref: '#/components/schemas/SetupLateFeeRule' }
+        receiptHeader: { $ref: '#/components/schemas/SetupReceiptHeader' }
+    SetupNumberingFormat:
+      type: object
+      required: [kind, pattern, nextNumber, example]
+      properties:
+        kind: { type: string, enum: [admission, receipt, voucher] }
+        pattern: { type: string, maxLength: 80 }
+        nextNumber: { type: integer, minimum: 1, maximum: 999999999 }
+        example: { type: string }
+    SetupNumberingInput:
+      type: object
+      additionalProperties: false
+      required: [kind, pattern, nextNumber]
+      properties:
+        kind: { type: string, enum: [admission, receipt, voucher] }
+        pattern: { type: string, maxLength: 80 }
+        nextNumber: { type: integer, minimum: 1, maximum: 999999999 }
+    SetupLateFeeRule:
+      type: object
+      additionalProperties: false
+      required: [enabled, graceDays, amountMinor, frequency]
+      properties:
+        enabled: { type: boolean }
+        graceDays: { type: integer, minimum: 0, maximum: 60 }
+        amountMinor: { type: integer, minimum: 0, maximum: 1000000000 }
+        frequency: { type: string, enum: [one_time, weekly, monthly] }
+    SetupReceiptHeader:
+      type: object
+      additionalProperties: false
+      required: [nameLatin, nameUrdu, address, footer]
+      properties:
+        nameLatin: { type: string, maxLength: 200 }
+        nameUrdu: { type: string, maxLength: 200 }
+        address: { type: string, maxLength: 300 }
+        footer: { type: string, maxLength: 300 }
+    SetupConfigInput:
+      type: object
+      additionalProperties: false
+      required: [operationId, branchId, numbering, lateFee, receiptHeader]
+      properties:
+        operationId: { type: string, maxLength: 200 }
+        branchId: { type: string, format: uuid }
+        numbering: { type: array, minItems: 3, maxItems: 3, items: { $ref: '#/components/schemas/SetupNumberingInput' } }
+        lateFee: { $ref: '#/components/schemas/SetupLateFeeRule' }
+        receiptHeader: { $ref: '#/components/schemas/SetupReceiptHeader' }
+    SetupConfig:
+      type: object
+      required: [numbering, lateFee, receiptHeader]
+      properties:
+        numbering: { type: array, items: { $ref: '#/components/schemas/SetupNumberingFormat' } }
+        lateFee: { $ref: '#/components/schemas/SetupLateFeeRule' }
+        receiptHeader: { $ref: '#/components/schemas/SetupReceiptHeader' }
+    GoLiveOverview:
+      type: object
+      required: [generatedAt, status, gates, setupReadiness, signoff, cutover, blockers, parallelDays, variances, openVariances, auditCount, empty]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        status: { type: string, enum: [not_ready, ready, live] }
+        gates: { type: array, items: { $ref: '#/components/schemas/GoLiveGate' } }
+        setupReadiness: { $ref: '#/components/schemas/SetupReadinessMeter' }
+        signoff: { $ref: '#/components/schemas/GoLiveSignoff' }
+        cutover: { $ref: '#/components/schemas/GoLiveCutover' }
+        blockers: { type: array, items: { type: string } }
+        parallelDays: { type: array, items: { $ref: '#/components/schemas/GoLiveParallelDay' } }
+        variances: { type: array, items: { $ref: '#/components/schemas/GoLiveVariance' } }
+        openVariances: { type: integer }
+        auditCount: { type: integer }
+        empty: { type: boolean }
     HostelRoom:
       type: object
       properties:
@@ -11639,6 +11898,7 @@ components:
         status: { type: string }
         note: { type: string }
         lightsOutAt: { type: string }
+        notes: { type: string }
     HostelPass:
       type: object
       properties:
@@ -11687,139 +11947,3 @@ components:
         movements: { type: array, items: { type: object } }
         auditCount: { type: integer }
         empty: { type: boolean }
-    GoLiveGate:
-      type: object
-      required: [kind, status]
-      properties:
-        kind: { type: string, enum: [data, training, hardware, backups, approvals] }
-        status: { type: string, enum: [pending, green, waived] }
-        owner: { type: string }
-        note: { type: string }
-        waiverReason: { type: string }
-        signedOffBy: { type: string }
-        signedOffAt: { type: string, format: date-time }
-    GoLiveGateInput:
-      type: object
-      additionalProperties: false
-      required: [operationId, branchId, kind, status, owner]
-      properties:
-        operationId: { type: string, maxLength: 200 }
-        branchId: { type: string, format: uuid }
-        kind: { type: string, enum: [data, training, hardware, backups, approvals] }
-        status: { type: string, enum: [green, waived] }
-        owner: { type: string, maxLength: 120 }
-        note: { type: string, maxLength: 500 }
-        waiverReason: { type: string, maxLength: 500 }
-    GoLiveRollbackPlan:
-      type: object
-      properties:
-        plan: { type: string }
-        owner: { type: string }
-        updatedBy: { type: string }
-        updatedAt: { type: string, format: date-time }
-    GoLiveRollbackPlanInput:
-      type: object
-      additionalProperties: false
-      required: [operationId, branchId, plan, owner]
-      properties:
-        operationId: { type: string, maxLength: 200 }
-        branchId: { type: string, format: uuid }
-        plan: { type: string, maxLength: 2000 }
-        owner: { type: string, maxLength: 120 }
-    GoLiveCutover:
-      type: object
-      required: [approved]
-      properties:
-        approved: { type: boolean }
-        approvedBy: { type: string }
-        approvedAt: { type: string, format: date-time }
-    GoLiveCutoverInput:
-      type: object
-      additionalProperties: false
-      required: [operationId, branchId]
-      properties:
-        operationId: { type: string, maxLength: 200 }
-        branchId: { type: string, format: uuid }
-    GoLiveVarianceInput:
-      type: object
-      additionalProperties: false
-      required: [operationId, branchId, explanation]
-      properties:
-        operationId: { type: string, maxLength: 200 }
-        branchId: { type: string, format: uuid }
-        explanation: { type: string, maxLength: 500 }
-    GoLiveParallelDay:
-      type: object
-      required: [id, date, registerCount, campusCount, variance, recordedBy, recordedAt]
-      properties:
-        id: { type: string }
-        date: { type: string, format: date }
-        registerCount: { type: integer, minimum: 0 }
-        campusCount: { type: integer, minimum: 0 }
-        variance: { type: integer }
-        note: { type: string }
-        explanation: { type: string }
-        resolvedBy: { type: string }
-        resolvedAt: { type: string, format: date-time }
-        recordedBy: { type: string }
-        recordedAt: { type: string, format: date-time }
-    GoLiveParallelDayInput:
-      type: object
-      additionalProperties: false
-      required: [operationId, branchId, date, registerCount, campusCount]
-      properties:
-        operationId: { type: string, maxLength: 200 }
-        branchId: { type: string, format: uuid }
-        date: { type: string, format: date }
-        registerCount: { type: integer, minimum: 0, maximum: 10000000 }
-        campusCount: { type: integer, minimum: 0, maximum: 10000000 }
-        note: { type: string, maxLength: 500 }
-    SetupReadinessStep:
-      type: object
-      required: [kind, status]
-      properties:
-        kind: { type: string, enum: [campus, classes, subjects, teachers, fee_plans, students, id_cards, attendance, communication] }
-        status: { type: string, enum: [todo, done, skipped] }
-        note: { type: string }
-        updatedBy: { type: string }
-        updatedAt: { type: string, format: date-time }
-        dependsOn: { type: array, items: { type: string } }
-        unlocks: { type: array, items: { type: string } }
-    SetupReadinessStepInput:
-      type: object
-      additionalProperties: false
-      required: [operationId, branchId, step, status]
-      properties:
-        operationId: { type: string, maxLength: 200 }
-        branchId: { type: string, format: uuid }
-        step: { type: string, enum: [campus, classes, subjects, teachers, fee_plans, students, id_cards, attendance, communication] }
-        status: { type: string, enum: [todo, done, skipped] }
-        note: { type: string, maxLength: 500 }
-    SetupReadinessMeter:
-      type: object
-      required: [generatedAt, steps, resolved, total, readinessPercent, complete, started, auditCount]
-      properties:
-        generatedAt: { type: string, format: date-time }
-        steps: { type: array, items: { $ref: '#/components/schemas/SetupReadinessStep' } }
-        resolved: { type: integer, minimum: 0, maximum: 9 }
-        total: { type: integer, minimum: 9, maximum: 9 }
-        readinessPercent: { type: integer, minimum: 0, maximum: 100 }
-        complete: { type: boolean }
-        nextStep: { type: string }
-        started: { type: boolean }
-        auditCount: { type: integer, minimum: 0 }
-    GoLiveOverview:
-      type: object
-      required: [generatedAt, gates, rollbackPlan, cutover, parallelDays, setupReadiness, readinessPercent, ready, blocking, empty, auditCount]
-      properties:
-        generatedAt: { type: string, format: date-time }
-        gates: { type: array, items: { $ref: '#/components/schemas/GoLiveGate' } }
-        rollbackPlan: { $ref: '#/components/schemas/GoLiveRollbackPlan' }
-        cutover: { $ref: '#/components/schemas/GoLiveCutover' }
-        parallelDays: { type: array, items: { $ref: '#/components/schemas/GoLiveParallelDay' } }
-        setupReadiness: { $ref: '#/components/schemas/SetupReadinessMeter' }
-        readinessPercent: { type: integer, minimum: 0, maximum: 100 }
-        ready: { type: boolean }
-        blocking: { type: array, items: { type: string } }
-        empty: { type: boolean }
-        auditCount: { type: integer, minimum: 0 }
