@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:campuscore_app/features/customisation_studio/setup_readiness_models.dart';
 import 'package:campuscore_app/features/fees/fees_models.dart';
 import 'package:campuscore_app/features/fees/print/receipt_document.dart';
 import 'package:campuscore_app/features/fees/print/receipt_layout.dart';
@@ -196,6 +197,41 @@ void main() {
       );
       expect(patterned.numberText, 'RCP-2026-0042');
       expect(_document().numberText, '1234');
+      expect(formatReceiptNumber(42, pattern: 'X-{seq}-{seq}', year: 2026), '42');
+      expect(formatReceiptNumber(42, pattern: '{year}-{year}-{seq}', year: 2026), '42');
+    });
+
+    test('the saved T-19 receipt header overrides the tenant letterhead', () {
+      final document = ReceiptDocument.fromReceipt(
+        receipt: _receipt(),
+        tenant: _tenant(),
+        number: 42,
+        numberPattern: 'RCP-{seq}',
+        receiptHeader: const ReceiptHeaderOverride(
+          nameLatin: 'Al Noor School',
+          nameUrdu: 'النور اسکول',
+          address: 'Main Road\nLahore',
+          footer: 'Thank you',
+        ),
+      );
+      expect(
+        document.displayTenantName(ReceiptLanguage.english),
+        'Al Noor School',
+      );
+      expect(
+        document.displayTenantName(ReceiptLanguage.urdu),
+        'النور اسکول',
+      );
+      expect(document.addressLines, <String>['Main Road', 'Lahore']);
+      expect(document.brandFooter, 'Thank you');
+    });
+
+    test('the admission pattern helper checks the 40-character limit', () {
+      expect(setupAdmissionPatternFits('ADM-{year}-{seq}'), isTrue);
+      expect(
+        setupAdmissionPatternFits('${'A' * 28}{year}{seq}'),
+        isFalse,
+      );
     });
   });
 

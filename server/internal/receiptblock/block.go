@@ -66,6 +66,9 @@ type Block struct {
 	// NumberPattern is the saved T-19 receipt format applied to each number
 	// when it is printed. It is not part of the signed number range.
 	NumberPattern string
+	// ReceiptHeader is the saved T-19 receipt header shown in the print preview
+	// and on the printed receipt. It is not part of the signed number range.
+	ReceiptHeader customisationstudio.ReceiptHeader
 }
 
 // Device is the part of an enrolled device this package needs.
@@ -224,12 +227,20 @@ type NumberingReader interface {
 	NumberingFormat(ctx context.Context, tenantID, branchID, kind string) (customisationstudio.NumberingRule, error)
 }
 
+// SetupReader reads the saved T-19 numbering format and receipt header together.
+type SetupReader interface {
+	Config(ctx context.Context, tenantID, branchID string) (customisationstudio.Config, error)
+}
+
 // Service issues blocks. It is safe for concurrent use.
 type Service struct {
 	Store     Store
 	Signer    Signer
 	Numbering NumberingReader
-	Now       func() time.Time
+	// Setup, when set, supplies both the saved receipt pattern and the receipt
+	// header from one configuration read.
+	Setup SetupReader
+	Now   func() time.Time
 }
 
 // IssueInput is one request for a block.
@@ -275,7 +286,17 @@ func (s *Service) Issue(ctx context.Context, in IssueInput) (Block, error) {
 	}
 
 	pattern := customisationstudio.DefaultNumberingPattern(customisationstudio.NumberingReceipt)
-	if s.Numbering != nil {
+	header := customisationstudio.ReceiptHeader{}
+	if s.Setup != nil {
+		cfg, err := s.Setup.Config(ctx, tenant, branch)
+		if err != nil {
+			return Block{}, err
+		}
+		if saved := strings.TrimSpace(cfg.Numbering[customisationstudio.NumberingReceipt].Pattern); saved != "" {
+			pattern = saved
+		}
+		header = cfg.ReceiptHeader
+	} else if s.Numbering != nil {
 		rule, err := s.Numbering.NumberingFormat(ctx, tenant, branch, customisationstudio.NumberingReceipt)
 		if err != nil {
 			return Block{}, err
@@ -303,6 +324,7 @@ func (s *Service) Issue(ctx context.Context, in IssueInput) (Block, error) {
 			KeyID:         keyID,
 			IssuedAt:      now().UTC(),
 			NumberPattern: pattern,
+			ReceiptHeader: header,
 		}
 		block.Signature = s.Signer.Sign(Payload(block.TenantID, block.BranchID, block.DeviceID, block.First, block.Last, block.KeyID))
 		saved, err := s.Store.Save(ctx, block)

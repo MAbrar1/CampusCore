@@ -350,6 +350,7 @@ func buildReceiptBlockAPI(log *slog.Logger, setup *setupstudio.Service) (*receip
 	svc := &receiptblock.Service{Store: store, Signer: signer}
 	if setup != nil {
 		svc.Numbering = setup
+		svc.Setup = setup
 	}
 	return receiptblock.NewServer(svc, log)
 }

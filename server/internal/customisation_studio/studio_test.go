@@ -472,3 +472,32 @@ func TestNextDocumentNumberUsesSavedPatternAndAdvances(t *testing.T) {
 		t.Fatalf("blank actor error = %v, want ErrInvalid", err)
 	}
 }
+
+func TestAdmissionNumberingLengthAndSequenceLimit(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+
+	tooLong := testConfigInput("cfg-long-admission")
+	tooLong.Numbering[0].Pattern = strings.Repeat("A", 28) + "{year}{seq}"
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", tooLong); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "40 characters") {
+		t.Fatalf("long admission pattern error = %v, want ErrInvalid about 40 characters", err)
+	}
+	fits := testConfigInput("cfg-fit-admission")
+	fits.Numbering[0].Pattern = strings.Repeat("A", 27) + "{year}{seq}"
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", fits); err != nil {
+		t.Fatalf("fitting admission pattern: %v", err)
+	}
+
+	full := testConfigInput("cfg-full-sequence")
+	full.Numbering[0] = NumberingInput{Kind: NumberingAdmission, Pattern: "ADM-{seq}", NextNumber: MaxSequence}
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", full); err != nil {
+		t.Fatalf("save full sequence: %v", err)
+	}
+	last, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingAdmission)
+	if err != nil || last != "ADM-999999999" {
+		t.Fatalf("last admission number = %q err=%v", last, err)
+	}
+	if _, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingAdmission); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "full") {
+		t.Fatalf("exhausted sequence error = %v, want ErrInvalid full", err)
+	}
+}

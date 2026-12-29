@@ -56,14 +56,23 @@ type blockView struct {
 	LastNumber  int64  `json:"lastNumber"`
 	// NumberPattern is the saved T-19 receipt format applied to each number.
 	NumberPattern string `json:"numberPattern,omitempty"`
-	KeyID         string `json:"keyId"`
-	Algorithm     string `json:"algorithm"`
-	Signature     string `json:"signature"`
+	// ReceiptHeader is the saved T-19 receipt header, when the branch set one.
+	ReceiptHeader *receiptHeaderView `json:"receiptHeader,omitempty"`
+	KeyID         string             `json:"keyId"`
+	Algorithm     string             `json:"algorithm"`
+	Signature     string             `json:"signature"`
 	// PublicKey is present only for an ed25519 block, so the device can verify
 	// the signature before it stores one number. An HMAC block has no public
 	// half and is refused by a verifying device.
 	PublicKey string `json:"publicKey,omitempty"`
 	IssuedAt  string `json:"issuedAt"`
+}
+
+type receiptHeaderView struct {
+	NameLatin string `json:"nameLatin"`
+	NameUrdu  string `json:"nameUrdu"`
+	Address   string `json:"address"`
+	Footer    string `json:"footer"`
 }
 
 func (s *Server) view(b Block) blockView {
@@ -84,6 +93,12 @@ func (s *Server) view(b Block) blockView {
 		Algorithm:     Algorithm(s.svc.Signer),
 		Signature:     signature,
 		IssuedAt:      b.IssuedAt.UTC().Format(time.RFC3339),
+	}
+	if header := b.ReceiptHeader; header.NameLatin != "" || header.NameUrdu != "" || header.Address != "" || header.Footer != "" {
+		out.ReceiptHeader = &receiptHeaderView{
+			NameLatin: header.NameLatin, NameUrdu: header.NameUrdu,
+			Address: header.Address, Footer: header.Footer,
+		}
 	}
 	if key := PublicKeyOf(s.svc.Signer); len(key) > 0 {
 		out.PublicKey = base64.StdEncoding.EncodeToString(key)

@@ -82,6 +82,43 @@ class TenantIdentity {
           : name.trim();
 }
 
+/// Saved T-19 receipt header shown on printed receipts when the branch has one.
+class ReceiptHeaderOverride {
+  const ReceiptHeaderOverride({
+    this.nameLatin = '',
+    this.nameUrdu = '',
+    this.address = '',
+    this.footer = '',
+  });
+
+  final String nameLatin;
+  final String nameUrdu;
+  final String address;
+  final String footer;
+
+  bool get isEmpty =>
+      nameLatin.trim().isEmpty &&
+      nameUrdu.trim().isEmpty &&
+      address.trim().isEmpty &&
+      footer.trim().isEmpty;
+
+  String displayName(ReceiptLanguage language) =>
+      language == ReceiptLanguage.urdu && nameUrdu.trim().isNotEmpty
+          ? nameUrdu.trim()
+          : nameLatin.trim();
+
+  /// Address lines split on newlines so a saved multi-line address prints well.
+  List<String> get addressLines => <String>[
+    for (final line in address.split('\n'))
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
+}
+
+/// A receipt number issuer that also carries the saved receipt header.
+abstract interface class ReceiptHeaderSource {
+  ReceiptHeaderOverride? get receiptHeaderOverride;
+}
+
 /// One amount line on the printed receipt.
 class ReceiptPrintLine {
   const ReceiptPrintLine({required this.label, required this.amountMinor});
@@ -104,6 +141,7 @@ class ReceiptDocument {
     this.advanceMinor = 0,
     this.brand,
     this.numberPattern = '',
+    this.receiptHeader,
   }) {
     if (tenant.name.trim().isEmpty) {
       throw ArgumentError('the tenant name is required');
@@ -133,12 +171,14 @@ class ReceiptDocument {
     TenantBrandVersion? brand,
     Map<String, String> voucherLabels = const <String, String>{},
     String numberPattern = '',
+    ReceiptHeaderOverride? receiptHeader,
   }) =>
       ReceiptDocument(
         tenant: tenant,
         brand: brand,
         number: number,
         numberPattern: numberPattern,
+        receiptHeader: receiptHeader,
         issuedAt: receipt.collectedAt,
         currency: receipt.currency,
         amountMinor: receipt.amountMinor,
@@ -165,6 +205,9 @@ class ReceiptDocument {
   /// Saved T-19 pattern, for example RCP-{year}-{seq}. Empty prints the plain
   /// block number used before saved numbering was available.
   final String numberPattern;
+
+  /// Saved T-19 receipt header. Null keeps the tenant letterhead.
+  final ReceiptHeaderOverride? receiptHeader;
   final DateTime issuedAt;
   final String currency;
   final int amountMinor;
@@ -189,16 +232,29 @@ class ReceiptDocument {
         year: issuedAt.toUtc().year,
       );
 
-  /// Active brand name when a brand version exists, else the setup letterhead.
+  /// Active brand name when a brand version exists, else the saved receipt
+  /// header, else the setup letterhead.
   String displayTenantName(ReceiptLanguage language) {
     final active = brand;
     if (active != null && active.nameLatin.trim().isNotEmpty) {
       return active.displayName(urdu: language == ReceiptLanguage.urdu);
     }
+    final configured = receiptHeader?.displayName(language).trim() ?? '';
+    if (configured.isNotEmpty) return configured;
     return tenant.displayName(language);
   }
 
-  String get brandFooter => brand?.receiptFooter.trim() ?? '';
+  /// Address lines from the saved receipt header when set, else the letterhead.
+  List<String> get addressLines {
+    final configured = receiptHeader?.addressLines ?? const <String>[];
+    return configured.isNotEmpty ? configured : tenant.addressLines;
+  }
+
+  String get brandFooter {
+    final active = brand?.receiptFooter.trim() ?? '';
+    if (active.isNotEmpty) return active;
+    return receiptHeader?.footer.trim() ?? '';
+  }
 
   String? get brandPrimaryHex {
     final raw = brand?.primaryColor.trim() ?? '';

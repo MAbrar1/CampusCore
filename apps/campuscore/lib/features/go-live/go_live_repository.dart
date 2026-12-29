@@ -40,7 +40,6 @@ abstract interface class GoLiveDataSource {
 
 const Map<String, String> _commandPaths = <String, String>{
   'gate_update': '/v1/go-live/gates',
-  'readiness_record': '/v1/go-live/readiness',
   'signoff_record': '/v1/go-live/signoff',
   'cutover': '/v1/go-live/cutover',
   'parallel_day_record': '/v1/go-live/parallel-days',

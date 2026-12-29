@@ -264,6 +264,14 @@ func (f fakeNumberingReader) NumberingFormat(context.Context, string, string, st
 	return f.rule, nil
 }
 
+type fakeSetupReader struct {
+	cfg customisationstudio.Config
+}
+
+func (f fakeSetupReader) Config(context.Context, string, string) (customisationstudio.Config, error) {
+	return f.cfg, nil
+}
+
 func TestIssueCarriesSavedReceiptNumberPattern(t *testing.T) {
 	store := newMemoryStore()
 	svc := service(t, store)
@@ -283,5 +291,36 @@ func TestIssueCarriesSavedReceiptNumberPattern(t *testing.T) {
 	}
 	if view := srv.view(block); view.NumberPattern != "RCP-{year}-{seq}" {
 		t.Fatalf("view pattern = %q", view.NumberPattern)
+	}
+}
+
+func TestIssueCarriesSavedReceiptHeader(t *testing.T) {
+	store := newMemoryStore()
+	svc := service(t, store)
+	svc.Setup = fakeSetupReader{cfg: customisationstudio.Config{
+		Numbering: map[string]customisationstudio.NumberingRule{
+			customisationstudio.NumberingReceipt: {Pattern: "REC/{seq}", NextNumber: 1},
+		},
+		ReceiptHeader: customisationstudio.ReceiptHeader{
+			NameLatin: "Al Noor School", NameUrdu: "النور اسکول",
+			Address: "Main Road", Footer: "Thank you",
+		},
+	}}
+	block, err := svc.Issue(context.Background(), IssueInput{
+		TenantID: "tenant-1", BranchID: "branch-1", DeviceID: "device-1", Size: 5,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if block.NumberPattern != "REC/{seq}" || block.ReceiptHeader.NameLatin != "Al Noor School" {
+		t.Fatalf("block = %+v", block)
+	}
+	srv, err := NewServer(svc, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := srv.view(block)
+	if view.ReceiptHeader == nil || view.ReceiptHeader.NameUrdu != "النور اسکول" || view.ReceiptHeader.Footer != "Thank you" {
+		t.Fatalf("view header = %+v", view.ReceiptHeader)
 	}
 }

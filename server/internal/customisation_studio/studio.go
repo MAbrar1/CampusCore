@@ -50,6 +50,12 @@ const (
 	LateFeeOneTime = "one_time"
 	LateFeeWeekly  = "weekly"
 	LateFeeMonthly = "monthly"
+
+	// MaxSequence caps one numbering sequence so a printed number stays within
+	// the admission number limit and formatting cannot grow without bound.
+	MaxSequence = 999999999
+	// MaxAdmissionNumberLength matches the student admission number limit.
+	MaxAdmissionNumberLength = 40
 )
 
 // NumberingKinds is the canonical order of document numbering formats.
@@ -669,8 +675,12 @@ func validateConfigInput(in ConfigInput) (Config, error) {
 		if err := validateNumberingPattern(pattern); err != nil {
 			return Config{}, fmt.Errorf("%w: %s numbering: %s", ErrInvalid, kind, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 		}
-		if item.NextNumber < 1 || item.NextNumber > 999999999 {
-			return Config{}, fmt.Errorf("%w: %s next number must be between 1 and 999999999", ErrInvalid, kind)
+		if kind == NumberingAdmission &&
+			utf8.RuneCountInString(numberingExample(pattern, 2026, MaxSequence)) > MaxAdmissionNumberLength {
+			return Config{}, fmt.Errorf("%w: admission numbering must give numbers of %d characters or fewer", ErrInvalid, MaxAdmissionNumberLength)
+		}
+		if item.NextNumber < 1 || item.NextNumber > MaxSequence {
+			return Config{}, fmt.Errorf("%w: %s next number must be between 1 and %d", ErrInvalid, kind, MaxSequence)
 		}
 		cfg.Numbering[kind] = NumberingRule{Pattern: pattern, NextNumber: item.NextNumber}
 	}
@@ -771,6 +781,9 @@ func (s *Service) NextDocumentNumber(ctx context.Context, tenantID, branchID, ac
 			}
 			if rule.NextNumber < 1 {
 				rule.NextNumber = 1
+			}
+			if rule.NextNumber > MaxSequence {
+				return false, fmt.Errorf("%w: %s numbering sequence is full", ErrInvalid, kind)
 			}
 			number = numberingExample(rule.Pattern, now.Year(), rule.NextNumber)
 			rule.NextNumber++

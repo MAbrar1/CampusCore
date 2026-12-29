@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 import 'package:cryptography/cryptography.dart';
 
+import 'receipt_document.dart';
+
 /// A signed receipt number block as the server issued it.
 class SignedReceiptBlock {
   const SignedReceiptBlock({
@@ -20,6 +22,8 @@ class SignedReceiptBlock {
     required this.issuedAt,
     required this.publicKey,
     this.numberPattern = '',
+    this.receiptHeader = const ReceiptHeaderOverride(),
+    this.receiptHeaderPresent = false,
   });
 
   final String blockId;
@@ -40,6 +44,12 @@ class SignedReceiptBlock {
   /// Saved T-19 receipt pattern sent with the block, for example
   /// RCP-{year}-{seq}. Empty keeps the plain numeric number.
   final String numberPattern;
+
+  /// Saved T-19 receipt header sent with the block. Empty keeps the letterhead.
+  final ReceiptHeaderOverride receiptHeader;
+
+  /// True when the server sent a receiptHeader field with the block.
+  final bool receiptHeaderPresent;
 
   /// The exact bytes the server signed. The server builds the same string in
   /// `receiptblock.Payload`, so both sides must change together.
@@ -243,6 +253,27 @@ class ReceiptBlockBootstrap {
         <Object?>[entry.key, entry.value, now],
       );
     }
+    if (block.receiptHeaderPresent) {
+      final headerKey = 'receipt_block.receipt_header.${block.branchId}';
+      if (block.receiptHeader.isEmpty) {
+        _execute('DELETE FROM workspace_meta WHERE key = ?', <Object?>[headerKey]);
+      } else {
+        _execute(
+          'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?) '
+          'ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+          <Object?>[
+            headerKey,
+            jsonEncode(<String, String>{
+              'nameLatin': block.receiptHeader.nameLatin,
+              'nameUrdu': block.receiptHeader.nameUrdu,
+              'address': block.receiptHeader.address,
+              'footer': block.receiptHeader.footer,
+            }),
+            now,
+          ],
+        );
+      }
+    }
   }
 
   /// Reads the response and refuses anything that is not a full block for this
@@ -269,6 +300,16 @@ class ReceiptBlockBootstrap {
     final last = (json['lastNumber'] as num?)?.toInt() ?? 0;
     final issuedAt = DateTime.tryParse(text('issuedAt'));
     final numberPattern = text('numberPattern');
+    final rawHeader = json['receiptHeader'];
+    final receiptHeaderPresent = rawHeader is Map;
+    final receiptHeader = rawHeader is Map
+        ? ReceiptHeaderOverride(
+            nameLatin: '${rawHeader['nameLatin'] ?? ''}'.trim(),
+            nameUrdu: '${rawHeader['nameUrdu'] ?? ''}'.trim(),
+            address: '${rawHeader['address'] ?? ''}'.trim(),
+            footer: '${rawHeader['footer'] ?? ''}'.trim(),
+          )
+        : const ReceiptHeaderOverride();
     final Uint8List signature;
     final Uint8List publicKey;
     try {
@@ -312,6 +353,8 @@ class ReceiptBlockBootstrap {
       issuedAt: issuedAt.toUtc(),
       publicKey: publicKey,
       numberPattern: numberPattern,
+      receiptHeader: receiptHeader,
+      receiptHeaderPresent: receiptHeaderPresent,
     );
     final ok = await Ed25519().verify(
       utf8.encode(block.signedMessage),

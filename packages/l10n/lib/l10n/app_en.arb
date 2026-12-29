@@ -1162,6 +1162,7 @@
   "@setupNumberingHelp": {"placeholders": {"year": {"type": "String"}, "seq": {"type": "String"}}},
   "setupNumberingInvalid": "Each pattern needs {seq} once and no other braces.",
   "@setupNumberingInvalid": {"placeholders": {"seq": {"type": "String"}}},
+  "setupAdmissionNumberTooLong": "Admission numbers must be 40 characters or fewer.",
   "setupLateFeeTitle": "Late-fee rule",
   "setupLateFeeEnabled": "Charge a late fee",
   "setupLateFeeGrace": "Grace days",

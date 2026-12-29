@@ -7847,6 +7847,8 @@ components:
         firstNumber: { type: integer, minimum: 1 }
         lastNumber: { type: integer, minimum: 1 }
         numberPattern: { type: string, description: 'Saved T-19 receipt pattern for printed numbers' }
+        receiptHeader:
+          $ref: '#/components/schemas/SetupReceiptHeader'
         keyId: { type: string }
         algorithm: { type: string, enum: [ed25519, hmac-sha256] }
         signature:

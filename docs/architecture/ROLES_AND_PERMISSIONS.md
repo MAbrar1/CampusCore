@@ -234,12 +234,12 @@ Go-live cut-over is refused with `gates_incomplete` until every gate is green or
 
 ## Setup readiness permissions
 
-The T-19 readiness meter uses the tenant settings permissions. Reading the meter needs `settings.read`; changing a step (done, skipped or open again) needs `settings.write`. The route is branch-scoped.
+The T-19 readiness meter uses the tenant settings permissions. Reading the meter needs `settings.read`; changing a step (done, skipped or open again) or saving the setup configuration (numbering patterns, late-fee rule and receipt header) needs `settings.write`. The route is branch-scoped.
 
 | Permission | Meaning | Default holders |
 |---|---|---|
-| `settings.read` | Read tenant branding and the T-19 guided setup readiness meter | tenant_admin through `*`; branch_manager |
-| `settings.write` | Publish or roll back tenant branding, and mark setup steps done, skipped or open again | tenant_admin through `*` |
+| `settings.read` | Read tenant branding, the T-19 guided setup readiness meter and its saved configuration | tenant_admin through `*`; branch_manager |
+| `settings.write` | Publish or roll back tenant branding, mark setup steps done, skipped or open again, and save the numbering patterns, late-fee rule and receipt header | tenant_admin through `*` |
 
 ## Rules
 

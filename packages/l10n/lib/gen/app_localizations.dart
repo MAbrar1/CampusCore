@@ -6018,6 +6018,12 @@ abstract class AppLocalizations {
   /// **'Each pattern needs {seq} once and no other braces.'**
   String setupNumberingInvalid(String seq);
 
+  /// No description provided for @setupAdmissionNumberTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission numbers must be 40 characters or fewer.'**
+  String get setupAdmissionNumberTooLong;
+
   /// No description provided for @setupLateFeeTitle.
   ///
   /// In en, this message translates to:

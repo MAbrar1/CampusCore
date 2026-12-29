@@ -252,6 +252,10 @@ class _SetupReadinessScreenState extends State<SetupReadinessScreen> {
         _validationError(_l10n.setupNumberingInvalid(_ltr('{seq}')));
         return;
       }
+      if (kind == 'admission' && !setupAdmissionPatternFits(pattern)) {
+        _validationError(_l10n.setupAdmissionNumberTooLong);
+        return;
+      }
       formats.add(
         SetupNumberingFormat(
           kind: kind,

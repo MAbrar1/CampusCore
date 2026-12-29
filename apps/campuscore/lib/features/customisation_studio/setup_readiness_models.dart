@@ -120,6 +120,16 @@ String setupNumberingExample(
   return trimmed.replaceAll('{year}', y).replaceAll('{seq}', seq);
 }
 
+/// True when an admission pattern with the largest allowed sequence still fits
+/// the 40-character admission number limit.
+bool setupAdmissionPatternFits(String pattern) {
+  final longest = pattern
+      .trim()
+      .replaceAll('{year}', '0000')
+      .replaceAll('{seq}', '999999999');
+  return longest.length <= 40;
+}
+
 class SetupLateFeeRule {
   const SetupLateFeeRule({
     this.enabled = false,

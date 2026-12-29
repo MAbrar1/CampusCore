@@ -3319,6 +3319,10 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get setupAdmissionNumberTooLong =>
+      'داخلہ نمبر 40 حروف یا اس سے کم ہونے چاہئیں۔';
+
+  @override
   String get setupLateFeeTitle => 'تاخیر فیس کا اصول';
 
   @override

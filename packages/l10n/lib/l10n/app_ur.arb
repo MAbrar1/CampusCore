@@ -1004,6 +1004,7 @@
   "setupNumberingExample": "زندہ مثال: {example}",
   "setupNumberingHelp": "سال کے لیے {year} اور نمبر کے لیے {seq} استعمال کریں۔",
   "setupNumberingInvalid": "ہر فارمیٹ میں {seq} ایک بار ہونا چاہیے اور کوئی اور بریکٹ نہیں۔",
+  "setupAdmissionNumberTooLong": "داخلہ نمبر 40 حروف یا اس سے کم ہونے چاہئیں۔",
   "setupLateFeeTitle": "تاخیر فیس کا اصول",
   "setupLateFeeEnabled": "تاخیر فیس لیں",
   "setupLateFeeGrace": "رعایتی دن",
