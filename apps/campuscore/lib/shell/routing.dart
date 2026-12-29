@@ -58,6 +58,7 @@ import '../features/lifecycle/lifecycle_screen.dart';
 import '../features/multi-branch/multi_branch_repository.dart';
 import '../features/multi-branch/multi_branch_screen.dart';
 import '../features/ai/ai_screen.dart';
+import '../features/copilot/copilot_screen.dart';
 import '../features/public/public_repository.dart';
 import '../features/public/public_screen.dart';
 import '../features/safety/safety_repository.dart';
@@ -103,6 +104,7 @@ abstract final class CampusCorePaths {
   static const principal = '/principal';
   static const public = '/public';
   static const ai = '/ai';
+  static const copilot = '/copilot';
   static const lifecycle = '/lifecycle';
   static const multiBranch = '/multi-branch';
   static const hostel = '/hostel';
@@ -141,6 +143,7 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.principal: ShellPermission.principalRead,
   CampusCorePaths.public: ShellPermission.publicRead,
   CampusCorePaths.ai: ShellPermission.aiRead,
+  CampusCorePaths.copilot: ShellPermission.aiRead,
   CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
   CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
   CampusCorePaths.hostel: ShellPermission.hostelRead,
@@ -290,6 +293,12 @@ List<ShellDestination> _destinations() => [
     label: (l10n) => l10n.navAi,
     icon: Icons.auto_awesome_outlined,
     selectedIcon: Icons.auto_awesome,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.copilot,
+    label: (l10n) => l10n.navCopilot,
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
   ),
   ShellDestination(
     path: CampusCorePaths.lifecycle,
@@ -740,6 +749,10 @@ GoRouter campusCoreRouter({
                     canUse: permissions.allows(ShellPermission.aiUse),
                     canReview: permissions.allows(ShellPermission.aiReview),
                     canManage: permissions.allows(ShellPermission.aiManage),
+                  ),
+                  CampusCorePaths.copilot => CopilotScreen(
+                    repository: aiRepo,
+                    canAsk: permissions.allows(ShellPermission.aiUse),
                   ),
                   CampusCorePaths.lifecycle => LifecycleScreen(
                     repository: lifecycleRepo,

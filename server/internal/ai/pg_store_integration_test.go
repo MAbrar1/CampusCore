@@ -131,6 +131,26 @@ func TestPostgresAIPersistenceReplayBudgetAndRLS(t *testing.T) {
 		t.Fatal("monthly cap must refuse the next call")
 	}
 
+	// Copilot threads persist messages and stay branch scoped.
+	thread, err := store.SaveThreadTurn(ctx, tenant, branch, "teacher-pg", "", "Class question", []Message{
+		{ID: newID(), Role: "user", Body: map[string]any{"text": "How many students?"}, At: now.Format(time.RFC3339)},
+		{ID: newID(), Role: "assistant", Body: map[string]any{"answer": map[string]any{"metric": "student_count"}}, At: now.Format(time.RFC3339)},
+	})
+	if err != nil || len(thread.Messages) != 2 || thread.ID == "" {
+		t.Fatalf("save thread: %+v %v", thread, err)
+	}
+	threads, err := store.ListThreads(ctx, tenant, branch)
+	if err != nil || len(threads) != 1 || threads[0].ID != thread.ID {
+		t.Fatalf("list threads: %+v %v", threads, err)
+	}
+	loadedThread, err := store.LoadThread(ctx, tenant, branch, thread.ID)
+	if err != nil || len(loadedThread.Messages) != 2 || loadedThread.Messages[0].Role != "user" {
+		t.Fatalf("load thread: %+v %v", loadedThread, err)
+	}
+	if otherThreads, err := store.ListThreads(ctx, tenant, otherBranch); err != nil || len(otherThreads) != 0 {
+		t.Fatalf("other branch threads: %+v %v", otherThreads, err)
+	}
+
 	// Optimistic version conflict is reported, not overwritten.
 	stale, err := store.LoadConfig(ctx, tenant, branch)
 	if err != nil {

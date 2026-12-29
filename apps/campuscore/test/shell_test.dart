@@ -1,6 +1,7 @@
 import 'package:campuscore_app/app.dart';
 import 'package:campuscore_app/features/ai/ai_models.dart';
 import 'package:campuscore_app/features/ai/ai_repository.dart';
+import 'package:campuscore_app/features/copilot/copilot_models.dart';
 import 'package:campuscore_app/features/library/library_models.dart';
 import 'package:campuscore_app/features/lifecycle/lifecycle_models.dart';
 import 'package:campuscore_app/features/lifecycle/lifecycle_repository.dart';
@@ -117,6 +118,16 @@ class _EmptyAiSource implements AiDataSource {
 
   @override
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
+
+  @override
+  Future<List<CopilotThread>> loadCopilotThreads() async => const <CopilotThread>[];
+
+  @override
+  Future<CopilotThread> loadCopilotThread(String threadId) async => const CopilotThread();
+
+  @override
+  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async =>
+      const CopilotAskResult();
 }
 
 Future<void> _pump(

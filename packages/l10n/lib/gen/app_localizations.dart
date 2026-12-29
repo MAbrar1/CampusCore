@@ -290,6 +290,12 @@ abstract class AppLocalizations {
   /// **'AI Assistants'**
   String get navAi;
 
+  /// No description provided for @navCopilot.
+  ///
+  /// In en, this message translates to:
+  /// **'Copilot'**
+  String get navCopilot;
+
   /// No description provided for @navParent.
   ///
   /// In en, this message translates to:

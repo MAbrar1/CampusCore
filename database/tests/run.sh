@@ -29,6 +29,7 @@ sql_tests=(
   principal_tests.sql
   public_tests.sql
   ai_tests.sql
+  ai_copilot_tests.sql
   lifecycle_tests.sql
   rls_grants_tests.sql
   cost_tests.sql

@@ -47,6 +47,9 @@ func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/ai/skills", s.upsertSkill)
 	mux.HandleFunc("POST /v1/ai/gateway/invoke", s.invoke)
 	mux.HandleFunc("POST /v1/ai/semantic/query", s.semanticQuery)
+	mux.HandleFunc("GET /v1/ai/threads", s.copilotThreads)
+	mux.HandleFunc("GET /v1/ai/threads/{threadId}", s.copilotThread)
+	mux.HandleFunc("POST /v1/ai/copilot/ask", s.copilotAsk)
 	mux.HandleFunc("POST /v1/ai/drafts/{draftId}/review", s.reviewDraft)
 }
 
@@ -82,6 +85,8 @@ func semanticRefusalCode(err error) string {
 		return "invalid_scope"
 	case errors.Is(err, semantic.ErrNoDatabase):
 		return "semantic_unavailable"
+	case errors.Is(err, semantic.ErrUnsupportedQuestion):
+		return "unsupported_question"
 	default:
 		return "internal_error"
 	}
@@ -91,7 +96,7 @@ func semanticStatus(code string) int {
 	switch code {
 	case "permission_denied", "tenant_scope", "out_of_scope":
 		return http.StatusForbidden
-	case "unknown_metric", "unknown_filter", "refused_value", "invalid_filter", "invalid_limit", "invalid_scope":
+	case "unknown_metric", "unknown_filter", "refused_value", "invalid_filter", "invalid_limit", "invalid_scope", "unsupported_question":
 		return http.StatusBadRequest
 	case "semantic_unavailable":
 		return http.StatusServiceUnavailable
@@ -221,6 +226,8 @@ func (s *Server) failSemantic(w http.ResponseWriter, err error) {
 		detail = "The server scope is not valid."
 	case "semantic_unavailable":
 		detail = "The semantic query service is not configured on this server."
+	case "unsupported_question":
+		detail = "The question is not covered by an approved metric. Try asking about students, attendance or fee totals."
 	default:
 		if s.log != nil {
 			s.log.Error("ai semantic route failure", "kind", fmt.Sprintf("%T", err))

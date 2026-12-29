@@ -107,6 +107,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navAi => 'AI Assistants';
 
   @override
+  String get navCopilot => 'Copilot';
+
+  @override
   String get navParent => 'Parent app';
 
   @override

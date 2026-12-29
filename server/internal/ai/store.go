@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -20,11 +21,12 @@ type MemoryStore struct {
 }
 
 type memoryBranch struct {
-	state  State
-	drafts map[string]Draft
-	usage  []UsageEntry
-	ops    map[string]OperationRecord
-	audit  []AuditEvent
+	state   State
+	drafts  map[string]Draft
+	usage   []UsageEntry
+	ops     map[string]OperationRecord
+	audit   []AuditEvent
+	threads map[string]Thread
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -65,8 +67,9 @@ func (m *MemoryStore) branch(key string, create bool) *memoryBranch {
 		return nil
 	}
 	b := &memoryBranch{
-		drafts: make(map[string]Draft),
-		ops:    make(map[string]OperationRecord),
+		drafts:  make(map[string]Draft),
+		ops:     make(map[string]OperationRecord),
+		threads: make(map[string]Thread),
 	}
 	m.branches[key] = b
 	return b
@@ -163,6 +166,102 @@ func (m *MemoryStore) AppendAudit(_ context.Context, tenantID, branchID string, 
 	b := m.branch(branchKey(tenantID, branchID), true)
 	b.audit = append(b.audit, event)
 	return nil
+}
+
+func cloneThread(thread Thread) Thread {
+	raw, _ := json.Marshal(thread)
+	var out Thread
+	_ = json.Unmarshal(raw, &out)
+	if out.Messages == nil {
+		out.Messages = []Message{}
+	}
+	return out
+}
+
+func (m *MemoryStore) ListThreads(_ context.Context, tenantID, branchID string) ([]Thread, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	b := m.branch(branchKey(tenantID, branchID), false)
+	if b == nil {
+		return []Thread{}, nil
+	}
+	out := make([]Thread, 0, len(b.threads))
+	for _, thread := range b.threads {
+		copy := cloneThread(thread)
+		copy.Messages = nil
+		out = append(out, copy)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].UpdatedAt > out[j].UpdatedAt })
+	return out, nil
+}
+
+func (m *MemoryStore) LoadThread(_ context.Context, tenantID, branchID, threadID string) (Thread, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	b := m.branch(branchKey(tenantID, branchID), false)
+	if b == nil {
+		return Thread{}, ErrNotFound
+	}
+	thread, ok := b.threads[threadID]
+	if !ok {
+		return Thread{}, ErrNotFound
+	}
+	return cloneThread(thread), nil
+}
+
+func (m *MemoryStore) SaveThreadTurn(_ context.Context, tenantID, branchID, actor, threadID, title string, messages []Message) (Thread, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := branchKey(tenantID, branchID)
+	b := m.branch(key, false)
+	now := time.Now().UTC()
+	if len(messages) > 0 {
+		if parsed, err := time.Parse(time.RFC3339, messages[len(messages)-1].At); err == nil {
+			now = parsed
+		}
+	}
+	at := now.Format(time.RFC3339)
+	var thread Thread
+	if id := strings.TrimSpace(threadID); id != "" {
+		if b == nil {
+			return Thread{}, ErrNotFound
+		}
+		existing, ok := b.threads[id]
+		if !ok {
+			return Thread{}, ErrNotFound
+		}
+		thread = cloneThread(existing)
+	} else {
+		if b == nil {
+			b = m.branch(key, true)
+		}
+		cleanTitle := strings.TrimSpace(title)
+		if cleanTitle == "" {
+			cleanTitle = "Copilot chat"
+		}
+		thread = Thread{
+			ID: newID(), Title: cleanTitle, CreatedBy: strings.TrimSpace(actor),
+			CreatedAt: at, UpdatedAt: at, Messages: []Message{},
+		}
+	}
+	for _, message := range messages {
+		if strings.TrimSpace(message.ID) == "" {
+			message.ID = newID()
+		}
+		if strings.TrimSpace(message.At) == "" {
+			message.At = at
+		}
+		raw, _ := json.Marshal(message)
+		var copy Message
+		_ = json.Unmarshal(raw, &copy)
+		if copy.Body == nil {
+			copy.Body = map[string]any{}
+		}
+		thread.Messages = append(thread.Messages, copy)
+	}
+	thread.UpdatedAt = at
+	b.threads[thread.ID] = cloneThread(thread)
+	return cloneThread(thread), nil
 }
 
 func (m *MemoryStore) MonthlySpend(_ context.Context, tenantID, branchID, month, skill, actorID string) (int64, int64, int64, error) {
@@ -721,6 +820,191 @@ func (s *PostgresStore) AppendAudit(ctx context.Context, tenantID, branchID stri
 		return err
 	}
 	return tx.Commit()
+}
+
+const threadColumns = `id::text, title, created_by, created_at, updated_at`
+
+func scanThread(scan func(dest ...any) error) (Thread, error) {
+	var thread Thread
+	var createdAt, updatedAt time.Time
+	if err := scan(&thread.ID, &thread.Title, &thread.CreatedBy, &createdAt, &updatedAt); err != nil {
+		return Thread{}, err
+	}
+	thread.CreatedAt = createdAt.UTC().Format(time.RFC3339)
+	thread.UpdatedAt = updatedAt.UTC().Format(time.RFC3339)
+	return thread, nil
+}
+
+func loadThreadTx(ctx context.Context, tx *sql.Tx, tenant, branch, threadID string) (Thread, error) {
+	thread, err := scanThread(tx.QueryRowContext(ctx, `
+		SELECT `+threadColumns+` FROM school.ai_threads
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
+		tenant, branch, threadID).Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Thread{}, ErrNotFound
+	}
+	if err != nil {
+		return Thread{}, err
+	}
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id::text, role, body, created_at FROM school.ai_messages
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND thread_id = $3::uuid
+		ORDER BY created_at, id`, tenant, branch, threadID)
+	if err != nil {
+		return Thread{}, err
+	}
+	defer func() { _ = rows.Close() }()
+	thread.Messages = []Message{}
+	for rows.Next() {
+		var message Message
+		var body []byte
+		var at time.Time
+		if err := rows.Scan(&message.ID, &message.Role, &body, &at); err != nil {
+			return Thread{}, err
+		}
+		_ = json.Unmarshal(body, &message.Body)
+		if message.Body == nil {
+			message.Body = map[string]any{}
+		}
+		message.At = at.UTC().Format(time.RFC3339)
+		thread.Messages = append(thread.Messages, message)
+	}
+	if err := rows.Err(); err != nil {
+		return Thread{}, err
+	}
+	return thread, nil
+}
+
+func (s *PostgresStore) ListThreads(ctx context.Context, tenantID, branchID string) ([]Thread, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
+		return nil, err
+	}
+	rows, err := tx.QueryContext(ctx, `
+		SELECT `+threadColumns+` FROM school.ai_threads
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid
+		ORDER BY updated_at DESC`, tenantID, branchID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	threads := []Thread{}
+	for rows.Next() {
+		thread, err := scanThread(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		threads = append(threads, thread)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return threads, nil
+}
+
+func (s *PostgresStore) LoadThread(ctx context.Context, tenantID, branchID, threadID string) (Thread, error) {
+	if err := s.ready(); err != nil {
+		return Thread{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return Thread{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
+		return Thread{}, err
+	}
+	return loadThreadTx(ctx, tx, tenantID, branchID, threadID)
+}
+
+func (s *PostgresStore) SaveThreadTurn(ctx context.Context, tenantID, branchID, actor, threadID, title string, messages []Message) (Thread, error) {
+	if err := s.ready(); err != nil {
+		return Thread{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Thread{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
+		return Thread{}, err
+	}
+	if err := lockAIBranch(ctx, tx, tenantID, branchID); err != nil {
+		return Thread{}, err
+	}
+	now := time.Now().UTC()
+	if len(messages) > 0 {
+		if parsed, err := time.Parse(time.RFC3339, messages[len(messages)-1].At); err == nil {
+			now = parsed
+		}
+	}
+	id := strings.TrimSpace(threadID)
+	if id != "" {
+		var exists int
+		if err := tx.QueryRowContext(ctx, `
+			SELECT 1 FROM school.ai_threads
+			WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
+			tenantID, branchID, id).Scan(&exists); errors.Is(err, sql.ErrNoRows) {
+			return Thread{}, ErrNotFound
+		} else if err != nil {
+			return Thread{}, err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE school.ai_threads SET updated_at = $4
+			WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid`,
+			tenantID, branchID, id, now); err != nil {
+			return Thread{}, err
+		}
+	} else {
+		id = newID()
+		cleanTitle := strings.TrimSpace(title)
+		if cleanTitle == "" {
+			cleanTitle = "Copilot chat"
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO school.ai_threads
+			  (tenant_id, branch_id, id, title, created_by, created_at, updated_at)
+			VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6::timestamptz, $6::timestamptz)`,
+			tenantID, branchID, id, cleanTitle, strings.TrimSpace(actor), now); err != nil {
+			return Thread{}, err
+		}
+	}
+	for _, message := range messages {
+		msgID := strings.TrimSpace(message.ID)
+		if msgID == "" {
+			msgID = newID()
+		}
+		at := now
+		if parsed, err := time.Parse(time.RFC3339, message.At); err == nil {
+			at = parsed
+		}
+		body, err := json.Marshal(message.Body)
+		if err != nil {
+			return Thread{}, err
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO school.ai_messages
+			  (tenant_id, branch_id, thread_id, id, role, body, created_at)
+			VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6::jsonb, $7::timestamptz)`,
+			tenantID, branchID, id, msgID, message.Role, body, at); err != nil {
+			return Thread{}, err
+		}
+	}
+	thread, err := loadThreadTx(ctx, tx, tenantID, branchID, id)
+	if err != nil {
+		return Thread{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Thread{}, err
+	}
+	return thread, nil
 }
 
 func (s *PostgresStore) CommitInvoke(ctx context.Context, tenantID, branchID string, req InvokeCommit) (InvokeResult, error) {

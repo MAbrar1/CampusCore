@@ -32,6 +32,7 @@
   "navLifecycle": "Lifecycle",
   "navMultiBranch": "Multi-branch",
   "navAi": "AI Assistants",
+  "navCopilot": "Copilot",
   "navParent": "Parent app",
   "navSettings": "Settings",
   "actionSave": "Save",

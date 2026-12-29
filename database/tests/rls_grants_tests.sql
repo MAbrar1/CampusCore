@@ -78,7 +78,7 @@ BEGIN
         WHEN t.table_name = 'parent_activation_codes' THEN 'SELECT,UPDATE'
         WHEN t.table_name IN (
           'admission_families', 'admission_scores', 'admission_stage_events',
-          'ai_audit', 'ai_operations', 'ai_usage', 'attendance_events',
+          'ai_audit', 'ai_messages', 'ai_operations', 'ai_usage', 'attendance_events',
           'brand_activations', 'brand_versions', 'cash_expense_decisions',
           'cash_expense_photos', 'cash_expenses', 'cash_handover_receipts',
           'cash_handovers', 'consent_records', 'fee_ledger_entries',
