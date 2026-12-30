@@ -46,7 +46,7 @@ SELECT pg_temp.expect_fail('owner draw operation cannot be deleted', $$DELETE FR
 INSERT INTO school.owner_draws(tenant_id,branch_id,owner_user_id,direction,amount_minor,currency,purpose,approved_by,vault_ref,idempotency_key)
 VALUES ('00000000-0000-0000-0000-00000000e0a1','00000000-0000-0000-0000-00000000d0a1','00000000-0000-0000-0000-0000000000f1','draw',20000000,'PKR','Owner draw','00000000-0000-0000-0000-0000000000f2','00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000c1');
 SELECT pg_temp.expect_eq('owner draw visible in its branch', (SELECT count(*) FROM school.owner_draws), 1);
-SELECT pg_temp.expect_fail('owner draw cannot be approved by the owner', $$INSERT INTO school.owner_draws(tenant_id,branch_id,owner_user_id,direction,amount_minor,currency,purpose,approved_by,vault_ref,idempotency_key) VALUES ('00000000-0000-0000-0000-00000000e0a1','00000000-0000-0000-0000-00000000d0a1','00000000-0000-0000-0000-0000000000f1','draw',100,'PKR','Bad','00000000-0000-0000-0000-00000000a0f1','00000000-0000-0000-0000-0000000000b2','od-bad')$$);
+SELECT pg_temp.expect_fail('owner draw cannot be approved by the owner', $$INSERT INTO school.owner_draws(tenant_id,branch_id,owner_user_id,direction,amount_minor,currency,purpose,approved_by,vault_ref,idempotency_key) VALUES ('00000000-0000-0000-0000-00000000e0a1','00000000-0000-0000-0000-00000000d0a1','00000000-0000-0000-0000-0000000000f1','draw',100,'PKR','Bad','00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-0000000000b2','od-bad')$$);
 SELECT pg_temp.expect_fail('owner draw cannot be edited', $$UPDATE school.owner_draws SET amount_minor=1$$);
 
 -- A user without owner_draw permissions sees no requests or draws.
