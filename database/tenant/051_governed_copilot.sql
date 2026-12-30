@@ -154,7 +154,7 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE school.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE school.%I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format('CREATE POLICY copilot_scope ON school.%I USING (current_setting(''app.tenant_admin'', true) = ''true'' OR branch_id = ANY(string_to_array(NULLIF(current_setting(''app.branch_ids'', true), ''''), '','')::uuid[]))', t);
+    EXECUTE format('CREATE POLICY copilot_scope ON school.%I USING (tenant_id = NULLIF(current_setting(''app.tenant_id'', true), '''')::uuid AND (current_setting(''app.tenant_admin'', true) = ''true'' OR branch_id = ANY(string_to_array(NULLIF(current_setting(''app.branch_ids'', true), ''''), '','')::uuid[]))) WITH CHECK (tenant_id = NULLIF(current_setting(''app.tenant_id'', true), '''')::uuid AND (current_setting(''app.tenant_admin'', true) = ''true'' OR branch_id = ANY(string_to_array(NULLIF(current_setting(''app.branch_ids'', true), ''''), '','')::uuid[])))', t);
   END LOOP;
 END $$;
 
