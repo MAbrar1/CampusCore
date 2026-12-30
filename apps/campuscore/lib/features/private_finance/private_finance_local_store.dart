@@ -65,7 +65,8 @@ abstract interface class PrivateExportStore {
 }
 
 class MemoryPrivateExportStore implements PrivateExportStore {
-  final Map<String, Map<String, Object?>> files = <String, Map<String, Object?>>{};
+  final Map<String, Map<String, Object?>> files =
+      <String, Map<String, Object?>>{};
 
   @override
   Future<String> save(PasswordExport export) async {
@@ -80,6 +81,23 @@ class MemoryPrivateExportStore implements PrivateExportStore {
   }
 }
 
+String _safeExportName(String fileName) {
+  final trimmed = fileName.trim();
+  if (trimmed.isEmpty ||
+      trimmed == '.' ||
+      trimmed == '..' ||
+      trimmed.contains('/') ||
+      trimmed.contains('\\') ||
+      RegExp(r'[\x00-\x1f]').hasMatch(trimmed)) {
+    throw ArgumentError.value(
+      fileName,
+      'fileName',
+      'Export file name must be a plain file name.',
+    );
+  }
+  return trimmed;
+}
+
 class FilePrivateExportStore implements PrivateExportStore {
   FilePrivateExportStore(this.directory);
 
@@ -87,18 +105,22 @@ class FilePrivateExportStore implements PrivateExportStore {
 
   @override
   Future<String> save(PasswordExport export) async {
+    final name = _safeExportName(export.fileName);
     await directory.create(recursive: true);
-    final file = File('${directory.path}/${export.fileName}');
+    final file = File('${directory.path}/$name');
     await file.writeAsString(jsonEncode(export.toJson()), flush: true);
     return file.path;
   }
 
   @override
   Future<PasswordExport?> read(String fileName) async {
-    final file = File('${directory.path}/$fileName');
+    final name = _safeExportName(fileName);
+    final file = File('${directory.path}/$name');
     if (!await file.exists()) return null;
     final decoded = jsonDecode(await file.readAsString());
-    return decoded is Map ? PasswordExport.fromJson(Map<String, Object?>.from(decoded)) : null;
+    return decoded is Map
+        ? PasswordExport.fromJson(Map<String, Object?>.from(decoded))
+        : null;
   }
 }
 

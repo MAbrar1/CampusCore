@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import '../copilot/copilot_models.dart';
 import 'ai_models.dart';
@@ -19,20 +20,52 @@ class AiRepositoryException implements Exception {
 }
 
 const Set<String> _ruleCodes = <String>{
-  'ai_disabled', 'skill_not_found', 'skill_disabled', 'role_not_allowed', 'provider_unavailable',
-  'budget_exceeded', 'skill_budget_exceeded', 'user_budget_exceeded', 'already_reviewed',
-  'operation_conflict', 'state_conflict', 'invalid_request', 'not_found',
+  'ai_disabled',
+  'skill_not_found',
+  'skill_disabled',
+  'role_not_allowed',
+  'provider_unavailable',
+  'budget_exceeded',
+  'skill_budget_exceeded',
+  'user_budget_exceeded',
+  'already_reviewed',
+  'operation_conflict',
+  'state_conflict',
+  'invalid_request',
+  'not_found',
+  'plan_already_decided',
+  'needs_asker_approval',
+  'agent_forbidden',
+  'skill_scope',
+  'permission_denied',
+  'branch_scope',
+  'forbidden_action',
+  'invalid_scope',
 };
 
 abstract interface class AiDataSource {
   Future<AiOverview> loadOverview();
 
   /// Runs one AI command. The HTTP source maps [kind] to its API path.
-  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload);
+  Future<Map<String, Object?>> execute(
+    String kind,
+    Map<String, Object?> payload,
+  );
 
-  Future<List<CopilotThread>> loadCopilotThreads();
-  Future<CopilotThread> loadCopilotThread(String threadId);
-  Future<CopilotAskResult> askCopilot({required String threadId, required String question});
+  Future<CopilotOverview> loadCopilotOverview();
+  Future<CopilotThreadView> loadCopilotThread(String threadId);
+  Future<CopilotAskResult> askCopilot({
+    required String question,
+    String threadId = '',
+    String skill = '',
+    String language = '',
+  });
+  Future<CopilotActionPlan> decideCopilotPlan({
+    required String planId,
+    required String decision,
+  });
+  Future<CopilotActionPlan> undoPlan(String planId);
+  Future<CopilotSkill> saveCopilotSkill(CopilotSkill skill);
 }
 
 const Map<String, String> _commandPaths = <String, String>{
@@ -47,24 +80,46 @@ class UnavailableAiDataSource implements AiDataSource {
   const UnavailableAiDataSource();
 
   Never _unavailable() => throw const AiRepositoryException(
-        'unavailable',
-        'The AI service is not connected. Check the server address and try again.',
-      );
+    'unavailable',
+    'The AI service is not connected. Check the server address and try again.',
+  );
 
   @override
   Future<AiOverview> loadOverview() async => _unavailable();
 
   @override
-  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => _unavailable();
+  Future<Map<String, Object?>> execute(
+    String kind,
+    Map<String, Object?> payload,
+  ) async => _unavailable();
 
   @override
-  Future<List<CopilotThread>> loadCopilotThreads() async => _unavailable();
+  Future<CopilotOverview> loadCopilotOverview() async => _unavailable();
 
   @override
-  Future<CopilotThread> loadCopilotThread(String threadId) async => _unavailable();
+  Future<CopilotThreadView> loadCopilotThread(String threadId) async =>
+      _unavailable();
 
   @override
-  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async => _unavailable();
+  Future<CopilotAskResult> askCopilot({
+    required String question,
+    String threadId = '',
+    String skill = '',
+    String language = '',
+  }) async => _unavailable();
+
+  @override
+  Future<CopilotActionPlan> decideCopilotPlan({
+    required String planId,
+    required String decision,
+  }) async => _unavailable();
+
+  @override
+  Future<CopilotActionPlan> undoPlan(String planId) async => _unavailable();
+
+  @override
+  Future<CopilotSkill> saveCopilotSkill(CopilotSkill skill) async =>
+      _unavailable();
 }
 
 class HttpAiDataSource implements AiDataSource {
@@ -74,8 +129,8 @@ class HttpAiDataSource implements AiDataSource {
     required String Function() token,
     HttpClient? client,
     this.timeout = const Duration(seconds: 15),
-  })  : _token = token,
-        _client = client ?? HttpClient();
+  }) : _token = token,
+       _client = client ?? HttpClient();
 
   final Uri baseUrl;
   final String branchId;
@@ -85,134 +140,241 @@ class HttpAiDataSource implements AiDataSource {
 
   @override
   Future<AiOverview> loadOverview() async {
-    final body = await _send('GET', '/v1/ai?branchId=${Uri.encodeQueryComponent(branchId)}');
+    final body = await _send(
+      'GET',
+      '/v1/ai?branchId=${Uri.encodeQueryComponent(branchId)}',
+    );
     return AiOverview.fromJson(body);
   }
 
   @override
-  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) {
+  Future<Map<String, Object?>> execute(
+    String kind,
+    Map<String, Object?> payload,
+  ) {
     final body = switch (kind) {
       'settings_update' => <String, Object?>{
-          'branchId': branchId,
-          'operationId': payload['operationId'] ?? '',
-          'killSwitch': payload['killSwitch'] == true,
-          'monthlyCapMinor': payload['monthlyCapMinor'] ?? 0,
-          'userMonthlyCapMinor': payload['userMonthlyCapMinor'] ?? 0,
-          'redactionRules': payload['redactionRules'] is List ? payload['redactionRules'] : const <Object?>[],
-        },
+        'branchId': branchId,
+        'operationId': payload['operationId'] ?? '',
+        'killSwitch': payload['killSwitch'] == true,
+        'monthlyCapMinor': payload['monthlyCapMinor'] ?? 0,
+        'userMonthlyCapMinor': payload['userMonthlyCapMinor'] ?? 0,
+        'redactionRules': payload['redactionRules'] is List
+            ? payload['redactionRules']
+            : const <Object?>[],
+      },
       'provider_upsert' => <String, Object?>{
-          'branchId': branchId,
-          'operationId': payload['operationId'] ?? '',
-          if ('${payload['id'] ?? ''}'.trim().isNotEmpty) 'id': '${payload['id']}'.trim(),
-          'name': payload['name'] ?? '',
-          'mode': payload['mode'] ?? 'local',
-          'adapter': payload['adapter'] ?? 'local-rules',
-          'model': payload['model'] ?? '',
-          'inputMinorPer1k': payload['inputMinorPer1k'] ?? 0,
-          'outputMinorPer1k': payload['outputMinorPer1k'] ?? 0,
-          'enabled': payload['enabled'] != false,
-        },
+        'branchId': branchId,
+        'operationId': payload['operationId'] ?? '',
+        if ('${payload['id'] ?? ''}'.trim().isNotEmpty)
+          'id': '${payload['id']}'.trim(),
+        'name': payload['name'] ?? '',
+        'mode': payload['mode'] ?? 'local',
+        'adapter': payload['adapter'] ?? 'local-rules',
+        'model': payload['model'] ?? '',
+        'inputMinorPer1k': payload['inputMinorPer1k'] ?? 0,
+        'outputMinorPer1k': payload['outputMinorPer1k'] ?? 0,
+        'enabled': payload['enabled'] != false,
+      },
       'skill_upsert' => <String, Object?>{
-          'branchId': branchId,
-          'operationId': payload['operationId'] ?? '',
-          'key': payload['key'] ?? '',
-          'name': payload['name'] ?? '',
-          'roles': payload['roles'] is List ? payload['roles'] : const <Object?>[],
-          'dataScopes': payload['dataScopes'] is List ? payload['dataScopes'] : const <Object?>[],
-          'providerId': payload['providerId'] ?? '',
-          'monthlyBudgetMinor': payload['monthlyBudgetMinor'] ?? 0,
-          'enabled': payload['enabled'] != false,
-        },
+        'branchId': branchId,
+        'operationId': payload['operationId'] ?? '',
+        'key': payload['key'] ?? '',
+        'name': payload['name'] ?? '',
+        'roles': payload['roles'] is List
+            ? payload['roles']
+            : const <Object?>[],
+        'dataScopes': payload['dataScopes'] is List
+            ? payload['dataScopes']
+            : const <Object?>[],
+        'providerId': payload['providerId'] ?? '',
+        'monthlyBudgetMinor': payload['monthlyBudgetMinor'] ?? 0,
+        'enabled': payload['enabled'] != false,
+      },
       'gateway_invoke' => <String, Object?>{
-          'branchId': branchId,
-          'operationId': payload['operationId'] ?? '',
-          'skill': payload['skill'] ?? '',
-          'prompt': payload['prompt'] ?? '',
-          'documents': payload['documents'] is List ? payload['documents'] : const <Object?>[],
-        },
+        'branchId': branchId,
+        'operationId': payload['operationId'] ?? '',
+        'skill': payload['skill'] ?? '',
+        'prompt': payload['prompt'] ?? '',
+        'documents': payload['documents'] is List
+            ? payload['documents']
+            : const <Object?>[],
+      },
       'draft_review' => <String, Object?>{
-          'branchId': branchId,
-          'operationId': payload['operationId'] ?? '',
-          'decision': payload['decision'] ?? '',
-          'note': payload['note'] ?? '',
-          'editedOutput': payload['editedOutput'] ?? '',
-        },
-      _ => throw AiRepositoryException('bad_command', 'The AI command type ($kind) is unknown.'),
+        'branchId': branchId,
+        'operationId': payload['operationId'] ?? '',
+        'decision': payload['decision'] ?? '',
+        'note': payload['note'] ?? '',
+        'editedOutput': payload['editedOutput'] ?? '',
+      },
+      _ => throw AiRepositoryException(
+        'bad_command',
+        'The AI command type ($kind) is unknown.',
+      ),
     };
     return _send('POST', _pathFor(kind, payload), body);
   }
 
-  @override
-  Future<List<CopilotThread>> loadCopilotThreads() async {
-    final body = await _send('GET', '/v1/ai/threads?branchId=${Uri.encodeQueryComponent(branchId)}');
-    final raw = body['threads'];
-    return <CopilotThread>[
-      if (raw is List)
-        for (final item in raw)
-          if (item is Map) CopilotThread.fromJson(Map<String, Object?>.from(item)),
-    ];
+  String _newOperationId() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    String hex(int b) => b.toRadixString(16).padLeft(2, '0');
+    final h = bytes.map(hex).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
 
   @override
-  Future<CopilotThread> loadCopilotThread(String threadId) async {
+  Future<CopilotOverview> loadCopilotOverview() async {
     final body = await _send(
       'GET',
-      '/v1/ai/threads/${Uri.encodeComponent(threadId.trim())}?branchId=${Uri.encodeQueryComponent(branchId)}',
+      '/v1/copilot?branchId=${Uri.encodeQueryComponent(branchId)}',
     );
-    return CopilotThread.fromJson(body);
+    return CopilotOverview.fromJson(body);
   }
 
   @override
-  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async {
-    final body = await _send('POST', '/v1/ai/copilot/ask', <String, Object?>{
+  Future<CopilotThreadView> loadCopilotThread(String threadId) async {
+    final body = await _send(
+      'GET',
+      '/v1/copilot/threads/${Uri.encodeComponent(threadId.trim())}?branchId=${Uri.encodeQueryComponent(branchId)}',
+    );
+    return CopilotThreadView.fromJson(body);
+  }
+
+  @override
+  Future<CopilotAskResult> askCopilot({
+    required String question,
+    String threadId = '',
+    String skill = '',
+    String language = '',
+  }) async {
+    final body = await _send('POST', '/v1/copilot/ask', <String, Object?>{
       'branchId': branchId,
+      'operationId': _newOperationId(),
       if (threadId.trim().isNotEmpty) 'threadId': threadId.trim(),
       'question': question.trim(),
+      if (language.trim().isNotEmpty) 'language': language.trim(),
+      if (skill.trim().isNotEmpty) 'skill': skill.trim(),
     });
     return CopilotAskResult.fromJson(body);
+  }
+
+  @override
+  Future<CopilotActionPlan> decideCopilotPlan({
+    required String planId,
+    required String decision,
+  }) async {
+    final body = await _send(
+      'POST',
+      '/v1/copilot/plans/${Uri.encodeComponent(planId.trim())}/decision',
+      <String, Object?>{
+        'branchId': branchId,
+        'operationId': _newOperationId(),
+        'decision': decision,
+      },
+    );
+    return CopilotActionPlan.fromJson(body);
+  }
+
+  @override
+  Future<CopilotActionPlan> undoPlan(String planId) async {
+    final body = await _send(
+      'POST',
+      '/v1/copilot/plans/${Uri.encodeComponent(planId.trim())}/undo',
+      <String, Object?>{'branchId': branchId, 'operationId': _newOperationId()},
+    );
+    return CopilotActionPlan.fromJson(body);
+  }
+
+  @override
+  Future<CopilotSkill> saveCopilotSkill(CopilotSkill skill) async {
+    final body = await _send('POST', '/v1/copilot/skills', <String, Object?>{
+      'branchId': branchId,
+      'operationId': _newOperationId(),
+      'key': skill.key.trim(),
+      'name': skill.name.trim(),
+      'description': skill.description.trim(),
+      'prompt': skill.prompt.trim(),
+      'roles': skill.roles,
+      'metrics': skill.metrics,
+      'actions': skill.actions,
+      'enabled': skill.enabled,
+      'confidenceThreshold': skill.confidenceThreshold,
+    });
+    return CopilotSkill.fromJson(body);
   }
 
   String _pathFor(String kind, Map<String, Object?> payload) {
     final path = _commandPaths[kind]!;
     if (kind == 'draft_review') {
-      return path.replaceFirst('{id}', Uri.encodeComponent('${payload['draftId'] ?? ''}'.trim()));
+      return path.replaceFirst(
+        '{id}',
+        Uri.encodeComponent('${payload['draftId'] ?? ''}'.trim()),
+      );
     }
     return path;
   }
 
-  Future<Map<String, Object?>> _send(String method, String path, [Map<String, Object?>? payload]) async {
+  Future<Map<String, Object?>> _send(
+    String method,
+    String path, [
+    Map<String, Object?>? payload,
+  ]) async {
     try {
       final request = await _client.openUrl(method, baseUrl.resolve(path));
       request.headers.contentType = ContentType.json;
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${_token()}');
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Bearer ${_token()}',
+      );
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (payload != null) request.write(jsonEncode(payload));
       final response = await request.close().timeout(timeout);
       final text = await utf8.decoder.bind(response).join();
       final decoded = text.trim().isEmpty ? null : jsonDecode(text);
       if (response.statusCode >= 400) {
-        final map = decoded is Map ? Map<String, Object?>.from(decoded) : const <String, Object?>{};
+        final map = decoded is Map
+            ? Map<String, Object?>.from(decoded)
+            : const <String, Object?>{};
         final code = '${map['code'] ?? ''}'.trim();
         final detail = '${map['detail'] ?? ''}'.trim();
         throw AiRepositoryException(
-          code.isEmpty ? (response.statusCode == HttpStatus.forbidden ? 'permission_denied' : 'request_failed') : code,
+          code.isEmpty
+              ? (response.statusCode == HttpStatus.forbidden
+                    ? 'permission_denied'
+                    : 'request_failed')
+              : code,
           detail.isEmpty ? 'The server refused the AI request.' : detail,
         );
       }
       if (decoded is! Map) {
-        throw const AiRepositoryException('bad_response', 'The server sent no AI record.');
+        throw const AiRepositoryException(
+          'bad_response',
+          'The server sent no AI record.',
+        );
       }
       return Map<String, Object?>.from(decoded);
     } on AiRepositoryException {
       rethrow;
     } on TimeoutException {
-      throw const AiRepositoryException('offline', 'The server did not answer in time.');
+      throw const AiRepositoryException(
+        'offline',
+        'The server did not answer in time.',
+      );
     } on SocketException {
-      throw const AiRepositoryException('offline', 'This device cannot reach the server.');
+      throw const AiRepositoryException(
+        'offline',
+        'This device cannot reach the server.',
+      );
     } on HttpException {
       throw const AiRepositoryException('offline', 'The connection failed.');
     } on FormatException {
-      throw const AiRepositoryException('bad_response', 'The server sent a reply this app cannot read.');
+      throw const AiRepositoryException(
+        'bad_response',
+        'The server sent a reply this app cannot read.',
+      );
     }
   }
 }
@@ -318,31 +480,54 @@ class AiRepository {
       'documents': documents,
     });
     final draft = body['draft'];
-    return AiDraft.fromJson(draft is Map ? Map<String, Object?>.from(draft) : body);
+    return AiDraft.fromJson(
+      draft is Map ? Map<String, Object?>.from(draft) : body,
+    );
   }
 
-  List<CopilotThread> _threadsCache = const <CopilotThread>[];
+  CopilotOverview? _copilotCache;
   bool copilotServedFromCache = false;
 
-  Future<List<CopilotThread>> loadCopilotThreads() async {
+  Future<CopilotOverview> loadCopilotOverview() async {
     try {
-      final threads = await source.loadCopilotThreads();
-      _threadsCache = threads;
+      final overview = await source.loadCopilotOverview();
+      _copilotCache = overview;
       copilotServedFromCache = false;
-      return threads;
+      return overview;
     } on AiRepositoryException catch (error) {
-      if (error.isOffline && _threadsCache.isNotEmpty) {
+      final saved = _copilotCache;
+      if (error.isOffline && saved != null) {
         copilotServedFromCache = true;
-        return _threadsCache;
+        return saved;
       }
       rethrow;
     }
   }
 
-  Future<CopilotThread> loadCopilotThread(String threadId) => source.loadCopilotThread(threadId);
+  Future<CopilotThreadView> loadCopilotThread(String threadId) =>
+      source.loadCopilotThread(threadId);
 
-  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) =>
-      source.askCopilot(threadId: threadId, question: question);
+  Future<CopilotAskResult> askCopilot({
+    required String question,
+    String threadId = '',
+    String skill = '',
+    String language = '',
+  }) => source.askCopilot(
+    question: question,
+    threadId: threadId,
+    skill: skill,
+    language: language,
+  );
+
+  Future<CopilotActionPlan> decidePlan({
+    required String planId,
+    required String decision,
+  }) => source.decideCopilotPlan(planId: planId, decision: decision);
+
+  Future<CopilotActionPlan> undoPlan(String planId) => source.undoPlan(planId);
+
+  Future<CopilotSkill> saveSkill(CopilotSkill skill) =>
+      source.saveCopilotSkill(skill);
 
   Future<AiDraft> reviewDraft({
     required String operationId,

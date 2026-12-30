@@ -780,6 +780,7 @@ GoRouter campusCoreRouter({
                   CampusCorePaths.copilot => CopilotScreen(
                     repository: aiRepo,
                     canAsk: permissions.allows(ShellPermission.aiUse),
+                    canManage: permissions.allows(ShellPermission.aiManage),
                   ),
                   CampusCorePaths.lifecycle => LifecycleScreen(
                     repository: lifecycleRepo,

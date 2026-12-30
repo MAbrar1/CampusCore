@@ -88,3 +88,16 @@ SELECT pg_temp.expect_eq('copilot tenant admin cannot see other tenant', (SELECT
 RESET ROLE;
 SELECT pg_temp.expect_eq('copilot plan status persisted as undone', (SELECT count(*) FROM school.copilot_plans WHERE id='00000000-0000-0000-0000-00000000c001' AND status='undone' AND version=3), 1);
 SELECT pg_temp.expect_eq('copilot other branch plan unchanged', (SELECT count(*) FROM school.copilot_plans WHERE id='00000000-0000-0000-0000-00000000c002' AND status='prepared' AND version=1), 1);
+
+-- Migration 054: a question and its answer share created_at, so seq decides
+-- their order even when the answer id sorts first.
+INSERT INTO school.copilot_messages(tenant_id,branch_id,id,thread_id,actor,role,language,text,seq,created_at) VALUES
+ ('00000000-0000-0000-0000-00000000d9a1','00000000-0000-0000-0000-00000000c9a2','00000000-0000-0000-0000-00000000b000','00000000-0000-0000-0000-00000000a002','owner-1','assistant','en','Answer','2','2027-01-01T00:00:00Z'),
+ ('00000000-0000-0000-0000-00000000d9a1','00000000-0000-0000-0000-00000000c9a2','00000000-0000-0000-0000-00000000b0ff','00000000-0000-0000-0000-00000000a002','owner-1','user','en','Question','1','2027-01-01T00:00:00Z');
+SELECT pg_temp.expect_eq('copilot message seq keeps question before answer',
+  (SELECT count(*) FROM (
+     SELECT id FROM school.copilot_messages
+     WHERE tenant_id='00000000-0000-0000-0000-00000000d9a1' AND branch_id='00000000-0000-0000-0000-00000000c9a2'
+       AND thread_id='00000000-0000-0000-0000-00000000a002'
+     ORDER BY created_at ASC, seq ASC, id ASC LIMIT 1) first_row
+   WHERE id='00000000-0000-0000-0000-00000000b0ff'), 1);

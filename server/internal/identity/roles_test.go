@@ -291,10 +291,12 @@ func TestTenantPermissionsFor(t *testing.T) {
 	if perms := TenantPermissionsFor(nil); len(perms) != 0 {
 		t.Fatalf("no roles: %v", perms)
 	}
-	// A role that may use the gateway also opens the console that lists skills.
-	for _, role := range []string{"teacher", "accountant"} {
-		if !holds(TenantPermissionsFor([]string{role}), "ai.read") {
-			t.Fatalf("role %q must hold ai.read", role)
+	// A role that may use the gateway also opens the console that lists skills,
+	// including the roles with built-in copilot skills.
+	for _, role := range []string{"teacher", "accountant", "registrar", "admissions_officer", "fee_cashier"} {
+		perms := TenantPermissionsFor([]string{role})
+		if !holds(perms, "ai.read") || !holds(perms, "ai.use") {
+			t.Fatalf("role %q must hold ai.read and ai.use", role)
 		}
 	}
 }

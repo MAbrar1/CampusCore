@@ -12,9 +12,9 @@ import (
 	_ "github.com/jackc/pgx/stdlib"
 )
 
-// PostgresStore persists the copilot tables added by tenant migration 049.
-// Every transaction sets the tenant and branch context so RLS applies. Audit,
-// messages, action events and operations are append-only in the database.
+// PostgresStore persists the copilot tables added by tenant migrations 051
+// and 054. Every transaction sets the tenant and branch context so RLS applies.
+// Audit, messages, action events and operations are append-only in the database.
 type PostgresStore struct {
 	db *sql.DB
 }
@@ -291,7 +291,7 @@ func (s *PostgresStore) LoadThread(ctx context.Context, tenant, branch, actor, t
 		SELECT id::text, role, language, text, answer, created_at
 		FROM school.copilot_messages
 		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND thread_id = $3::uuid
-		ORDER BY created_at ASC, id ASC`, tenant, branch, threadID)
+		ORDER BY created_at ASC, seq ASC, id ASC`, tenant, branch, threadID)
 	if err != nil {
 		return Thread{}, nil, err
 	}
@@ -407,7 +407,7 @@ func (s *PostgresStore) CommitAsk(ctx context.Context, tenant, branch string, re
 			return ErrNotFound
 		}
 	}
-	for _, message := range []Message{req.UserMessage, req.AssistantMessage} {
+	for index, message := range []Message{req.UserMessage, req.AssistantMessage} {
 		var answer any
 		if message.Answer != nil {
 			raw, err := json.Marshal(message.Answer)
@@ -420,10 +420,10 @@ func (s *PostgresStore) CommitAsk(ctx context.Context, tenant, branch string, re
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO school.copilot_messages
-			  (tenant_id, branch_id, id, thread_id, actor, role, language, text, answer, created_at)
-			VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9::jsonb, $10::timestamptz)`,
+			  (tenant_id, branch_id, id, thread_id, actor, role, language, text, answer, seq, created_at)
+			VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9::jsonb, $10, $11::timestamptz)`,
 			tenant, branch, message.ID, message.ThreadID, thread.Actor, message.Role, message.Language,
-			message.Text, answer, message.CreatedAt); err != nil {
+			message.Text, answer, index+1, message.CreatedAt); err != nil {
 			return mapWriteError(err)
 		}
 	}

@@ -165,6 +165,9 @@ func TestPostgresOwnerDrawAtomicApprovalAuditAndReplay(t *testing.T) {
 	if replay.Draw == nil || replay.Draw.ID != draw.ID || replay.Request.Status != StatusApproved {
 		t.Fatalf("replay result = %+v", replay)
 	}
+	if replay.Draw.JournalID != draw.JournalID {
+		t.Fatalf("replay journal id = %q, want %q", replay.Draw.JournalID, draw.JournalID)
+	}
 	if n := countRows(t, ownerDB, `SELECT count(*) FROM school.journals WHERE tenant_id=$1::uuid AND branch_id=$2::uuid`, tenant, branch); n != 1 {
 		t.Fatalf("journals after replay = %d", n)
 	}

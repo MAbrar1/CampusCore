@@ -243,14 +243,13 @@ func (s *PostgresStore) Approve(ctx context.Context, tenant, branch string, req 
 
 	drawID := newUUID()
 	now := at.UTC()
-	var postedAt time.Time
 	var journalID string
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO school.journals
 		  (tenant_id, branch_id, currency, memo, idempotency_key, posted_by, posted_at)
 		VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid, $7::timestamptz)
-		RETURNING id::text, posted_at`,
-		tenant, branch, journal.Currency, journal.Memo, journal.IdempotencyKey, approver, now).Scan(&journalID, &postedAt)
+		RETURNING id::text`,
+		tenant, branch, journal.Currency, journal.Memo, journal.IdempotencyKey, approver, now).Scan(&journalID)
 	if err != nil {
 		return Draw{}, Request{}, mapWriteError(err)
 	}
@@ -320,8 +319,8 @@ func (s *PostgresStore) Approve(ctx context.Context, tenant, branch string, req 
 	if err := tx.Commit(); err != nil {
 		return Draw{}, Request{}, mapWriteError(err)
 	}
-	draw.PostedAt = postedAt.UTC().Format(time.RFC3339)
-	draw.JournalID = journalID
+	// draw.JournalID and draw.PostedAt come from drawColumns so the first
+	// response and a replayed operation return the same values.
 	return draw, decided, nil
 }
 

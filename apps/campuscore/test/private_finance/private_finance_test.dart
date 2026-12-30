@@ -1011,133 +1011,126 @@ void main() {
     expect(source.calls, greaterThanOrEqualTo(callsBefore));
   });
 
-  test(
-    'DAT-07: OS keystore bundle, biometric unlock, recovery rotation and remote device wipe',
-    () async {
-      final current = DateTime.utc(2027, 3, 10, 8);
-      final source = FakePrivateFinanceSource();
-      final local = MemoryPrivateVaultLocalStore();
-      final secure = MemoryPrivateVaultSecureStorage()
-        ..biometricAvailable = true;
-      final repo = makeRepo(
-        source,
-        local,
-        () => current,
-        secure: secure,
-      );
+  test('DAT-07: OS keystore bundle, biometric unlock, recovery rotation and remote device wipe', () async {
+    final current = DateTime.utc(2027, 3, 10, 8);
+    final source = FakePrivateFinanceSource();
+    final local = MemoryPrivateVaultLocalStore();
+    final secure = MemoryPrivateVaultSecureStorage()..biometricAvailable = true;
+    final repo = makeRepo(source, local, () => current, secure: secure);
 
-      await repo.createVault(pin: '1234', recoveryCode: 'recover-old-1234');
-      await repo.addExpense(
-        amountMinor: 450000,
-        category: 'groceries',
-        note: 'Keystore groceries',
-      );
-      final rawLocal = await local.read();
-      expect(rawLocal!.containsKey('bundle'), isFalse);
-      expect(secure.hasStoredBundle, isTrue);
-      expect(jsonEncode(rawLocal).contains('wrappedByPin'), isFalse);
-      expect(jsonEncode(rawLocal).contains('Keystore groceries'), isFalse);
+    await repo.createVault(pin: '1234', recoveryCode: 'recover-old-1234');
+    await repo.addExpense(
+      amountMinor: 450000,
+      category: 'groceries',
+      note: 'Keystore groceries',
+    );
+    final rawLocal = await local.read();
+    expect(rawLocal!.containsKey('bundle'), isFalse);
+    expect(secure.hasStoredBundle, isTrue);
+    expect(jsonEncode(rawLocal).contains('wrappedByPin'), isFalse);
+    expect(jsonEncode(rawLocal).contains('Keystore groceries'), isFalse);
 
-      // Biometric setup checks the PIN and stores the key only in the OS store.
-      await expectLater(
-        repo.enableBiometricUnlock('0000'),
-        throwsA(
-          isA<PrivateFinanceException>().having(
-            (e) => e.code,
-            'code',
-            'wrong_pin',
-          ),
+    // Biometric setup checks the PIN and stores the key only in the OS store.
+    await expectLater(
+      repo.enableBiometricUnlock('0000'),
+      throwsA(
+        isA<PrivateFinanceException>().having(
+          (e) => e.code,
+          'code',
+          'wrong_pin',
         ),
-      );
-      await repo.enableBiometricUnlock('1234');
-      expect(repo.biometricEnabled, isTrue);
-      expect(secure.hasBiometricKey, isTrue);
-      await repo.lock();
-      secure.biometricResult = false;
-      await expectLater(
-        repo.unlockWithBiometrics(),
-        throwsA(
-          isA<PrivateFinanceException>().having(
-            (e) => e.code,
-            'code',
-            'biometric_failed',
-          ),
+      ),
+    );
+    await repo.enableBiometricUnlock('1234');
+    expect(repo.biometricEnabled, isTrue);
+    expect(secure.hasBiometricKey, isTrue);
+    await repo.lock();
+    // Enabling biometrics on a locked vault unlocks and loads records.
+    await repo.enableBiometricUnlock('1234');
+    expect(repo.isUnlocked, isTrue);
+    expect(repo.unlockedWith, 'biometric_setup');
+    expect(repo.records.any((r) => r.note == 'Keystore groceries'), isTrue);
+    await repo.lock();
+    expect(repo.isUnlocked, isFalse);
+    secure.biometricResult = false;
+    await expectLater(
+      repo.unlockWithBiometrics(),
+      throwsA(
+        isA<PrivateFinanceException>().having(
+          (e) => e.code,
+          'code',
+          'biometric_failed',
         ),
-      );
-      secure.biometricResult = true;
-      expect(await repo.unlockWithBiometrics(), isTrue);
-      expect(repo.unlockedWith, 'biometric');
-      expect(repo.records.any((r) => r.note == 'Keystore groceries'), isTrue);
+      ),
+    );
+    secure.biometricResult = true;
+    expect(await repo.unlockWithBiometrics(), isTrue);
+    expect(repo.unlockedWith, 'biometric');
+    expect(repo.records.any((r) => r.note == 'Keystore groceries'), isTrue);
 
-      // Recovery rotation replaces the envelope; the old code stops working.
-      await expectLater(
-        repo.rotateRecoveryCode('short'),
-        throwsA(
-          isA<PrivateFinanceException>().having(
-            (e) => e.code,
-            'code',
-            'invalid_recovery_code',
-          ),
+    // Recovery rotation replaces the envelope; the old code stops working.
+    await expectLater(
+      repo.rotateRecoveryCode('short'),
+      throwsA(
+        isA<PrivateFinanceException>().having(
+          (e) => e.code,
+          'code',
+          'invalid_recovery_code',
         ),
-      );
-      final oldEnvelope = jsonEncode(source.recovery!.ciphertext);
-      await repo.rotateRecoveryCode('recover-new-5678');
-      expect(jsonEncode(source.recovery!.ciphertext), isNot(oldEnvelope));
-      final oldDevice = makeRepo(
-        source,
-        MemoryPrivateVaultLocalStore(),
-        () => current,
-        secure: MemoryPrivateVaultSecureStorage(),
-      );
-      await expectLater(
-        oldDevice.recoverWithCode('recover-old-1234'),
-        throwsA(
-          isA<PrivateFinanceException>().having(
-            (e) => e.code,
-            'code',
-            'wrong_recovery',
-          ),
+      ),
+    );
+    final oldEnvelope = jsonEncode(source.recovery!.ciphertext);
+    await repo.rotateRecoveryCode('recover-new-5678');
+    expect(jsonEncode(source.recovery!.ciphertext), isNot(oldEnvelope));
+    final oldDevice = makeRepo(
+      source,
+      MemoryPrivateVaultLocalStore(),
+      () => current,
+      secure: MemoryPrivateVaultSecureStorage(),
+    );
+    await expectLater(
+      oldDevice.recoverWithCode('recover-old-1234'),
+      throwsA(
+        isA<PrivateFinanceException>().having(
+          (e) => e.code,
+          'code',
+          'wrong_recovery',
         ),
-      );
+      ),
+    );
 
-      // A second device recovers with the new code and registers itself.
-      final localB = MemoryPrivateVaultLocalStore();
-      final secureB = MemoryPrivateVaultSecureStorage();
-      final repoB = makeRepo(
-        source,
-        localB,
-        () => current,
-        secure: secureB,
-      );
-      await repoB.recoverWithCode('recover-new-5678');
-      expect(repoB.isUnlocked, isTrue);
-      expect(repoB.deviceId, isNotEmpty);
-      expect(repoB.deviceId, isNot(repo.deviceId));
-      expect(repoB.records.any((r) => r.note == 'Keystore groceries'), isTrue);
-      expect(source.devices.length, 2);
+    // A second device recovers with the new code and registers itself.
+    final localB = MemoryPrivateVaultLocalStore();
+    final secureB = MemoryPrivateVaultSecureStorage();
+    final repoB = makeRepo(source, localB, () => current, secure: secureB);
+    await repoB.recoverWithCode('recover-new-5678');
+    expect(repoB.isUnlocked, isTrue);
+    expect(repoB.deviceId, isNotEmpty);
+    expect(repoB.deviceId, isNot(repo.deviceId));
+    expect(repoB.records.any((r) => r.note == 'Keystore groceries'), isTrue);
+    expect(source.devices.length, 2);
 
-      // Device A wipes device B. Device B erases its local vault on refresh.
-      await repo.loadDevices();
-      expect(repo.devices.length, 2);
-      await repo.wipeDevice(repoB.deviceId);
-      expect(source.devices[repoB.deviceId]!.isWiped, isTrue);
-      expect(await repoB.refreshSecurityState(), isTrue);
-      expect(repoB.remoteWiped, isTrue);
-      expect(repoB.hasVault, isFalse);
-      expect(await localB.read(), isNull);
-      expect(secureB.hasStoredBundle, isFalse);
-      expect(secureB.hasBiometricKey, isFalse);
-      expect(await repoB.refreshSecurityState(), isFalse);
+    // Device A wipes device B. Device B erases its local vault on refresh.
+    await repo.loadDevices();
+    expect(repo.devices.length, 2);
+    await repo.wipeDevice(repoB.deviceId);
+    expect(source.devices[repoB.deviceId]!.isWiped, isTrue);
+    expect(await repoB.refreshSecurityState(), isTrue);
+    expect(repoB.remoteWiped, isTrue);
+    expect(repoB.hasVault, isFalse);
+    expect(await localB.read(), isNull);
+    expect(secureB.hasStoredBundle, isFalse);
+    expect(secureB.hasBiometricKey, isFalse);
+    expect(await repoB.refreshSecurityState(), isFalse);
 
-      // Wiping this device also erases its own key immediately.
-      await repo.wipeDevice(repo.deviceId);
-      expect(repo.remoteWiped, isTrue);
-      expect(repo.hasVault, isFalse);
-      expect(await local.read(), isNull);
-      expect(secure.hasStoredBundle, isFalse);
-      expect(secure.hasBiometricKey, isFalse);
-    },
-  );
+    // Wiping this device also erases its own key immediately.
+    await repo.wipeDevice(repo.deviceId);
+    expect(repo.remoteWiped, isTrue);
+    expect(repo.hasVault, isFalse);
+    expect(await local.read(), isNull);
+    expect(secure.hasStoredBundle, isFalse);
+    expect(secure.hasBiometricKey, isFalse);
+  });
 
   test(
     'statement exports save as encrypted envelope files and decrypt again',
@@ -1179,6 +1172,18 @@ void main() {
       final dir = await Directory.systemTemp.createTemp('pf-export-');
       try {
         final fileStore = FilePrivateExportStore(dir);
+        await expectLater(
+          fileStore.read('../escape.json'),
+          throwsArgumentError,
+        );
+        await expectLater(
+          fileStore.read('nested/escape.json'),
+          throwsArgumentError,
+        );
+        await expectLater(
+          fileStore.read(r'nested\\escape.json'),
+          throwsArgumentError,
+        );
         final path = await fileStore.save(export);
         final file = File(path);
         expect(await file.exists(), isTrue);
@@ -1216,10 +1221,7 @@ void main() {
       late String goalId;
       await tester.runAsync(() async {
         await repo.createVault(pin: '1234', recoveryCode: 'recover-widget');
-        final loan = await repo.addLoan(
-          person: 'Ali',
-          amountMinor: 100000,
-        );
+        final loan = await repo.addLoan(person: 'Ali', amountMinor: 100000);
         loanId = loan.id;
         final goal = await repo.addGoal(
           name: 'Laptop',
@@ -1250,10 +1252,7 @@ void main() {
               ? const Offset(0, -300)
               : const Offset(0, 300);
           for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
-            await tester.drag(
-              find.byKey(const Key('pf-dashboard')),
-              offset,
-            );
+            await tester.drag(find.byKey(const Key('pf-dashboard')), offset);
             await tester.pumpAndSettle();
           }
         }
@@ -1272,10 +1271,7 @@ void main() {
 
       // Loan repayment.
       await reveal(Key('pf-repay-amount-$loanId'));
-      await tester.enterText(
-        find.byKey(Key('pf-repay-amount-$loanId')),
-        '500',
-      );
+      await tester.enterText(find.byKey(Key('pf-repay-amount-$loanId')), '500');
       await reveal(Key('pf-repay-$loanId'));
       await tester.tap(find.byKey(Key('pf-repay-$loanId')));
       await settle();
@@ -1295,8 +1291,14 @@ void main() {
       // Charity receipt.
       await reveal(const Key('pf-charity-amount'));
       await tester.enterText(find.byKey(const Key('pf-charity-amount')), '250');
-      await tester.enterText(find.byKey(const Key('pf-charity-receipt')), 'RCPT-77');
-      await tester.enterText(find.byKey(const Key('pf-charity-note')), 'Masjid fund');
+      await tester.enterText(
+        find.byKey(const Key('pf-charity-receipt')),
+        'RCPT-77',
+      );
+      await tester.enterText(
+        find.byKey(const Key('pf-charity-note')),
+        'Masjid fund',
+      );
       await reveal(const Key('pf-add-charity'));
       await tester.tap(find.byKey(const Key('pf-add-charity')));
       await settle();
@@ -1313,11 +1315,17 @@ void main() {
       await tester.tap(find.byKey(Key('pf-share-remove-$shareId')));
       await settle();
       expect(repo.householdMembers(), isEmpty);
-      expect(repo.householdMembers(includeRemoved: true).single.active, isFalse);
+      expect(
+        repo.householdMembers(includeRemoved: true).single.active,
+        isFalse,
+      );
 
       // Export creation and saving to an encrypted file.
       await reveal(const Key('pf-export-password'));
-      await tester.enterText(find.byKey(const Key('pf-export-password')), 'export-pass-123');
+      await tester.enterText(
+        find.byKey(const Key('pf-export-password')),
+        'export-pass-123',
+      );
       await reveal(const Key('pf-export'));
       await tester.tap(find.byKey(const Key('pf-export')));
       await tester.pump();

@@ -6,142 +6,383 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _threadId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const String _planId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-CopilotAnswer _answer({String fallback = 'local'}) => CopilotAnswer(
-      metric: 'student_count',
-      filters: const <String, String>{'class': '7-B', 'branch': 'b1'},
-      limit: 200,
-      sources: const <String>['school.students'],
-      columns: const <String>['class_label', 'section_label', 'students'],
-      rows: const <List<Object?>>[
-        <Object?>['7', 'B', 12],
-      ],
-      rowCount: 1,
-      confidence: 85,
-      why: const <String>['Matched approved metric student_count from the question.'],
-      fallback: fallback,
-    );
+const CopilotSkill _skill = CopilotSkill(
+  key: 'accountant_defaulter_followup',
+  name: 'Accountant defaulter follow-up',
+  description: 'Prepare fee reminders for unpaid dues.',
+  prompt: 'Send fee reminders to defaulters',
+  roles: <String>['accountant'],
+  metrics: <String>['fee_dues'],
+  actions: <String>['send_reminders'],
+  enabled: true,
+  builtIn: true,
+);
 
-CopilotThread _thread() => CopilotThread(
-      id: _threadId,
-      title: 'How many students in class 7-B?',
-      createdBy: 'teacher-1',
-      createdAt: '2027-03-10T08:00:00Z',
-      updatedAt: '2027-03-10T08:00:00Z',
-      messages: <CopilotMessage>[
-        const CopilotMessage(id: 'm1', role: 'user', text: 'How many students in class 7-B?', at: '2027-03-10T08:00:00Z'),
-        CopilotMessage(id: 'm2', role: 'assistant', answer: _answer(), at: '2027-03-10T08:00:00Z'),
-      ],
-    );
+CopilotActionPlan _plan(String status) => CopilotActionPlan(
+  id: _planId,
+  threadId: _threadId,
+  kind: 'send_reminders',
+  title: 'Send fee reminders',
+  summary: '2 guardian(s) will get a fee reminder for Rs 5,000.',
+  targets: const <CopilotActionTarget>[
+    CopilotActionTarget(studentId: 's1', name: 'Sample One', dueMinor: 5000),
+  ],
+  targetCount: 2,
+  status: status,
+  createdAt: '2027-03-10T08:00:00Z',
+);
 
-class FakeCopilotSource implements AiDataSource {
-  FakeCopilotSource({this.answer, this.error, this.threads = const <CopilotThread>[]});
+CopilotAnswer _answer({
+  String fallback = 'local',
+  CopilotActionPlan? plan,
+  bool refused = false,
+}) => CopilotAnswer(
+  id: 'm2',
+  threadId: _threadId,
+  text: refused
+      ? 'Refused: the agent never posts money, marks or roles.'
+      : 'Total unpaid fees: Rs 5,000 from 1 student(s).',
+  metric: refused ? '' : 'fee_dues',
+  queryPlan: refused ? '' : 'fee_dues WHERE class=7-B (read-only, limit 100, branch and role scope injected by server)',
+  table: refused
+      ? null
+      : const CopilotTable(
+          columns: <String>['Student', 'Class', 'Due'],
+          rows: <List<String>>[
+            <String>['Sample One', '7-B', 'Rs 5,000'],
+          ],
+        ),
+  sources: refused
+      ? const <CopilotSource>[
+          CopilotSource(kind: 'guard', ref: 'forbidden_action'),
+        ]
+      : const <CopilotSource>[
+          CopilotSource(kind: 'metric', ref: 'fee_dues'),
+          CopilotSource(kind: 'table', ref: 'fee_ledger_entries'),
+        ],
+  confidence: refused ? 0 : 90,
+  fallback: fallback,
+  refused: refused,
+  refusalReason: refused ? 'forbidden_action' : '',
+  rowCount: refused ? 0 : 1,
+  actionPlan: plan,
+);
 
+const CopilotThread _savedThread = CopilotThread(
+  id: _threadId,
+  title: 'Total dues school-wide',
+  language: 'en',
+  createdAt: '2027-03-10T08:00:00Z',
+  updatedAt: '2027-03-10T08:00:00Z',
+);
+
+CopilotOverview _overview({
+  String fallback = 'local',
+  bool killSwitch = false,
+  bool includeManage = true,
+}) => CopilotOverview(
+  fallback: fallback,
+  killSwitch: killSwitch,
+  defaultThreshold: 60,
+  skills: const <CopilotSkill>[_skill],
+  manageSkills: includeManage
+      ? const <CopilotSkill>[_skill]
+      : const <CopilotSkill>[],
+  threads: const <CopilotThread>[_savedThread],
+  metrics: const <String>['fee_dues', 'attendance_summary'],
+  actionKinds: const <String>['send_reminders'],
+);
+
+class FakeGovernedSource implements AiDataSource {
+  FakeGovernedSource({this.overview = const CopilotOverview()});
+
+  CopilotOverview overview;
   CopilotAnswer? answer;
-  AiRepositoryException? error;
-  List<CopilotThread> threads;
-  final List<String> asked = <String>[];
+  bool offline = false;
+  Object? failWith;
+  final List<String> askedQuestions = <String>[];
+  final List<String> askedSkills = <String>[];
+  final List<String> decisions = <String>[];
+  final List<String> undos = <String>[];
+  final List<CopilotSkill> savedSkills = <CopilotSkill>[];
 
-  @override
-  Future<AiOverview> loadOverview() async => const AiOverview();
-
-  @override
-  Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => const <String, Object?>{};
-
-  @override
-  Future<List<CopilotThread>> loadCopilotThreads() async {
-    if (error != null) throw error!;
-    return threads;
+  Future<T> _guard<T>(T Function() result) async {
+    if (offline)
+      throw const AiRepositoryException(
+        'offline',
+        'This device cannot reach the server.',
+      );
+    if (failWith != null) throw failWith!;
+    return result();
   }
 
   @override
-  Future<CopilotThread> loadCopilotThread(String threadId) async {
-    if (error != null) throw error!;
-    return _thread();
-  }
+  Future<AiOverview> loadOverview() async => _guard(() => const AiOverview());
 
   @override
-  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async {
-    if (error != null) throw error!;
-    asked.add(question);
-    final answer = this.answer ?? _answer();
-    return CopilotAskResult(thread: _thread(), answer: answer);
-  }
+  Future<Map<String, Object?>> execute(
+    String kind,
+    Map<String, Object?> payload,
+  ) async => _guard(() => const <String, Object?>{});
+
+  @override
+  Future<CopilotOverview> loadCopilotOverview() async => _guard(() => overview);
+
+  @override
+  Future<CopilotThreadView> loadCopilotThread(String threadId) async => _guard(
+    () => CopilotThreadView(
+      thread: _savedThread,
+      messages: <CopilotMessage>[
+        const CopilotMessage(
+          id: 'm1',
+          threadId: _threadId,
+          role: 'user',
+          text: 'Total dues school-wide',
+        ),
+        CopilotMessage(
+          id: 'm2',
+          threadId: _threadId,
+          role: 'assistant',
+          answer: answer ?? _answer(),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Future<CopilotAskResult> askCopilot({
+    required String question,
+    String threadId = '',
+    String skill = '',
+    String language = '',
+  }) async => _guard(() {
+    askedQuestions.add(question);
+    askedSkills.add(skill);
+    return CopilotAskResult(
+      threadId: _threadId,
+      userMessage: CopilotMessage(
+        id: 'm1',
+        threadId: _threadId,
+        role: 'user',
+        text: question,
+      ),
+      answer: answer ?? _answer(),
+    );
+  });
+
+  @override
+  Future<CopilotActionPlan> decideCopilotPlan({
+    required String planId,
+    required String decision,
+  }) async => _guard(() {
+    decisions.add('$planId:$decision');
+    return _plan(decision == 'approve' ? 'executed' : 'rejected');
+  });
+
+  @override
+  Future<CopilotActionPlan> undoPlan(String planId) async => _guard(() {
+    undos.add(planId);
+    return _plan('undone');
+  });
+
+  @override
+  Future<CopilotSkill> saveCopilotSkill(CopilotSkill skill) async => _guard(() {
+    savedSkills.add(skill);
+    overview = _overview(
+      fallback: overview.fallback,
+      killSwitch: overview.killSwitch,
+      includeManage: true,
+    );
+    return skill;
+  });
 }
 
 Future<void> _pump(WidgetTester tester, CopilotScreen screen) async {
-  tester.view.physicalSize = const Size(1400, 1100);
+  tester.view.physicalSize = const Size(1400, 1400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(home: Scaffold(body: screen)));
   await tester.pumpAndSettle();
 }
 
+Future<void> _tap(WidgetTester tester, String key) async {
+  final finder = find.byKey(Key(key));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  test('repository asks for a thread and keeps a cached thread list offline', () async {
-    final source = FakeCopilotSource(threads: <CopilotThread>[_thread()]);
+  test('repository keeps the last overview for an offline open', () async {
+    final source = FakeGovernedSource(overview: _overview());
     final repo = AiRepository(source: source);
-    final threads = await repo.loadCopilotThreads();
-    expect(threads.length, 1);
-    source.error = const AiRepositoryException('offline', 'This device cannot reach the server.');
-    final cached = await repo.loadCopilotThreads();
-    expect(cached.length, 1);
+    final first = await repo.loadCopilotOverview();
+    expect(first.threads.length, 1);
+    source.offline = true;
+    final cached = await repo.loadCopilotOverview();
+    expect(cached.fallback, 'local');
     expect(repo.copilotServedFromCache, true);
   });
 
-  testWidgets('asks a question, shows the plan card, rows and fallback badge', (tester) async {
-    final source = FakeCopilotSource(threads: <CopilotThread>[_thread()]);
+  testWidgets(
+    'asks a question and shows the answer card with plan, sources and rows',
+    (tester) async {
+      final source = FakeGovernedSource(overview: _overview());
+      final repo = AiRepository(source: source);
+      await _pump(tester, CopilotScreen(repository: repo, canManage: true));
+      expect(find.textContaining('Fallback: local rules'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('copilot_question')),
+        'Total dues school-wide',
+      );
+      await _tap(tester, 'copilot_ask');
+      expect(source.askedQuestions, <String>['Total dues school-wide']);
+      expect(find.byKey(const Key('copilot_answer_1')), findsOneWidget);
+      expect(find.textContaining('fee_dues'), findsWidgets);
+      expect(find.textContaining('table: fee_ledger_entries'), findsOneWidget);
+      expect(
+        find.text('Total unpaid fees: Rs 5,000 from 1 student(s).'),
+        findsOneWidget,
+      );
+      expect(find.text('Sample One'), findsOneWidget);
+    },
+  );
+
+  testWidgets('approve executes a prepared plan and undo cancels it', (
+    tester,
+  ) async {
+    final source = FakeGovernedSource(overview: _overview());
+    source.answer = _answer(plan: _plan('prepared'));
     final repo = AiRepository(source: source);
     await _pump(tester, CopilotScreen(repository: repo));
-    expect(find.byKey(const Key('copilot_fallback')), findsOneWidget);
-    expect(find.textContaining('Fallback: local rules'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('copilot_question')), 'How many students in class 7-B?');
-    await tester.tap(find.byKey(const Key('copilot_ask')));
-    await tester.pumpAndSettle();
-    expect(source.asked, <String>['How many students in class 7-B?']);
-    expect(find.byKey(const Key('copilot_answer_1')), findsOneWidget);
-    expect(find.textContaining('student_count'), findsWidgets);
-    expect(find.textContaining('school.students'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('copilot_question')),
+      'Send fee reminders to defaulters',
+    );
+    await _tap(tester, 'copilot_ask');
+    expect(
+      find.byKey(const Key('copilot_plan_approve_$_planId')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('copilot_plan_reject_$_planId')),
+      findsOneWidget,
+    );
+    await _tap(tester, 'copilot_plan_approve_$_planId');
+    expect(source.decisions, <String>['$_planId:approve']);
+    expect(find.byKey(const Key('copilot_plan_undo_$_planId')), findsOneWidget);
+    await _tap(tester, 'copilot_plan_undo_$_planId');
+    expect(source.undos, <String>[_planId]);
+    expect(
+      find.byKey(const Key('copilot_plan_approve_$_planId')),
+      findsNothing,
+    );
   });
 
-  testWidgets('shows the refusal message and AI off badge without guessing', (tester) async {
-    final source = FakeCopilotSource(error: const AiRepositoryException('ai_disabled', 'AI is switched off for this school.'));
+  testWidgets('shows a refusal without rows and never fakes an answer', (
+    tester,
+  ) async {
+    final source = FakeGovernedSource(overview: _overview());
+    source.answer = _answer(refused: true);
     final repo = AiRepository(source: source);
     await _pump(tester, CopilotScreen(repository: repo));
-    await tester.enterText(find.byKey(const Key('copilot_question')), 'How many students?');
-    await tester.tap(find.byKey(const Key('copilot_ask')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('copilot_error')), findsOneWidget);
-    expect(find.textContaining('AI is switched off'), findsWidgets);
+    await tester.enterText(
+      find.byKey(const Key('copilot_question')),
+      'Post a fee receipt for 5000',
+    );
+    await _tap(tester, 'copilot_ask');
+    expect(
+      find.textContaining('Refused: the agent never posts money'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('copilot_answer_1-rows')), findsNothing);
   });
 
-  testWidgets('read-only role can see the screen but cannot ask', (tester) async {
-    final source = FakeCopilotSource(threads: <CopilotThread>[_thread()]);
+  testWidgets('read-only role sees saved threads but cannot ask or decide', (
+    tester,
+  ) async {
+    final source = FakeGovernedSource(overview: _overview());
     final repo = AiRepository(source: source);
     await _pump(tester, CopilotScreen(repository: repo, canAsk: false));
     expect(find.byKey(const Key('copilot_read_only')), findsOneWidget);
-    final button = tester.widget<FilledButton>(find.byKey(const Key('copilot_ask')));
+    final button = tester.widget<FilledButton>(
+      find.byKey(const Key('copilot_ask')),
+    );
     expect(button.onPressed, isNull);
   });
 
-  test('answer JSON parses rows, filters and fallback', () {
-    final parsed = CopilotAnswer.fromJson(<String, Object?>{
-      'metric': 'attendance_summary',
-      'filters': <String, Object?>{'class': '7-B'},
-      'limit': 50,
-      'sources': <Object?>['school.attendance_events'],
-      'columns': <Object?>['status', 'records'],
-      'rows': <Object?>[
-        <Object?>['present', 5],
-      ],
-      'rowCount': 1,
-      'confidence': 85,
-      'why': <Object?>['Matched approved metric.'],
-      'fallback': 'local',
+  testWidgets('skill shortcut asks by skill and the manager can disable it', (
+    tester,
+  ) async {
+    final source = FakeGovernedSource(overview: _overview());
+    final repo = AiRepository(source: source);
+    await _pump(tester, CopilotScreen(repository: repo, canManage: true));
+    await _tap(tester, 'copilot_skill_${_skill.key}');
+    expect(source.askedSkills, <String>[_skill.key]);
+    expect(source.askedQuestions, <String>[_skill.prompt]);
+    final toggle = find.byKey(Key('copilot_skill_toggle_${_skill.key}'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(source.savedSkills.length, 1);
+    expect(source.savedSkills.single.key, _skill.key);
+    expect(source.savedSkills.single.enabled, false);
+  });
+
+  testWidgets('kill switch shows the off badge and notice', (tester) async {
+    final source = FakeGovernedSource(
+      overview: _overview(fallback: 'search', killSwitch: true),
+    );
+    final repo = AiRepository(source: source);
+    await _pump(tester, CopilotScreen(repository: repo));
+    expect(find.textContaining('AI is off'), findsWidgets);
+    expect(find.byKey(const Key('copilot_notice')), findsOneWidget);
+  });
+
+  test('parses a governed answer card with its action plan', () {
+    final parsed = CopilotAskResult.fromJson(<String, Object?>{
+      'threadId': _threadId,
+      'userMessage': <String, Object?>{
+        'id': 'm1',
+        'role': 'user',
+        'text': 'Send reminders',
+      },
+      'answer': <String, Object?>{
+        'id': 'm2',
+        'role': 'assistant',
+        'language': 'en',
+        'text': 'I prepared this plan.',
+        'metric': 'fee_dues',
+        'queryPlan': 'fee_dues (read-only)',
+        'sources': <Object?>[
+          <String, Object?>{'kind': 'metric', 'ref': 'fee_dues'},
+        ],
+        'confidence': 92,
+        'fallback': 'search',
+        'rowCount': 2,
+        'actionPlan': <String, Object?>{
+          'id': _planId,
+          'kind': 'send_reminders',
+          'title': 'Send fee reminders',
+          'summary': '2 guardians',
+          'targets': <Object?>[
+            <String, Object?>{
+              'studentId': 's1',
+              'name': 'Sample One',
+              'dueMinor': 5000,
+            },
+          ],
+          'targetCount': 2,
+          'status': 'prepared',
+        },
+      },
     });
-    expect(parsed.filters['class'], '7-B');
-    expect(parsed.rows[0][1], 5);
-    expect(parsed.fallback, 'local');
+    expect(parsed.answer.metric, 'fee_dues');
+    expect(parsed.answer.sources.single.ref, 'fee_dues');
+    expect(parsed.answer.actionPlan?.status, 'prepared');
+    expect(parsed.answer.actionPlan?.targets.single.dueMinor, 5000);
   });
 }

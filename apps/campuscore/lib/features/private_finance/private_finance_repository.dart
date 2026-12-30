@@ -138,6 +138,11 @@ class PrivateFinanceRepository {
     return key;
   }
 
+  void _dropKey() {
+    _key?.dispose();
+    _key = null;
+  }
+
   Future<void> restore() async {
     if (_restored) return;
     final data = await localStore.read();
@@ -222,7 +227,7 @@ class PrivateFinanceRepository {
   }
 
   Future<void> _applyRemoteWipe() async {
-    _key = null;
+    _dropKey();
     _bundle = null;
     _records = <PrivateRecord>[];
     _sealed.clear();
@@ -251,6 +256,7 @@ class PrivateFinanceRepository {
         pin: pin,
         recoveryCode: recoveryCode,
       );
+      _dropKey();
       _bundle = created.bundle;
       _key = created.key;
       unlockedWith = 'pin';
@@ -275,7 +281,7 @@ class PrivateFinanceRepository {
   }
 
   Future<void> lock() async {
-    _key = null;
+    _dropKey();
   }
 
   Future<void> unlock(String pin) async {
@@ -300,7 +306,9 @@ class PrivateFinanceRepository {
       _lockoutUntil = null;
     }
     try {
-      _key = await crypto.unlockWithPin(bundle, pin);
+      final opened = await crypto.unlockWithPin(bundle, pin);
+      _dropKey();
+      _key = opened;
       unlockedWith = 'pin';
       _failedAttempts = 0;
       _lockoutUntil = null;
@@ -337,6 +345,7 @@ class PrivateFinanceRepository {
     try {
       if (_bundle != null) {
         final key = await crypto.unlockWithRecovery(_bundle!, recoveryCode);
+        _dropKey();
         _key = key;
         unlockedWith = 'recovery';
         _failedAttempts = 0;
@@ -397,6 +406,7 @@ class PrivateFinanceRepository {
         envelopeBytes,
         recoveryCode,
       );
+      _dropKey();
       _bundle = recovered.bundle;
       _key = recovered.key;
       unlockedWith = 'recovery';
@@ -515,7 +525,10 @@ class PrivateFinanceRepository {
         _key = verified;
         verified = null;
         unlockedWith = 'biometric_setup';
+        _failedAttempts = 0;
+        _lockoutUntil = null;
         _lastUnlockAt = _now().toUtc();
+        await _refreshRecords();
       }
       _biometricEnabled = true;
       await _persist();
@@ -572,6 +585,7 @@ class PrivateFinanceRepository {
         'The stored biometric key does not open this vault.',
       );
     }
+    _dropKey();
     _key = key;
     unlockedWith = 'biometric';
     _failedAttempts = 0;
@@ -655,10 +669,7 @@ class PrivateFinanceRepository {
       }
       final deviceId = _deviceId;
       if (deviceId != null && deviceId.isNotEmpty) {
-        await source.registerDevice(
-          deviceId: deviceId,
-          deviceName: ownerLabel,
-        );
+        await source.registerDevice(deviceId: deviceId, deviceName: ownerLabel);
       }
       final pendingRecovery = _pendingRecovery;
       if (pendingRecovery != null) {
