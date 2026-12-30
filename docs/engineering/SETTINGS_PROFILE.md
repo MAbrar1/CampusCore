@@ -1,6 +1,6 @@
 # Settings profile import and export (AP-06, slice S4)
 
-Status (2026-12-30): the platform format, file helpers, workspace store, preview flow and tests exist. **AP-06 stays `todo`** because the Settings screen entry, file picker and applying imported preferences to the running app are not wired yet.
+Status (2026-12-30): the platform format, file helpers, workspace store, preview flow and Settings panel exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`). **AP-06 stays `todo`** because there is no native file picker, the panel does not receive a workspace store from the app, and imported preferences are not applied to the running app theme or locale.
 
 ## Format (version 1)
 
@@ -57,19 +57,33 @@ Other limits:
 
 Export uses `encodeSettingsProfile` and `writeSettingsProfileFile(file, profile)`.
 
+## Settings panel (wiring slice)
+
+`SettingsProfilePanel` is embedded at the bottom of `BrandingScreen` on the `/settings` route. It provides:
+
+- a file path field, prefilled with `campuscore-settings-profile.json` in the user home folder or system temp folder when no home is set;
+- **Export**, which writes the current profile with `writeSettingsProfileFile`;
+- **Preview import**, which reads the file and shows each `section.key: before -> after (kind)` change without saving;
+- **Confirm import** and **Cancel**; only confirm saves. A file with no changes shows a message and no confirm button;
+- safe errors that never echo imported values.
+
+`BrandingScreen` passes a profile built from the current screen locale (`en` or `ur`) and theme brightness (`light` or `dark`). Tests inject fake file callbacks and a fake workspace store; production uses the real file helpers.
+
 ## Current limits and stop points
 
-- No Settings screen button, file picker or route is wired. `BrandingScreen` at `/settings` is unchanged.
-- No l10n ARB entries; any later UI supplies English and Urdu strings.
-- Imported preferences are stored but not applied to `CampusCoreApp` theme or locale yet; those are still constructor inputs.
-- No native plugin, platform channel, CI or device test was added.
-- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write and confirm import.
-- Stop before wiring UI if this exceeds the 5-file slice limit. `AP-06` stays `todo` until the user-facing flow is reachable and verified.
+- No native file picker: the user types or pastes a path. Path handling uses `dart:io`.
+- `BrandingScreen` does not pass a `SettingsProfileStore`, so imports made from the Settings screen last for the current session only. Passing a workspace-backed store is a later slice.
+- Imported preferences are stored or held in the panel but not applied to `CampusCoreApp` theme or locale yet; those are still constructor inputs.
+- No l10n ARB entries; the panel uses English labels like the rest of `BrandingScreen`.
+- No native plugin, platform channel, CI or real window review was added.
+- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview and session fallback.
+- Stop before wiring a workspace store or file picker if that exceeds the 5-file slice limit. `AP-06` stays `todo` until those gaps are closed and verified.
 
 ## Verification
 
 ```bash
 cd apps/campuscore
-flutter analyze lib/platform test/platform
+flutter analyze lib/platform lib/features/branding test/platform
 flutter test test/platform/settings_profile_test.dart
+flutter test test/platform/settings_profile_panel_test.dart
 ```

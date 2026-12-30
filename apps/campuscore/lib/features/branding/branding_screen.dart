@@ -1,6 +1,8 @@
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/settings_profile.dart';
+import '../../platform/settings_profile_panel.dart';
 import 'branding_contrast.dart';
 import 'branding_models.dart';
 import 'branding_repository.dart';
@@ -113,13 +115,13 @@ class _BrandingScreenState extends State<BrandingScreen> {
   }
 
   BrandDraft _draft() => BrandDraft(
-        nameLatin: _nameLatin.text.trim(),
-        nameUrdu: _nameUrdu.text.trim(),
-        logoUrl: _logoUrl.text.trim(),
-        primaryColor: _primaryColor.text.trim(),
-        receiptFooter: _receiptFooter.text.trim(),
-        idFooter: _idFooter.text.trim(),
-      );
+    nameLatin: _nameLatin.text.trim(),
+    nameUrdu: _nameUrdu.text.trim(),
+    logoUrl: _logoUrl.text.trim(),
+    primaryColor: _primaryColor.text.trim(),
+    receiptFooter: _receiptFooter.text.trim(),
+    idFooter: _idFooter.text.trim(),
+  );
 
   Future<void> _publish() async {
     final draft = _draft();
@@ -188,7 +190,8 @@ class _BrandingScreenState extends State<BrandingScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'The brand did not publish. Check the connection and try again.';
+        _error =
+            'The brand did not publish. Check the connection and try again.';
       });
     }
   }
@@ -267,7 +270,8 @@ class _BrandingScreenState extends State<BrandingScreen> {
       children: [
         const CampusCorePageHeader(
           title: 'Branding studio',
-          subtitle: 'Versioned school identity with a contrast gate before publish.',
+          subtitle:
+              'Versioned school identity with a contrast gate before publish.',
         ),
         if (_error != null) ...[
           Card(
@@ -276,7 +280,9 @@ class _BrandingScreenState extends State<BrandingScreen> {
               child: Text(
                 _error!,
                 key: const Key('brand-error'),
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
             ),
           ),
@@ -356,8 +362,12 @@ class _BrandingScreenState extends State<BrandingScreen> {
                       height: CampusCoreSpacing.x10,
                       decoration: BoxDecoration(
                         color: previewColor,
-                        borderRadius: BorderRadius.circular(CampusCoreRadius.medium),
-                        border: Border.all(color: theme.colorScheme.outlineVariant),
+                        borderRadius: BorderRadius.circular(
+                          CampusCoreRadius.medium,
+                        ),
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -367,7 +377,9 @@ class _BrandingScreenState extends State<BrandingScreen> {
                   note ?? 'Enter a brand colour to check contrast.',
                   key: const Key('brand-contrast-note'),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: contrastOk ? theme.colorScheme.onSurface : theme.colorScheme.error,
+                    color: contrastOk
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.error,
                   ),
                 ),
                 const SizedBox(height: CampusCoreSpacing.x3),
@@ -417,7 +429,10 @@ class _BrandingScreenState extends State<BrandingScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.account_balance, color: theme.colorScheme.onPrimary),
+                    Icon(
+                      Icons.account_balance,
+                      color: theme.colorScheme.onPrimary,
+                    ),
                     const SizedBox(width: CampusCoreSpacing.x2),
                     Expanded(
                       child: Text(
@@ -446,7 +461,9 @@ class _BrandingScreenState extends State<BrandingScreen> {
                 ],
                 const SizedBox(height: CampusCoreSpacing.x3),
                 Text(
-                  _logoUrl.text.trim().isEmpty ? 'Logo not set' : _logoUrl.text.trim(),
+                  _logoUrl.text.trim().isEmpty
+                      ? 'Logo not set'
+                      : _logoUrl.text.trim(),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onPrimary,
                   ),
@@ -512,6 +529,21 @@ class _BrandingScreenState extends State<BrandingScreen> {
                         ),
                     ],
                   ),
+          ),
+        ),
+        const SizedBox(height: CampusCoreSpacing.x4),
+        SettingsProfilePanel(
+          key: const Key('settings-profile-panel'),
+          initialProfile: SettingsProfile(
+            preferences: <String, String>{
+              'locale':
+                  Localizations.maybeLocaleOf(context)?.languageCode == 'ur'
+                  ? 'ur'
+                  : 'en',
+              'themeMode': theme.brightness == Brightness.dark
+                  ? 'dark'
+                  : 'light',
+            },
           ),
         ),
       ],
