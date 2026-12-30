@@ -60,6 +60,7 @@ class _FakeFiles {
 Future<void> _pumpPanel(
   WidgetTester tester, {
   SettingsProfileStore? store,
+  SettingsProfileStore? scopeStore,
   SettingsProfile initialProfile = const SettingsProfile(),
   required String path,
   required _FakeFiles files,
@@ -67,20 +68,23 @@ Future<void> _pumpPanel(
   tester.view.physicalSize = const Size(1000, 1600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: SettingsProfilePanel(
-            store: store,
-            initialProfile: initialProfile,
-            initialFilePath: path,
-            readFile: files.read,
-            writeFile: files.write,
-          ),
+  final app = MaterialApp(
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: SettingsProfilePanel(
+          store: store,
+          initialProfile: initialProfile,
+          initialFilePath: path,
+          readFile: files.read,
+          writeFile: files.write,
         ),
       ),
     ),
+  );
+  await tester.pumpWidget(
+    scopeStore == null
+        ? app
+        : SettingsProfileStoreScope(store: scopeStore, child: app),
   );
   await tester.pumpAndSettle();
 }
@@ -234,6 +238,36 @@ void main() {
     expect(find.byKey(const Key('settings-profile-confirm')), findsNothing);
     expect(find.byKey(const Key('settings-profile-cancel')), findsOneWidget);
   });
+
+  testWidgets(
+    'workspace store scope saves a confirmed import to workspace_meta',
+    (tester) async {
+      const path = '/tmp/incoming.json';
+      final files = _FakeFiles()
+        ..contents[path] = encodeSettingsProfile(_incoming);
+      final meta = _FakeMeta();
+      final store = SettingsProfileStore(
+        execute: meta.execute,
+        select: meta.select,
+      );
+      store.save(_initial);
+      meta.executed.clear();
+
+      await _pumpPanel(tester, scopeStore: store, path: path, files: files);
+      await tester.tap(
+        find.byKey(const Key('settings-profile-import-preview')),
+      );
+      await tester.pumpAndSettle();
+      expect(meta.executed, isEmpty);
+
+      await tester.tap(find.byKey(const Key('settings-profile-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(meta.executed, hasLength(1));
+      expect(meta.executed.single, contains('workspace_meta'));
+      expect(store.read(), _incoming);
+    },
+  );
 
   testWidgets('without a store, confirm updates the session and export', (
     tester,

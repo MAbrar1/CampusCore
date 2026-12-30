@@ -15,11 +15,31 @@ typedef SettingsProfileFileWriter = Future<void> Function(
 /// `readSettingsProfileFile`.
 typedef SettingsProfileFileReader = Future<String> Function(String path);
 
+/// Supplies the workspace-backed settings profile store to the widget tree.
+class SettingsProfileStoreScope extends InheritedWidget {
+  const SettingsProfileStoreScope({
+    super.key,
+    this.store,
+    required super.child,
+  });
+
+  final SettingsProfileStore? store;
+
+  static SettingsProfileStore? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<SettingsProfileStoreScope>()
+      ?.store;
+
+  @override
+  bool updateShouldNotify(SettingsProfileStoreScope oldWidget) =>
+      store != oldWidget.store;
+}
+
 /// Settings panel for AP-06: export the non-secret profile, load an incoming
 /// file, show the difference, and save only after explicit confirmation.
 ///
-/// When [store] is supplied, reads and confirmed imports use `workspace_meta`.
-/// Without a store, the profile stays in this panel for the current session.
+/// When [store] is supplied or a [SettingsProfileStoreScope] is above this
+/// panel, reads and confirmed imports use `workspace_meta`. Without a store, the
+/// profile stays in this panel for the current session.
 /// A native file picker is not wired; the path field takes a local file path.
 /// Tests inject [readFile] and [writeFile] instead of touching the file system.
 class SettingsProfilePanel extends StatefulWidget {
@@ -45,6 +65,8 @@ class SettingsProfilePanel extends StatefulWidget {
 class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
   late final TextEditingController _path;
   late SettingsProfile _profile;
+  SettingsProfileStore? _store;
+  bool _resolvedStore = false;
   SettingsProfilePreview? _preview;
   String? _message;
   String? _error;
@@ -59,13 +81,20 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
           : widget.initialFilePath,
     );
     _profile = widget.initialProfile;
-    final store = widget.store;
-    if (store != null) {
-      try {
-        _profile = store.read();
-      } on SettingsProfileException catch (error) {
-        _error = error.message;
-      }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_resolvedStore) return;
+    _resolvedStore = true;
+    final store = widget.store ?? SettingsProfileStoreScope.maybeOf(context);
+    _store = store;
+    if (store == null) return;
+    try {
+      _profile = store.read();
+    } on SettingsProfileException catch (error) {
+      _error = error.message;
     }
   }
 
@@ -148,8 +177,9 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
           widget.readFile ??
           (String path) => readSettingsProfileFile(File(path));
       final raw = await read(path);
-      final preview = widget.store != null
-          ? widget.store!.previewImport(raw)
+      final store = _store;
+      final preview = store != null
+          ? store.previewImport(raw)
           : previewSettingsProfileImport(
               current: _profile,
               incoming: decodeSettingsProfile(raw),
@@ -184,8 +214,9 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
       _message = null;
     });
     try {
-      final imported = widget.store != null
-          ? widget.store!.confirmImport(preview)
+      final store = _store;
+      final imported = store != null
+          ? store.confirmImport(preview)
           : preview.incoming;
       if (!mounted) return;
       setState(() {

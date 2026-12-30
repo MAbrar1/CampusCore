@@ -26,6 +26,7 @@ import '../customisation_studio/workspace_setup_readiness_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
+import '../../platform/settings_profile_store.dart';
 import '../../setup/device_enrolment.dart';
 import '../../shell/session_identity.dart';
 import '../../setup/tenant_identity_store.dart';
@@ -92,6 +93,7 @@ class WorkspaceServices {
   WorkspaceServices({
     required this.enrolment,
     required this.identity,
+    required this.settingsProfileStore,
     this.actorId,
     this.roles = const <TenantRole>{},
     this.branchId = '',
@@ -145,6 +147,9 @@ class WorkspaceServices {
 
   /// The school letterhead in `workspace_meta`, which the setup screen writes.
   final TenantIdentityStore identity;
+
+  /// The local settings profile in `workspace_meta`.
+  final SettingsProfileStore settingsProfileStore;
 
   /// The signed-in user id this workspace opened for.
   final String? actorId;
@@ -249,7 +254,6 @@ class WorkspaceServices {
 
   /// The AI gateway, review queue and usage routes over the server.
   final AiRepository? aiRepository;
-
 
   /// Owner private vault and finance repository (FAM-24).
   final PrivateFinanceRepository? privateFinanceRepository;
@@ -445,6 +449,10 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     execute: database.execute,
     select: database.select,
   );
+  final settingsProfileStore = SettingsProfileStore(
+    execute: database.execute,
+    select: database.select,
+  );
   final enrolmentStore = DeviceEnrolmentStore(
     execute: database.execute,
     select: database.select,
@@ -464,6 +472,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     return WorkspaceServices(
       enrolment: enrolment,
       identity: tenantIdentity,
+      settingsProfileStore: settingsProfileStore,
       actorId: actorId,
       roles: roles,
       parentRepository: _buildParentRepository(database, apiBaseSetting),
@@ -897,6 +906,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   return WorkspaceServices(
     enrolment: enrolment,
     identity: tenantIdentity,
+    settingsProfileStore: settingsProfileStore,
     actorId: actorId,
     roles: roles,
     branchId: context.branchId,
