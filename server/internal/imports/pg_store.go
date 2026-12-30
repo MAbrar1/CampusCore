@@ -282,9 +282,10 @@ func (s *PostgresStore) CreateUndoBundle(
 }
 
 // UndoImport deletes only the students in one active bundle and marks the
-// bundle undone. The bundle rows stay as an audit record.
+// bundle undone. It refuses a bundle older than UndoWindow (24 hours). The
+// bundle rows stay as an audit record.
 func (s *PostgresStore) UndoImport(
-	ctx context.Context, tenantID, branchID, actorID, bundleID string,
+	ctx context.Context, tenantID, branchID, actorID, bundleID string, now time.Time,
 ) (UndoBundle, error) {
 	if err := s.ready(); err != nil {
 		return UndoBundle{}, err
@@ -324,6 +325,12 @@ func (s *PostgresStore) UndoImport(
 	}
 	if status != "active" {
 		return UndoBundle{}, ErrUndoConflict
+	}
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	if now.After(created.Add(UndoWindow)) {
+		return UndoBundle{}, ErrUndoExpired
 	}
 	if _, err := tx.ExecContext(ctx,
 		`SELECT set_config('app.import_undo_bundle', $1, true)`, id); err != nil {

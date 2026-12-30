@@ -9,6 +9,10 @@ import 'package:flutter/foundation.dart';
 
 import '../academics/academics_repository.dart';
 import '../ai/ai_repository.dart';
+import '../copilot/copilot_repository.dart';
+import '../private_finance/private_finance_data_source.dart';
+import '../private_finance/private_finance_local_store.dart';
+import '../private_finance/private_finance_repository.dart';
 import '../lifecycle/lifecycle_repository.dart';
 import '../lifecycle/workspace_lifecycle_outbox_store.dart';
 import '../multi-branch/multi_branch_repository.dart';
@@ -90,6 +94,7 @@ class WorkspaceServices {
     required this.identity,
     this.actorId,
     this.roles = const <TenantRole>{},
+    this.branchId = '',
     this.syncCentre,
     this.lateEntries,
     this.reversalHistory,
@@ -117,6 +122,8 @@ class WorkspaceServices {
     this.principalRepository,
     this.publicRepository,
     this.aiRepository,
+    this.copilotRepository,
+    this.privateFinanceRepository,
     this.lifecycleRepository,
     this.multiBranchRepository,
     this.hostelRepository,
@@ -146,6 +153,9 @@ class WorkspaceServices {
   /// The signed-in user's tenant roles from the session token. Empty when the
   /// token has no known role, so the shell never assumes Tenant Admin.
   final Set<TenantRole> roles;
+
+  /// Branch used by owner draw requests from the private finance screen.
+  final String branchId;
 
   /// The local outbox and conflict queue. Null until the device is enrolled.
   final SyncCentreRepository? syncCentre;
@@ -240,6 +250,12 @@ class WorkspaceServices {
 
   /// The AI gateway, review queue and usage routes over the server.
   final AiRepository? aiRepository;
+
+  /// The governed copilot chat, plans and skills routes over the server.
+  final CopilotRepository? copilotRepository;
+
+  /// Owner private vault and finance repository (FAM-24).
+  final PrivateFinanceRepository? privateFinanceRepository;
 
   /// The lifecycle, graduation, alumni donation and retention routes with the
   /// pending outbox in `workspace_meta` (FAM-18).
@@ -559,6 +575,8 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   PrincipalRepository? principalRepository;
   PublicRepository? publicRepository;
   AiRepository? aiRepository;
+  CopilotRepository? copilotRepository;
+  PrivateFinanceRepository? privateFinanceRepository;
   LifecycleRepository? lifecycleRepository;
   MultiBranchRepository? multiBranchRepository;
   HostelRepository? hostelRepository;
@@ -775,6 +793,20 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         token: () => deviceToken,
       ),
     );
+    copilotRepository = CopilotRepository(
+      source: HttpCopilotDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => deviceToken,
+      ),
+    );
+    privateFinanceRepository = PrivateFinanceRepository(
+      source: HttpPrivateFinanceDataSource(
+        baseUrl: Uri.parse(cashBase),
+        token: () => deviceToken,
+      ),
+      localStore: FilePrivateVaultLocalStore(defaultPrivateVaultFile()),
+    );
     lifecycleRepository = LifecycleRepository(
       source: HttpLifecycleDataSource(
         baseUrl: Uri.parse(cashBase),
@@ -876,6 +908,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     identity: tenantIdentity,
     actorId: actorId,
     roles: roles,
+    branchId: context.branchId,
     syncCentre: LocalSyncCentreRepository(store: store),
     lateEntries: WorkspaceLateEntriesRepository(select: database.select),
     reversalHistory: WorkspaceReversalHistory(
@@ -906,6 +939,8 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     principalRepository: principalRepository,
     publicRepository: publicRepository,
     aiRepository: aiRepository,
+    copilotRepository: copilotRepository,
+    privateFinanceRepository: privateFinanceRepository,
     lifecycleRepository: lifecycleRepository,
     multiBranchRepository: multiBranchRepository,
     hostelRepository: hostelRepository,

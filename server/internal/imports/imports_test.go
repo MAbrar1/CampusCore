@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"campuscore/server/internal/httpx"
 )
@@ -449,6 +450,50 @@ func TestSpreadsheetMergedMixedUrduSuggestionsAndUndoBundle(t *testing.T) {
 	}
 	if _, err := imp.Undo(ctx, testTenant, testBranch, "registrar-1", "not-a-uuid"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("invalid bundle id = %v, want ErrInvalid", err)
+	}
+}
+
+func TestUndoWindowExpiresAfter24Hours(t *testing.T) {
+	store := NewMemoryStore()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	srv, err := NewServer(store, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	srv.Mount(mux)
+	h := httpx.Chain(mux, logger, fixedImportAuth{importPrincipal(ActionImport)}, 8<<20)
+	body := map[string]any{
+		"branchId": testBranch,
+		"csv":      TemplateCSV + "ADM-1,Legal One\n",
+	}
+	code, committed := sendImport(t, h, "/v1/imports/students/commit", body)
+	if code != http.StatusOK {
+		t.Fatalf("commit status %d: %v", code, committed)
+	}
+	bundle, ok := committed["undoBundle"].(map[string]any)
+	if !ok || bundle["id"] == "" {
+		t.Fatalf("commit bundle = %v, want an active bundle", committed["undoBundle"])
+	}
+	bundleID := bundle["id"].(string)
+
+	srv.Importer.Now = func() time.Time { return time.Now().UTC().Add(25 * time.Hour) }
+	code, expired := sendImport(t, h, "/v1/imports/students/undo", map[string]any{
+		"branchId": testBranch, "bundleId": bundleID,
+	})
+	if code != http.StatusConflict || expired["code"] != "undo_window_expired" {
+		t.Fatalf("expired undo status %d: %v", code, expired)
+	}
+	if got := store.Count(testTenant, testBranch); got != 1 {
+		t.Fatalf("stored rows after refused undo = %d, want 1", got)
+	}
+
+	srv.Importer.Now = nil
+	code, undone := sendImport(t, h, "/v1/imports/students/undo", map[string]any{
+		"branchId": testBranch, "bundleId": bundleID,
+	})
+	if code != http.StatusOK || num(undone["removedRows"]) != 1 {
+		t.Fatalf("in-window undo status %d: %v", code, undone)
 	}
 }
 

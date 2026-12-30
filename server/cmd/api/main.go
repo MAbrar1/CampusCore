@@ -18,6 +18,7 @@ import (
 	"campuscore/server/internal/academics"
 	"campuscore/server/internal/admissions"
 	"campuscore/server/internal/ai"
+	"campuscore/server/internal/aigateway"
 	"campuscore/server/internal/attendance"
 	"campuscore/server/internal/audit"
 	"campuscore/server/internal/branch"
@@ -43,6 +44,7 @@ import (
 	"campuscore/server/internal/mail"
 	"campuscore/server/internal/multi-branch"
 	"campuscore/server/internal/notify"
+	"campuscore/server/internal/ownerdraw"
 	"campuscore/server/internal/parent"
 	"campuscore/server/internal/payroll"
 	"campuscore/server/internal/principal"
@@ -51,6 +53,7 @@ import (
 	"campuscore/server/internal/receiptblock"
 	"campuscore/server/internal/release"
 	"campuscore/server/internal/safety"
+	"campuscore/server/internal/semantic"
 	"campuscore/server/internal/serve"
 	"campuscore/server/internal/staff"
 	"campuscore/server/internal/stores"
@@ -62,6 +65,7 @@ import (
 	"campuscore/server/internal/timetable"
 	"campuscore/server/internal/transport"
 	"campuscore/server/internal/trial"
+	"campuscore/server/internal/vault"
 	"campuscore/server/internal/workload"
 )
 
@@ -686,6 +690,51 @@ func buildAIAPI(log *slog.Logger) (*ai.Server, error) {
 		return nil, err
 	}
 	return ai.NewServer(store, log)
+}
+
+// buildCopilotAPI mounts the governed copilot routes (FAM-23). The copilot
+// reuses the AI gateway safeguards for its kill switch, budget and fallback
+// level, so it is only mounted together with the AI service.
+func buildCopilotAPI(log *slog.Logger, governance aigateway.Governance) (*aigateway.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := aigateway.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	sem, err := semantic.NewPostgres(dbURL)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	service := &aigateway.Service{
+		Store:      store,
+		Semantic:   &semantic.Layer{Store: sem},
+		Governance: governance,
+	}
+	return aigateway.NewServer(service, log)
+}
+
+// buildOwnerDrawAPI mounts the private vault ciphertext routes and the owner
+// draw bridge (FAM-24). Vault rows are readable only by their owner user id.
+func buildOwnerDrawAPI(log *slog.Logger) (*ownerdraw.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := ownerdraw.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	vaultStore, err := vault.NewPostgres(dbURL)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	service := &ownerdraw.Service{Store: store, Vault: vaultStore}
+	return ownerdraw.NewServer(service, vaultStore, log)
 }
 
 // buildLifecycleAPI mounts the lifecycle, graduation and retention routes (FAM-18).
@@ -1318,6 +1367,19 @@ func run(log *slog.Logger) error {
 	} else if aiAPI != nil {
 		aiAPI.Mount(mux)
 		log.Info("ai routes mounted")
+		if copilotAPI, cerr := buildCopilotAPI(log, aigateway.AIGovernance{Service: aiAPI.Service}); cerr != nil {
+			log.Error("copilot routes not mounted", "error", cerr)
+		} else if copilotAPI != nil {
+			copilotAPI.Mount(mux)
+			log.Info("copilot routes mounted")
+		}
+	}
+
+	if ownerDrawAPI, err := buildOwnerDrawAPI(log); err != nil {
+		log.Error("private vault and owner draw routes not mounted", "error", err)
+	} else if ownerDrawAPI != nil {
+		ownerDrawAPI.Mount(mux)
+		log.Info("private vault and owner draw routes mounted")
 	}
 
 	if api, err := buildLifecycleAPI(log); err != nil {

@@ -1525,7 +1525,7 @@ paths:
         '400': { description: 'Invalid bundle id, scope or JSON body' }
         '403': { description: 'No students.write permission or wrong branch' }
         '404': { description: 'The undo bundle was not found in this branch' }
-        '409': { description: 'The undo bundle was already undone' }
+        '409': { description: 'bundle_already_undone or undo_window_expired' }
         '503': { description: Student import is not configured on this server }
   /v1/attendance/events:
     post:
@@ -6005,6 +6005,252 @@ paths:
         '400': { description: invalid_request }
         '403': { description: platform.cost.manage permission required }
         '404': { description: not_found }
+  /v1/copilot:
+    get:
+      summary: Read the copilot overview, fallback level, skills and saved threads
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Copilot overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotOverview' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: ai.read permission and branch scope required }
+        '503': { description: copilot_not_configured }
+  /v1/copilot/ask:
+    post:
+      summary: Ask the copilot a governed, scope-limited question and prepare an optional action plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopilotAskInput' }
+      responses:
+        '200':
+          description: Answer with query plan, sources, confidence and fallback level
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotAskResult' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: ai.use permission and branch scope required }
+        '409': { description: operation_id_conflict }
+        '503': { description: copilot_not_configured }
+  /v1/copilot/threads/{threadId}:
+    get:
+      summary: Read one saved copilot thread with its messages
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thread view
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotThreadView' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: ai.read permission and branch scope required }
+        '404': { description: not_found }
+        '503': { description: copilot_not_configured }
+  /v1/copilot/plans/{planId}/decision:
+    post:
+      summary: Approve or reject a prepared action plan as its asker
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopilotDecisionInput' }
+      responses:
+        '200':
+          description: Decided action plan (queued only after approval)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotActionPlan' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: ai.use permission, asker only, action permission required }
+        '404': { description: not_found }
+        '409': { description: plan_already_decided or operation_id_conflict }
+        '503': { description: copilot_not_configured }
+  /v1/copilot/plans/{planId}/undo:
+    post:
+      summary: Undo an executed action plan by appending cancellation events
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopilotUndoInput' }
+      responses:
+        '200':
+          description: Undone action plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotActionPlan' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: ai.use permission and asker only }
+        '404': { description: not_found }
+        '409': { description: plan_not_executed or operation_id_conflict }
+        '503': { description: copilot_not_configured }
+  /v1/private-vault/header:
+    post:
+      summary: Create or replace the signed-in user's private vault key check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivateVaultHeaderInput' }
+      responses:
+        '201': { description: Vault header saved }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope }
+        '503': { description: ownerdraw_not_configured }
+  /v1/private-vault/records:
+    get:
+      summary: List only the signed-in user's ciphertext vault records
+      responses:
+        '200':
+          description: Ciphertext records owned by the caller
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateVaultRecords' }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope }
+        '503': { description: ownerdraw_not_configured }
+    post:
+      summary: Append one sealed vault record for the signed-in user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivateVaultRecordInput' }
+      responses:
+        '201': { description: Sealed record saved or already present }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope }
+        '409': { description: vault_header_missing }
+        '503': { description: ownerdraw_not_configured }
+  /v1/owner-draws/requests:
+    get:
+      summary: List owner draw requests visible to the school side
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Requests with amount, direction, purpose and opaque vault reference only
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerDrawRequests' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: owner_draw.read permission and branch scope required }
+        '503': { description: ownerdraw_not_configured }
+    post:
+      summary: Request an owner draw or loan and append the owner's sealed vault entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OwnerDrawCreateInput' }
+      responses:
+        '201':
+          description: Pending request; needs a second approver who is not the owner
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerDrawCreateResult' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: owner_draw.post permission and branch scope required }
+        '409': { description: vault_header_missing, operation_conflict or state_conflict }
+        '503': { description: ownerdraw_not_configured }
+  /v1/owner-draws:
+    get:
+      summary: List posted owner draws visible to the school side
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Posted draws without private vault detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerDrawList' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: owner_draw.read permission and branch scope required }
+        '503': { description: ownerdraw_not_configured }
+  /v1/owner-draws/requests/{requestId}/approve:
+    post:
+      summary: Approve a pending owner draw as a second person
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OwnerDrawDecisionInput' }
+      responses:
+        '200':
+          description: Approved request and the one posted school draw
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerDrawDecisionResult' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: owner_draw.post permission and branch scope required }
+        '404': { description: not_found }
+        '409': { description: second_approver_required, request_already_decided, operation_conflict or state_conflict }
+        '503': { description: ownerdraw_not_configured }
+  /v1/owner-draws/requests/{requestId}/reject:
+    post:
+      summary: Reject a pending owner draw with no school entry
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OwnerDrawDecisionInput' }
+      responses:
+        '200':
+          description: Rejected request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerDrawDecisionResult' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: owner_draw.post permission and branch scope required }
+        '404': { description: not_found }
+        '409': { description: second_approver_required, request_already_decided or operation_conflict }
+        '503': { description: ownerdraw_not_configured }
+  /v1/copilot/skills:
+    post:
+      summary: Create or update a role-scoped copilot skill definition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopilotSkillInput' }
+      responses:
+        '200':
+          description: Saved skill
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotSkill' }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: ai.manage permission required }
+        '409': { description: operation_id_conflict }
+        '503': { description: copilot_not_configured }
 components:
   securitySchemes:
     bearerAuth:
@@ -11947,3 +12193,294 @@ components:
         movements: { type: array, items: { type: object } }
         auditCount: { type: integer }
         empty: { type: boolean }
+    CopilotSkill:
+      type: object
+      required: [key, name, prompt, roles, metrics, enabled, builtIn, version]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        prompt: { type: string }
+        roles: { type: array, items: { type: string } }
+        metrics: { type: array, items: { type: string } }
+        actions: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+        builtIn: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        confidenceThreshold: { type: integer, minimum: 0, maximum: 100 }
+    CopilotThread:
+      type: object
+      required: [id, title, language, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        language: { type: string }
+        messageCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CopilotSource:
+      type: object
+      required: [kind, ref]
+      additionalProperties: false
+      properties:
+        kind: { type: string }
+        ref: { type: string }
+    CopilotTable:
+      type: object
+      required: [columns, rows, truncated]
+      additionalProperties: false
+      properties:
+        columns: { type: array, items: { type: string } }
+        rows: { type: array, items: { type: array, items: { type: string } } }
+        truncated: { type: boolean }
+    CopilotActionTarget:
+      type: object
+      required: [studentId, name]
+      additionalProperties: false
+      properties:
+        studentId: { type: string }
+        name: { type: string }
+        dueMinor: { type: integer, format: int64 }
+        reason: { type: string }
+    CopilotActionPlan:
+      type: object
+      required: [id, kind, title, summary, targetCount, status, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        threadId: { type: string, format: uuid }
+        kind: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        targets: { type: array, items: { $ref: '#/components/schemas/CopilotActionTarget' } }
+        targetCount: { type: integer, minimum: 0 }
+        status: { type: string, enum: [prepared, executed, rejected, undone] }
+        approvedBy: { type: string }
+        decidedAt: { type: string, format: date-time }
+        undoneAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    CopilotAnswer:
+      type: object
+      required: [id, threadId, role, language, text, sources, confidence, fallback, rowCount]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        threadId: { type: string, format: uuid }
+        role: { type: string, enum: [assistant] }
+        language: { type: string }
+        text: { type: string }
+        metric: { type: string }
+        queryPlan: { type: string }
+        table: { $ref: '#/components/schemas/CopilotTable' }
+        sources: { type: array, items: { $ref: '#/components/schemas/CopilotSource' } }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        fallback: { type: string, enum: [cloud, local, search, plain] }
+        refused: { type: boolean }
+        refusalReason: { type: string }
+        abstained: { type: boolean }
+        rowCount: { type: integer, minimum: 0 }
+        actionPlan: { $ref: '#/components/schemas/CopilotActionPlan' }
+        createdAt: { type: string, format: date-time }
+    CopilotMessage:
+      type: object
+      required: [id, threadId, role, language, text, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        threadId: { type: string, format: uuid }
+        role: { type: string, enum: [user, assistant] }
+        language: { type: string }
+        text: { type: string }
+        answer: { $ref: '#/components/schemas/CopilotAnswer' }
+        createdAt: { type: string, format: date-time }
+    CopilotThreadView:
+      type: object
+      required: [thread, messages]
+      additionalProperties: false
+      properties:
+        thread: { $ref: '#/components/schemas/CopilotThread' }
+        messages: { type: array, items: { $ref: '#/components/schemas/CopilotMessage' } }
+    CopilotOverview:
+      type: object
+      required: [fallback, killSwitch, budgetExceeded, defaultThreshold, skills, threads, metrics, actionKinds, generatedAt]
+      additionalProperties: false
+      properties:
+        fallback: { type: string, enum: [cloud, local, search, plain] }
+        fallbackMessage: { type: string }
+        killSwitch: { type: boolean }
+        budgetExceeded: { type: boolean }
+        defaultThreshold: { type: integer, minimum: 0, maximum: 100 }
+        skills: { type: array, items: { $ref: '#/components/schemas/CopilotSkill' } }
+        manageSkills: { type: array, items: { $ref: '#/components/schemas/CopilotSkill' } }
+        threads: { type: array, items: { $ref: '#/components/schemas/CopilotThread' } }
+        metrics: { type: array, items: { type: string } }
+        actionKinds: { type: array, items: { type: string } }
+        generatedAt: { type: string, format: date-time }
+    CopilotAskInput:
+      type: object
+      required: [branchId, operationId, question]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        question: { type: string, minLength: 1, maxLength: 2000 }
+        threadId: { type: string, format: uuid }
+        language: { type: string, enum: [en, ur, roman, hi] }
+        skill: { type: string }
+    CopilotAskResult:
+      type: object
+      required: [threadId, userMessage, answer]
+      additionalProperties: false
+      properties:
+        threadId: { type: string, format: uuid }
+        userMessage: { $ref: '#/components/schemas/CopilotMessage' }
+        answer: { $ref: '#/components/schemas/CopilotAnswer' }
+    CopilotDecisionInput:
+      type: object
+      required: [branchId, operationId, decision]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        decision: { type: string, enum: [approve, reject] }
+    CopilotUndoInput:
+      type: object
+      required: [branchId, operationId]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+    CopilotSkillInput:
+      type: object
+      required: [branchId, operationId, key, name, prompt, roles, metrics, enabled]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        prompt: { type: string }
+        roles: { type: array, items: { type: string } }
+        metrics: { type: array, items: { type: string } }
+        actions: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+        confidenceThreshold: { type: integer, minimum: 0, maximum: 100 }
+    PrivateVaultHeaderInput:
+      type: object
+      required: [keyVersion, wrappedKeyCheck]
+      additionalProperties: false
+      properties:
+        keyVersion: { type: integer, minimum: 1 }
+        wrappedKeyCheck: { type: string }
+    PrivateVaultRecordInput:
+      type: object
+      required: [operationId, recordType, ciphertext, nonce, keyVersion]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, format: uuid }
+        recordType: { type: string, enum: [account, income, expense, bill, budget, loan, goal, note] }
+        ciphertext: { type: string }
+        nonce: { type: string }
+        keyVersion: { type: integer, minimum: 1 }
+    PrivateVaultRecord:
+      type: object
+      required: [id, recordType, ciphertext, nonce, keyVersion, operationId]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        recordType: { type: string }
+        ciphertext: { type: string }
+        nonce: { type: string }
+        keyVersion: { type: integer }
+        operationId: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+    PrivateVaultRecords:
+      type: object
+      required: [records]
+      additionalProperties: false
+      properties:
+        records: { type: array, items: { $ref: '#/components/schemas/PrivateVaultRecord' } }
+    OwnerDrawCreateInput:
+      type: object
+      required: [branchId, operationId, direction, amountMinor, currency, purpose, vaultRef, ciphertext, nonce, keyVersion]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        direction: { type: string, enum: [draw, loan_to_school, repayment] }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        purpose: { type: string, minLength: 1, maxLength: 500 }
+        vaultRef: { type: string, format: uuid }
+        ciphertext: { type: string }
+        nonce: { type: string }
+        keyVersion: { type: integer, minimum: 1 }
+    OwnerDrawRequest:
+      type: object
+      required: [id, branchId, requestedBy, ownerUserId, direction, amountMinor, currency, purpose, vaultRef, status, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        requestedBy: { type: string, format: uuid }
+        ownerUserId: { type: string, format: uuid }
+        direction: { type: string, enum: [draw, loan_to_school, repayment] }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string }
+        purpose: { type: string }
+        vaultRef: { type: string, format: uuid }
+        status: { type: string, enum: [pending, approved, rejected] }
+        approvedBy: { type: string, format: uuid }
+        decidedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    OwnerDraw:
+      type: object
+      required: [id, branchId, ownerUserId, direction, amountMinor, currency, purpose, approvedBy, vaultRef, journalId, postedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        ownerUserId: { type: string, format: uuid }
+        direction: { type: string, enum: [draw, loan_to_school, repayment] }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string }
+        purpose: { type: string }
+        approvedBy: { type: string, format: uuid }
+        vaultRef: { type: string, format: uuid }
+        journalId: { type: string }
+        postedAt: { type: string, format: date-time }
+    OwnerDrawCreateResult:
+      type: object
+      required: [request]
+      additionalProperties: false
+      properties:
+        request: { $ref: '#/components/schemas/OwnerDrawRequest' }
+    OwnerDrawRequests:
+      type: object
+      required: [requests]
+      additionalProperties: false
+      properties:
+        requests: { type: array, items: { $ref: '#/components/schemas/OwnerDrawRequest' } }
+    OwnerDrawList:
+      type: object
+      required: [draws]
+      additionalProperties: false
+      properties:
+        draws: { type: array, items: { $ref: '#/components/schemas/OwnerDraw' } }
+    OwnerDrawDecisionInput:
+      type: object
+      required: [branchId, operationId]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+    OwnerDrawDecisionResult:
+      type: object
+      required: [request]
+      additionalProperties: false
+      properties:
+        request: { $ref: '#/components/schemas/OwnerDrawRequest' }
+        draw: { $ref: '#/components/schemas/OwnerDraw' }

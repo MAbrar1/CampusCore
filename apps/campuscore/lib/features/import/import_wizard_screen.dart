@@ -628,7 +628,14 @@ class _ReportCard extends StatelessWidget {
                 key: const Key('import-undo-bundle'),
                 style: theme.textTheme.bodySmall,
               ),
-              if (bundle.active)
+              if (bundle.active) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: CampusCoreSpacing.x1),
+                  child: Text(
+                    'Undo is available for 24 hours after the import.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(top: CampusCoreSpacing.x2),
                   child: OutlinedButton.icon(
@@ -638,6 +645,7 @@ class _ReportCard extends StatelessWidget {
                     label: const Text('Undo this import'),
                   ),
                 ),
+              ],
               if (!bundle.active)
                 Padding(
                   padding: const EdgeInsets.only(top: CampusCoreSpacing.x1),

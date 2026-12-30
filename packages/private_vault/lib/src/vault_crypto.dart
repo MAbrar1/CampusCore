@@ -14,7 +14,20 @@ const String _kKeyCheckPlaintext = 'campuscore-vault-ok-v$kVaultKeyVersion';
 class VaultKey {
   VaultKey._(this._key);
 
+  /// Builds a key from 32 raw bytes, for a data key wrapped by a PIN and a
+  /// recovery code (owner private finance vault, PF-01/PF-02).
+  factory VaultKey.fromBytes(List<int> bytes) {
+    if (bytes.length != 32) {
+      throw ArgumentError.value(bytes.length, 'bytes.length', 'A vault key must be 32 bytes.');
+    }
+    return VaultKey._(SecretKey(bytes));
+  }
+
   final SecretKey _key;
+
+  /// Copies the raw key bytes for client-side key rewrapping (PIN change and
+  /// recovery). Callers must not log or send these bytes.
+  Future<List<int>> extractBytes() => _key.extractBytes();
   bool _disposed = false;
 
   SecretKey get secretKey {

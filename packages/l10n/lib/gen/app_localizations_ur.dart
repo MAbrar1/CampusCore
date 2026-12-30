@@ -107,6 +107,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navAi => 'اے آئی اسسٹنٹ';
 
   @override
+  String get navCopilot => 'کاپائلٹ';
+
+  @override
+  String get navPrivateFinance => 'ذاتی مالیات';
+
+  @override
   String get navParent => 'والدین ایپ';
 
   @override

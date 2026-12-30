@@ -34,6 +34,9 @@ const (
 // TemplateCSV is the header row the wizard offers for download or paste.
 const TemplateCSV = "admission_number,legal_name,call_name,urdu_name,academic_year,class_label,section_label,roll_number\n"
 
+// UndoWindow is how long a committed import can be undone (B-05).
+const UndoWindow = 24 * time.Hour
+
 var (
 	// ErrScope means the tenant or branch is missing.
 	ErrScope = errors.New("imports: tenant and branch are required")
@@ -49,6 +52,8 @@ var (
 	ErrBundle = errors.New("imports: undo bundle not found")
 	// ErrUndoConflict means the undo bundle was already undone.
 	ErrUndoConflict = errors.New("imports: undo bundle is no longer active")
+	// ErrUndoExpired means the 24-hour undo window for the bundle has passed.
+	ErrUndoExpired = errors.New("imports: undo window has expired")
 )
 
 var rollNumberPattern = regexp.MustCompile(`^[0-9]{1,6}$`)
@@ -101,7 +106,7 @@ type Store interface {
 	ExistingAdmissionNumbers(ctx context.Context, tenantID, branchID string, admissionNumbers []string) (map[string]struct{}, error)
 	InsertStudents(ctx context.Context, tenantID, branchID string, rows []StudentRow) (InsertResult, error)
 	CreateUndoBundle(ctx context.Context, tenantID, branchID, actorID string, studentIDs []string) (UndoBundle, error)
-	UndoImport(ctx context.Context, tenantID, branchID, actorID, bundleID string) (UndoBundle, error)
+	UndoImport(ctx context.Context, tenantID, branchID, actorID, bundleID string, now time.Time) (UndoBundle, error)
 }
 
 // Report is the preview or commit result.
@@ -135,6 +140,15 @@ func (r Report) ErrorCSV() string {
 type Importer struct {
 	Store     Store
 	ChunkSize int
+	// Now is an optional clock for tests; nil uses the current UTC time.
+	Now func() time.Time
+}
+
+func (i *Importer) now() time.Time {
+	if i != nil && i.Now != nil {
+		return i.Now().UTC()
+	}
+	return time.Now().UTC()
 }
 
 func (i *Importer) chunkSize() int {
@@ -186,7 +200,7 @@ func (i *Importer) CommitTable(
 }
 
 // Undo removes the students created by one commit bundle. A bundle can be
-// undone once; a second attempt is refused.
+// undone once within UndoWindow (24 hours); a later or second attempt is refused.
 func (i *Importer) Undo(
 	ctx context.Context, tenantID, branchID, actorID, bundleID string,
 ) (UndoBundle, error) {
@@ -205,7 +219,7 @@ func (i *Importer) Undo(
 	if actor == "" {
 		return UndoBundle{}, fmt.Errorf("%w: actor is required", ErrInvalid)
 	}
-	return i.Store.UndoImport(ctx, tenant, branch, actor, id)
+	return i.Store.UndoImport(ctx, tenant, branch, actor, id, i.now())
 }
 
 func (i *Importer) runTable(
@@ -618,7 +632,7 @@ func (m *MemoryStore) CreateUndoBundle(
 
 // UndoImport removes the students created by one bundle and closes the bundle.
 func (m *MemoryStore) UndoImport(
-	_ context.Context, tenantID, branchID, actorID, bundleID string,
+	_ context.Context, tenantID, branchID, actorID, bundleID string, now time.Time,
 ) (UndoBundle, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -629,6 +643,12 @@ func (m *MemoryStore) UndoImport(
 	}
 	if bundle.info.Status != "active" {
 		return UndoBundle{}, ErrUndoConflict
+	}
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	if created, err := time.Parse(time.RFC3339, bundle.info.CreatedAt); err == nil && now.After(created.Add(UndoWindow)) {
+		return UndoBundle{}, ErrUndoExpired
 	}
 	wanted := make(map[string]bool, len(bundle.studentIDs))
 	for _, id := range bundle.studentIDs {

@@ -18,6 +18,8 @@ import 'features/fees/reversal/reversal_history.dart';
 import 'features/gate/gate_repository.dart';
 import 'features/academics/academics_repository.dart';
 import 'features/ai/ai_repository.dart';
+import 'features/copilot/copilot_repository.dart';
+import 'features/private_finance/private_finance_repository.dart';
 import 'features/lifecycle/lifecycle_repository.dart';
 import 'features/multi-branch/multi_branch_repository.dart';
 import 'features/hostel/hostel_repository.dart';
@@ -86,6 +88,9 @@ class CampusCoreApp extends StatefulWidget {
     this.principalRepository,
     this.publicRepository,
     this.aiRepository,
+    this.copilotRepository,
+    this.privateFinanceRepository,
+    this.branchId = '',
     this.lifecycleRepository,
     this.multiBranchRepository,
     this.hostelRepository,
@@ -204,6 +209,15 @@ class CampusCoreApp extends StatefulWidget {
   /// The AI gateway, review queue and usage routes (FAM-17).
   final AiRepository? aiRepository;
 
+  /// The governed copilot chat, plans and skills routes (FAM-23).
+  final CopilotRepository? copilotRepository;
+
+  /// Owner private vault and finance routes (FAM-24).
+  final PrivateFinanceRepository? privateFinanceRepository;
+
+  /// Branch used by owner draw requests from the private finance screen.
+  final String branchId;
+
   /// The lifecycle, graduation, alumni donation and retention routes (FAM-18).
   final LifecycleRepository? lifecycleRepository;
 
@@ -300,6 +314,9 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     principalRepository: widget.principalRepository,
     publicRepository: widget.publicRepository,
     aiRepository: widget.aiRepository,
+    copilotRepository: widget.copilotRepository,
+    privateFinanceRepository: widget.privateFinanceRepository,
+    branchId: widget.branchId,
     lifecycleRepository: widget.lifecycleRepository,
     multiBranchRepository: widget.multiBranchRepository,
     hostelRepository: widget.hostelRepository,

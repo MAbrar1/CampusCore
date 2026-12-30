@@ -37,6 +37,8 @@ sql_tests=(
   go_live_tests.sql
   import_bundle_tests.sql
   setup_readiness_tests.sql
+  copilot_tests.sql
+  owner_draw_tests.sql
 )
 out=""
 failed=0

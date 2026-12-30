@@ -39,6 +39,13 @@ packages:
       relative: true
     source: path
     version: "9.0.0+1"
+  campuscore_private_vault:
+    dependency: "direct main"
+    description:
+      path: "../../packages/private_vault"
+      relative: true
+    source: path
+    version: "9.0.0+1"
   campuscore_sync_client:
     dependency: "direct main"
     description:

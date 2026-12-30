@@ -53,6 +53,12 @@ import '../features/consent/consent_screen.dart';
 import '../features/principal/principal_repository.dart';
 import '../features/principal/principal_screen.dart';
 import '../features/ai/ai_repository.dart';
+import '../features/copilot/copilot_repository.dart';
+import '../features/copilot/copilot_screen.dart';
+import '../features/private_finance/private_finance_data_source.dart';
+import '../features/private_finance/private_finance_local_store.dart';
+import '../features/private_finance/private_finance_repository.dart';
+import '../features/private_finance/private_finance_screen.dart';
 import '../features/lifecycle/lifecycle_repository.dart';
 import '../features/lifecycle/lifecycle_screen.dart';
 import '../features/multi-branch/multi_branch_repository.dart';
@@ -103,6 +109,8 @@ abstract final class CampusCorePaths {
   static const principal = '/principal';
   static const public = '/public';
   static const ai = '/ai';
+  static const copilot = '/copilot';
+  static const privateFinance = '/private-finance';
   static const lifecycle = '/lifecycle';
   static const multiBranch = '/multi-branch';
   static const hostel = '/hostel';
@@ -141,6 +149,8 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.principal: ShellPermission.principalRead,
   CampusCorePaths.public: ShellPermission.publicRead,
   CampusCorePaths.ai: ShellPermission.aiRead,
+  CampusCorePaths.copilot: ShellPermission.aiRead,
+  CampusCorePaths.privateFinance: ShellPermission.ownerDrawRead,
   CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
   CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
   CampusCorePaths.hostel: ShellPermission.hostelRead,
@@ -292,6 +302,18 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.auto_awesome,
   ),
   ShellDestination(
+    path: CampusCorePaths.copilot,
+    label: (l10n) => l10n.navCopilot,
+    icon: Icons.forum_outlined,
+    selectedIcon: Icons.forum,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.privateFinance,
+    label: (l10n) => l10n.navPrivateFinance,
+    icon: Icons.account_balance_wallet_outlined,
+    selectedIcon: Icons.account_balance_wallet,
+  ),
+  ShellDestination(
     path: CampusCorePaths.lifecycle,
     label: (l10n) => l10n.navLifecycle,
     icon: Icons.workspace_premium_outlined,
@@ -403,6 +425,8 @@ GoRouter campusCoreRouter({
   FeeCounterRepository? feeRepository,
   FeeVoidRepository? feeVoidRepository,
   String? actorId,
+  String branchId = '',
+  PrivateFinanceRepository? privateFinanceRepository,
   CashRepository? cashRepository,
   CashCloseQueue? cashCloseQueue,
   CashExpenseQueue? cashExpenseQueue,
@@ -425,6 +449,7 @@ GoRouter campusCoreRouter({
   PrincipalRepository? principalRepository,
   PublicRepository? publicRepository,
   AiRepository? aiRepository,
+  CopilotRepository? copilotRepository,
   LifecycleRepository? lifecycleRepository,
   MultiBranchRepository? multiBranchRepository,
   HostelRepository? hostelRepository,
@@ -506,6 +531,15 @@ GoRouter campusCoreRouter({
       PublicRepository(source: const UnavailablePublicDataSource());
   final aiRepo =
       aiRepository ?? AiRepository(source: const UnavailableAiDataSource());
+  final copilotRepo =
+      copilotRepository ??
+      CopilotRepository(source: const UnavailableCopilotDataSource());
+  final privateFinanceRepo =
+      privateFinanceRepository ??
+      PrivateFinanceRepository(
+        source: const UnavailablePrivateFinanceDataSource(),
+        localStore: MemoryPrivateVaultLocalStore(),
+      );
   final lifecycleRepo =
       lifecycleRepository ??
       LifecycleRepository(source: const UnavailableLifecycleDataSource());
@@ -739,6 +773,18 @@ GoRouter campusCoreRouter({
                     repository: aiRepo,
                     canUse: permissions.allows(ShellPermission.aiUse),
                     canReview: permissions.allows(ShellPermission.aiReview),
+                    canManage: permissions.allows(ShellPermission.aiManage),
+                  ),
+                  CampusCorePaths.privateFinance => PrivateFinanceScreen(
+                    repository: privateFinanceRepo,
+                    branchId: branchId,
+                    canApproveDraw: permissions.allows(
+                      ShellPermission.ownerDrawPost,
+                    ),
+                  ),
+                  CampusCorePaths.copilot => CopilotScreen(
+                    repository: copilotRepo,
+                    canUse: permissions.allows(ShellPermission.aiUse),
                     canManage: permissions.allows(ShellPermission.aiManage),
                   ),
                   CampusCorePaths.lifecycle => LifecycleScreen(

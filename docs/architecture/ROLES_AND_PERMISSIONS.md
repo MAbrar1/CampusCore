@@ -51,7 +51,7 @@
 | `ledger.post` | Post a balanced double-entry journal | accountant |
 | `ledger.read` | Read one journal and an account balance | accountant, principal, auditor |
 
-The private vault has no permission: it is readable only by its owner user.
+The private vault has no permission: it is readable only by its owner user. The server vault routes accept any authenticated tenant user and key rows only by verified user id; tenant-admin, branch or platform claims never widen access. The `/private-finance` shell route is only a UI guard (`owner_draw.read` for tenant admin); hiding or showing it is never authorization. Owner draw approval by the same person who created the request is refused server-side even when that user holds `owner_draw.post`.
 
 ## Student record permissions
 
@@ -182,6 +182,8 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 | `ai.use` | Run the AI gateway for an allowed skill; the output is always a draft in the review queue | principal, branch_manager, vice_principal, teacher, accountant |
 | `ai.review` | Approve, edit or reject a draft in the AI review queue | principal, branch_manager, vice_principal |
 | `ai.manage` | Change the kill switch, budget caps, redaction rules, providers and skill policies | principal |
+
+The copilot routes (`/v1/copilot*`, FAM-23) reuse these permissions without adding a new one: reading the overview, saved threads and skill list needs `ai.read`; asking, approving or rejecting a plan and undoing an executed plan need `ai.use` (and the asker must be the plan owner); managing the skills library needs `ai.manage`. Every answer and action still applies the asker's own data permissions, branch scope and class scope. `tenant_admin` keeps its existing wildcard access. Roles without `ai.read` (registrar, admissions officer, fee cashier, guardian) cannot open `/copilot` until a permission is granted.
 
 ## Lifecycle, graduation and retention permissions
 

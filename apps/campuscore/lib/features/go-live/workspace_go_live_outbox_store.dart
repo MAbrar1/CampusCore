@@ -15,6 +15,10 @@ class WorkspaceGoLiveOutboxStore implements GoLiveOutboxStore {
 
   static const String key = 'go_live.outbox';
 
+  /// Older builds of the go-live branch used this key. Read it once so queued
+  /// T1 changes survive the key rename; the next write stores them under [key].
+  static const String legacyKey = 'go-live.outbox';
+
   final OutboxExecute _execute;
   final OutboxSelect _select;
 
@@ -24,8 +28,17 @@ class WorkspaceGoLiveOutboxStore implements GoLiveOutboxStore {
       'SELECT value FROM workspace_meta WHERE key = ?',
       <Object?>[key],
     );
-    if (rows.isEmpty) return <String, Object?>{};
-    final raw = '${rows.first['value'] ?? ''}'.trim();
+    if (rows.isNotEmpty) return _decode(rows.first['value']);
+    final legacy = _select(
+      'SELECT value FROM workspace_meta WHERE key = ?',
+      <Object?>[legacyKey],
+    );
+    if (legacy.isEmpty) return <String, Object?>{};
+    return _decode(legacy.first['value']);
+  }
+
+  Map<String, Object?> _decode(Object? value) {
+    final raw = '${value ?? ''}'.trim();
     if (raw.isEmpty) return <String, Object?>{};
     try {
       final decoded = jsonDecode(raw);

@@ -1,12 +1,15 @@
 """v9 prototype screens: AI copilot, cashier desk, handover inbox, owner private finance, setup flow, report library, security,
-student directory, quick fee counter and dashboard/attendance additions. Imported by build_prototype.py. Sample data only."""
+student directory, quick fee counter and dashboard/attendance additions. Imported by build_prototype.py. Sample data only.
+"""
+
+import html
 
 NAV_SCHOOL_V9 = [("copilot", "sparkle", "AI Copilot", ""), ("cashier", "banknote", "Cashier desk", ""), ("handover", "wallet", "Handover inbox", "1"),
                  ("finance", "vault", "My private finance", ""), ("setup", "list-check", "Setup flow", ""), ("reports", "chart", "Report library", ""), ("security", "shield", "Security", "")]
 
 CSS = """
 /* v9 additions */
-.cpcard{display:flex;flex-direction:column}.cpcard .chat{flex:1;min-height:320px;max-height:560px;align-content:start}
+.cpcard{display:flex;flex-direction:column;align-self:start}.cpcard .chat{flex:0 0 auto;height:clamp(300px,44vh,520px);min-height:300px;max-height:none;align-content:start}
 .card>.hd{flex-wrap:wrap}.card>.hd .row{flex-wrap:wrap}.msg{min-width:0}
 .chat{display:grid;gap:12px;padding:16px 18px;max-height:460px;overflow:auto;background:var(--cc-bg-subtle);border-radius:0 0 16px 16px}
 .msg{max-width:min(620px,92%);padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
@@ -15,11 +18,21 @@ CSS = """
 .msg .src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .msg table{margin-top:8px;font-size:12.5px}.msg th,.msg td{padding:6px 10px}
 .composer{display:flex;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--cc-border-default);flex-wrap:wrap}
-.composer .input{flex:1;min-width:180px}
+.composer .input{flex:1;min-width:130px}
 .qchips{display:flex;gap:8px;flex-wrap:wrap}.qchip{border:1px solid var(--cc-border-default);background:var(--cc-bg-surface);border-radius:999px;padding:7px 13px;font:600 12.5px var(--cc-font);min-height:36px}
 .qchip:hover{background:var(--cc-bg-brand-subtle);border-color:var(--cc-emerald-300)}.qchip[aria-pressed=true]{background:var(--cc-bg-brand-subtle);color:var(--cc-text-brand);border-color:var(--cc-emerald-400)}
 .plan{border:1.5px dashed var(--cc-border-strong);border-radius:12px;padding:12px;margin-top:8px;background:var(--cc-bg-subtle)}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--cc-border-subtle);font-size:13.5px}.kv:last-child{border:0}.kv b{font-variant-numeric:tabular-nums}
+.cp-tools{flex-wrap:wrap;justify-content:flex-end}#cp-net{min-height:36px;padding:4px 12px;border:0}.cp .banner[hidden]{display:none}
+.cp[dir=rtl]{font-family:var(--cc-font-urdu);line-height:2}.cp[dir=rtl] h1{letter-spacing:0;line-height:1.6}
+.cp[dir=rtl] h1,.cp[dir=rtl] h3,.cp[dir=rtl] .btn,.cp[dir=rtl] .qchip,.cp[dir=rtl] .input,.cp[dir=rtl] .seg button,.cp[dir=rtl] .crumb,.cp[dir=rtl] .msg,.cp[dir=rtl] .banner,.cp[dir=rtl] .kv,.cp[dir=rtl] .chip,.cp[dir=rtl] .ph p{font-family:var(--cc-font-urdu);line-height:1.9}
+.cp[dir=rtl] .chip.src{font-family:var(--cc-font);line-height:1.3}.cp[dir=rtl] .msg table{line-height:1.8}
+.cp[dir=rtl] #cp-lang button[data-cp-lang=en]{font-family:var(--cc-font);line-height:1.3}.cp[dir=rtl] #cp-lang button[data-cp-lang=ur]{font-family:var(--cc-font-urdu);line-height:1.9}
+.msg.urdu,.qchip.urdu{font-family:var(--cc-font-urdu);line-height:1.9}.qchip.urdu{padding-block:6px}
+.msg.refused{justify-self:start;background:var(--cc-status-danger-bg);border:1px solid var(--cc-status-danger);color:var(--cc-status-danger);border-end-start-radius:4px}.msg.refused .chip{background:transparent;border-color:currentColor;color:inherit}
+.qchip:disabled,.btn:disabled,.iconbtn:disabled{opacity:.55;cursor:not-allowed}.composer .input:disabled{opacity:.65;background:var(--cc-bg-subtle)}
+.cp-plan{text-align:end;font-size:12px;font-family:var(--cc-font-mono);direction:ltr;unicode-bidi:plaintext;overflow-wrap:anywhere}
+@media (max-width:560px){.cp-tools{justify-content:flex-start}}
 .big{font:700 34px/1.1 var(--cc-font-display);letter-spacing:-.8px;font-variant-numeric:tabular-nums}
 .hm{display:grid;grid-template-columns:110px repeat(20,minmax(14px,1fr));gap:3px;align-items:center;font-size:11.5px;overflow-x:auto;min-width:0}
 .hm i{display:block;aspect-ratio:1;border-radius:4px;min-width:14px;background:var(--cc-status-success-bg)}.hm i.a{background:var(--cc-status-danger)}.hm i.l{background:var(--cc-gold-500)}.hm i.h{background:var(--cc-bg-sunken)}
@@ -48,14 +61,27 @@ def screens(h):
 
     # ------------------------------------------------------------------ AI Copilot
     skills = ["Who has fee due in 7-B?", "Total dues school-wide", "Lowest attendance this month", "Hassan Raza", "7-B کی فیس باقی کس کی ہے؟", "7-B ki fees baqaya kis ki hai?", "Send fee reminders to 7-B defaulters", "Show Class 9-A dues"]
-    S["copilot"] = head("AI Copilot", "Ask in English, Urdu or Roman Urdu. Answers come from the records you may see, with sources. Actions are prepared, never executed without you.",
-                        '<span class="chip info"><i class="dot"></i>Demo: scripted over sample data</span>', "School / AI Copilot") + \
-        '<div class="grid g-main"><div class="card cpcard"><div class="hd"><h3>Conversation</h3><div class="row"><span class="sm muted">Asking as</span><select id="cp-role" class="input" style="min-height:36px;width:auto" aria-label="Asking as"><option value="owner">Owner (all data)</option><option value="teacher">Teacher of 7-B (own class only)</option></select></div></div>' + \
-        '<div class="chat" id="cp-chat" aria-live="polite"><div class="msg bot">Assalam o Alaikum. I can answer from fees, attendance and student records, and prepare actions for your approval. Try a suggestion on the right, or type your own question.</div></div>' + \
-        '<form class="composer" id="cp-form"><input class="input" id="cp-in" aria-label="Ask the copilot" placeholder="Ask anything about your school" autocomplete="off"><button class="iconbtn" type="button" aria-label="Voice input (demo)" title="Voice in production (R-15)">' + ic("mic") + '</button><button class="btn pri" type="submit">' + ic("send", "sm") + 'Ask</button></form></div>' + \
-        '<div class="rail"><div class="card"><div class="hd"><h3>Try asking</h3></div><div class="bd"><div class="qchips" id="cp-q">' + "".join(f'<button class="qchip" type="button">{s}</button>' for s in skills) + '</div></div></div>' + \
-        '<div class="card"><div class="hd"><h3>Why this answer</h3></div><div class="bd" id="cp-why"><p class="sm muted" style="margin:0">Each answer lists the records and filters used. The model never sees tables; it picks from approved metrics (R-12) and the server adds your tenant, branch and role limits.</p></div></div>' + \
-        '<div class="card"><div class="bd sm"><b>Safeguards</b><ul style="margin:8px 0 0;padding-inline-start:18px" class="sec"><li>Mirrors your permissions</li><li>Says it does not know instead of guessing</li><li>Agent never posts money, marks or roles</li><li>Works with AI off: screens stay usable</li></ul></div></div></div></div>'
+    qchips = "".join(
+        f'<button class="qchip{" urdu" if any("\u0600" <= c <= "\u06ff" for c in s) else ""}" type="button">{html.escape(s)}</button>'
+        for s in skills
+    )
+    S["copilot"] = (
+        '<div class="cp" id="cp-root" dir="ltr" lang="en">'
+        '<div class="ph"><div><div class="crumb" id="cp-crumb">School / AI Copilot</div><h1 id="cp-title">AI Copilot</h1>'
+        '<p id="cp-sub">Ask in English, Urdu or Roman Urdu. Answers come from the records you may see, with sources. Actions are prepared, never executed without you.</p></div>'
+        '<div class="row cp-tools"><span class="chip info" id="cp-demo"><i class="dot"></i><span id="cp-demo-label">Demo: scripted over sample data</span></span>'
+        '<div class="seg" role="group" id="cp-lang" dir="ltr" aria-label="Language"><button type="button" data-cp-lang="en" aria-pressed="true">English</button><button type="button" data-cp-lang="ur" aria-pressed="false">اردو</button></div>'
+        '<button class="chip ok" id="cp-net" type="button" aria-pressed="false" aria-label="Toggle offline demo" title="Toggle offline demo"><i class="dot"></i><span id="cp-net-label">Online</span></button></div></div>'
+        '<div class="banner warn" id="cp-offline" role="status" hidden><div><b id="cp-offline-title">Offline</b><span id="cp-offline-body">Saved answers stay visible. New questions and approvals wait for a connection.</span></div></div>'
+        '<div class="banner info" id="cp-readonly" role="note" hidden><div><b id="cp-readonly-title">Read-only role</b><span id="cp-readonly-body">You can view answers and sources. Asking questions and preparing actions need a role with use access.</span></div></div>'
+        '<div class="grid g-main"><div class="card cpcard"><div class="hd"><h3 id="cp-conv-title">Conversation</h3><div class="row"><span class="sm muted" id="cp-asking">Asking as</span>'
+        '<select id="cp-role" class="input" style="min-height:36px;width:auto" aria-label="Asking as"><option value="owner">Owner (all data)</option><option value="teacher">Teacher of 7-B (own class only)</option><option value="viewer">Read-only viewer</option></select></div></div>'
+        '<div class="chat" id="cp-chat" aria-live="polite"><div class="msg bot" id="cp-greeting">Assalam o Alaikum. I can answer from fees, attendance and student records, and prepare actions for your approval. Try a suggestion in the list, or type your own question.</div></div>'
+        '<form class="composer" id="cp-form"><input class="input" id="cp-in" dir="auto" aria-label="Ask the copilot" placeholder="Ask anything" autocomplete="off"><button class="iconbtn" id="cp-mic" type="button" aria-label="Voice input (demo)" title="Voice in production (R-15)">' + ic("mic") + '</button><button class="btn pri" id="cp-ask" type="submit">' + ic("send", "sm") + '<span id="cp-ask-label">Ask</span></button></form></div>'
+        '<div class="rail"><div class="card"><div class="hd"><h3 id="cp-try-title">Try asking</h3></div><div class="bd"><div class="qchips" id="cp-q">' + qchips + '</div></div></div>'
+        '<div class="card"><div class="hd"><h3 id="cp-why-title">Why this answer</h3></div><div class="bd" id="cp-why"><p class="sm muted" id="cp-why-help" style="margin:0">Each answer lists the records and filters used. The model never sees tables; it picks from approved metrics (R-12) and the server adds your tenant, branch and role limits.</p></div></div>'
+        '<div class="card"><div class="bd sm"><b id="cp-safe-title">Safeguards</b><ul style="margin:8px 0 0;padding-inline-start:18px" class="sec" id="cp-safe-list"><li>Mirrors your permissions</li><li>Says it does not know instead of guessing</li><li>Agent never posts money, marks or roles</li><li>Works with AI off: screens stay usable</li></ul></div></div></div></div></div>'
+    )
 
     # ------------------------------------------------------------------ Cashier desk
     chips = ["Tea", "Stationery", "Cold drink", "Courier", "Repairs", "Fuel", "Other"]
@@ -208,31 +234,111 @@ function bindFees(){
  $('#fc-chips').onclick=e=>{const b=e.target.closest('button');if(b){$('#fc-amt').value=b.dataset.a;f()}};$('#fc-amt').oninput=f;$('#fc-tend').oninput=f;$('#fc-mode').onchange=f;
  $('#fc-go').onclick=()=>{const a=+$('#fc-amt').value||0;if(!a)return;const m=$('#fc-mode').value;ST.rc.push({m:m==='Cash'?'Cash':m,a:a});ST.n++;$('#fc-no').textContent='Receipt RC-2026-00'+ST.n;render();toast('Receipt printed. '+fmt(a)+' added to the Cashier desk ('+m+').')};f()}
 /* ---------- copilot */
-const D=[['Ayesha Khan','7-B',0,97],['Hassan Raza','7-B',12000,91],['Maryam Siddiqui','9-A',0,99],['Bilal Ahmed','10-C',36500,82],['Zainab Ali','KG-A',0,95],['Usman Tariq','7-B',9500,88],['Sana Iqbal','9-A',18000,79],['Omar Farooq','10-C',0,96],['Hira Malik','KG-A',4500,93],['Daniyal Shah','7-B',0,90]].map(x=>({n:x[0],c:x[1],due:x[2],att:x[3]}));
-const msg=(cls,html)=>{const m=document.createElement('div');m.className='msg '+cls;m.dir='auto';m.innerHTML=html;$('#cp-chat').appendChild(m);$('#cp-chat').scrollTop=1e9;return m};
-const tbl=(h,r)=>'<table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-const src=l=>'<div class="src">'+l.map(x=>'<span class="chip neutral">'+x+'</span>').join('')+'</div>';
-function why(plan,rows,role,lang){$('#cp-why').innerHTML=`<div class="kv"><span>Plan</span><b style="text-align:end;font-size:12px;font-family:var(--cc-font-mono)">${plan}</b></div><div class="kv"><span>Rows read</span><b>${rows}</b></div><div class="kv"><span>Scope</span><b>${role==='teacher'?'Class 7-B only':'All classes'}</b></div><div class="kv"><span>Language</span><b>${lang}</b></div><div class="kv"><span>Mode</span><b>Read-only</b></div>`}
+const CP_UI={
+ en:{crumb:'School / AI Copilot',title:'AI Copilot',sub:'Ask in English, Urdu or Roman Urdu. Answers come from the records you may see, with sources. Actions are prepared, never executed without you.',demo:'Demo: scripted over sample data',langAria:'Language',online:'Online',offline:'Offline',netAria:'Toggle offline demo',offlineTitle:'Offline',offlineBody:'Saved answers stay visible. New questions and approvals wait for a connection.',readonlyTitle:'Read-only role',readonlyBody:'You can view answers and sources. Asking questions and preparing actions need a role with use access.',conv:'Conversation',asking:'Asking as',roles:['Owner (all data)','Teacher of 7-B (own class only)','Read-only viewer'],greeting:'Assalam o Alaikum. I can answer from fees, attendance and student records, and prepare actions for your approval. Try a suggestion in the list, or type your own question.',inputAria:'Ask the copilot',inputPlaceholder:'Ask anything',offlinePlaceholder:'Reconnect',readonlyPlaceholder:'Read-only',voiceAria:'Voice input (demo)',voiceTitle:'Voice in production (R-15)',ask:'Ask',tryTitle:'Try asking',whyTitle:'Why this answer',whyHelp:'Each answer lists the records and filters used. The model never sees tables; it picks from approved metrics (R-12) and the server adds your tenant, branch and role limits.',safeTitle:'Safeguards',safe:['Mirrors your permissions','Says it does not know instead of guessing','Agent never posts money, marks or roles','Works with AI off: screens stay usable'],plan:'Plan',rows:'Rows read',scope:'Scope',language:'Language',mode:'Mode',connection:'Connection',queries:['Who has fee due in 7-B?','Total dues school-wide','Lowest attendance this month','Hassan Raza','7-B کی فیس باقی کس کی ہے؟','7-B ki fees baqaya kis ki hai?','Send fee reminders to 7-B defaulters','Show Class 9-A dues']},
+ ur:{crumb:'اسکول / اے آئی کوپائلٹ',title:'اے آئی کوپائلٹ',sub:'انگریزی، اردو یا رومن اردو میں پوچھیں۔ جوابات ان ریکارڈز سے آتے ہیں جو آپ دیکھ سکتے ہیں، حوالوں کے ساتھ۔ کارروائیاں تیار کی جاتی ہیں، آپ کی اجازت کے بغیر کبھی نہیں ہوتیں۔',demo:'ڈیمو: نمونہ ڈیٹا پر اسکرپٹ شدہ',langAria:'زبان',online:'آن لائن',offline:'آف لائن',netAria:'آف لائن ڈیمو بدلیں',offlineTitle:'آف لائن',offlineBody:'محفوظ جوابات نظر آتے رہتے ہیں۔ نئے سوالات اور منظوریاں کنکشن کا انتظار کرتی ہیں۔',readonlyTitle:'صرف پڑھنے کا کردار',readonlyBody:'آپ جوابات اور حوالے دیکھ سکتے ہیں۔ سوال پوچھنے اور کارروائی تیار کرنے کے لیے استعمال کی اجازت والا کردار درکار ہے۔',conv:'گفتگو',asking:'کون پوچھ رہا ہے',roles:['مالک (تمام ڈیٹا)','کلاس 7-B کا استاد (صرف اپنی کلاس)','صرف دیکھنے والا'],greeting:'السلام علیکم۔ میں فیس، حاضری اور طالب علموں کے ریکارڈز سے جواب دے سکتا ہوں، اور آپ کی منظوری کے لیے کارروائیاں تیار کر سکتا ہوں۔ فہرست سے کوئی تجویز چنیں یا اپنا سوال لکھیں۔',inputAria:'اے آئی کوپائلٹ سے پوچھیں',inputPlaceholder:'سوال پوچھیں',offlinePlaceholder:'پھر جڑیں',readonlyPlaceholder:'صرف پڑھنا',voiceAria:'آواز سے پوچھیں (ڈیمو)',voiceTitle:'پیداوار میں آواز (R-15)',ask:'پوچھیں',tryTitle:'یہ پوچھ کر دیکھیں',whyTitle:'یہ جواب کیوں',whyHelp:'ہر جواب میں استعمال ہونے والے ریکارڈ اور فلٹر درج ہوتے ہیں۔ ماڈل ٹیبلز نہیں دیکھتا؛ وہ منظور شدہ میٹرکس (R-12) چنتا ہے اور سرور آپ کے ٹیننٹ، برانچ اور کردار کی حدیں خود لگاتا ہے۔',safeTitle:'حفاظتی اصول',safe:['آپ کی اجازتوں کے مطابق','اندازہ لگانے کے بجائے کہتا ہے کہ نہیں جانتا','ایجنٹ کبھی پیسے، امتحانی نمبر یا کردار خود نہیں بدلتا','اے آئی بند ہو تو بھی اسکرینیں چلتی رہتی ہیں'],plan:'منصوبہ',rows:'پڑھی گئی سطریں',scope:'دائرہ',language:'زبان',mode:'موڈ',connection:'کنکشن',queries:['7-B میں کس کی فیس باقی ہے؟','پورے اسکول کی کل واجبات','اس ماہ سب سے کم حاضری','حسن رضا','7-B کے واجبات','7-B کے ڈیفالٹرز کو فیس یاد دہانی بھیجیں','کلاس 9-A کے واجبات دکھائیں']}
+};
+const CP={lang:'en',offline:false,lastWhy:null};
+const CP_UR_NAMES={'Ayesha Khan':'عائشہ خان','Hassan Raza':'حسن رضا','Maryam Siddiqui':'مریم صدیقی','Bilal Ahmed':'بلال احمد','Zainab Ali':'زینب علی','Usman Tariq':'عثمان طارق','Sana Iqbal':'ثناء اقبال','Omar Farooq':'عمر فاروق','Hira Malik':'ہرہ ملک','Daniyal Shah':'دانیال شاہ'};
+const D=[['Ayesha Khan','7-B',0,97],['Hassan Raza','7-B',12000,91],['Maryam Siddiqui','9-A',0,99],['Bilal Ahmed','10-C',36500,82],['Zainab Ali','KG-A',0,95],['Usman Tariq','7-B',9500,88],['Sana Iqbal','9-A',18000,79],['Omar Farooq','10-C',0,96],['Hira Malik','KG-A',4500,93],['Daniyal Shah','7-B',0,90]].map(x=>({n:x[0],c:x[1],due:x[2],att:x[3],ur:CP_UR_NAMES[x[0]]||''}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isUrdu=s=>/[\u0600-\u06FF]/.test(String(s));
+const cpT=()=>CP_UI[CP.lang];
+const msg=(cls,html,urdu)=>{const m=document.createElement('div');m.className='msg '+cls+(urdu?' urdu':'');m.dir='auto';m.innerHTML=html;$('#cp-chat').appendChild(m);$('#cp-chat').scrollTop=1e9;return m};
+const tbl=(h,r)=>'<table><thead><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+r.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const src=l=>'<div class="src">'+l.map(x=>'<span class="chip neutral src" dir="ltr">'+esc(x)+'</span>').join('')+'</div>';
+function renderWhy(){
+ const box=$('#cp-why');if(!box)return;const T=cpT();
+ if(!CP.lastWhy){box.innerHTML=`<p class="sm muted" id="cp-why-help" style="margin:0">${esc(T.whyHelp)}</p>`;return}
+ const w=CP.lastWhy,role=w.role||$('#cp-role').value,nowRole=$('#cp-role').value,ur=CP.lang==='ur';
+ const scope=role==='teacher'?(ur?'صرف کلاس 7-B':'Class 7-B only'):role==='viewer'?(ur?'تمام کلاسز (صرف پڑھنا)':'All classes (read-only)'):(ur?'تمام کلاسز':'All classes');
+ const mode=CP.offline?(ur?'آف لائن · محفوظ ریکارڈ':'Offline · saved records'):nowRole==='viewer'?(ur?'صرف پڑھنا':'Read-only'):(ur?'کارروائیاں تیار کر سکتا ہے':'Can prepare actions');
+ const conn=CP.offline?(ur?'آف لائن':'Offline'):(ur?'آن لائن':'Online');
+ const langLabel=w.lang==='ur'?(ur?'اردو':'Urdu'):w.lang==='roman'?(ur?'رومن اردو':'Roman Urdu'):(ur?'انگریزی':'English');
+ box.innerHTML=`<div class="kv"><span>${esc(T.plan)}</span><b class="cp-plan">${esc(w.plan)}</b></div><div class="kv"><span>${esc(T.rows)}</span><b>${w.rows}</b></div><div class="kv"><span>${esc(T.scope)}</span><b>${esc(scope)}</b></div><div class="kv"><span>${esc(T.language)}</span><b>${esc(langLabel)}</b></div><div class="kv"><span>${esc(T.mode)}</span><b>${esc(mode)}</b></div><div class="kv"><span>${esc(T.connection)}</span><b>${esc(conn)}</b></div>`
+}
+function why(plan,rows,role,lang){CP.lastWhy={plan,rows,role,lang};renderWhy()}
+function renderSuggestions(){
+ $('#cp-q').innerHTML=cpT().queries.map(q=>`<button class="qchip${isUrdu(q)?' urdu':''}" type="button">${esc(q)}</button>`).join('')
+}
+function syncCopilotControls(){
+ const T=cpT(),role=$('#cp-role').value,readonly=role==='viewer',locked=readonly||CP.offline;
+ $('#cp-offline').hidden=!CP.offline;$('#cp-readonly').hidden=!readonly;
+ const net=$('#cp-net');net.className='chip '+(CP.offline?'warn':'ok');net.setAttribute('aria-pressed',CP.offline?'true':'false');net.setAttribute('aria-label',T.netAria);net.title=T.netAria;
+ $('#cp-net-label').textContent=CP.offline?T.offline:T.online;
+ ['#cp-in','#cp-mic','#cp-ask'].forEach(sel=>{$(sel).disabled=locked});
+ $('#cp-in').placeholder=CP.offline?T.offlinePlaceholder:readonly?T.readonlyPlaceholder:T.inputPlaceholder;
+ $$('#cp-q .qchip').forEach(b=>b.disabled=locked);
+ renderWhy()
+}
+function applyCopilotLocale(){
+ const root=$('#cp-root'),T=cpT();root.lang=CP.lang;root.dir=CP.lang==='ur'?'rtl':'ltr';
+ const set=(id,text)=>{const el=$('#'+id);if(el)el.textContent=text};
+ set('cp-crumb',T.crumb);set('cp-title',T.title);set('cp-sub',T.sub);set('cp-demo-label',T.demo);
+ $('#cp-lang').setAttribute('aria-label',T.langAria);$$('#cp-lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cpLang===CP.lang?'true':'false'));
+ set('cp-conv-title',T.conv);set('cp-asking',T.asking);$('#cp-role').setAttribute('aria-label',T.asking);$$('#cp-role option').forEach((o,i)=>o.textContent=T.roles[i]);
+ set('cp-greeting',T.greeting);$('#cp-in').setAttribute('aria-label',T.inputAria);$('#cp-mic').setAttribute('aria-label',T.voiceAria);$('#cp-mic').title=T.voiceTitle;set('cp-ask-label',T.ask);
+ set('cp-try-title',T.tryTitle);set('cp-why-title',T.whyTitle);set('cp-safe-title',T.safeTitle);$('#cp-safe-list').innerHTML=T.safe.map(s=>`<li>${esc(s)}</li>`).join('');
+ set('cp-offline-title',T.offlineTitle);set('cp-offline-body',T.offlineBody);set('cp-readonly-title',T.readonlyTitle);set('cp-readonly-body',T.readonlyBody);
+ renderSuggestions();syncCopilotControls()
+}
+function resetCopilotChat(){
+ CP.lastWhy=null;$('#cp-chat').innerHTML='<div class="msg bot" id="cp-greeting"></div>';$('#cp-greeting').textContent=cpT().greeting;$('#cp-in').value='';renderWhy()
+}
 function answer(q){
- const role=$('#cp-role').value,ur=/[؀-ۿ]/.test(q),ru=/\b(ki|kis|hai|baqaya|hazri|kitne|bhejo|dikhao)\b/i.test(q),lang=ur?'Urdu':ru?'Roman Urdu':'English',l=q.toLowerCase();
+ const role=$('#cp-role').value,ur=CP.lang==='ur'||isUrdu(q),ru=!ur&&/\b(ki|kis|hai|baqaya|hazri|kitne|bhejo|dikhao|kaun|kitni)\b/i.test(q),L=ur?'ur':ru?'roman':'en',tx=(en,urText)=>ur?urText:en,l=q.toLowerCase();
  const cm=l.match(/(\d{1,2})\s*-?\s*([a-d])\b/)||l.match(/(kg)\s*-?\s*([a-d])\b/);let cls=cm?(cm[1].toUpperCase()+'-'+cm[2].toUpperCase()):null;
  const isFee=/fee|due|baqaya|owe|defaulter|فیس|واجب|باقی/.test(l)||/فیس|باقی/.test(q),isAtt=/attend|hazri|absent|حاضری/.test(l)||/حاضری/.test(q),isAct=/send|remind|bhejo|بھیج/.test(l)||/بھیج/.test(q);
- const rows=D.filter(s=>role==='owner'||s.c==='7-B');
- if(role==='teacher'&&cls&&cls!=='7-B'){msg('bot','I can only answer about Class 7-B for your role. Ask the Principal or switch role to see other classes.'+src(['Permission: teacher scope 7-B']));why('refused: out of scope',0,role,lang);return}
- if(role==='teacher'&&isFee&&!/7-?b/.test(l)&&!cls&&!isAct){msg('bot','Fee amounts are limited to your class. Showing 7-B only.')}
- if(isAct&&isFee){const c=cls||'7-B',t=D.filter(s=>s.c===c&&s.due>0);const m=msg('bot',`I prepared this plan. <b>Nothing is sent until you approve.</b><div class="plan"><b>Send fee reminder (WhatsApp, Urdu)</b><br>To ${t.length} guardians in ${c}: ${t.map(s=>s.n).join(', ')||'none'}<br>Total due ${fmt(t.reduce((a,s)=>a+s.due,0))} · est. cost Rs ${t.length*4}<div class="row" style="margin-top:10px"><button class="btn pri sm" type="button" data-ap>Approve and send</button><button class="btn sm" type="button" data-rj>Reject</button></div></div>`+src(['students','fee_balances','message_templates']));
-  m.querySelector('[data-ap]').onclick=e=>{e.target.closest('.plan').innerHTML='<b>Approved by you.</b> '+t.length+' reminders queued (demo). Audit entry written with you as approver.';toast('Reminders queued (demo)')};m.querySelector('[data-rj]').onclick=e=>{e.target.closest('.plan').innerHTML='<b>Rejected.</b> No messages sent, no records changed.'};why('prepare: reminder to '+c+' due>0',t.length,role,lang);return}
- const nm=D.find(s=>l.includes(s.n.split(' ')[0].toLowerCase()));
- if(nm&&!(role==='teacher'&&nm.c!=='7-B')){msg('bot',`<b>${nm.n}</b> · Class ${nm.c}<br>Fee due: ${nm.due?fmt(nm.due):'none'} · Attendance this month: ${nm.att}%`+src(['students','fee_balances','attendance_summary']));why('student by name → profile',1,role,lang);return}
- if(isFee&&/total|school|sab|کل/.test(l+q)&&!cls){const t=rows.reduce((a,s)=>a+s.due,0);msg('bot',`Total dues in the sample data: <b>${fmt(t)}</b> from ${rows.filter(s=>s.due>0).length} families.`+src(['fee_balances']));why('sum(due) group all',rows.length,role,lang);return}
- if(isFee){const c=cls||(role==='teacher'?'7-B':null),t=(c?rows.filter(s=>s.c===c):rows).filter(s=>s.due>0).sort((a,b)=>b.due-a.due);
-  const intro=ur?`${c||'تمام کلاسز'} میں فیس باقی:`:ru?`${c||'Sab classes'} mein fees baqaya:`:`Dues${c?' in '+c:''}:`;
-  msg('bot',intro+(t.length?tbl(['Student','Class','Due'],t.map(s=>[s.n,s.c,fmt(s.due)])):'<br>Nobody has dues.')+src(['students','fee_balances']));why('students WHERE '+(c?'class='+c+' AND ':'')+'due>0 ORDER BY due DESC',t.length,role,lang);return}
- if(isAtt){const t=[...rows].sort((a,b)=>a.att-b.att).slice(0,4);msg('bot','Lowest attendance this month:'+tbl(['Student','Class','Attendance'],t.map(s=>[s.n,s.c,s.att+'%']))+src(['attendance_summary']));why('attendance_summary ORDER BY pct ASC LIMIT 4',rows.length,role,lang);return}
- msg('bot','I do not have that in the records I can see, so I will not guess. Try asking about fee dues, attendance or a student by name.'+src(['No matching metric in the dictionary']));why('no plan: abstained',0,role,lang)}
+ const rows=D.filter(s=>role==='owner'||s.c==='7-B'),say=(clsName,html)=>msg(clsName,html,ur);
+ if(role==='teacher'&&cls&&cls!=='7-B'){
+  say('bot refused',`<b>${tx('Refused · outside your scope','رد کر دیا گیا · آپ کے دائرے سے باہر')}</b><br>${tx('I can only answer about Class 7-B for your role. Ask the Principal or switch role to see other classes.','آپ کے کردار کے لیے میں صرف کلاس 7-B کے بارے میں جواب دے سکتا ہوں۔ دوسری کلاسز دیکھنے کے لیے پرنسپل سے پوچھیں یا کردار بدلیں۔')}`+src(['Permission: teacher scope 7-B']));
+  why('refused: out of scope',0,role,L);return
+ }
+ if(role==='teacher'&&isFee&&!/7-?b/.test(l)&&!cls&&!isAct){say('bot',tx('Fee amounts are limited to your class. Showing 7-B only.','فیس کی رقوم صرف آپ کی کلاس تک محدود ہیں۔ صرف 7-B دکھایا جا رہا ہے۔'))}
+ if(isAct&&isFee){
+  const c=cls||'7-B',t=D.filter(s=>s.c===c&&s.due>0),names=esc(t.map(s=>(ur&&s.ur?s.ur:s.n)).join(', ')||tx('none','کوئی نہیں')),total=t.reduce((a,s)=>a+s.due,0);
+  const m=say('bot',`${tx('I prepared this plan. <b>Nothing is sent until you approve.</b>','میں نے یہ منصوبہ تیار کیا ہے۔ <b>آپ کی منظوری سے پہلے کچھ نہیں بھیجا جاتا۔</b>')}<div class="plan"><b>${tx('Send fee reminder (WhatsApp, Urdu)','فیس یاد دہانی بھیجیں (واٹس ایپ، اردو)')}</b><br>${tx(`To ${t.length} guardians in ${c}: ${names}`,`${c} کے ${t.length} سرپرستوں کو: ${names}`)}<br>${tx(`Total due ${fmt(total)} · est. cost Rs ${t.length*4}`,`کل واجبات ${fmt(total)} · اندازہ لاگت Rs ${t.length*4}`)}<div class="row" style="margin-top:10px"><button class="btn pri sm" type="button" data-ap>${tx('Approve and send','منظور کریں اور بھیجیں')}</button><button class="btn sm" type="button" data-rj>${tx('Reject','مسترد کریں')}</button></div></div>`+src(['students','fee_balances','message_templates']));
+  m.querySelector('[data-ap]').onclick=()=>{m.querySelector('.plan').innerHTML=`<b>${tx('Approved by you.','آپ نے منظوری دی۔')}</b> ${tx(`${t.length} reminders queued (demo). Audit entry written with you as approver.`,`${t.length} یاد دہانیاں قطار میں ہیں (ڈیمو)۔ آڈٹ اندراج آپ کو منظوری دینے والے کے طور پر لکھا گیا۔`)}`;toast(tx('Reminders queued (demo)','یاد دہانیاں قطار میں (ڈیمو)'))};
+  m.querySelector('[data-rj]').onclick=()=>{m.querySelector('.plan').innerHTML=`<b>${tx('Rejected.','مسترد۔')}</b> ${tx('No messages sent, no records changed.','کوئی پیغام نہیں بھیجا گیا، کوئی ریکارڈ نہیں بدلا۔')}`};
+  why('prepare: reminder to '+c+' due>0',t.length,role,L);return
+ }
+ const nm=D.find(s=>l.includes(s.n.split(' ')[0].toLowerCase())||(s.ur&&q.includes(s.ur)));
+ if(nm&&role==='teacher'&&nm.c!=='7-B'){
+  say('bot refused',`<b>${tx('Refused · outside your scope','رد کر دیا گیا · آپ کے دائرے سے باہر')}</b><br>${tx('That student is outside Class 7-B, so your role cannot see this profile.','یہ طالب علم کلاس 7-B سے باہر ہے، اس لیے آپ کا کردار یہ پروفائل نہیں دیکھ سکتا۔')}`+src(['Permission: teacher scope 7-B']));
+  why('refused: student outside scope',0,role,L);return
+ }
+ if(nm){
+  say('bot',`<b>${esc(ur&&nm.ur?nm.ur:nm.n)}</b> · ${tx('Class','کلاس')} ${nm.c}<br>${tx('Fee due:','واجب الادا فیس:')} ${nm.due?fmt(nm.due):tx('none','کوئی نہیں')} · ${tx('Attendance this month:','اس ماہ حاضری:')} ${nm.att}%`+src(['students','fee_balances','attendance_summary']));
+  why('student by name → profile',1,role,L);return
+ }
+ if(isFee&&/total|school|sab|پورے اسکول|کل واجبات|کل فیس/.test(l+q)&&!cls){
+  const t=rows.reduce((a,s)=>a+s.due,0);
+  say('bot',tx(`Total dues in the sample data: <b>${fmt(t)}</b> from ${rows.filter(s=>s.due>0).length} families.`,`نمونہ ڈیٹا میں کل واجبات: <b>${fmt(t)}</b>، ${rows.filter(s=>s.due>0).length} خاندانوں سے۔`)+src(['fee_balances']));
+  why('sum(due) group all',rows.length,role,L);return
+ }
+ if(isFee){
+  const c=cls||(role==='teacher'?'7-B':null),t=(c?rows.filter(s=>s.c===c):rows).filter(s=>s.due>0).sort((a,b)=>b.due-a.due);
+  const intro=ur?`${c||'تمام کلاسز'} میں واجبات:`:`Dues${c?' in '+c:''}:`;
+  const body=t.length?tbl([tx('Student','طالب علم'),tx('Class','کلاس'),tx('Due','باقی')],t.map(s=>[esc(ur&&s.ur?s.ur:s.n),s.c,fmt(s.due)])):`<br>${tx('Nobody has dues.','کسی کے واجبات نہیں۔')}`;
+  say('bot',intro+body+src(['students','fee_balances']));
+  why('students WHERE '+(c?'class='+c+' AND ':'')+'due>0 ORDER BY due DESC',t.length,role,L);return
+ }
+ if(isAtt){
+  const t=[...rows].sort((a,b)=>a.att-b.att).slice(0,4);
+  say('bot',tx('Lowest attendance this month:','اس ماہ سب سے کم حاضری:')+tbl([tx('Student','طالب علم'),tx('Class','کلاس'),tx('Attendance','حاضری')],t.map(s=>[esc(ur&&s.ur?s.ur:s.n),s.c,s.att+'%']))+src(['attendance_summary']));
+  why('attendance_summary ORDER BY pct ASC LIMIT 4',rows.length,role,L);return
+ }
+ say('bot',tx('I do not have that in the records I can see, so I will not guess. Try asking about fee dues, attendance or a student by name.','یہ بات میرے دیکھے ہوئے ریکارڈز میں نہیں، اس لیے میں اندازہ نہیں لگاؤں گا۔ فیس کے واجبات، حاضری یا طالب علم کے نام کے بارے میں پوچھیں۔')+src(['No matching metric in the dictionary']));
+ why('no plan: abstained',0,role,L)
+}
 function bindCopilot(){
- $('#cp-form').onsubmit=e=>{e.preventDefault();const q=$('#cp-in').value.trim();if(!q)return;msg('me',q.replace(/</g,'&lt;'));$('#cp-in').value='';setTimeout(()=>answer(q),250)};
- $('#cp-q').onclick=e=>{const b=e.target.closest('button');if(b){$('#cp-in').value=b.textContent;$('#cp-form').requestSubmit()}}}
+ $('#cp-lang').onclick=e=>{const b=e.target.closest('button[data-cp-lang]');if(!b||b.dataset.cpLang===CP.lang)return;CP.lang=b.dataset.cpLang;if(!CP.offline)resetCopilotChat();applyCopilotLocale()};
+ $('#cp-net').onclick=()=>{CP.offline=!CP.offline;syncCopilotControls()};
+ $('#cp-role').onchange=()=>syncCopilotControls();
+ $('#cp-form').onsubmit=e=>{e.preventDefault();if(CP.offline||$('#cp-role').value==='viewer')return;const q=$('#cp-in').value.trim();if(!q)return;msg('me',esc(q),isUrdu(q));$('#cp-in').value='';setTimeout(()=>{if(!CP.offline&&$('#cp-role').value!=='viewer')answer(q)},250)};
+ $('#cp-q').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||CP.offline||$('#cp-role').value==='viewer')return;$('#cp-in').value=b.textContent;$('#cp-form').requestSubmit()};
+ applyCopilotLocale()
+}
 /* ---------- private finance */
 const PF={pin:'1234',accts:[['Cash in hand',85000],['HBL current account',640000],['JazzCash',22500],['Committee (BC)',150000]],ex:[['Groceries',18500],['Utilities',14200],['Fuel',9800],['Fuel',6400],['Medical',7600],['Children',22000],['Charity',5000],['Groceries',9400]],inc:340000};
 function pfRender(){

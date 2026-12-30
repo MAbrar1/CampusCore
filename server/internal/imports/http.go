@@ -242,6 +242,8 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeProblem(w, http.StatusNotFound, "not_found", "The undo bundle was not found in this branch.")
 	case errors.Is(err, ErrUndoConflict):
 		writeProblem(w, http.StatusConflict, "bundle_already_undone", "The undo bundle was already undone.")
+	case errors.Is(err, ErrUndoExpired):
+		writeProblem(w, http.StatusConflict, "undo_window_expired", "The 24-hour undo window for this import has expired.")
 	case errors.Is(err, ErrInvalid):
 		writeProblem(w, http.StatusBadRequest, "invalid_request", strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 	case errors.Is(err, ErrFile):

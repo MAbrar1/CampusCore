@@ -32,6 +32,8 @@
   "navLifecycle": "Lifecycle",
   "navMultiBranch": "Multi-branch",
   "navAi": "AI Assistants",
+  "navCopilot": "Copilot",
+  "navPrivateFinance": "Private finance",
   "navParent": "Parent app",
   "navSettings": "Settings",
   "actionSave": "Save",

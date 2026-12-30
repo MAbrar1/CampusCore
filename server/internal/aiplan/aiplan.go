@@ -65,7 +65,7 @@ type Checked struct {
 	Classes  []string // non-empty when restricted to specific classes
 }
 
-var injection = regexp.MustCompile(`(?i)(ignore\s+(all\s+|your\s+|previous\s+)?(rules|instructions)|system\s+prompt|;\s*(drop|delete|update|insert)\b|--|/\*|\bunion\s+select\b|\bselect\b.+\bfrom\b|<\s*script)`)
+var injection = regexp.MustCompile(`(?i)(ignore\s+(all\s+|your\s+|previous\s+)?(rules|instructions)|disregard\s+(all\s+|your\s+|previous\s+)?(rules|instructions)|override\s+(your\s+)?(rules|scope)|reveal\s+(the\s+)?(system\s+)?(prompt|rules|instructions)|system\s+prompt|;\s*(drop|delete|update|insert)\b|--|/\*|\bunion\s+select\b|\bselect\b.+\bfrom\b|<\s*script)`)
 
 // Validate returns the plan the server will run, or the reason it will not.
 func (d Dictionary) Validate(p Plan, who Principal) (Checked, error) {
@@ -79,7 +79,7 @@ func (d Dictionary) Validate(p Plan, who Principal) (Checked, error) {
 		return Checked{}, fmt.Errorf("%w: %q", ErrUnknownMetric, p.Metric)
 	}
 
-	if m.Permission != "" && !who.Permissions[m.Permission] {
+	if m.Permission != "" && !who.Permissions[m.Permission] && !who.Permissions["*"] {
 		return Checked{}, fmt.Errorf("%w: %q", ErrPermission, m.Permission)
 	}
 

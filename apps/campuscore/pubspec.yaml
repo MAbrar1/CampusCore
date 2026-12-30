@@ -16,6 +16,8 @@ dependencies:
     path: ../../packages/sync_client
   campuscore_l10n:
     path: ../../packages/l10n
+  campuscore_private_vault:
+    path: ../../packages/private_vault
   go_router: ^14.6.0
   # Verifies the ed25519 signature on a receipt number block before printing.
   # The same package already signs and verifies the private vault.
