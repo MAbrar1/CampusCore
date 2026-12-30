@@ -53,7 +53,6 @@ import '../features/consent/consent_screen.dart';
 import '../features/principal/principal_repository.dart';
 import '../features/principal/principal_screen.dart';
 import '../features/ai/ai_repository.dart';
-import '../features/copilot/copilot_repository.dart';
 import '../features/copilot/copilot_screen.dart';
 import '../features/private_finance/private_finance_data_source.dart';
 import '../features/private_finance/private_finance_local_store.dart';
@@ -304,8 +303,8 @@ List<ShellDestination> _destinations() => [
   ShellDestination(
     path: CampusCorePaths.copilot,
     label: (l10n) => l10n.navCopilot,
-    icon: Icons.forum_outlined,
-    selectedIcon: Icons.forum,
+    icon: Icons.chat_bubble_outline,
+    selectedIcon: Icons.chat_bubble,
   ),
   ShellDestination(
     path: CampusCorePaths.privateFinance,
@@ -449,7 +448,6 @@ GoRouter campusCoreRouter({
   PrincipalRepository? principalRepository,
   PublicRepository? publicRepository,
   AiRepository? aiRepository,
-  CopilotRepository? copilotRepository,
   LifecycleRepository? lifecycleRepository,
   MultiBranchRepository? multiBranchRepository,
   HostelRepository? hostelRepository,
@@ -531,9 +529,6 @@ GoRouter campusCoreRouter({
       PublicRepository(source: const UnavailablePublicDataSource());
   final aiRepo =
       aiRepository ?? AiRepository(source: const UnavailableAiDataSource());
-  final copilotRepo =
-      copilotRepository ??
-      CopilotRepository(source: const UnavailableCopilotDataSource());
   final privateFinanceRepo =
       privateFinanceRepository ??
       PrivateFinanceRepository(
@@ -783,9 +778,8 @@ GoRouter campusCoreRouter({
                     ),
                   ),
                   CampusCorePaths.copilot => CopilotScreen(
-                    repository: copilotRepo,
-                    canUse: permissions.allows(ShellPermission.aiUse),
-                    canManage: permissions.allows(ShellPermission.aiManage),
+                    repository: aiRepo,
+                    canAsk: permissions.allows(ShellPermission.aiUse),
                   ),
                   CampusCorePaths.lifecycle => LifecycleScreen(
                     repository: lifecycleRepo,

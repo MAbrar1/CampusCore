@@ -3346,6 +3346,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get setupAdmissionNumberTooLong =>
+      'Admission numbers must be 40 characters or fewer.';
+
+  @override
   String get setupLateFeeTitle => 'Late-fee rule';
 
   @override

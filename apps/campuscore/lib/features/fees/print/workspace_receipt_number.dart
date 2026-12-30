@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 import 'package:cryptography/cryptography.dart';
 
+import 'receipt_document.dart';
 import 'receipt_number.dart';
 
 /// Issues receipt numbers from the signed device block in `receipt_blocks`.
@@ -16,7 +17,10 @@ import 'receipt_number.dart';
 /// one. The advance is guarded by the value it read, so a second writer cannot
 /// take the same number.
 class WorkspaceReceiptNumberIssuer
-    implements ReceiptNumberIssuer, ReceiptNumberPatternSource {
+    implements
+        ReceiptNumberIssuer,
+        ReceiptNumberPatternSource,
+        ReceiptHeaderSource {
   WorkspaceReceiptNumberIssuer({
     required OutboxExecute execute,
     required OutboxSelect select,
@@ -35,6 +39,27 @@ class WorkspaceReceiptNumberIssuer
   @override
   String get receiptNumberPattern =>
       _meta('receipt_block.number_pattern.$_branchId');
+
+  @override
+  ReceiptHeaderOverride? get receiptHeaderOverride {
+    final raw = _meta('receipt_block.receipt_header.$_branchId');
+    if (raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final header = ReceiptHeaderOverride(
+          nameLatin: '${decoded['nameLatin'] ?? ''}'.trim(),
+          nameUrdu: '${decoded['nameUrdu'] ?? ''}'.trim(),
+          address: '${decoded['address'] ?? ''}'.trim(),
+          footer: '${decoded['footer'] ?? ''}'.trim(),
+        );
+        return header.isEmpty ? null : header;
+      }
+    } on FormatException {
+      // A broken cache falls back to the workspace letterhead.
+    }
+    return null;
+  }
 
   @override
   Future<int> issue({required String receiptReference}) async {

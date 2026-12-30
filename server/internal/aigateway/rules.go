@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
+	"campuscore/server/internal/aigovsemantic"
 	"campuscore/server/internal/aiplan"
-	"campuscore/server/internal/semantic"
 )
 
 // Common reply phrases in English, Urdu, Roman Urdu and Hindi. Every answer

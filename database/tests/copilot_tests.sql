@@ -1,4 +1,4 @@
--- Copilot RLS, grant, append-only and plan transition checks (FAM-23, migration 049).
+-- Copilot RLS, grant, append-only and plan transition checks (FAM-23, migration 051).
 -- Executed by tests/run.sh as superuser after all migrations. Prints PASS/FAIL.
 \set ON_ERROR_STOP off
 CREATE OR REPLACE FUNCTION pg_temp.expect_fail(name text, stmt text) RETURNS void LANGUAGE plpgsql AS $f$

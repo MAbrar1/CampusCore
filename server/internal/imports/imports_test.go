@@ -674,3 +674,32 @@ func TestImportHTTPAnalyzeSpreadsheetCommitAndUndo(t *testing.T) {
 		t.Fatalf("both sources status %d: %v", code, badSource)
 	}
 }
+
+func TestSpreadsheetRejectsOversizedRanges(t *testing.T) {
+	header := map[int]string{0: FieldAdmissionNumber, 1: FieldLegalName}
+	tooManyRows := buildXLSX(t, map[int]map[int]string{
+		1:                      header,
+		maxSpreadsheetRows + 1: {0: "ADM-1", 1: "Learner"},
+	}, nil)
+	if _, err := AnalyzeSpreadsheet(tooManyRows); !errors.Is(err, ErrFile) {
+		t.Fatalf("oversized rows error = %v, want ErrFile", err)
+	}
+	tooWide := buildXLSX(t, map[int]map[int]string{
+		1: header,
+		2: {0: "ADM-1", 1: "Learner", maxSpreadsheetCols + 1: "x"},
+	}, nil)
+	if _, err := AnalyzeSpreadsheet(tooWide); !errors.Is(err, ErrFile) {
+		t.Fatalf("oversized columns error = %v, want ErrFile", err)
+	}
+}
+
+func TestWorksheetNamesSortNaturally(t *testing.T) {
+	names := []string{"xl/worksheets/sheet10.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet1.xml"}
+	sortSheetNames(names)
+	want := []string{"xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/worksheets/sheet10.xml"}
+	for i := range want {
+		if names[i] != want[i] {
+			t.Fatalf("sorted sheet names = %v, want %v", names, want)
+		}
+	}
+}

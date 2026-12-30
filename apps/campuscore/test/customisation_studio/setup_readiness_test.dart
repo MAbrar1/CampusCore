@@ -604,6 +604,21 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('setup-numbering-admission-pattern')),
+      '${'A' * 28}{year}{seq}',
+    );
+    await tester.tap(find.byKey(const Key('setup-config-save')));
+    await tester.pumpAndSettle();
+    expect(source.configAccepted, hasLength(1));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('setup-action-error')),
+        matching: find.textContaining('40 characters or fewer'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('setup-numbering-admission-pattern')),
       'ADM-{year}-{seq}',
     );
     source.offline = true;

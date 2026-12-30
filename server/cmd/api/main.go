@@ -19,6 +19,7 @@ import (
 	"campuscore/server/internal/admissions"
 	"campuscore/server/internal/ai"
 	"campuscore/server/internal/aigateway"
+	oldsemantic "campuscore/server/internal/aigovsemantic"
 	"campuscore/server/internal/attendance"
 	"campuscore/server/internal/audit"
 	"campuscore/server/internal/branch"
@@ -354,6 +355,7 @@ func buildReceiptBlockAPI(log *slog.Logger, setup *setupstudio.Service) (*receip
 	svc := &receiptblock.Service{Store: store, Signer: signer}
 	if setup != nil {
 		svc.Numbering = setup
+		svc.Setup = setup
 	}
 	return receiptblock.NewServer(svc, log)
 }
@@ -679,7 +681,8 @@ func buildPublicAPI(log *slog.Logger) (*public.Server, error) {
 	return public.NewServer(store, log)
 }
 
-// buildAIAPI mounts the AI gateway and safeguards routes (FAM-17).
+// buildAIAPI mounts the AI gateway and safeguards routes (FAM-17) and the
+// read-only semantic query route (FAM-23).
 func buildAIAPI(log *slog.Logger) (*ai.Server, error) {
 	dbURL := databaseURL()
 	if dbURL == "" {
@@ -689,7 +692,18 @@ func buildAIAPI(log *slog.Logger) (*ai.Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ai.NewServer(store, log)
+	srv, err := ai.NewServer(store, log)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	executor, err := semantic.NewPostgres(dbURL)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	srv.Planner = &semantic.Planner{Executor: executor}
+	return srv, nil
 }
 
 // buildCopilotAPI mounts the governed copilot routes (FAM-23). The copilot
@@ -704,14 +718,14 @@ func buildCopilotAPI(log *slog.Logger, governance aigateway.Governance) (*aigate
 	if err != nil {
 		return nil, err
 	}
-	sem, err := semantic.NewPostgres(dbURL)
+	sem, err := oldsemantic.NewPostgres(dbURL)
 	if err != nil {
 		_ = store.Close()
 		return nil, err
 	}
 	service := &aigateway.Service{
 		Store:      store,
-		Semantic:   &semantic.Layer{Store: sem},
+		Semantic:   &oldsemantic.Layer{Store: sem},
 		Governance: governance,
 	}
 	return aigateway.NewServer(service, log)

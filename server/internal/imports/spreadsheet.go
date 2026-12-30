@@ -53,7 +53,12 @@ type xlsxWorksheet struct {
 	} `xml:"mergeCells>mergeCell"`
 }
 
-const maxSpreadsheetBytes = 32 << 20
+const (
+	maxSpreadsheetBytes = 32 << 20
+	maxSpreadsheetRows  = 50000
+	maxSpreadsheetCols  = 256
+	maxSpreadsheetCells = 2000000
+)
 
 func readZipFile(f *zip.File, max int64) ([]byte, error) {
 	rc, err := f.Open()
@@ -83,7 +88,7 @@ func parseXLSX(data []byte) (sheet, error) {
 	if len(sheetNames) == 0 {
 		return sheet{}, fmt.Errorf("%w: the spreadsheet has no worksheet", ErrFile)
 	}
-	sort.Strings(sheetNames)
+	sortSheetNames(sheetNames)
 
 	shared := []string{}
 	if f := files["xl/sharedStrings.xml"]; f != nil {
@@ -120,10 +125,14 @@ func parseXLSX(data []byte) (sheet, error) {
 	grid := map[int]map[int]string{}
 	maxRow := 0
 	maxCol := 0
+	cellCount := 0
 	for _, row := range ws.Rows {
 		rowNumber := row.Number
 		if rowNumber < 1 {
 			rowNumber = maxRow + 1
+		}
+		if rowNumber > maxSpreadsheetRows {
+			return sheet{}, fmt.Errorf("%w: the spreadsheet has more than %d rows", ErrFile, maxSpreadsheetRows)
 		}
 		if rowNumber > maxRow {
 			maxRow = rowNumber
@@ -141,6 +150,13 @@ func parseXLSX(data []byte) (sheet, error) {
 					col = parsed
 				}
 			}
+			if col < 0 || col >= maxSpreadsheetCols {
+				return sheet{}, fmt.Errorf("%w: the spreadsheet has more than %d columns", ErrFile, maxSpreadsheetCols)
+			}
+			cellCount++
+			if cellCount > maxSpreadsheetCells {
+				return sheet{}, fmt.Errorf("%w: the spreadsheet has too many cells", ErrFile)
+			}
 			nextCol = col + 1
 			if col+1 > maxCol {
 				maxCol = col + 1
@@ -156,6 +172,9 @@ func parseXLSX(data []byte) (sheet, error) {
 	merges := make([]rect, 0, len(ws.Merges))
 	for _, item := range ws.Merges {
 		if r, ok := parseRange(item.Ref); ok {
+			if r[2] > maxSpreadsheetRows || r[3] >= maxSpreadsheetCols {
+				return sheet{}, fmt.Errorf("%w: the merged cell range is too large", ErrFile)
+			}
 			merges = append(merges, rect{r[0], r[1], r[2], r[3]})
 		}
 	}
@@ -230,6 +249,32 @@ func parseXLSX(data []byte) (sheet, error) {
 		rows = append(rows, sourceRow{number: row, cells: cells})
 	}
 	return sheet{header: header, rows: rows, mergedCells: len(merges)}, nil
+}
+
+// sortSheetNames orders worksheet part names naturally, so sheet2 comes before
+// sheet10 when a workbook has ten or more sheets.
+func sortSheetNames(names []string) {
+	sort.Slice(names, func(i, j int) bool {
+		ai, an := sheetNumber(names[i])
+		bj, bn := sheetNumber(names[j])
+		if ai != bj {
+			return ai < bj
+		}
+		return an < bn
+	})
+}
+
+func sheetNumber(name string) (int, string) {
+	base := strings.TrimSuffix(name, ".xml")
+	cut := len(base)
+	for cut > 0 && base[cut-1] >= '0' && base[cut-1] <= '9' {
+		cut--
+	}
+	number, err := strconv.Atoi(base[cut:])
+	if err != nil {
+		return 0, base
+	}
+	return number, base[:cut]
 }
 
 func cellText(kind, value, inline string, runs []struct {

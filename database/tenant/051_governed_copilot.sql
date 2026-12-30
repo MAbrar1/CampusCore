@@ -1,4 +1,4 @@
--- CampusCore v9 tenant migration 049: AI copilot gateway, semantic layer
+-- CampusCore v9 tenant migration 051: AI copilot gateway, semantic layer
 -- answers, action plans, role skills library and audit (FAM-23: R-11, R-12,
 -- R-13, R-14, R-25).
 --

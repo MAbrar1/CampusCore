@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"campuscore/server/internal/aigovsemantic"
 	"campuscore/server/internal/aiplan"
-	"campuscore/server/internal/semantic"
 )
 
 // Store persists the copilot state, threads, messages, plans, action events,

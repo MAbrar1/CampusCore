@@ -70,7 +70,6 @@ Future<void> _start() async {
       principalRepository: opened?.principalRepository,
       publicRepository: opened?.publicRepository,
       aiRepository: opened?.aiRepository,
-      copilotRepository: opened?.copilotRepository,
       privateFinanceRepository: opened?.privateFinanceRepository,
       branchId: opened?.branchId ?? '',
       lifecycleRepository: opened?.lifecycleRepository,

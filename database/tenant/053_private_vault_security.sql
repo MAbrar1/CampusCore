@@ -1,4 +1,4 @@
--- CampusCore v9 tenant migration 051: private vault recovery envelope storage
+-- CampusCore v9 tenant migration 053: private vault recovery envelope storage
 -- and per-device key state (DAT-07 remaining gaps: recovery code rotation and
 -- remote device-key wipe). Rows stay owner-keyed: no tenant-admin, branch or
 -- platform role can read or change them.

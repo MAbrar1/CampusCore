@@ -107,7 +107,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navAi => 'اے آئی اسسٹنٹ';
 
   @override
-  String get navCopilot => 'کاپائلٹ';
+  String get navCopilot => 'کوپائلٹ';
 
   @override
   String get navPrivateFinance => 'ذاتی مالیات';
@@ -3323,6 +3323,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String setupNumberingInvalid(String seq) {
     return 'ہر فارمیٹ میں $seq ایک بار ہونا چاہیے اور کوئی اور بریکٹ نہیں۔';
   }
+
+  @override
+  String get setupAdmissionNumberTooLong =>
+      'داخلہ نمبر 40 حروف یا اس سے کم ہونے چاہئیں۔';
 
   @override
   String get setupLateFeeTitle => 'تاخیر فیس کا اصول';

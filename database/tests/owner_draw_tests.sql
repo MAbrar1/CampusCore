@@ -1,5 +1,5 @@
 -- Owner draw request guards, permissions, RLS and append-only checks
--- (FAM-24: PF-07, migration 050). Runs after all migrations as superuser.
+-- (FAM-24: PF-07, migration 052). Runs after all migrations as superuser.
 \set ON_ERROR_STOP off
 CREATE OR REPLACE FUNCTION pg_temp.expect_fail(name text, stmt text) RETURNS void LANGUAGE plpgsql AS $f$
 BEGIN

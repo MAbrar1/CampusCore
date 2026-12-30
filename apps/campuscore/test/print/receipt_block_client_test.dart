@@ -81,11 +81,12 @@ Future<Map<String, Object?>> _block(
   String algorithm = 'ed25519',
   Uint8List? publicKey,
   String? signedMessage,
+  Map<String, Object?>? receiptHeader,
 }) async {
   // By default the signature covers the fields in the response. A test that
   // changes a field after signing passes `signedMessage` to keep the original.
   final bytes = signature ?? await signer.sign(signedMessage ?? _message());
-  return <String, Object?>{
+  final response = <String, Object?>{
     'blockId': 'block-1',
     'tenantId': tenant,
     'branchId': branch,
@@ -99,6 +100,8 @@ Future<Map<String, Object?>> _block(
     'issuedAt': '2026-04-01T09:00:00Z',
     'numberPattern': 'RCP-{year}-{seq}',
   };
+  if (receiptHeader != null) response['receiptHeader'] = receiptHeader;
+  return response;
 }
 
 class _FakeTransport implements ReceiptBlockTransport {
@@ -307,5 +310,28 @@ void main() {
       throwsA(isA<ReceiptBlockException>().having((e) => e.code, 'code', 'timeout')),
     );
     expect(sql.writes, isEmpty);
+  });
+
+  test('pins the saved receipt header for offline printing', () async {
+    final sql = _FakeSql();
+    final signer = await _Signer.create();
+    final transport = _FakeTransport(
+      await _block(
+        signer,
+        receiptHeader: <String, Object?>{
+          'nameLatin': 'Al Noor School',
+          'nameUrdu': 'النور اسکول',
+          'address': 'Main Road',
+          'footer': 'Thank you',
+        },
+      ),
+    );
+    final block = await _ensure(sql, transport);
+    expect(block!.receiptHeader.nameLatin, 'Al Noor School');
+    expect(block.receiptHeader.footer, 'Thank you');
+    final saved = sql.parameters.firstWhere(
+      (params) => params[0] == 'receipt_block.receipt_header.$_branch',
+    );
+    expect(saved[1], contains('Al Noor School'));
   });
 }

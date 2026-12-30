@@ -50,6 +50,15 @@ const (
 	LateFeeOneTime = "one_time"
 	LateFeeWeekly  = "weekly"
 	LateFeeMonthly = "monthly"
+
+	// MaxSequence caps one numbering sequence so a printed number stays within
+	// the admission number limit and formatting cannot grow without bound.
+	MaxSequence = 999999999
+	// MaxAdmissionNumberLength matches the student admission number limit.
+	MaxAdmissionNumberLength = 40
+	// maxNumberAuditEvents caps retained number.allocated audit events per
+	// branch so the stored setup document does not grow with every document.
+	maxNumberAuditEvents = 100
 )
 
 // NumberingKinds is the canonical order of document numbering formats.
@@ -539,6 +548,33 @@ func addAudit(state *State, branch, actor, action, step, detail string, at time.
 		ID: newID(), Actor: actor, Action: action, BranchID: branch,
 		Step: step, Detail: detail, At: at.UTC().Format(time.RFC3339),
 	})
+	if action == "number.allocated" {
+		trimNumberAudit(state)
+	}
+}
+
+// trimNumberAudit drops the oldest number.allocated events beyond the cap and
+// keeps every other audit event.
+func trimNumberAudit(state *State) {
+	count := 0
+	for _, event := range state.Audit {
+		if event.Action == "number.allocated" {
+			count++
+		}
+	}
+	drop := count - maxNumberAuditEvents
+	if drop <= 0 {
+		return
+	}
+	kept := state.Audit[:0]
+	for _, event := range state.Audit {
+		if event.Action == "number.allocated" && drop > 0 {
+			drop--
+			continue
+		}
+		kept = append(kept, event)
+	}
+	state.Audit = kept
 }
 
 // Meter reads the branch setup document and computes the readiness meter.
@@ -669,8 +705,12 @@ func validateConfigInput(in ConfigInput) (Config, error) {
 		if err := validateNumberingPattern(pattern); err != nil {
 			return Config{}, fmt.Errorf("%w: %s numbering: %s", ErrInvalid, kind, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 		}
-		if item.NextNumber < 1 || item.NextNumber > 999999999 {
-			return Config{}, fmt.Errorf("%w: %s next number must be between 1 and 999999999", ErrInvalid, kind)
+		if kind == NumberingAdmission &&
+			utf8.RuneCountInString(numberingExample(pattern, 2026, MaxSequence)) > MaxAdmissionNumberLength {
+			return Config{}, fmt.Errorf("%w: admission numbering must give numbers of %d characters or fewer", ErrInvalid, MaxAdmissionNumberLength)
+		}
+		if item.NextNumber < 1 || item.NextNumber > MaxSequence {
+			return Config{}, fmt.Errorf("%w: %s next number must be between 1 and %d", ErrInvalid, kind, MaxSequence)
 		}
 		cfg.Numbering[kind] = NumberingRule{Pattern: pattern, NextNumber: item.NextNumber}
 	}
@@ -771,6 +811,9 @@ func (s *Service) NextDocumentNumber(ctx context.Context, tenantID, branchID, ac
 			}
 			if rule.NextNumber < 1 {
 				rule.NextNumber = 1
+			}
+			if rule.NextNumber > MaxSequence {
+				return false, fmt.Errorf("%w: %s numbering sequence is full", ErrInvalid, kind)
 			}
 			number = numberingExample(rule.Pattern, now.Year(), rule.NextNumber)
 			rule.NextNumber++

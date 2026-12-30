@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../copilot/copilot_models.dart';
 import 'ai_models.dart';
 
 class AiRepositoryException implements Exception {
@@ -28,6 +29,10 @@ abstract interface class AiDataSource {
 
   /// Runs one AI command. The HTTP source maps [kind] to its API path.
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload);
+
+  Future<List<CopilotThread>> loadCopilotThreads();
+  Future<CopilotThread> loadCopilotThread(String threadId);
+  Future<CopilotAskResult> askCopilot({required String threadId, required String question});
 }
 
 const Map<String, String> _commandPaths = <String, String>{
@@ -51,6 +56,15 @@ class UnavailableAiDataSource implements AiDataSource {
 
   @override
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => _unavailable();
+
+  @override
+  Future<List<CopilotThread>> loadCopilotThreads() async => _unavailable();
+
+  @override
+  Future<CopilotThread> loadCopilotThread(String threadId) async => _unavailable();
+
+  @override
+  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async => _unavailable();
 }
 
 class HttpAiDataSource implements AiDataSource {
@@ -126,6 +140,36 @@ class HttpAiDataSource implements AiDataSource {
       _ => throw AiRepositoryException('bad_command', 'The AI command type ($kind) is unknown.'),
     };
     return _send('POST', _pathFor(kind, payload), body);
+  }
+
+  @override
+  Future<List<CopilotThread>> loadCopilotThreads() async {
+    final body = await _send('GET', '/v1/ai/threads?branchId=${Uri.encodeQueryComponent(branchId)}');
+    final raw = body['threads'];
+    return <CopilotThread>[
+      if (raw is List)
+        for (final item in raw)
+          if (item is Map) CopilotThread.fromJson(Map<String, Object?>.from(item)),
+    ];
+  }
+
+  @override
+  Future<CopilotThread> loadCopilotThread(String threadId) async {
+    final body = await _send(
+      'GET',
+      '/v1/ai/threads/${Uri.encodeComponent(threadId.trim())}?branchId=${Uri.encodeQueryComponent(branchId)}',
+    );
+    return CopilotThread.fromJson(body);
+  }
+
+  @override
+  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async {
+    final body = await _send('POST', '/v1/ai/copilot/ask', <String, Object?>{
+      'branchId': branchId,
+      if (threadId.trim().isNotEmpty) 'threadId': threadId.trim(),
+      'question': question.trim(),
+    });
+    return CopilotAskResult.fromJson(body);
   }
 
   String _pathFor(String kind, Map<String, Object?> payload) {
@@ -276,6 +320,29 @@ class AiRepository {
     final draft = body['draft'];
     return AiDraft.fromJson(draft is Map ? Map<String, Object?>.from(draft) : body);
   }
+
+  List<CopilotThread> _threadsCache = const <CopilotThread>[];
+  bool copilotServedFromCache = false;
+
+  Future<List<CopilotThread>> loadCopilotThreads() async {
+    try {
+      final threads = await source.loadCopilotThreads();
+      _threadsCache = threads;
+      copilotServedFromCache = false;
+      return threads;
+    } on AiRepositoryException catch (error) {
+      if (error.isOffline && _threadsCache.isNotEmpty) {
+        copilotServedFromCache = true;
+        return _threadsCache;
+      }
+      rethrow;
+    }
+  }
+
+  Future<CopilotThread> loadCopilotThread(String threadId) => source.loadCopilotThread(threadId);
+
+  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) =>
+      source.askCopilot(threadId: threadId, question: question);
 
   Future<AiDraft> reviewDraft({
     required String operationId,

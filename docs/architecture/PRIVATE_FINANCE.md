@@ -1,6 +1,6 @@
 # Owner private finance (module PF)
 
-Status: **built** for PF-05..PF-12 and PF-14, with honest limits below; PF-13 stays `todo` because a household member cannot yet read or add shared data. Row-level isolation was already **VERIFIED** (`database/tests/cashier_vault_tests.sql`); the client vault, owner draw bridge, security store and private features are **VERIFIED** by Go and Flutter tests on memory/fake stores. PostgreSQL migrations `050`/`051` and the PostgreSQL ownerdraw integration suite are **STATIC** here (parsed/compiled, no PostgreSQL server in this VM) and run in CI.
+Status: **built** for PF-05..PF-12 and PF-14, with honest limits below; PF-13 stays `todo` because a household member cannot yet read or add shared data. Row-level isolation was already **VERIFIED** (`database/tests/cashier_vault_tests.sql`); the client vault, owner draw bridge, security store and private features are **VERIFIED** by Go and Flutter tests on memory/fake stores. PostgreSQL migrations `052`/`053` and the PostgreSQL ownerdraw integration suite are **STATIC** here (parsed/compiled, no PostgreSQL server in this VM) and run in CI.
 
 ## Promise
 Only the owner can read their personal money. Not the Tenant Admin, not Super Admin, not support, not another owner, not an export job.
@@ -40,7 +40,7 @@ Entries, bills, photos and notes are sealed before they leave memory and queued 
 - Biometric unlock depends on OS support (`local_auth`); unsupported platforms (for example Linux desktops without a configured biometric backend) show it as unavailable and use PIN/recovery. Remote wipe is enforced by the server and applied by the client on the next sync/device refresh; an offline wiped device can open its cached vault locally until it reaches the server.
 - PF-13 household member-side access is not built; only the owner's invite/role/remove controls and vault-local access log exist.
 - UI controls for loan repayment, goal contribution, charity receipts, household role change/removal, export saving, recovery rotation, biometric setup and device wipe are covered by widget tests. The temporary golden harness (English/Urdu RTL, wide and 390 px, lock/create/dashboard/assistant/export/import/sharing/owner draw) was removed after review.
-- PostgreSQL migration `050`/`051`, its SQL tests and PostgreSQL ownerdraw/security integration tests were not run locally (no PostgreSQL server); they parse/compile with `pglast`/`go test -tags integration` and run in CI.
+- PostgreSQL migration `052`/`053`, its SQL tests and PostgreSQL ownerdraw/security integration tests were not run locally (no PostgreSQL server); they parse/compile with `pglast`/`go test -tags integration` and run in CI.
 - The school-side approver uses the API/private-finance list with `owner_draw.post`; no separate cashier review screen was built in this family.
 - Bill photos have no camera/file-picker UI; assistant is deterministic rules; export is encrypted CSV, not PDF/Excel; WhatsApp statement sending is not automated.
 

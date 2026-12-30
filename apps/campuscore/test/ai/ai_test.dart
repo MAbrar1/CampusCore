@@ -1,4 +1,5 @@
 import 'package:campuscore_app/features/ai/ai_models.dart';
+import 'package:campuscore_app/features/copilot/copilot_models.dart';
 import 'package:campuscore_app/features/ai/ai_repository.dart';
 import 'package:campuscore_app/features/ai/ai_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +53,16 @@ class FakeAiSource implements AiDataSource {
     loadCalls++;
     return _guard(() => overview);
   }
+
+  @override
+  Future<List<CopilotThread>> loadCopilotThreads() async => _guard(() => const <CopilotThread>[]);
+
+  @override
+  Future<CopilotThread> loadCopilotThread(String threadId) async => _guard(() => const CopilotThread());
+
+  @override
+  Future<CopilotAskResult> askCopilot({required String threadId, required String question}) async =>
+      _guard(() => const CopilotAskResult());
 
   @override
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) => _guard(() {

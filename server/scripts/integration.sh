@@ -30,10 +30,10 @@ packages=(
   ./internal/trial ./internal/branch ./internal/tenant ./internal/entitlement
   ./internal/device ./internal/support ./internal/release ./internal/consoleapi
   ./internal/sync ./internal/ledger ./internal/fees ./internal/receiptblock ./internal/students
-  ./internal/admissions ./internal/academics ./internal/timetable ./internal/exam ./internal/quran ./internal/staff ./internal/workload ./internal/payroll ./internal/transport ./internal/stores ./internal/library ./internal/safety ./internal/consent ./internal/principal ./internal/public ./internal/ai ./internal/lifecycle ./internal/cost ./internal/multi-branch ./internal/hostel ./internal/go-live ./internal/customisation_studio
+  ./internal/admissions ./internal/academics ./internal/timetable ./internal/exam ./internal/quran ./internal/staff ./internal/workload ./internal/payroll ./internal/transport ./internal/stores ./internal/library ./internal/safety ./internal/consent ./internal/principal ./internal/public ./internal/ai ./internal/semantic ./internal/lifecycle ./internal/cost ./internal/multi-branch ./internal/hostel ./internal/go-live ./internal/customisation_studio
 
   ./internal/imports ./internal/attendance ./internal/parent ./internal/teacher
-  ./internal/notify ./internal/gate ./internal/brand ./internal/semantic ./internal/aigateway ./internal/ownerdraw
+  ./internal/notify ./internal/gate ./internal/brand ./internal/aigateway ./internal/ownerdraw
 )
 
 provided_url="${CAMPUSCORE_TEST_DATABASE_URL:-}"

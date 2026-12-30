@@ -4735,6 +4735,70 @@ paths:
         '400': { description: invalid_request }
         '403': { description: permission_denied }
         '409': { description: ai_disabled, skill_not_found, skill_disabled, role_not_allowed, provider_unavailable, budget_exceeded, skill_budget_exceeded, user_budget_exceeded or operation_conflict }
+  /v1/ai/semantic/query:
+    post:
+      summary: Run one approved read-only metric with server scope; refusals are audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiSemanticQueryInput' }
+      responses:
+        '200':
+          description: Metric rows with sources, columns and row count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiSemanticResult' }
+        '400': { description: invalid_branch, invalid_request, unknown_metric, unknown_filter, refused_value, invalid_filter or invalid_limit }
+        '403': { description: permission_denied, out_of_scope, branch_scope or tenant_scope }
+        '409': { description: ai_disabled }
+        '503': { description: semantic_unavailable }
+  /v1/ai/threads:
+    get:
+      summary: List copilot chat threads for one branch
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thread summaries newest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiThreadList' }
+        '403': { description: permission_denied, branch_scope or tenant_scope }
+  /v1/ai/threads/{threadId}:
+    get:
+      summary: Read one copilot thread with its append-only messages
+      parameters:
+        - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Thread with messages
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiThread' }
+        '400': { description: invalid_thread }
+        '403': { description: permission_denied, branch_scope or tenant_scope }
+        '404': { description: not_found }
+  /v1/ai/copilot/ask:
+    post:
+      summary: Ask one plain-language question; the local rules parser picks an approved metric and the server checks scope and permission
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiCopilotAskInput' }
+      responses:
+        '201':
+          description: Saved thread with the new answer card
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiCopilotAskResult' }
+        '400': { description: invalid_request, invalid_thread, unsupported_question, refused_value, unknown_metric, unknown_filter, invalid_filter or invalid_limit }
+        '403': { description: permission_denied, out_of_scope, branch_scope or tenant_scope }
+        '404': { description: not_found }
+        '409': { description: ai_disabled or provider_unavailable }
+        '503': { description: semantic_unavailable }
   /v1/ai/drafts/{draftId}/review:
     post:
       summary: Approve, edit or reject a pending AI draft; a reviewed draft cannot be reviewed twice
@@ -8163,6 +8227,8 @@ components:
         firstNumber: { type: integer, minimum: 1 }
         lastNumber: { type: integer, minimum: 1 }
         numberPattern: { type: string, description: 'Saved T-19 receipt pattern for printed numbers' }
+        receiptHeader:
+          $ref: '#/components/schemas/SetupReceiptHeader'
         keyId: { type: string }
         algorithm: { type: string, enum: [ed25519, hmac-sha256] }
         signature:
@@ -11507,6 +11573,86 @@ components:
         draft: { $ref: '#/components/schemas/AiDraft' }
         usage: { $ref: '#/components/schemas/AiUsageEntry' }
         budget: { $ref: '#/components/schemas/AiBudgetMeter' }
+    AiSemanticQueryInput:
+      type: object
+      required: [branchId, metric]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        metric: { type: string, enum: [student_count, attendance_summary, fee_collection_totals] }
+        filters:
+          type: object
+          additionalProperties: { type: string, maxLength: 120 }
+          description: Optional allowed filters for the metric; the server injects tenant and branch scope.
+        limit: { type: integer, minimum: 0 }
+    AiSemanticResult:
+      type: object
+      required: [metric, filters, limit, sources, columns, rows, rowCount]
+      additionalProperties: false
+      properties:
+        metric: { type: string }
+        filters: { type: object, additionalProperties: { type: string } }
+        limit: { type: integer, minimum: 1 }
+        sources: { type: array, items: { type: string } }
+        columns: { type: array, items: { type: string } }
+        rows: { type: array, items: { type: array, items: {} } }
+        rowCount: { type: integer, minimum: 0 }
+    AiMessage:
+      type: object
+      required: [id, role, body, at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [user, assistant] }
+        body: { type: object, additionalProperties: true }
+        at: { type: string, format: date-time }
+    AiThread:
+      type: object
+      required: [id, title, createdBy, createdAt, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        messages: { type: array, items: { $ref: '#/components/schemas/AiMessage' } }
+    AiThreadList:
+      type: object
+      required: [threads]
+      additionalProperties: false
+      properties:
+        threads: { type: array, items: { $ref: '#/components/schemas/AiThread' } }
+    AiCopilotAskInput:
+      type: object
+      required: [branchId, question]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        threadId: { type: string, format: uuid }
+        question: { type: string, maxLength: 2000 }
+    AiCopilotAnswer:
+      type: object
+      required: [metric, filters, limit, sources, columns, rows, rowCount, confidence, why, fallback]
+      additionalProperties: false
+      properties:
+        metric: { type: string }
+        filters: { type: object, additionalProperties: { type: string } }
+        limit: { type: integer, minimum: 1 }
+        sources: { type: array, items: { type: string } }
+        columns: { type: array, items: { type: string } }
+        rows: { type: array, items: { type: array, items: {} } }
+        rowCount: { type: integer, minimum: 0 }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        why: { type: array, items: { type: string } }
+        fallback: { type: string, enum: [cloud, local, none, off] }
+    AiCopilotAskResult:
+      type: object
+      required: [thread, answer]
+      additionalProperties: false
+      properties:
+        thread: { $ref: '#/components/schemas/AiThread' }
+        answer: { $ref: '#/components/schemas/AiCopilotAnswer' }
     CostBranchTarget:
       type: object
       required: [id, code, name]

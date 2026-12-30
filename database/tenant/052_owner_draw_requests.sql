@@ -1,4 +1,4 @@
--- CampusCore v9 tenant migration 050: owner draw requests and idempotent
+-- CampusCore v9 tenant migration 052: owner draw requests and idempotent
 -- operations (FAM-24: PF-07). A draw request is school-visible only as amount,
 -- direction, purpose and an opaque vault reference. It needs a second approver
 -- who is not the owner. The school ledger entry and the owner_draws row are

@@ -108,6 +108,16 @@ func TestPostgresAIPersistenceReplayBudgetAndRLS(t *testing.T) {
 	if (now.Format("2006-01")) != overview.Budget.Month {
 		t.Fatalf("budget month: %+v", overview.Budget)
 	}
+	// Semantic refusals and answers append to the same append-only audit trail.
+	if err := store.AppendAudit(ctx, tenant, branch, AuditEvent{
+		ID: newID(), Actor: "principal-pg", Action: "ai.semantic.refused", Detail: "reason=unknown_metric", At: now,
+	}); err != nil {
+		t.Fatalf("append audit: %v", err)
+	}
+	afterAudit, err := reloaded.Overview(ctx, tenant, branch, "auditor-pg")
+	if err != nil || afterAudit.AuditCount != overview.AuditCount+1 {
+		t.Fatalf("audit count after append: %d want %d err=%v", afterAudit.AuditCount, overview.AuditCount+1, err)
+	}
 
 	// Hard cap persisted: a cap equal to the spend blocks the next call.
 	if _, err := svc.ConfigureSettings(ctx, tenant, branch, "principal-pg", SettingsInput{
@@ -119,6 +129,26 @@ func TestPostgresAIPersistenceReplayBudgetAndRLS(t *testing.T) {
 		OperationID: "pg-inv-2", Skill: "attendance_summary", Prompt: "Another question.",
 	}); err == nil {
 		t.Fatal("monthly cap must refuse the next call")
+	}
+
+	// Copilot threads persist messages and stay branch scoped.
+	thread, err := store.SaveThreadTurn(ctx, tenant, branch, "teacher-pg", "", "Class question", []Message{
+		{ID: newID(), Role: "user", Body: map[string]any{"text": "How many students?"}, At: now.Format(time.RFC3339)},
+		{ID: newID(), Role: "assistant", Body: map[string]any{"answer": map[string]any{"metric": "student_count"}}, At: now.Format(time.RFC3339)},
+	})
+	if err != nil || len(thread.Messages) != 2 || thread.ID == "" {
+		t.Fatalf("save thread: %+v %v", thread, err)
+	}
+	threads, err := store.ListThreads(ctx, tenant, branch)
+	if err != nil || len(threads) != 1 || threads[0].ID != thread.ID {
+		t.Fatalf("list threads: %+v %v", threads, err)
+	}
+	loadedThread, err := store.LoadThread(ctx, tenant, branch, thread.ID)
+	if err != nil || len(loadedThread.Messages) != 2 || loadedThread.Messages[0].Role != "user" {
+		t.Fatalf("load thread: %+v %v", loadedThread, err)
+	}
+	if otherThreads, err := store.ListThreads(ctx, tenant, otherBranch); err != nil || len(otherThreads) != 0 {
+		t.Fatalf("other branch threads: %+v %v", otherThreads, err)
 	}
 
 	// Optimistic version conflict is reported, not overwritten.

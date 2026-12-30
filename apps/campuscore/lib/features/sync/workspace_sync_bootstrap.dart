@@ -9,7 +9,6 @@ import 'package:flutter/foundation.dart';
 
 import '../academics/academics_repository.dart';
 import '../ai/ai_repository.dart';
-import '../copilot/copilot_repository.dart';
 import '../private_finance/private_finance_data_source.dart';
 import '../private_finance/private_finance_local_store.dart';
 import '../private_finance/private_finance_repository.dart';
@@ -123,7 +122,6 @@ class WorkspaceServices {
     this.principalRepository,
     this.publicRepository,
     this.aiRepository,
-    this.copilotRepository,
     this.privateFinanceRepository,
     this.lifecycleRepository,
     this.multiBranchRepository,
@@ -252,8 +250,6 @@ class WorkspaceServices {
   /// The AI gateway, review queue and usage routes over the server.
   final AiRepository? aiRepository;
 
-  /// The governed copilot chat, plans and skills routes over the server.
-  final CopilotRepository? copilotRepository;
 
   /// Owner private vault and finance repository (FAM-24).
   final PrivateFinanceRepository? privateFinanceRepository;
@@ -576,7 +572,6 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   PrincipalRepository? principalRepository;
   PublicRepository? publicRepository;
   AiRepository? aiRepository;
-  CopilotRepository? copilotRepository;
   PrivateFinanceRepository? privateFinanceRepository;
   LifecycleRepository? lifecycleRepository;
   MultiBranchRepository? multiBranchRepository;
@@ -794,13 +789,6 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         token: () => deviceToken,
       ),
     );
-    copilotRepository = CopilotRepository(
-      source: HttpCopilotDataSource(
-        baseUrl: Uri.parse(cashBase),
-        branchId: context.branchId,
-        token: () => deviceToken,
-      ),
-    );
     privateFinanceRepository = PrivateFinanceRepository(
       source: HttpPrivateFinanceDataSource(
         baseUrl: Uri.parse(cashBase),
@@ -942,7 +930,6 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     principalRepository: principalRepository,
     publicRepository: publicRepository,
     aiRepository: aiRepository,
-    copilotRepository: copilotRepository,
     privateFinanceRepository: privateFinanceRepository,
     lifecycleRepository: lifecycleRepository,
     multiBranchRepository: multiBranchRepository,

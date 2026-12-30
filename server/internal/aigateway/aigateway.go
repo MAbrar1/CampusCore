@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"campuscore/server/internal/ai"
+	"campuscore/server/internal/aigovsemantic"
 	"campuscore/server/internal/aiplan"
 	"campuscore/server/internal/identity"
-	"campuscore/server/internal/semantic"
 )
 
 const (

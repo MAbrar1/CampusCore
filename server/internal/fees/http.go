@@ -626,6 +626,10 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeProblem(w, http.StatusConflict, "invalid_reversal", err.Error())
 	case errors.Is(err, ErrScope):
 		writeProblem(w, http.StatusBadRequest, "invalid_scope", "tenant, branch and actor are required.")
+	case errors.Is(err, customisationstudio.ErrStore):
+		writeProblem(w, http.StatusServiceUnavailable, "setup_readiness_not_configured", "The setup readiness service is not configured on this server.")
+	case errors.Is(err, customisationstudio.ErrInvalid), errors.Is(err, customisationstudio.ErrScope):
+		writeProblem(w, http.StatusBadRequest, "invalid_request", err.Error())
 	default:
 		s.log.Error("fee route failure", "error", err)
 		writeProblem(w, http.StatusInternalServerError, "internal_error", "The request could not be completed.")

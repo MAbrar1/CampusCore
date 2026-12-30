@@ -158,6 +158,30 @@ void main() {
     expect(fixture.issuer().receiptNumberPattern, 'RCP-{year}-{seq}');
   });
 
+  test('reads the saved receipt header stored with the block', () async {
+    final db = sqlite3.openInMemory();
+    addTearDown(db.close);
+    final fixture = _Fixture(db);
+    await fixture.setUp();
+    db.execute(
+      'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?)',
+      [
+        'receipt_block.receipt_header.$_branch',
+        jsonEncode(<String, String>{
+          'nameLatin': 'Al Noor School',
+          'nameUrdu': 'النور اسکول',
+          'address': 'Main Road',
+          'footer': 'Thank you',
+        }),
+        DateTime.utc(2026).toIso8601String(),
+      ],
+    );
+    final header = fixture.issuer().receiptHeaderOverride;
+    expect(header, isNotNull);
+    expect(header!.nameLatin, 'Al Noor School');
+    expect(header.address, 'Main Road');
+  });
+
   test('a device with no pinned key refuses to spend a number', () async {
     final db = sqlite3.openInMemory();
     addTearDown(db.close);

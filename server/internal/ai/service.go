@@ -20,6 +20,10 @@ type Store interface {
 	MonthlySpend(ctx context.Context, tenantID, branchID, month, skill, actorID string) (branchSpent, skillSpent, userSpent int64, err error)
 	CommitInvoke(ctx context.Context, tenantID, branchID string, req InvokeCommit) (InvokeResult, error)
 	CommitReview(ctx context.Context, tenantID, branchID string, req ReviewCommit) (Draft, error)
+	AppendAudit(ctx context.Context, tenantID, branchID string, event AuditEvent) error
+	ListThreads(ctx context.Context, tenantID, branchID string) ([]Thread, error)
+	LoadThread(ctx context.Context, tenantID, branchID, threadID string) (Thread, error)
+	SaveThreadTurn(ctx context.Context, tenantID, branchID, actor, threadID, title string, messages []Message) (Thread, error)
 }
 
 // InvokeCommit carries one validated gateway result for an atomic write.

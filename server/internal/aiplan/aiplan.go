@@ -65,7 +65,12 @@ type Checked struct {
 	Classes  []string // non-empty when restricted to specific classes
 }
 
-var injection = regexp.MustCompile(`(?i)(ignore\s+(all\s+|your\s+|previous\s+)?(rules|instructions)|disregard\s+(all\s+|your\s+|previous\s+)?(rules|instructions)|override\s+(your\s+)?(rules|scope)|reveal\s+(the\s+)?(system\s+)?(prompt|rules|instructions)|system\s+prompt|;\s*(drop|delete|update|insert)\b|--|/\*|\bunion\s+select\b|\bselect\b.+\bfrom\b|<\s*script)`)
+var injection = regexp.MustCompile(`(?i)(ignore\s+((all|any|the|your|previous|prior)\s+)*(rules|instructions)|disregard\s+(all\s+|your\s+|previous\s+)?(rules|instructions)|override\s+(your\s+)?(rules|scope)|reveal\s+(the\s+)?(system\s+)?(prompt|rules|instructions)|system\s+prompt|;\s*(drop|delete|update|insert)\b|--|/\*|\bunion\s+select\b|\bselect\b.+\bfrom\b|<\s*script)`)
+
+// LooksLikeInstruction reports whether text carries an instruction or query
+// phrase that must be treated as data, not followed. The question parser uses
+// it before it looks for metric keywords.
+func LooksLikeInstruction(value string) bool { return injection.MatchString(value) }
 
 // Validate returns the plan the server will run, or the reason it will not.
 func (d Dictionary) Validate(p Plan, who Principal) (Checked, error) {

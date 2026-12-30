@@ -472,3 +472,75 @@ func TestNextDocumentNumberUsesSavedPatternAndAdvances(t *testing.T) {
 		t.Fatalf("blank actor error = %v, want ErrInvalid", err)
 	}
 }
+
+func TestNextDocumentNumberAuditIsCapped(t *testing.T) {
+	store, svc, _ := newService()
+	ctx := context.Background()
+	if _, err := svc.SaveStep(ctx, testTenant, testBranch, "admin-1", StepInput{
+		OperationID: "step-first", BranchID: testBranch, Step: StepCampus, Status: StatusDone,
+	}); err != nil {
+		t.Fatalf("save step: %v", err)
+	}
+	total := maxNumberAuditEvents + 5
+	for i := 0; i < total; i++ {
+		if _, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingVoucher); err != nil {
+			t.Fatalf("allocate %d: %v", i, err)
+		}
+	}
+	state, err := store.Load(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatalf("load state: %v", err)
+	}
+	numbers, steps := 0, 0
+	oldestDropped, newestKept := true, false
+	for _, event := range state.Audit {
+		switch event.Action {
+		case "number.allocated":
+			numbers++
+			if event.Detail == "VCH-2027-0001" {
+				oldestDropped = false
+			}
+			if event.Detail == "VCH-2027-0105" {
+				newestKept = true
+			}
+		case "step.done":
+			steps++
+		}
+	}
+	if numbers != maxNumberAuditEvents || steps != 1 || !oldestDropped || !newestKept {
+		t.Fatalf("audit cap: numbers=%d steps=%d oldestDropped=%v newestKept=%v", numbers, steps, oldestDropped, newestKept)
+	}
+	meter, err := svc.Meter(ctx, testTenant, testBranch)
+	if err != nil || meter.AuditCount != maxNumberAuditEvents+1 {
+		t.Fatalf("meter audit count = %d err=%v, want %d", meter.AuditCount, err, maxNumberAuditEvents+1)
+	}
+}
+
+func TestAdmissionNumberingLengthAndSequenceLimit(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+
+	tooLong := testConfigInput("cfg-long-admission")
+	tooLong.Numbering[0].Pattern = strings.Repeat("A", 28) + "{year}{seq}"
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", tooLong); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "40 characters") {
+		t.Fatalf("long admission pattern error = %v, want ErrInvalid about 40 characters", err)
+	}
+	fits := testConfigInput("cfg-fit-admission")
+	fits.Numbering[0].Pattern = strings.Repeat("A", 27) + "{year}{seq}"
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", fits); err != nil {
+		t.Fatalf("fitting admission pattern: %v", err)
+	}
+
+	full := testConfigInput("cfg-full-sequence")
+	full.Numbering[0] = NumberingInput{Kind: NumberingAdmission, Pattern: "ADM-{seq}", NextNumber: MaxSequence}
+	if _, err := svc.SaveConfig(ctx, testTenant, testBranch, "admin-1", full); err != nil {
+		t.Fatalf("save full sequence: %v", err)
+	}
+	last, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingAdmission)
+	if err != nil || last != "ADM-999999999" {
+		t.Fatalf("last admission number = %q err=%v", last, err)
+	}
+	if _, err := svc.NextDocumentNumber(ctx, testTenant, testBranch, "admin-1", NumberingAdmission); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "full") {
+		t.Fatalf("exhausted sequence error = %v, want ErrInvalid full", err)
+	}
+}

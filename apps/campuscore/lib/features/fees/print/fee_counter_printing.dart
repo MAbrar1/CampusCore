@@ -45,12 +45,16 @@ class FeeCounterPrinting {
     final pattern = issuer is ReceiptNumberPatternSource
         ? (issuer as ReceiptNumberPatternSource).receiptNumberPattern
         : '';
+    final header = issuer is ReceiptHeaderSource
+        ? (issuer as ReceiptHeaderSource).receiptHeaderOverride
+        : null;
     return ReceiptDocument.fromReceipt(
         receipt: receipt,
         tenant: tenant,
         brand: brandProvider?.call(),
         number: number,
         numberPattern: pattern,
+        receiptHeader: header,
         studentName: student.name,
         className: student.className,
         voucherLabels: <String, String>{

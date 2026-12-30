@@ -165,7 +165,7 @@ class _Letterhead extends StatelessWidget {
     final logo = tenant.logoPng;
     final details = <String>[
       if ((tenant.branchName ?? '').trim().isNotEmpty) tenant.branchName!.trim(),
-      ...tenant.addressLines.where((line) => line.trim().isNotEmpty),
+      ...document.addressLines.where((line) => line.trim().isNotEmpty),
       if ((tenant.phone ?? '').trim().isNotEmpty) tenant.phone!.trim(),
     ];
     return Row(

@@ -132,7 +132,9 @@ class ReceiptNumberUnavailable implements Exception {
 /// block still prints honestly.
 String formatReceiptNumber(int number, {String pattern = '', int? year}) {
   final raw = pattern.trim();
-  if (raw.isEmpty || !raw.contains('{seq}') || raw.contains('{seq}{seq}')) {
+  if (raw.isEmpty ||
+      '{seq}'.allMatches(raw).length != 1 ||
+      '{year}'.allMatches(raw).length > 1) {
     return '$number';
   }
   final rest = raw.replaceAll('{seq}', '').replaceAll('{year}', '');
