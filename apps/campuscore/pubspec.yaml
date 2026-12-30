@@ -27,6 +27,8 @@ dependencies:
   image_picker: ^1.1.2
   # Renders the return-tracking QR on the admission pack.
   qr_flutter: ^4.1.0
+  flutter_secure_storage: ^9.2.0
+  local_auth: ^2.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

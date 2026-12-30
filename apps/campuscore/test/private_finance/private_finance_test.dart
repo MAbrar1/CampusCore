@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:campuscore_app/features/private_finance/private_finance_crypto.dart';
 import 'package:campuscore_app/features/private_finance/private_finance_data_source.dart';
@@ -7,6 +8,7 @@ import 'package:campuscore_app/features/private_finance/private_finance_local_st
 import 'package:campuscore_app/features/private_finance/private_finance_models.dart';
 import 'package:campuscore_app/features/private_finance/private_finance_repository.dart';
 import 'package:campuscore_app/features/private_finance/private_finance_screen.dart';
+import 'package:campuscore_app/features/private_finance/private_finance_security.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +23,96 @@ class FakePrivateFinanceSource implements PrivateFinanceDataSource {
   final List<OwnerDrawRequest> requests = <OwnerDrawRequest>[];
   final List<OwnerDraw> draws = <OwnerDraw>[];
   int _reqCounter = 0;
+  String deviceId = '';
+  SealedBytes? recovery;
+  final Map<String, VaultDevice> devices = <String, VaultDevice>{};
+
+  @override
+  void setDeviceId(String id) {
+    deviceId = id;
+  }
+
+  void _checkDevice() {
+    if (deviceId.isNotEmpty && (devices[deviceId]?.isWiped ?? false)) {
+      throw const PrivateFinanceException(
+        'device_wiped',
+        'This device was wiped by the vault owner.',
+      );
+    }
+  }
+
+  @override
+  Future<void> putRecoveryEnvelope({
+    required List<int> ciphertext,
+    required List<int> nonce,
+    required int keyVersion,
+  }) async {
+    calls++;
+    _checkOnline();
+    _checkDevice();
+    recovery = SealedBytes(ciphertext: ciphertext, nonce: nonce);
+  }
+
+  @override
+  Future<SealedBytes?> getRecoveryEnvelope() async {
+    calls++;
+    _checkOnline();
+    return recovery;
+  }
+
+  @override
+  Future<VaultDevice> registerDevice({
+    required String deviceId,
+    required String deviceName,
+  }) async {
+    calls++;
+    _checkOnline();
+    final existing = devices[deviceId];
+    if (existing != null && existing.isWiped) {
+      throw const PrivateFinanceException(
+        'device_wiped',
+        'This device was wiped by the vault owner.',
+      );
+    }
+    final device = VaultDevice(
+      deviceId: deviceId,
+      deviceName: deviceName,
+      state: 'active',
+      createdAt: existing?.createdAt ?? '2027-03-10T08:00:00Z',
+      lastSeenAt: '2027-03-10T08:00:00Z',
+    );
+    devices[deviceId] = device;
+    return device;
+  }
+
+  @override
+  Future<List<VaultDevice>> listDevices() async {
+    calls++;
+    _checkOnline();
+    _checkDevice();
+    return devices.values.toList(growable: false);
+  }
+
+  @override
+  Future<VaultDevice> wipeDevice(String deviceId) async {
+    calls++;
+    _checkOnline();
+    _checkDevice();
+    final existing = devices[deviceId];
+    if (existing == null) {
+      throw const PrivateFinanceException('not_found', 'No device.');
+    }
+    final wiped = VaultDevice(
+      deviceId: existing.deviceId,
+      deviceName: existing.deviceName,
+      state: 'wiped',
+      createdAt: existing.createdAt,
+      lastSeenAt: existing.lastSeenAt,
+      wipedAt: '2027-03-10T10:00:00Z',
+    );
+    devices[deviceId] = wiped;
+    return wiped;
+  }
 
   void _checkOnline() {
     if (!online)
@@ -45,6 +137,7 @@ class FakePrivateFinanceSource implements PrivateFinanceDataSource {
     calls++;
     appendCalls++;
     _checkOnline();
+    _checkDevice();
     if (!header)
       throw const PrivateFinanceException(
         'vault_header_missing',
@@ -58,6 +151,7 @@ class FakePrivateFinanceSource implements PrivateFinanceDataSource {
   Future<List<SealedVaultRecord>> listVaultRecords() async {
     calls++;
     _checkOnline();
+    _checkDevice();
     return List<SealedVaultRecord>.from(records);
   }
 
@@ -198,6 +292,8 @@ PrivateFinanceRepository makeRepo(
   MemoryPrivateVaultLocalStore local,
   DateTime Function() now, {
   Duration autoLock = const Duration(minutes: 1),
+  MemoryPrivateVaultSecureStorage? secure,
+  MemoryPrivateExportStore? exports,
 }) => PrivateFinanceRepository(
   source: source,
   localStore: local,
@@ -205,6 +301,8 @@ PrivateFinanceRepository makeRepo(
   now: now,
   ownerLabel: 'Test Owner',
   autoLock: autoLock,
+  secureStorage: secure ?? MemoryPrivateVaultSecureStorage(),
+  exportStore: exports ?? MemoryPrivateExportStore(),
 );
 
 void main() {
@@ -214,7 +312,8 @@ void main() {
       var current = DateTime.utc(2027, 3, 10, 8);
       final source = FakePrivateFinanceSource();
       final local = MemoryPrivateVaultLocalStore();
-      final repo = makeRepo(source, local, () => current);
+      final secure = MemoryPrivateVaultSecureStorage();
+      final repo = makeRepo(source, local, () => current, secure: secure);
 
       await repo.createVault(pin: '1234', recoveryCode: 'recover-1234');
       expect(repo.isUnlocked, isTrue);
@@ -271,7 +370,7 @@ void main() {
       // Offline restart from the local store still opens with the right PIN.
       await repo.lock();
       source.online = false;
-      final repo2 = makeRepo(source, local, () => current);
+      final repo2 = makeRepo(source, local, () => current, secure: secure);
       await repo2.restore();
       expect(repo2.hasVault, isTrue);
       await repo2.unlock('1234');
@@ -346,7 +445,8 @@ void main() {
     var current = DateTime.utc(2027, 3, 10, 8);
     final source = FakePrivateFinanceSource()..online = false;
     final local = MemoryPrivateVaultLocalStore();
-    final repo = makeRepo(source, local, () => current);
+    final secure = MemoryPrivateVaultSecureStorage();
+    final repo = makeRepo(source, local, () => current, secure: secure);
 
     await repo.createVault(pin: '1234', recoveryCode: 'recover-offline');
     await repo.addExpense(
@@ -392,11 +492,14 @@ void main() {
     expect(synced, isTrue);
     expect(repo.pendingCount, 0);
     expect(source.header, isTrue);
-    // Recovery envelope + fuel expense + home expense + bill + bill photo note.
-    expect(source.records.length, 5);
+    // Fuel expense + home expense + bill + bill photo note. The recovery
+    // envelope lives in its own endpoint, not in vault records.
+    expect(source.records.length, 4);
+    expect(source.recovery, isNotNull);
+    expect(source.devices.values.single.state, 'active');
     expect(repo.lastSyncError, isNull);
 
-    final repo2 = makeRepo(source, local, () => current);
+    final repo2 = makeRepo(source, local, () => current, secure: secure);
     await repo2.restore();
     await repo2.unlock('1234');
     expect(repo2.records.any((r) => r.note == 'Petrol offline'), isTrue);
@@ -907,6 +1010,349 @@ void main() {
     expect(localJson.contains('+923001234567'), isFalse);
     expect(source.calls, greaterThanOrEqualTo(callsBefore));
   });
+
+  test(
+    'DAT-07: OS keystore bundle, biometric unlock, recovery rotation and remote device wipe',
+    () async {
+      final current = DateTime.utc(2027, 3, 10, 8);
+      final source = FakePrivateFinanceSource();
+      final local = MemoryPrivateVaultLocalStore();
+      final secure = MemoryPrivateVaultSecureStorage()
+        ..biometricAvailable = true;
+      final repo = makeRepo(
+        source,
+        local,
+        () => current,
+        secure: secure,
+      );
+
+      await repo.createVault(pin: '1234', recoveryCode: 'recover-old-1234');
+      await repo.addExpense(
+        amountMinor: 450000,
+        category: 'groceries',
+        note: 'Keystore groceries',
+      );
+      final rawLocal = await local.read();
+      expect(rawLocal!.containsKey('bundle'), isFalse);
+      expect(secure.hasStoredBundle, isTrue);
+      expect(jsonEncode(rawLocal).contains('wrappedByPin'), isFalse);
+      expect(jsonEncode(rawLocal).contains('Keystore groceries'), isFalse);
+
+      // Biometric setup checks the PIN and stores the key only in the OS store.
+      await expectLater(
+        repo.enableBiometricUnlock('0000'),
+        throwsA(
+          isA<PrivateFinanceException>().having(
+            (e) => e.code,
+            'code',
+            'wrong_pin',
+          ),
+        ),
+      );
+      await repo.enableBiometricUnlock('1234');
+      expect(repo.biometricEnabled, isTrue);
+      expect(secure.hasBiometricKey, isTrue);
+      await repo.lock();
+      secure.biometricResult = false;
+      await expectLater(
+        repo.unlockWithBiometrics(),
+        throwsA(
+          isA<PrivateFinanceException>().having(
+            (e) => e.code,
+            'code',
+            'biometric_failed',
+          ),
+        ),
+      );
+      secure.biometricResult = true;
+      expect(await repo.unlockWithBiometrics(), isTrue);
+      expect(repo.unlockedWith, 'biometric');
+      expect(repo.records.any((r) => r.note == 'Keystore groceries'), isTrue);
+
+      // Recovery rotation replaces the envelope; the old code stops working.
+      await expectLater(
+        repo.rotateRecoveryCode('short'),
+        throwsA(
+          isA<PrivateFinanceException>().having(
+            (e) => e.code,
+            'code',
+            'invalid_recovery_code',
+          ),
+        ),
+      );
+      final oldEnvelope = jsonEncode(source.recovery!.ciphertext);
+      await repo.rotateRecoveryCode('recover-new-5678');
+      expect(jsonEncode(source.recovery!.ciphertext), isNot(oldEnvelope));
+      final oldDevice = makeRepo(
+        source,
+        MemoryPrivateVaultLocalStore(),
+        () => current,
+        secure: MemoryPrivateVaultSecureStorage(),
+      );
+      await expectLater(
+        oldDevice.recoverWithCode('recover-old-1234'),
+        throwsA(
+          isA<PrivateFinanceException>().having(
+            (e) => e.code,
+            'code',
+            'wrong_recovery',
+          ),
+        ),
+      );
+
+      // A second device recovers with the new code and registers itself.
+      final localB = MemoryPrivateVaultLocalStore();
+      final secureB = MemoryPrivateVaultSecureStorage();
+      final repoB = makeRepo(
+        source,
+        localB,
+        () => current,
+        secure: secureB,
+      );
+      await repoB.recoverWithCode('recover-new-5678');
+      expect(repoB.isUnlocked, isTrue);
+      expect(repoB.deviceId, isNotEmpty);
+      expect(repoB.deviceId, isNot(repo.deviceId));
+      expect(repoB.records.any((r) => r.note == 'Keystore groceries'), isTrue);
+      expect(source.devices.length, 2);
+
+      // Device A wipes device B. Device B erases its local vault on refresh.
+      await repo.loadDevices();
+      expect(repo.devices.length, 2);
+      await repo.wipeDevice(repoB.deviceId);
+      expect(source.devices[repoB.deviceId]!.isWiped, isTrue);
+      expect(await repoB.refreshSecurityState(), isTrue);
+      expect(repoB.remoteWiped, isTrue);
+      expect(repoB.hasVault, isFalse);
+      expect(await localB.read(), isNull);
+      expect(secureB.hasStoredBundle, isFalse);
+      expect(secureB.hasBiometricKey, isFalse);
+      expect(await repoB.refreshSecurityState(), isFalse);
+
+      // Wiping this device also erases its own key immediately.
+      await repo.wipeDevice(repo.deviceId);
+      expect(repo.remoteWiped, isTrue);
+      expect(repo.hasVault, isFalse);
+      expect(await local.read(), isNull);
+      expect(secure.hasStoredBundle, isFalse);
+      expect(secure.hasBiometricKey, isFalse);
+    },
+  );
+
+  test(
+    'statement exports save as encrypted envelope files and decrypt again',
+    () async {
+      final current = DateTime.utc(2027, 3, 10, 8);
+      final source = FakePrivateFinanceSource();
+      final exports = MemoryPrivateExportStore();
+      final repo = makeRepo(
+        source,
+        MemoryPrivateVaultLocalStore(),
+        () => current,
+        exports: exports,
+      );
+      await repo.createVault(pin: '1234', recoveryCode: 'recover-export');
+      await repo.addExpense(
+        amountMinor: 150000,
+        category: 'groceries',
+        note: 'Export secret row',
+      );
+      final export = await repo.exportStatement(
+        password: 'export-pass-123',
+        from: DateTime.utc(2027, 2, 1),
+        to: current,
+      );
+      final handle = await repo.saveStatementExport(export);
+      expect(handle, contains(export.fileName));
+      expect(exports.files, hasLength(1));
+      final storedJson = jsonEncode(exports.files);
+      expect(storedJson.contains('Export secret row'), isFalse);
+      expect(storedJson.contains('150000'), isFalse);
+      final loaded = await repo.readSavedExport(export.fileName);
+      expect(loaded, isNotNull);
+      final content = await repo.openStatementExport(
+        loaded!,
+        'export-pass-123',
+      );
+      expect(content, contains('Export secret row'));
+
+      final dir = await Directory.systemTemp.createTemp('pf-export-');
+      try {
+        final fileStore = FilePrivateExportStore(dir);
+        final path = await fileStore.save(export);
+        final file = File(path);
+        expect(await file.exists(), isTrue);
+        final text = await file.readAsString();
+        expect(text.contains('Export secret row'), isFalse);
+        expect(text.contains('ciphertext'), isTrue);
+        final fromFile = await fileStore.read(export.fileName);
+        expect(
+          await repo.openStatementExport(fromFile!, 'export-pass-123'),
+          contains('Export secret row'),
+        );
+      } finally {
+        await dir.delete(recursive: true);
+      }
+    },
+  );
+
+  testWidgets(
+    'private finance screen wires loan, goal, charity, household, export saving and devices',
+    (tester) async {
+      final current = DateTime.utc(2027, 3, 10, 8);
+      final source = FakePrivateFinanceSource();
+      final exports = MemoryPrivateExportStore();
+      final secure = MemoryPrivateVaultSecureStorage()
+        ..biometricAvailable = true;
+      final repo = makeRepo(
+        source,
+        MemoryPrivateVaultLocalStore(),
+        () => current,
+        autoLock: const Duration(minutes: 10),
+        secure: secure,
+        exports: exports,
+      );
+      late String loanId;
+      late String goalId;
+      await tester.runAsync(() async {
+        await repo.createVault(pin: '1234', recoveryCode: 'recover-widget');
+        final loan = await repo.addLoan(
+          person: 'Ali',
+          amountMinor: 100000,
+        );
+        loanId = loan.id;
+        final goal = await repo.addGoal(
+          name: 'Laptop',
+          targetMinor: 500000,
+          monthlyContributionMinor: 50000,
+        );
+        goalId = goal.id;
+        await repo.inviteHouseholdMember(
+          phone: '+923001234567',
+          role: 'view',
+          phoneVerified: true,
+        );
+      });
+      final shareId = repo.householdMembers().single.shareId;
+
+      Future<void> settle([int ms = 300]) async {
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(Duration(milliseconds: ms)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      Future<void> reveal(Key key) async {
+        final finder = find.byKey(key);
+        for (var pass = 0; pass < 2 && finder.evaluate().isEmpty; pass++) {
+          final offset = pass == 0
+              ? const Offset(0, -300)
+              : const Offset(0, 300);
+          for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+            await tester.drag(
+              find.byKey(const Key('pf-dashboard')),
+              offset,
+            );
+            await tester.pumpAndSettle();
+          }
+        }
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PrivateFinanceScreen(repository: repo, branchId: kBranch),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('pf-dashboard')), findsOneWidget);
+
+      // Loan repayment.
+      await reveal(Key('pf-repay-amount-$loanId'));
+      await tester.enterText(
+        find.byKey(Key('pf-repay-amount-$loanId')),
+        '500',
+      );
+      await reveal(Key('pf-repay-$loanId'));
+      await tester.tap(find.byKey(Key('pf-repay-$loanId')));
+      await settle();
+      expect(repo.engine.loans().single.balanceMinor, 50000);
+
+      // Goal contribution.
+      await reveal(Key('pf-goal-contribution-$goalId'));
+      await tester.enterText(
+        find.byKey(Key('pf-goal-contribution-$goalId')),
+        '1000',
+      );
+      await reveal(Key('pf-contribute-goal-$goalId'));
+      await tester.tap(find.byKey(Key('pf-contribute-goal-$goalId')));
+      await settle();
+      expect(repo.engine.goals().single.savedMinor, 100000);
+
+      // Charity receipt.
+      await reveal(const Key('pf-charity-amount'));
+      await tester.enterText(find.byKey(const Key('pf-charity-amount')), '250');
+      await tester.enterText(find.byKey(const Key('pf-charity-receipt')), 'RCPT-77');
+      await tester.enterText(find.byKey(const Key('pf-charity-note')), 'Masjid fund');
+      await reveal(const Key('pf-add-charity'));
+      await tester.tap(find.byKey(const Key('pf-add-charity')));
+      await settle();
+      expect(repo.engine.charityLog().single.meta['receiptNo'], 'RCPT-77');
+
+      // Household role change and removal.
+      await reveal(Key('pf-share-role-$shareId'));
+      await tester.tap(find.byKey(Key('pf-share-role-$shareId')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contribute').last);
+      await settle();
+      expect(repo.householdMembers().single.role, 'contribute');
+      await reveal(Key('pf-share-remove-$shareId'));
+      await tester.tap(find.byKey(Key('pf-share-remove-$shareId')));
+      await settle();
+      expect(repo.householdMembers(), isEmpty);
+      expect(repo.householdMembers(includeRemoved: true).single.active, isFalse);
+
+      // Export creation and saving to an encrypted file.
+      await reveal(const Key('pf-export-password'));
+      await tester.enterText(find.byKey(const Key('pf-export-password')), 'export-pass-123');
+      await reveal(const Key('pf-export'));
+      await tester.tap(find.byKey(const Key('pf-export')));
+      await tester.pump();
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        if (find.byKey(const Key('pf-export-result')).evaluate().isNotEmpty) {
+          break;
+        }
+      }
+      expect(find.byKey(const Key('pf-export-result')), findsOneWidget);
+      await reveal(const Key('pf-export-save'));
+      await tester.tap(find.byKey(const Key('pf-export-save')));
+      await settle();
+      expect(exports.files, hasLength(1));
+      expect(find.byKey(const Key('pf-export-saved-path')), findsOneWidget);
+
+      // Enabling biometric unlock from the screen adds the lock-screen button.
+      await reveal(const Key('pf-bio-pin'));
+      await tester.enterText(find.byKey(const Key('pf-bio-pin')), '1234');
+      await reveal(const Key('pf-bio-enable'));
+      await tester.tap(find.byKey(const Key('pf-bio-enable')));
+      await settle(600);
+      expect(repo.biometricEnabled, isTrue);
+      await reveal(const Key('pf-devices-refresh'));
+      await tester.tap(find.byKey(const Key('pf-devices-refresh')));
+      await settle();
+      expect(find.byKey(Key('pf-device-${repo.deviceId}')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('pf-lock')));
+      await tester.pump();
+      expect(find.byKey(const Key('pf-unlock-biometric')), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'private finance screen hides data while locked and unlocks with PIN',

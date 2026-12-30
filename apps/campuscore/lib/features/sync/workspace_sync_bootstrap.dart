@@ -13,6 +13,7 @@ import '../copilot/copilot_repository.dart';
 import '../private_finance/private_finance_data_source.dart';
 import '../private_finance/private_finance_local_store.dart';
 import '../private_finance/private_finance_repository.dart';
+import '../private_finance/private_finance_security.dart';
 import '../lifecycle/lifecycle_repository.dart';
 import '../lifecycle/workspace_lifecycle_outbox_store.dart';
 import '../multi-branch/multi_branch_repository.dart';
@@ -806,6 +807,8 @@ Future<WorkspaceServices> openWorkspaceServices() async {
         token: () => deviceToken,
       ),
       localStore: FilePrivateVaultLocalStore(defaultPrivateVaultFile()),
+      secureStorage: OsPrivateVaultSecureStorage(),
+      exportStore: FilePrivateExportStore(defaultPrivateExportDirectory()),
     );
     lifecycleRepository = LifecycleRepository(
       source: HttpLifecycleDataSource(

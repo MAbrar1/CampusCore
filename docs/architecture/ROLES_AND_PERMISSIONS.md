@@ -43,7 +43,7 @@
 | `cash.receive` | Acknowledge a handover slip and record counted cash and variance | principal, accountant (never the closer) |
 | `cash.reopen` | Reopen a closed day with a reason and a second approver (high risk) | principal |
 | `cash.history` | Read closed and disputed days with their variance and receipt approver, read-only | accountant, principal, auditor |
-| `owner_draw.read`, `owner_draw.post` | See and post approved owner draws, the only bridge from school money to private finance | tenant owner, accountant (approver differs from the owner) |
+| `owner_draw.read`, `owner_draw.post` | See and post approved owner draws, the only bridge from school money to private finance. Private vault recovery/device routes are owner-only by verified user id; device header checks refuse wiped devices | tenant owner, accountant (approver differs from the owner) |
 | `fees.voucher.read` | Read a stored fee voucher and its saved breakdown | accountant, fee_cashier, auditor |
 | `fees.voucher.generate` | Build and save the monthly vouchers for a period | accountant |
 | `fees.reversal.post` | Post a compensating reversal with a reason and, above the limit, a second approver | accountant |

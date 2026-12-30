@@ -6140,6 +6140,76 @@ paths:
         '403': { description: tenant_scope }
         '409': { description: vault_header_missing }
         '503': { description: ownerdraw_not_configured }
+  /v1/private-vault/recovery:
+    get:
+      summary: Read the signed-in owner's sealed recovery envelope
+      responses:
+        '200':
+          description: Recovery envelope ciphertext only
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateVaultRecovery' }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope or device_wiped }
+        '404': { description: recovery_not_found }
+        '503': { description: ownerdraw_not_configured }
+    put:
+      summary: Save or rotate the signed-in owner's sealed recovery envelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivateVaultRecoveryInput' }
+      responses:
+        '200': { description: Recovery envelope saved, replacing the previous code }
+        '400': { description: invalid_request }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope, device_unknown or device_wiped }
+        '503': { description: ownerdraw_not_configured }
+  /v1/private-vault/devices:
+    get:
+      summary: List devices registered to the signed-in owner's vault
+      responses:
+        '200':
+          description: Registered devices with active or wiped state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateVaultDevices' }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope or device_wiped }
+        '503': { description: ownerdraw_not_configured }
+    post:
+      summary: Register a device key for the signed-in owner's vault
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivateVaultDeviceInput' }
+      responses:
+        '200':
+          description: Device active and bound to the owner's vault
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateVaultDeviceResult' }
+        '400': { description: invalid_request or device header mismatch }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope or device_wiped }
+        '503': { description: ownerdraw_not_configured }
+  /v1/private-vault/devices/{deviceId}/wipe:
+    post:
+      summary: Wipe a device key so it can no longer read or write the vault
+      parameters:
+        - { name: deviceId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Device marked wiped
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateVaultDeviceResult' }
+        '401': { description: unauthenticated }
+        '403': { description: tenant_scope or device_wiped }
+        '404': { description: not_found }
+        '503': { description: ownerdraw_not_configured }
   /v1/owner-draws/requests:
     get:
       summary: List owner draw requests visible to the school side
@@ -12403,6 +12473,53 @@ components:
       additionalProperties: false
       properties:
         records: { type: array, items: { $ref: '#/components/schemas/PrivateVaultRecord' } }
+    PrivateVaultRecoveryInput:
+      type: object
+      required: [ciphertext, nonce, keyVersion]
+      additionalProperties: false
+      properties:
+        ciphertext: { type: string }
+        nonce: { type: string }
+        keyVersion: { type: integer, minimum: 1 }
+    PrivateVaultRecovery:
+      type: object
+      required: [ciphertext, nonce, keyVersion]
+      additionalProperties: false
+      properties:
+        ciphertext: { type: string }
+        nonce: { type: string }
+        keyVersion: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    PrivateVaultDeviceInput:
+      type: object
+      required: [deviceId, deviceName]
+      additionalProperties: false
+      properties:
+        deviceId: { type: string, maxLength: 200 }
+        deviceName: { type: string, maxLength: 200 }
+    PrivateVaultDevice:
+      type: object
+      required: [deviceId, deviceName, state, createdAt, lastSeenAt]
+      additionalProperties: false
+      properties:
+        deviceId: { type: string }
+        deviceName: { type: string }
+        state: { type: string, enum: [active, wiped] }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        wipedAt: { type: string, format: date-time }
+    PrivateVaultDeviceResult:
+      type: object
+      required: [device]
+      additionalProperties: false
+      properties:
+        device: { $ref: '#/components/schemas/PrivateVaultDevice' }
+    PrivateVaultDevices:
+      type: object
+      required: [devices]
+      additionalProperties: false
+      properties:
+        devices: { type: array, items: { $ref: '#/components/schemas/PrivateVaultDevice' } }
     OwnerDrawCreateInput:
       type: object
       required: [branchId, operationId, direction, amountMinor, currency, purpose, vaultRef, ciphertext, nonce, keyVersion]

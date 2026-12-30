@@ -8,10 +8,11 @@ import 'private_finance_data_source.dart';
 import 'private_finance_engine.dart';
 import 'private_finance_local_store.dart';
 import 'private_finance_models.dart';
+import 'private_finance_security.dart';
 
-/// Fixed operation id for the recovery envelope record stored as vault
-/// ciphertext. A new device finds it by this id and opens it with the recovery
-/// code only.
+/// Legacy fixed operation id for recovery envelopes written as vault records
+/// by older builds. New envelopes go through the recovery endpoint; the
+/// server migration removes old rows so a rotated code cannot be bypassed.
 const String kRecoveryEnvelopeOperationId =
     '99999999-9999-4999-8999-999999999999';
 
@@ -60,11 +61,17 @@ class PrivateFinanceRepository {
     this.maxPinAttempts = 5,
     this.lockoutDuration = const Duration(minutes: 15),
     this.autoLock = const Duration(minutes: 5),
-  }) : _now = now ?? DateTime.now;
+    PrivateVaultSecureStorage? secureStorage,
+    PrivateExportStore? exportStore,
+  }) : _now = now ?? DateTime.now,
+       _secure = secureStorage ?? MemoryPrivateVaultSecureStorage(),
+       _exportStore = exportStore ?? MemoryPrivateExportStore();
 
   final PrivateFinanceDataSource source;
   final PrivateVaultLocalStore localStore;
   final PrivateVaultCrypto crypto;
+  final PrivateVaultSecureStorage _secure;
+  final PrivateExportStore _exportStore;
   final DateTime Function() _now;
   final String ownerLabel;
   final int maxPinAttempts;
@@ -78,16 +85,25 @@ class PrivateFinanceRepository {
   final List<SealedVaultRecord> _sealed = <SealedVaultRecord>[];
   final Set<String> _pending = <String>{};
   bool _pendingHeader = false;
+  SealedBytes? _pendingRecovery;
+  String? _deviceId;
+  bool _biometricEnabled = false;
+  bool _remoteWiped = false;
   bool _syncing = false;
   int _failedAttempts = 0;
   DateTime? _lockoutUntil;
   DateTime? _lastUnlockAt;
   String? lastSyncError;
-  String? unlockedWith; // 'pin' or 'recovery'
+  String? unlockedWith; // 'pin', 'recovery' or 'biometric'
   int assistantQuestionCount = 0;
+  List<VaultDevice> _devices = const <VaultDevice>[];
 
   bool get hasVault => _bundle != null;
   bool get isUnlocked => _key != null && _bundle != null;
+  bool get biometricEnabled => _biometricEnabled;
+  bool get remoteWiped => _remoteWiped;
+  String get deviceId => _deviceId ?? '';
+  List<VaultDevice> get devices => List<VaultDevice>.unmodifiable(_devices);
   bool get isLocked => _bundle != null && _key == null;
   int get pendingCount => _pending.length;
   int get failedPinAttempts => _failedAttempts;
@@ -125,11 +141,19 @@ class PrivateFinanceRepository {
   Future<void> restore() async {
     if (_restored) return;
     final data = await localStore.read();
+    final storedBundle = await _secure.readBundle();
+    if (storedBundle != null) _bundle = storedBundle;
     if (data != null && data['bundle'] is Map) {
-      _bundle = VaultKeyBundle.fromJson(
+      final legacy = VaultKeyBundle.fromJson(
         Map<String, Object?>.from(data['bundle'] as Map),
       );
-      final sealed = data['sealed'];
+      if (_bundle == null) {
+        _bundle = legacy;
+        await _secure.writeBundle(legacy);
+      }
+    }
+    if (_bundle != null) {
+      final sealed = data?['sealed'];
       if (sealed is List) {
         for (final raw in sealed.whereType<Map>()) {
           final map = Map<String, Object?>.from(raw);
@@ -146,22 +170,35 @@ class PrivateFinanceRepository {
           }
         }
       }
-      final pending = data['pending'];
+      final pending = data?['pending'];
       if (pending is List) {
         for (final op in pending) {
           if (op is String && op.isNotEmpty) _pending.add(op);
         }
       }
-      _pendingHeader = data['pendingHeader'] == true;
+      _pendingHeader = data?['pendingHeader'] == true;
+      _biometricEnabled = data?['biometricEnabled'] == true;
+      final device = data?['deviceId'];
+      if (device is String && device.isNotEmpty) _deviceId = device;
+      final recovery = data?['pendingRecovery'];
+      if (recovery is Map) {
+        final map = Map<String, Object?>.from(recovery);
+        _pendingRecovery = SealedBytes(
+          ciphertext: _b64('${map['ciphertext'] ?? ''}'),
+          nonce: _b64('${map['nonce'] ?? ''}'),
+        );
+      }
     }
+    if (_deviceId != null) source.setDeviceId(_deviceId!);
     _restored = true;
   }
 
   Future<void> _persist() async {
     final bundle = _bundle;
     if (bundle == null) return;
+    await _secure.writeBundle(bundle);
+    if (_deviceId != null) source.setDeviceId(_deviceId!);
     await localStore.write(<String, Object?>{
-      'bundle': bundle.toJson(),
       'sealed': <Map<String, Object?>>[
         for (final s in _sealed)
           <String, Object?>{
@@ -174,7 +211,34 @@ class PrivateFinanceRepository {
       ],
       'pending': _pending.toList(growable: false),
       'pendingHeader': _pendingHeader,
+      'deviceId': _deviceId,
+      'biometricEnabled': _biometricEnabled,
+      if (_pendingRecovery != null)
+        'pendingRecovery': <String, Object?>{
+          'ciphertext': base64Encode(_pendingRecovery!.ciphertext),
+          'nonce': base64Encode(_pendingRecovery!.nonce),
+        },
     });
+  }
+
+  Future<void> _applyRemoteWipe() async {
+    _key = null;
+    _bundle = null;
+    _records = <PrivateRecord>[];
+    _sealed.clear();
+    _pending.clear();
+    _pendingHeader = false;
+    _pendingRecovery = null;
+    _deviceId = null;
+    _biometricEnabled = false;
+    _remoteWiped = true;
+    _devices = const <VaultDevice>[];
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+    unlockedWith = null;
+    source.setDeviceId('');
+    await _secure.deleteAll();
+    await localStore.clear();
   }
 
   Future<void> createVault({
@@ -191,24 +255,18 @@ class PrivateFinanceRepository {
       _key = created.key;
       unlockedWith = 'pin';
       _records = <PrivateRecord>[];
-      _sealed
-        ..clear()
-        ..add(
-          SealedVaultRecord(
-            operationId: kRecoveryEnvelopeOperationId,
-            recordType: 'note',
-            ciphertext: created.recoveryEnvelope.ciphertext,
-            nonce: created.recoveryEnvelope.nonce,
-            keyVersion: created.bundle.keyVersion,
-          ),
-        );
-      _pending
-        ..clear()
-        ..add(kRecoveryEnvelopeOperationId);
+      _sealed.clear();
+      _pending.clear();
+      _pendingRecovery = created.recoveryEnvelope;
+      _deviceId = _newId();
+      _remoteWiped = false;
+      _biometricEnabled = false;
+      _devices = const <VaultDevice>[];
       _pendingHeader = true;
       _failedAttempts = 0;
       _lockoutUntil = null;
       _lastUnlockAt = _now().toUtc();
+      await _secure.deleteBiometricKey();
       await _persist();
       await syncPending();
     } on VaultUnlockException catch (e) {
@@ -290,6 +348,11 @@ class PrivateFinanceRepository {
             key: key,
             newPin: newPin,
           );
+          _pendingRecovery = await crypto.sealRecoveryEnvelopeForCode(
+            bundle: _bundle!,
+            key: key,
+            recoveryCode: recoveryCode,
+          );
           _pendingHeader = true;
         }
         await _refreshRecords();
@@ -301,8 +364,10 @@ class PrivateFinanceRepository {
         }
         return;
       }
-      List<SealedVaultRecord> remote;
+      SealedBytes? envelopeBytes;
+      List<SealedVaultRecord> remote = const <SealedVaultRecord>[];
       try {
+        envelopeBytes = await source.getRecoveryEnvelope();
         remote = await source.listVaultRecords();
       } on PrivateFinanceException catch (e) {
         throw PrivateFinanceException(
@@ -312,18 +377,24 @@ class PrivateFinanceRepository {
               : e.message,
         );
       }
-      SealedVaultRecord? envelope;
-      for (final rec in remote) {
-        if (rec.operationId == kRecoveryEnvelopeOperationId) envelope = rec;
+      if (envelopeBytes == null) {
+        for (final rec in remote) {
+          if (rec.operationId == kRecoveryEnvelopeOperationId) {
+            envelopeBytes = SealedBytes(
+              ciphertext: rec.ciphertext,
+              nonce: rec.nonce,
+            );
+          }
+        }
       }
-      if (envelope == null) {
+      if (envelopeBytes == null) {
         throw const PrivateFinanceException(
           'recovery_not_found',
-          'No recovery record was found for this account.',
+          'No recovery code is saved for this account.',
         );
       }
       final recovered = await crypto.openRecoveryEnvelope(
-        SealedBytes(ciphertext: envelope.ciphertext, nonce: envelope.nonce),
+        envelopeBytes,
         recoveryCode,
       );
       _bundle = recovered.bundle;
@@ -332,16 +403,28 @@ class PrivateFinanceRepository {
       _failedAttempts = 0;
       _lockoutUntil = null;
       _lastUnlockAt = current;
+      _remoteWiped = false;
+      _biometricEnabled = false;
+      _deviceId = _newId();
       _sealed
         ..clear()
-        ..addAll(remote);
+        ..addAll(
+          remote.where((r) => r.operationId != kRecoveryEnvelopeOperationId),
+        );
       _pending.clear();
+      _pendingRecovery = null;
       _pendingHeader = false;
+      await _secure.deleteBiometricKey();
       if (newPin != null && newPin.trim().isNotEmpty) {
         _bundle = await crypto.rewrapPin(
           bundle: _bundle!,
           key: recovered.key,
           newPin: newPin,
+        );
+        _pendingRecovery = await crypto.sealRecoveryEnvelopeForCode(
+          bundle: _bundle!,
+          key: recovered.key,
+          recoveryCode: recoveryCode,
         );
         _pendingHeader = true;
       }
@@ -377,6 +460,183 @@ class PrivateFinanceRepository {
     }
   }
 
+  /// Rotates the recovery code. The data key is rewrapped with the new code,
+  /// the bundle gets a new recovery envelope, and the old code stops working.
+  Future<void> rotateRecoveryCode(String newRecoveryCode) async {
+    final key = _requireKey();
+    try {
+      final rotated = await crypto.rotateRecovery(
+        bundle: _bundle!,
+        key: key,
+        newRecoveryCode: newRecoveryCode,
+      );
+      _bundle = rotated.bundle;
+      _pendingRecovery = rotated.envelope;
+      _pendingHeader = true;
+      await _persist();
+      try {
+        await syncPending();
+      } on PrivateFinanceException {
+        // Queued for the next sync; local rotation already holds.
+      }
+    } on VaultUnlockException catch (e) {
+      throw PrivateFinanceException('invalid_recovery_code', e.message);
+    }
+  }
+
+  /// Enables biometric unlock by storing the data key in the OS secure store
+  /// after confirming the vault PIN. The biometric prompt is required before
+  /// that key is read again.
+  Future<void> enableBiometricUnlock(String pin) async {
+    await restore();
+    final bundle = _bundle;
+    if (bundle == null) {
+      throw const PrivateFinanceException(
+        'no_vault',
+        'Create the private vault first.',
+      );
+    }
+    VaultKey? verified;
+    try {
+      verified = await crypto.unlockWithPin(bundle, pin);
+    } on VaultUnlockException catch (e) {
+      throw PrivateFinanceException('wrong_pin', e.message);
+    }
+    try {
+      if (!await _secure.isBiometricAvailable()) {
+        throw const PrivateFinanceException(
+          'biometric_unavailable',
+          'Biometric unlock is not available on this device.',
+        );
+      }
+      final keyToStore = _key ?? verified;
+      await _secure.writeBiometricKey(await keyToStore.extractBytes());
+      if (_key == null) {
+        _key = verified;
+        verified = null;
+        unlockedWith = 'biometric_setup';
+        _lastUnlockAt = _now().toUtc();
+      }
+      _biometricEnabled = true;
+      await _persist();
+    } finally {
+      verified?.dispose();
+    }
+  }
+
+  Future<void> disableBiometricUnlock() async {
+    await restore();
+    _biometricEnabled = false;
+    await _secure.deleteBiometricKey();
+    if (_bundle != null) await _persist();
+  }
+
+  /// Unlocks with the OS biometric prompt and the OS-stored key. This path
+  /// does not use the PIN attempt counter, like recovery.
+  Future<bool> unlockWithBiometrics() async {
+    await restore();
+    final bundle = _bundle;
+    if (bundle == null) {
+      throw const PrivateFinanceException(
+        'no_vault',
+        'Create the private vault first.',
+      );
+    }
+    if (!_biometricEnabled || !await _secure.isBiometricAvailable()) {
+      throw const PrivateFinanceException(
+        'biometric_unavailable',
+        'Biometric unlock is not enabled on this device.',
+      );
+    }
+    final approved = await _secure.authenticateBiometric(
+      'Unlock private finance',
+    );
+    if (!approved) {
+      throw const PrivateFinanceException(
+        'biometric_failed',
+        'Biometric check failed or was cancelled.',
+      );
+    }
+    final bytes = await _secure.readBiometricKey();
+    if (bytes == null) {
+      throw const PrivateFinanceException(
+        'biometric_unavailable',
+        'No biometric key is stored on this device.',
+      );
+    }
+    final key = VaultKey.fromBytes(bytes);
+    if (!await verifyKeyCheck(key, bundle.keyCheck)) {
+      key.dispose();
+      throw const PrivateFinanceException(
+        'biometric_failed',
+        'The stored biometric key does not open this vault.',
+      );
+    }
+    _key = key;
+    unlockedWith = 'biometric';
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+    _lastUnlockAt = _now().toUtc();
+    await _refreshRecords();
+    await _persist();
+    try {
+      await syncPending();
+    } on PrivateFinanceException {
+      // Local unlock still works while offline.
+    }
+    return true;
+  }
+
+  Future<List<VaultDevice>> loadDevices() async {
+    if (_bundle == null) return const <VaultDevice>[];
+    final list = await source.listDevices();
+    _devices = list;
+    final own = _deviceId;
+    if (own != null && list.any((d) => d.deviceId == own && d.isWiped)) {
+      await _applyRemoteWipe();
+      return const <VaultDevice>[];
+    }
+    return list;
+  }
+
+  /// Refreshes the device list and wipes local key material when the server
+  /// reports this device as wiped. Returns true when a wipe happened.
+  Future<bool> refreshSecurityState() async {
+    if (_bundle == null) return false;
+    try {
+      await loadDevices();
+      return _remoteWiped;
+    } on PrivateFinanceException catch (e) {
+      if (e.code == 'device_wiped') {
+        await _applyRemoteWipe();
+        return true;
+      }
+      lastSyncError = e.message;
+      return false;
+    }
+  }
+
+  /// Remote wipe: marks another device as wiped on the server. Wiping this
+  /// device also erases local key material immediately.
+  Future<VaultDevice> wipeDevice(String targetDeviceId) async {
+    _requireKey();
+    final device = await source.wipeDevice(targetDeviceId);
+    _devices = <VaultDevice>[
+      for (final d in _devices)
+        if (d.deviceId == device.deviceId) device else d,
+    ];
+    if (targetDeviceId == _deviceId) await _applyRemoteWipe();
+    return device;
+  }
+
+  /// Saves an encrypted export envelope (no plaintext rows) and returns the
+  /// path or handle used by the export store.
+  Future<String> saveStatementExport(PasswordExport export) =>
+      _exportStore.save(export);
+
+  Future<PasswordExport?> readSavedExport(String fileName) =>
+      _exportStore.read(fileName);
+
   /// Pushes the header and queued sealed records, then merges server records.
   /// Returns false when offline; the queue is kept for the next try.
   Future<bool> syncPending() async {
@@ -393,6 +653,23 @@ class PrivateFinanceRepository {
         _pendingHeader = false;
         await _persist();
       }
+      final deviceId = _deviceId;
+      if (deviceId != null && deviceId.isNotEmpty) {
+        await source.registerDevice(
+          deviceId: deviceId,
+          deviceName: ownerLabel,
+        );
+      }
+      final pendingRecovery = _pendingRecovery;
+      if (pendingRecovery != null) {
+        await source.putRecoveryEnvelope(
+          ciphertext: pendingRecovery.ciphertext,
+          nonce: pendingRecovery.nonce,
+          keyVersion: bundle.keyVersion,
+        );
+        _pendingRecovery = null;
+        await _persist();
+      }
       final queued = <SealedVaultRecord>[
         for (final op in _pending) ..._sealed.where((s) => s.operationId == op),
       ];
@@ -400,6 +677,14 @@ class PrivateFinanceRepository {
         await source.appendVaultRecord(rec);
         _pending.remove(rec.operationId);
         await _persist();
+      }
+      final remoteDevices = await source.listDevices();
+      _devices = remoteDevices;
+      if (deviceId != null &&
+          remoteDevices.any((d) => d.deviceId == deviceId && d.isWiped)) {
+        await _applyRemoteWipe();
+        lastSyncError = 'This device was wiped by the vault owner.';
+        return false;
       }
       final remote = await source.listVaultRecords();
       for (final rec in remote) {
@@ -412,6 +697,11 @@ class PrivateFinanceRepository {
       lastSyncError = null;
       return true;
     } on PrivateFinanceException catch (e) {
+      if (e.code == 'device_wiped') {
+        await _applyRemoteWipe();
+        lastSyncError = 'This device was wiped by the vault owner.';
+        return false;
+      }
       lastSyncError = e.message;
       if (e.isOffline) return false;
       rethrow;

@@ -20,11 +20,16 @@ import (
 
 const maxBodyBytes = 256 << 10
 
+// DeviceHeader carries the calling device id on private vault routes so a
+// remotely wiped device can be refused and told to erase its local key.
+const DeviceHeader = "X-Vault-Device-Id"
+
 // Server mounts the owner-draw and private-vault routes.
 type Server struct {
-	Service *Service
-	Vault   vault.Store
-	log     *slog.Logger
+	Service  *Service
+	Vault    vault.Store
+	Security VaultSecurityStore
+	log      *slog.Logger
 }
 
 func NewServer(service *Service, vaultStore vault.Store, logger *slog.Logger) (*Server, error) {
@@ -38,13 +43,18 @@ func NewServer(service *Service, vaultStore vault.Store, logger *slog.Logger) (*
 		logger = slog.Default()
 	}
 	service.Vault = vaultStore
-	return &Server{Service: service, Vault: vaultStore, log: logger}, nil
+	return &Server{Service: service, Vault: vaultStore, Security: NewMemorySecurityStore(), log: logger}, nil
 }
 
 func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/private-vault/header", s.vaultHeader)
 	mux.HandleFunc("POST /v1/private-vault/records", s.vaultAppend)
 	mux.HandleFunc("GET /v1/private-vault/records", s.vaultList)
+	mux.HandleFunc("PUT /v1/private-vault/recovery", s.putRecovery)
+	mux.HandleFunc("GET /v1/private-vault/recovery", s.getRecovery)
+	mux.HandleFunc("POST /v1/private-vault/devices", s.registerDevice)
+	mux.HandleFunc("GET /v1/private-vault/devices", s.listDevices)
+	mux.HandleFunc("POST /v1/private-vault/devices/{deviceId}/wipe", s.wipeDevice)
 	mux.HandleFunc("POST /v1/owner-draws/requests", s.createRequest)
 	mux.HandleFunc("GET /v1/owner-draws/requests", s.listRequests)
 	mux.HandleFunc("GET /v1/owner-draws", s.listDraws)
@@ -176,8 +186,37 @@ type vaultHeaderInput struct {
 	WrappedKeyCheck string `json:"wrappedKeyCheck"`
 }
 
+// guardDevice checks the optional device header. A device registered as wiped
+// is refused on every vault route; an unknown device id is refused except on
+// routes that register a device or fetch a recovery envelope for a new device.
+func (s *Server) guardDevice(w http.ResponseWriter, r *http.Request, p *httpx.Principal, allowUnknown bool) bool {
+	deviceID := strings.TrimSpace(r.Header.Get(DeviceHeader))
+	if deviceID == "" || s.Security == nil {
+		return true
+	}
+	state, found, err := s.Security.DeviceState(r.Context(), p.Subject, deviceID)
+	if err != nil {
+		s.fail(w, err)
+		return false
+	}
+	if found && state == "wiped" {
+		writeProblem(w, http.StatusForbidden, "device_wiped", "This device key was wiped by the vault owner. Erase the local vault and register again.")
+		return false
+	}
+	if !found && !allowUnknown {
+		writeProblem(w, http.StatusForbidden, "device_unknown", "Register this device before using the private vault.")
+		return false
+	}
+	return true
+}
+
 func (s *Server) vaultHeader(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.authenticate(w, r)
+	if ok {
+		// Unknown device ids may create the header before registering; wiped
+		// ids are still refused.
+		ok = s.guardDevice(w, r, p, true)
+	}
 	if !ok {
 		return
 	}
@@ -216,6 +255,9 @@ var vaultTypes = map[string]bool{
 
 func (s *Server) vaultAppend(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, false)
+	}
 	if !ok {
 		return
 	}
@@ -268,6 +310,9 @@ type vaultRecordView struct {
 
 func (s *Server) vaultList(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, false)
+	}
 	if !ok {
 		return
 	}
@@ -293,6 +338,150 @@ func (s *Server) vaultList(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"records": out})
+}
+
+type recoveryInput struct {
+	Ciphertext string `json:"ciphertext"`
+	Nonce      string `json:"nonce"`
+	KeyVersion int    `json:"keyVersion"`
+}
+
+func (s *Server) putRecovery(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, false)
+	}
+	if !ok {
+		return
+	}
+	var body recoveryInput
+	if !decode(w, r, &body) {
+		return
+	}
+	ct, cerr := base64.StdEncoding.DecodeString(strings.TrimSpace(body.Ciphertext))
+	nonce, nerr := base64.StdEncoding.DecodeString(strings.TrimSpace(body.Nonce))
+	if cerr != nil || nerr != nil || len(ct) == 0 || len(nonce) == 0 || body.KeyVersion <= 0 {
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "ciphertext, nonce and keyVersion are required.")
+		return
+	}
+	if err := s.Security.PutRecovery(r.Context(), p.Subject, RecoveryEnvelope{Ciphertext: ct, Nonce: nonce, KeyVersion: body.KeyVersion}); err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"saved": true, "keyVersion": body.KeyVersion})
+}
+
+func (s *Server) getRecovery(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, true)
+	}
+	if !ok {
+		return
+	}
+	env, found, err := s.Security.GetRecovery(r.Context(), p.Subject)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if !found {
+		writeProblem(w, http.StatusNotFound, "recovery_not_found", "No recovery envelope is saved for this vault.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ciphertext": base64.StdEncoding.EncodeToString(env.Ciphertext),
+		"nonce":      base64.StdEncoding.EncodeToString(env.Nonce),
+		"keyVersion": env.KeyVersion,
+		"updatedAt":  env.UpdatedAt,
+	})
+}
+
+type deviceInput struct {
+	DeviceID   string `json:"deviceId"`
+	DeviceName string `json:"deviceName"`
+}
+
+type deviceView struct {
+	DeviceID   string `json:"deviceId"`
+	DeviceName string `json:"deviceName"`
+	State      string `json:"state"`
+	CreatedAt  string `json:"createdAt"`
+	LastSeenAt string `json:"lastSeenAt"`
+	WipedAt    string `json:"wipedAt,omitempty"`
+}
+
+func viewDevice(d VaultDevice) deviceView {
+	return deviceView{DeviceID: d.DeviceID, DeviceName: d.DeviceName, State: d.State, CreatedAt: d.CreatedAt, LastSeenAt: d.LastSeenAt, WipedAt: d.WipedAt}
+}
+
+func (s *Server) registerDevice(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, true)
+	}
+	if !ok {
+		return
+	}
+	var body deviceInput
+	if !decode(w, r, &body) {
+		return
+	}
+	deviceID := strings.TrimSpace(body.DeviceID)
+	if header := strings.TrimSpace(r.Header.Get(DeviceHeader)); header != "" && header != deviceID {
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "The device header and body must name the same device.")
+		return
+	}
+	dev, err := s.Security.RegisterDevice(r.Context(), p.Subject, deviceID, body.DeviceName)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if dev.State == "wiped" {
+		writeProblem(w, http.StatusForbidden, "device_wiped", "This device key was wiped by the vault owner. Erase the local vault and register again.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"device": viewDevice(dev)})
+}
+
+func (s *Server) listDevices(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, false)
+	}
+	if !ok {
+		return
+	}
+	devices, err := s.Security.ListDevices(r.Context(), p.Subject)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	out := make([]deviceView, 0, len(devices))
+	for _, d := range devices {
+		out = append(out, viewDevice(d))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"devices": out})
+}
+
+func (s *Server) wipeDevice(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.authenticate(w, r)
+	if ok {
+		ok = s.guardDevice(w, r, p, false)
+	}
+	if !ok {
+		return
+	}
+	deviceID := strings.TrimSpace(r.PathValue("deviceId"))
+	if deviceID == "" {
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "deviceId is required.")
+		return
+	}
+	dev, err := s.Security.WipeDevice(r.Context(), p.Subject, deviceID, time.Now().UTC())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"device": viewDevice(dev)})
 }
 
 func (s *Server) createRequest(w http.ResponseWriter, r *http.Request) {

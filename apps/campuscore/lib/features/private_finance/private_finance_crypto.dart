@@ -237,6 +237,50 @@ class PrivateVaultCrypto {
     }
   }
 
+  /// Seals the current bundle for a recovery code. Used after a PIN change so
+  /// a new device recovers the new bundle, and for recovery code rotation.
+  Future<SealedBytes> sealRecoveryEnvelopeForCode({
+    required VaultKeyBundle bundle,
+    required VaultKey key,
+    required String recoveryCode,
+  }) async {
+    final dataKeyBytes = await key.extractBytes();
+    return _sealRecoveryEnvelope(bundle, dataKeyBytes, recoveryCode);
+  }
+
+  /// Rotates the recovery code: rewraps the data key with the new code and
+  /// returns the updated bundle plus a new recovery envelope. The old code no
+  /// longer opens the new envelope.
+  Future<RotatedRecovery> rotateRecovery({
+    required VaultKeyBundle bundle,
+    required VaultKey key,
+    required String newRecoveryCode,
+  }) async {
+    if (newRecoveryCode.trim().length < 8) {
+      throw const VaultUnlockException('Recovery code must have at least 8 characters.');
+    }
+    final dataKeyBytes = await key.extractBytes();
+    if (dataKeyBytes.length != 32) {
+      throw const VaultUnlockException('The vault key has the wrong length.');
+    }
+    final recoverySalt = await newSalt();
+    final recoveryKey = await deriveVaultKey(
+      secret: newRecoveryCode,
+      recoveryCode: _wrapContext,
+      salt: recoverySalt,
+      iterations: iterations,
+    );
+    final sealed = await vaultEncrypt(recoveryKey, dataKeyBytes);
+    recoveryKey.dispose();
+    final next = bundle.copyWith(
+      recoverySalt: recoverySalt,
+      wrappedByRecovery: SealedBytes(ciphertext: sealed.ciphertext, nonce: sealed.nonce),
+      keyVersion: bundle.keyVersion + 1,
+    );
+    final envelope = await _sealRecoveryEnvelope(next, dataKeyBytes, newRecoveryCode);
+    return RotatedRecovery(bundle: next, envelope: envelope);
+  }
+
   /// Sets a new PIN by rewrapping the existing data key. Vault records stay
   /// valid because the data key does not change.
   Future<VaultKeyBundle> rewrapPin({
@@ -346,6 +390,12 @@ class PrivateVaultCrypto {
   }
 }
 
+class RotatedRecovery {
+  const RotatedRecovery({required this.bundle, required this.envelope});
+  final VaultKeyBundle bundle;
+  final SealedBytes envelope;
+}
+
 class PasswordExport {
   const PasswordExport({
     required this.fileName,
@@ -366,14 +416,24 @@ class PasswordExport {
   final String format;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'fileName': fileName,
-    'salt': base64Encode(salt),
-    'ciphertext': base64Encode(ciphertext),
-    'nonce': base64Encode(nonce),
-    'iterations': iterations,
-    'watermark': watermark,
-    'format': format,
-  };
+        'fileName': fileName,
+        'salt': base64Encode(salt),
+        'ciphertext': base64Encode(ciphertext),
+        'nonce': base64Encode(nonce),
+        'iterations': iterations,
+        'watermark': watermark,
+        'format': format,
+      };
+
+  factory PasswordExport.fromJson(Map<String, Object?> json) => PasswordExport(
+    fileName: '${json['fileName'] ?? ''}',
+    salt: base64Decode('${json['salt'] ?? ''}'),
+    ciphertext: base64Decode('${json['ciphertext'] ?? ''}'),
+    nonce: base64Decode('${json['nonce'] ?? ''}'),
+    iterations: (json['iterations'] as num?)?.toInt() ?? 100000,
+    watermark: '${json['watermark'] ?? ''}',
+    format: '${json['format'] ?? 'encrypted-csv'}',
+  );
 }
 
 extension on PrivateRecord {

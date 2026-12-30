@@ -47,6 +47,20 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
   final _loanAmount = TextEditingController();
   final _goalName = TextEditingController();
   final _goalTarget = TextEditingController();
+  final _charityAmount = TextEditingController();
+  final _charityReceipt = TextEditingController();
+  final _charityNote = TextEditingController();
+  final _rotateRecovery = TextEditingController();
+  final _biometricPin = TextEditingController();
+  final Map<String, TextEditingController> _repayControllers =
+      <String, TextEditingController>{};
+  final Map<String, TextEditingController> _goalContribControllers =
+      <String, TextEditingController>{};
+
+  TextEditingController _itemController(
+    Map<String, TextEditingController> map,
+    String id,
+  ) => map.putIfAbsent(id, TextEditingController.new);
 
   Timer? _autoLockTimer;
   bool _ready = false;
@@ -63,6 +77,7 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
   List<OwnerDrawRequest> _drawRequests = const <OwnerDrawRequest>[];
   List<OwnerDraw> _draws = const <OwnerDraw>[];
   PasswordExport? _lastExport;
+  String _savedExportPath = '';
   ImportOutcome? _lastImport;
   HouseholdShare? _lastShare;
 
@@ -102,6 +117,17 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
     _loanAmount.dispose();
     _goalName.dispose();
     _goalTarget.dispose();
+    _charityAmount.dispose();
+    _charityReceipt.dispose();
+    _charityNote.dispose();
+    _rotateRecovery.dispose();
+    _biometricPin.dispose();
+    for (final c in _repayControllers.values) {
+      c.dispose();
+    }
+    for (final c in _goalContribControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -252,6 +278,19 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
                   }),
             child: const Text('Unlock'),
           ),
+          if (repo.biometricEnabled) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('pf-unlock-biometric'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      await repo.unlockWithBiometrics();
+                      _finishUnlock();
+                    }),
+              child: const Text('Unlock with biometrics'),
+            ),
+          ],
           TextButton(
             key: const Key('pf-show-recovery'),
             onPressed: () => setState(() => _showRecovery = true),
@@ -310,6 +349,9 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
     _pin.clear();
     _recovery.clear();
     _newPin.clear();
+    _biometricPin.clear();
+    _rotateRecovery.clear();
+    _savedExportPath = '';
     _message = '';
     _assistantAnswer = null;
     if (mounted) setState(() {});
@@ -329,7 +371,6 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
     final goals = engine.goals();
     final charity = engine.charityLog();
     final shares = repo.householdMembers();
-    final log = repo.householdAccessLog();
     final monthExpenses = engine.spentByCategory(month: now);
 
     return ListView(
@@ -354,6 +395,102 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
               ),
             ),
           ),
+        _card('Vault security', <Widget>[
+          const Text(
+            'Key material stays in the OS secure store. A wiped device loses access immediately.',
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('pf-rotate-recovery-input'),
+            controller: _rotateRecovery,
+            decoration: const InputDecoration(
+              labelText: 'New recovery code (at least 8 characters)',
+            ),
+          ),
+          TextButton(
+            key: const Key('pf-rotate-recovery'),
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    await repo.rotateRecoveryCode(_rotateRecovery.text.trim());
+                    _rotateRecovery.clear();
+                    _message =
+                        'Recovery code rotated. The old code no longer works.';
+                  }),
+            child: const Text('Rotate recovery code'),
+          ),
+          const Divider(),
+          if (repo.biometricEnabled) ...[
+            const Text('Biometric unlock is on for this device.'),
+            TextButton(
+              key: const Key('pf-bio-disable'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      await repo.disableBiometricUnlock();
+                      _message = 'Biometric unlock disabled.';
+                    }),
+              child: const Text('Disable biometric unlock'),
+            ),
+          ] else ...[
+            TextField(
+              key: const Key('pf-bio-pin'),
+              controller: _biometricPin,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'PIN to enable biometric unlock',
+              ),
+            ),
+            TextButton(
+              key: const Key('pf-bio-enable'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      await repo.enableBiometricUnlock(_biometricPin.text);
+                      _biometricPin.clear();
+                      _message = 'Biometric unlock enabled for this device.';
+                    }),
+              child: const Text('Enable biometric unlock'),
+            ),
+          ],
+          const Divider(),
+          TextButton(
+            key: const Key('pf-devices-refresh'),
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    await repo.loadDevices();
+                    _message = repo.remoteWiped
+                        ? 'This device was wiped by the vault owner.'
+                        : 'Devices refreshed.';
+                  }),
+            child: const Text('Refresh devices'),
+          ),
+          if (repo.devices.isEmpty) const Text('No devices loaded yet.'),
+          for (final d in repo.devices)
+            ListTile(
+              key: Key('pf-device-${d.deviceId}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${d.deviceName.isEmpty ? d.deviceId : d.deviceName}${d.deviceId == repo.deviceId ? ' (this device)' : ''}',
+              ),
+              subtitle: Text(d.state),
+              trailing: d.isWiped
+                  ? null
+                  : TextButton(
+                      key: Key('pf-device-wipe-${d.deviceId}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(() async {
+                              await repo.wipeDevice(d.deviceId);
+                              _message = repo.remoteWiped
+                                  ? 'This device was wiped. Its local key was erased.'
+                                  : 'Device wiped. It can no longer open the vault.';
+                            }),
+                      child: const Text('Wipe'),
+                    ),
+            ),
+        ]),
         _card('Net worth', <Widget>[
           Text(
             '${formatMinor(engine.netWorthMinor())} tracked',
@@ -596,6 +733,55 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
                 child: const Text('Statement'),
               ),
             ),
+          for (final loan in loans)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: Key('pf-repay-amount-${loan.record.id}'),
+                      controller: _itemController(
+                        _repayControllers,
+                        loan.record.id,
+                      ),
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Repayment in Rs',
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    key: Key('pf-repay-${loan.record.id}'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            final major = num.tryParse(
+                              _itemController(
+                                _repayControllers,
+                                loan.record.id,
+                              ).text.trim(),
+                            );
+                            if (major == null)
+                              throw const PrivateFinanceException(
+                                'invalid_request',
+                                'Enter a repayment amount.',
+                              );
+                            await repo.repayLoan(
+                              loan.record.id,
+                              (major * 100).round(),
+                            );
+                            _itemController(
+                              _repayControllers,
+                              loan.record.id,
+                            ).clear();
+                            _message = 'Loan repayment recorded.';
+                          }),
+                    child: const Text('Repay'),
+                  ),
+                ],
+              ),
+            ),
           TextField(
             key: const Key('pf-loan-person'),
             controller: _loanPerson,
@@ -630,10 +816,59 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
           ),
         ]),
         _card('Goals, zakat and charity', <Widget>[
-          for (final g in goals)
+          for (final g in goals) ...[
             Text(
               '${g.name}: ${formatMinor(g.savedMinor)} of ${formatMinor(g.targetMinor)}${g.projectedDate != null ? ' · projected ${g.projectedDate!.toIso8601String().substring(0, 10)}' : ''}',
             ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: Key('pf-goal-contribution-${g.record.id}'),
+                      controller: _itemController(
+                        _goalContribControllers,
+                        g.record.id,
+                      ),
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Contribution in Rs',
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    key: Key('pf-contribute-goal-${g.record.id}'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            final major = num.tryParse(
+                              _itemController(
+                                _goalContribControllers,
+                                g.record.id,
+                              ).text.trim(),
+                            );
+                            if (major == null)
+                              throw const PrivateFinanceException(
+                                'invalid_request',
+                                'Enter a contribution amount.',
+                              );
+                            await repo.contributeGoal(
+                              g.record.id,
+                              (major * 100).round(),
+                            );
+                            _itemController(
+                              _goalContribControllers,
+                              g.record.id,
+                            ).clear();
+                            _message = 'Goal contribution saved.';
+                          }),
+                    child: const Text('Contribute'),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           DropdownButton<String>(
             key: const Key('pf-goal-kind'),
@@ -701,6 +936,50 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
             },
           ),
           Text('Charity receipts logged: ${charity.length}'),
+          for (final c in charity)
+            Text(
+              '${c.meta['receiptNo'] ?? ''} · ${formatMinor(c.amountMinor)}${c.note.isEmpty ? '' : ' · ${c.note}'}',
+            ),
+          const SizedBox(height: 6),
+          TextField(
+            key: const Key('pf-charity-amount'),
+            controller: _charityAmount,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Charity amount in Rs'),
+          ),
+          TextField(
+            key: const Key('pf-charity-receipt'),
+            controller: _charityReceipt,
+            decoration: const InputDecoration(labelText: 'Receipt number'),
+          ),
+          TextField(
+            key: const Key('pf-charity-note'),
+            controller: _charityNote,
+            decoration: const InputDecoration(labelText: 'Charity note'),
+          ),
+          TextButton(
+            key: const Key('pf-add-charity'),
+            onPressed: _busy
+                ? null
+                : () => _run(() async {
+                    final major = num.tryParse(_charityAmount.text.trim());
+                    if (major == null)
+                      throw const PrivateFinanceException(
+                        'invalid_request',
+                        'Enter a charity amount.',
+                      );
+                    await repo.addCharity(
+                      amountMinor: (major * 100).round(),
+                      receiptNo: _charityReceipt.text.trim(),
+                      note: _charityNote.text.trim(),
+                    );
+                    _charityAmount.clear();
+                    _charityReceipt.clear();
+                    _charityNote.clear();
+                    _message = 'Charity receipt saved in the vault.';
+                  }),
+            child: const Text('Add charity receipt'),
+          ),
         ]),
         _card('Private assistant', <Widget>[
           const Text(
@@ -765,11 +1044,28 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
                   }),
             child: const Text('Create encrypted statement'),
           ),
-          if (_lastExport != null)
+          if (_lastExport != null) ...[
             Text(
               'Watermark: ${_lastExport!.watermark}',
               key: const Key('pf-export-result'),
             ),
+            TextButton(
+              key: const Key('pf-export-save'),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      final path = await repo.saveStatementExport(_lastExport!);
+                      _savedExportPath = path;
+                      _message = 'Encrypted export saved.';
+                    }),
+              child: const Text('Save encrypted export to file'),
+            ),
+            if (_savedExportPath.isNotEmpty)
+              Text(
+                'Saved to: $_savedExportPath',
+                key: const Key('pf-export-saved-path'),
+              ),
+          ],
           const Divider(),
           const Text('Import CSV or simple PDF statement'),
           TextField(
@@ -812,8 +1108,55 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
             'Each invitation gives scoped access to chosen accounts or categories. Changes are visible only to you in this vault.',
           ),
           for (final s in shares)
-            Text(
-              '${s.phone} · ${s.role} · ${s.accounts.isEmpty ? 'all accounts' : s.accounts.join(', ')}',
+            Column(
+              key: Key('pf-share-${s.shareId}'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${s.phone} · ${s.role} · ${s.accounts.isEmpty ? 'all accounts' : s.accounts.join(', ')}',
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButton<String>(
+                        key: Key('pf-share-role-${s.shareId}'),
+                        value: s.role,
+                        isExpanded: true,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'view',
+                            child: Text('View only'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'contribute',
+                            child: Text('Contribute'),
+                          ),
+                        ],
+                        onChanged: _busy
+                            ? null
+                            : (v) => _run(() async {
+                                if (v == null || v == s.role) return;
+                                await repo.setHouseholdRole(
+                                  shareId: s.shareId,
+                                  role: v,
+                                );
+                                _message = 'Household role updated.';
+                              }),
+                      ),
+                    ),
+                    TextButton(
+                      key: Key('pf-share-remove-${s.shareId}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(() async {
+                              await repo.removeHouseholdMember(s.shareId);
+                              _message = 'Household member removed.';
+                            }),
+                      child: const Text('Remove'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           TextField(
             key: const Key('pf-share-phone'),
@@ -849,7 +1192,7 @@ class _PrivateFinanceScreenState extends State<PrivateFinanceScreen> {
                     _lastShare = share;
                     _sharePhone.clear();
                     _message =
-                        'Household member invited. Access log entries: ${log.length + 1}.';
+                        'Household member invited. Access log entries: ${repo.householdAccessLog().length}.';
                   }),
             child: const Text('Invite household member'),
           ),

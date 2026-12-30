@@ -177,13 +177,15 @@ class VaultKeyBundle {
 
   VaultKeyBundle copyWith({
     List<int>? pinSalt,
+    List<int>? recoverySalt,
     SealedBytes? wrappedByPin,
+    SealedBytes? wrappedByRecovery,
     int? keyVersion,
   }) => VaultKeyBundle(
     pinSalt: pinSalt ?? this.pinSalt,
-    recoverySalt: recoverySalt,
+    recoverySalt: recoverySalt ?? this.recoverySalt,
     wrappedByPin: wrappedByPin ?? this.wrappedByPin,
-    wrappedByRecovery: wrappedByRecovery,
+    wrappedByRecovery: wrappedByRecovery ?? this.wrappedByRecovery,
     keyCheck: keyCheck,
     iterations: iterations,
     keyVersion: keyVersion ?? this.keyVersion,
@@ -309,6 +311,37 @@ class OwnerDraw {
     vaultRef: '${json['vaultRef'] ?? ''}',
     journalId: '${json['journalId'] ?? ''}',
     postedAt: '${json['postedAt'] ?? ''}',
+  );
+}
+
+/// One device registered to the owner's private vault. A wiped device can no
+/// longer fetch or append vault ciphertext.
+class VaultDevice {
+  const VaultDevice({
+    required this.deviceId,
+    this.deviceName = '',
+    this.state = 'active',
+    this.createdAt = '',
+    this.lastSeenAt = '',
+    this.wipedAt = '',
+  });
+
+  final String deviceId;
+  final String deviceName;
+  final String state;
+  final String createdAt;
+  final String lastSeenAt;
+  final String wipedAt;
+
+  bool get isWiped => state == 'wiped';
+
+  factory VaultDevice.fromJson(Map<String, Object?> json) => VaultDevice(
+    deviceId: '${json['deviceId'] ?? ''}',
+    deviceName: '${json['deviceName'] ?? ''}',
+    state: '${json['state'] ?? 'active'}',
+    createdAt: '${json['createdAt'] ?? ''}',
+    lastSeenAt: '${json['lastSeenAt'] ?? ''}',
+    wipedAt: '${json['wipedAt'] ?? ''}',
   );
 }
 

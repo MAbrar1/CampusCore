@@ -733,8 +733,19 @@ func buildOwnerDrawAPI(log *slog.Logger) (*ownerdraw.Server, error) {
 		_ = store.Close()
 		return nil, err
 	}
+	securityStore, err := ownerdraw.NewSecurityPostgres(dbURL)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
 	service := &ownerdraw.Service{Store: store, Vault: vaultStore}
-	return ownerdraw.NewServer(service, vaultStore, log)
+	srv, err := ownerdraw.NewServer(service, vaultStore, log)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	srv.Security = securityStore
+	return srv, nil
 }
 
 // buildLifecycleAPI mounts the lifecycle, graduation and retention routes (FAM-18).

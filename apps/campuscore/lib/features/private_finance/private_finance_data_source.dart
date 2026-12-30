@@ -24,6 +24,19 @@ class OwnerDrawDecisionResult {
 /// Transport for the owner's private vault ciphertext and the school-side
 /// owner draw bridge. The vault routes only take the signed-in user id.
 abstract interface class PrivateFinanceDataSource {
+  void setDeviceId(String deviceId);
+  Future<void> putRecoveryEnvelope({
+    required List<int> ciphertext,
+    required List<int> nonce,
+    required int keyVersion,
+  });
+  Future<SealedBytes?> getRecoveryEnvelope();
+  Future<VaultDevice> registerDevice({
+    required String deviceId,
+    required String deviceName,
+  });
+  Future<List<VaultDevice>> listDevices();
+  Future<VaultDevice> wipeDevice(String deviceId);
   Future<void> upsertVaultHeader({
     required int keyVersion,
     required String wrappedKeyCheck,
@@ -64,6 +77,25 @@ class UnavailablePrivateFinanceDataSource implements PrivateFinanceDataSource {
     'The private finance service is not connected. Your vault still opens on this device.',
   );
 
+  @override
+  void setDeviceId(String deviceId) {}
+  @override
+  Future<void> putRecoveryEnvelope({
+    required List<int> ciphertext,
+    required List<int> nonce,
+    required int keyVersion,
+  }) async => _unavailable();
+  @override
+  Future<SealedBytes?> getRecoveryEnvelope() async => _unavailable();
+  @override
+  Future<VaultDevice> registerDevice({
+    required String deviceId,
+    required String deviceName,
+  }) async => _unavailable();
+  @override
+  Future<List<VaultDevice>> listDevices() async => _unavailable();
+  @override
+  Future<VaultDevice> wipeDevice(String deviceId) async => _unavailable();
   @override
   Future<void> upsertVaultHeader({
     required int keyVersion,
@@ -119,6 +151,73 @@ class HttpPrivateFinanceDataSource implements PrivateFinanceDataSource {
   final Duration timeout;
   final String Function() _token;
   final HttpClient _client;
+  String _deviceId = '';
+
+  @override
+  void setDeviceId(String deviceId) {
+    _deviceId = deviceId.trim();
+  }
+
+  @override
+  Future<void> putRecoveryEnvelope({
+    required List<int> ciphertext,
+    required List<int> nonce,
+    required int keyVersion,
+  }) async {
+    await _send('PUT', '/v1/private-vault/recovery', <String, Object?>{
+      'ciphertext': base64Encode(ciphertext),
+      'nonce': base64Encode(nonce),
+      'keyVersion': keyVersion,
+    });
+  }
+
+  @override
+  Future<SealedBytes?> getRecoveryEnvelope() async {
+    final map = await _send(
+      'GET',
+      '/v1/private-vault/recovery',
+      null,
+      true,
+    );
+    if (map.isEmpty || map['ciphertext'] == null) return null;
+    return SealedBytes(
+      ciphertext: base64Decode('${map['ciphertext']}'),
+      nonce: base64Decode('${map['nonce'] ?? ''}'),
+    );
+  }
+
+  @override
+  Future<VaultDevice> registerDevice({
+    required String deviceId,
+    required String deviceName,
+  }) async {
+    setDeviceId(deviceId);
+    final map = await _send('POST', '/v1/private-vault/devices', <String, Object?>{
+      'deviceId': deviceId,
+      'deviceName': deviceName,
+    });
+    return VaultDevice.fromJson(Map<String, Object?>.from(map['device'] as Map));
+  }
+
+  @override
+  Future<List<VaultDevice>> listDevices() async {
+    final map = await _send('GET', '/v1/private-vault/devices');
+    final list = map['devices'];
+    if (list is! List) return const <VaultDevice>[];
+    return list
+        .whereType<Map>()
+        .map((e) => VaultDevice.fromJson(Map<String, Object?>.from(e)))
+        .toList(growable: false);
+  }
+
+  @override
+  Future<VaultDevice> wipeDevice(String deviceId) async {
+    final map = await _send(
+      'POST',
+      '/v1/private-vault/devices/${Uri.encodeComponent(deviceId)}/wipe',
+    );
+    return VaultDevice.fromJson(Map<String, Object?>.from(map['device'] as Map));
+  }
 
   @override
   Future<void> upsertVaultHeader({
@@ -260,6 +359,7 @@ class HttpPrivateFinanceDataSource implements PrivateFinanceDataSource {
     String method,
     String path, [
     Map<String, Object?>? payload,
+    bool allowNotFound = false,
   ]) async {
     try {
       final request = await _client.openUrl(method, baseUrl.resolve(path));
@@ -269,10 +369,16 @@ class HttpPrivateFinanceDataSource implements PrivateFinanceDataSource {
         'Bearer ${_token()}',
       );
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (_deviceId.isNotEmpty) {
+        request.headers.set('X-Vault-Device-Id', _deviceId);
+      }
       if (payload != null) request.write(jsonEncode(payload));
       final response = await request.close().timeout(timeout);
       final text = await utf8.decoder.bind(response).join();
       final decoded = text.trim().isEmpty ? null : jsonDecode(text);
+      if (response.statusCode == HttpStatus.notFound && allowNotFound) {
+        return const <String, Object?>{};
+      }
       if (response.statusCode >= 400) {
         final map = decoded is Map
             ? Map<String, Object?>.from(decoded)

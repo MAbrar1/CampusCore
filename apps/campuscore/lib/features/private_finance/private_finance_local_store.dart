@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'private_finance_crypto.dart';
+
 /// Local persistence for the private vault. Only ciphertext records, the
 /// wrapped key bundle and pending operation ids are stored; no plaintext
 /// financial data and no raw data key.
@@ -53,6 +55,62 @@ class FilePrivateVaultLocalStore implements PrivateVaultLocalStore {
   Future<void> clear() async {
     if (await file.exists()) await file.delete();
   }
+}
+
+/// Stores password-protected exports as opaque envelope JSON. Plaintext rows
+/// never leave memory; only the encrypted envelope is written to disk.
+abstract interface class PrivateExportStore {
+  Future<String> save(PasswordExport export);
+  Future<PasswordExport?> read(String fileName);
+}
+
+class MemoryPrivateExportStore implements PrivateExportStore {
+  final Map<String, Map<String, Object?>> files = <String, Map<String, Object?>>{};
+
+  @override
+  Future<String> save(PasswordExport export) async {
+    files[export.fileName] = export.toJson();
+    return 'memory://exports/${export.fileName}';
+  }
+
+  @override
+  Future<PasswordExport?> read(String fileName) async {
+    final data = files[fileName];
+    return data == null ? null : PasswordExport.fromJson(data);
+  }
+}
+
+class FilePrivateExportStore implements PrivateExportStore {
+  FilePrivateExportStore(this.directory);
+
+  final Directory directory;
+
+  @override
+  Future<String> save(PasswordExport export) async {
+    await directory.create(recursive: true);
+    final file = File('${directory.path}/${export.fileName}');
+    await file.writeAsString(jsonEncode(export.toJson()), flush: true);
+    return file.path;
+  }
+
+  @override
+  Future<PasswordExport?> read(String fileName) async {
+    final file = File('${directory.path}/$fileName');
+    if (!await file.exists()) return null;
+    final decoded = jsonDecode(await file.readAsString());
+    return decoded is Map ? PasswordExport.fromJson(Map<String, Object?>.from(decoded)) : null;
+  }
+}
+
+/// Per-user export directory under the OS application data directory.
+Directory defaultPrivateExportDirectory() {
+  final env = Platform.environment;
+  final base =
+      env['APPDATA'] ??
+      env['XDG_DATA_HOME'] ??
+      env['HOME'] ??
+      Directory.current.path;
+  return Directory('$base/.campuscore/private_exports');
 }
 
 /// Per-user vault file under the OS application data directory.
