@@ -2587,3 +2587,31 @@ Reviewed the target branch (`freebuff/cdabd555eb9ff64c4851c1df`, equal to remote
 Checks (VERIFIED locally): Go `gofmt`; `go vet ./internal/aigateway ./internal/ownerdraw ./internal/identity ./internal/aigovsemantic ./cmd/api`; `go test -count=1 ./internal/aigateway ./internal/ownerdraw ./internal/identity ./internal/aigovsemantic ./internal/aiplan ./internal/academics`; `go test -tags integration -run TestPostgresCopilot` compiles and skips without a database URL. Flutter 3.50.4 / Dart 3.14.4: `flutter analyze` on `lib/features/copilot lib/features/ai lib/shell/routing.dart test/copilot test/ai test/shell_test.dart` and on `lib/features/private_finance test/private_finance`; `flutter test` copilot (8), ai (12), private finance (15) pass; earlier shell test run passed 79 tests before the copilot test compile fix. PostgreSQL checks run locally against PostgreSQL 16 with temporary extension shims (no contrib extensions in the local binary: `pgcrypto.digest` shim and the `btree_gist` EXCLUDE constraint omitted in a copied schema): `copilot_tests.sql` passes, and `TestPostgresCopilotAskOrderPlanLifecycleAndSkills` plus both ownerdraw integration tests pass. CI with PostgreSQL 18.7 and the real extensions remains the final check. Not run locally: full Flutter suite, visual review of the copilot screen.
 
 FAM-25 (app craft and distribution) was checked as the next prompt and not started: its acceptance needs signed MSIX/macOS artefacts, clean-VM install/uninstall tests and CI performance jobs (clean VMs, signing certificates and native project changes beyond the prompt's 3 allowed paths / 12-file limit). The prompt's stop rule applies; split FAM-25 into smaller prompts before implementing. Catalogue rows AP-01..AP-11 stay `todo`.
+
+## 2026-12-30 · FAM-25 slice S1: AP-11 supported OS policy and capability gate
+
+Split FAM-25 into small ordered slices and started S1 only, within its 5-file limit.
+
+* `docs/engineering/SUPPORTED_OS.md`: supported client matrix, gate order, graceful-degradation matrix for AP-03/04/05/06/07/10, release-control notes for AP-01/02/08/09, and honest limits. Floors: Windows 10/11 x64 10.0 (PRODUCT_SPEC); macOS 12.0, Android 7.0/API 24 and iOS 15.0 (Flutter 3.50 template/default floors). The non-Windows floors are toolchain floors and are not product-approved yet.
+* `apps/campuscore/lib/platform/os_support.dart`: pure-Dart `SupportedOs`, `OsVersion`, `DeviceOs`, `PlatformFeature`, `FeatureLimit`, `FeatureAvailability` and `OsSupportPolicy`. The gate checks unsupported platform, then 32-bit, then version floor, then biometric hardware. No runtime detector yet.
+* `apps/campuscore/lib/platform/unsupported_feature_notice.dart`: reusable notice with title, message, plain-text or button alternative, live-region semantics and a 48 px button target. Caller supplies strings, so no l10n ARB edits were needed.
+* `apps/campuscore/test/platform/os_support_test.dart`: 12 tests cover version parsing, comparison, floors, old OS on each platform, unknown platforms, 32-bit refusal, biometric hardware, `checkAll`, notice rendering, callback and narrow-screen layout.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format --set-exit-if-changed` on `lib/platform` and `test/platform`; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/os_support_test.dart` **12 pass**. Not run: full Flutter suite and CI. Not viewed in a real window.
+* Not done (by design): shell/settings wiring, l10n strings, runtime OS detection, native runners, and native checks. `AP-11` stays `todo` until the notice is wired into a reachable screen. No catalogue rows changed. Next slices per the split: S2 performance budget doc/checker, then S3 shell info entry (About + OS notice wiring).
+
+## 2026-12-30 · FAM-25 S1 review and slice S2: AP-09 performance budgets
+
+### S1 fresh-eyes review (still the same 4 code/doc files plus this log)
+
+* Simplified the gate: `OsSupportPolicy.check` now returns `FeatureLimit?` (`null` means available). Removed the `FeatureAvailability` wrapper, `checkAll`, `minimumFor` and `OsVersion.toString`, which no caller needed. Floors stay in `minimumVersions` and the named constants.
+* Removed the duplicate title label from the decorative notice icon (`ExcludeSemantics`); the visible title now provides the one announcement. Updated `SUPPORTED_OS.md` and the tests to match. Test count changed from 12 to 11 because the removed `checkAll` helper took its test with it.
+* Re-verified (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format --set-exit-if-changed lib/platform test/platform`; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/os_support_test.dart` **11 pass**.
+
+### S2 (5-file limit: 4 new files plus this log)
+
+* `docs/engineering/PERF_BUDGET.md`: two target profiles (`android_2gb` 2 GB Android phone and `school_pc` older Windows 10 x64 PC), metric definitions, limits, report schema, checker usage, exit codes and stop points. All thresholds are **ASSUMED provisional limits**, not measured baselines and not product-approved.
+* `infra/release/perf_budget_check.py`: standard-library Python checker. Strict profile and metric set; rejects missing metrics, unknown metrics, unknown profiles, wrong schema, non-numeric, boolean, negative and non-finite values. Equal to limit passes; above limit fails. Exit `0` pass, `1` schema/budget failure, `2` read/JSON error.
+* `infra/release/test_perf_budget_check.py`: 16 tests (11 unit, 5 CLI) with synthetic reports only.
+* `infra/release/README.md`: folder contents, usage and limits. No CI, signing or packaging tools added.
+* Verification (VERIFIED, Python 3.12.3): `python3 infra/release/test_perf_budget_check.py` and `python3 -m unittest discover -s infra/release -p 'test_*.py'` both **16 pass**.
+* Not done (by design): no `.github/workflows/ci.yml` change, no CI job, no device measurement on a 2 GB Android phone or older school PC, no runner setup. `AP-09` stays `todo`; no budget is claimed met. Stop before CI enforcement until target hardware and budget approval exist. No other files changed.
