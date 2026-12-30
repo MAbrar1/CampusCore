@@ -407,6 +407,25 @@ func (s *PostgresStore) CommitAsk(ctx context.Context, tenant, branch string, re
 			return ErrNotFound
 		}
 	}
+	// Lock the thread row and number messages after the thread's current last
+	// seq, so turns that share one timestamp never interleave.
+	var locked int
+	if err := tx.QueryRowContext(ctx, `
+		SELECT 1 FROM school.copilot_threads
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND id = $3::uuid AND actor = $4
+		FOR UPDATE`, tenant, branch, thread.ID, thread.Actor).Scan(&locked); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	var baseSeq int64
+	if err := tx.QueryRowContext(ctx, `
+		SELECT coalesce(max(seq), 0) FROM school.copilot_messages
+		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND thread_id = $3::uuid`,
+		tenant, branch, thread.ID).Scan(&baseSeq); err != nil {
+		return err
+	}
 	for index, message := range []Message{req.UserMessage, req.AssistantMessage} {
 		var answer any
 		if message.Answer != nil {
@@ -423,7 +442,7 @@ func (s *PostgresStore) CommitAsk(ctx context.Context, tenant, branch string, re
 			  (tenant_id, branch_id, id, thread_id, actor, role, language, text, answer, seq, created_at)
 			VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9::jsonb, $10, $11::timestamptz)`,
 			tenant, branch, message.ID, message.ThreadID, thread.Actor, message.Role, message.Language,
-			message.Text, answer, index+1, message.CreatedAt); err != nil {
+			message.Text, answer, baseSeq+int64(index)+1, message.CreatedAt); err != nil {
 			return mapWriteError(err)
 		}
 	}

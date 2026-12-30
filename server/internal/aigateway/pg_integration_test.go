@@ -152,8 +152,8 @@ func TestPostgresCopilotAskOrderPlanLifecycleAndSkills(t *testing.T) {
 			t.Fatalf("message %d role = %s, want %s", i, message.Role, wantRole)
 		}
 	}
-	if n := countCopilotRows(t, ownerDB, `SELECT count(*) FROM school.copilot_messages WHERE tenant_id=$1::uuid AND branch_id=$2::uuid AND thread_id=$3::uuid AND seq IN (1, 2)`, tenant, branch, first.ThreadID); n != 4 {
-		t.Fatalf("sequenced messages = %d", n)
+	if n := countCopilotRows(t, ownerDB, `SELECT count(DISTINCT seq) FROM school.copilot_messages WHERE tenant_id=$1::uuid AND branch_id=$2::uuid AND thread_id=$3::uuid AND seq > 0`, tenant, branch, first.ThreadID); n != 4 {
+		t.Fatalf("distinct message sequence numbers = %d", n)
 	}
 	if n := countCopilotRows(t, ownerDB, `SELECT count(*) FROM school.copilot_action_events WHERE tenant_id=$1::uuid AND branch_id=$2::uuid AND plan_id=$3::uuid`, tenant, branch, plan.ID); n != 0 {
 		t.Fatalf("action events before approval = %d", n)

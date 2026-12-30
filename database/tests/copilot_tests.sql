@@ -97,7 +97,6 @@ INSERT INTO school.copilot_messages(tenant_id,branch_id,id,thread_id,actor,role,
 SELECT pg_temp.expect_eq('copilot message seq keeps question before answer',
   (SELECT count(*) FROM (
      SELECT id FROM school.copilot_messages
-     WHERE tenant_id='00000000-0000-0000-0000-00000000d9a1' AND branch_id='00000000-0000-0000-0000-00000000c9a2'
-       AND thread_id='00000000-0000-0000-0000-00000000a002'
+     WHERE id IN ('00000000-0000-0000-0000-00000000b000','00000000-0000-0000-0000-00000000b0ff')
      ORDER BY created_at ASC, seq ASC, id ASC LIMIT 1) first_row
    WHERE id='00000000-0000-0000-0000-00000000b0ff'), 1);
