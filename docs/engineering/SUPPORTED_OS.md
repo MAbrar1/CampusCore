@@ -1,6 +1,6 @@
 # Supported operating systems and graceful degradation (AP-11)
 
-Status (2026-12-30): policy floors and capability gate drafted. The gate is not wired into the app shell yet, so **AP-11 stays `todo`**. This document and `apps/campuscore/lib/platform/os_support.dart` must stay in sync.
+Status (2026-12-30): policy floors, capability gate, and the About/system information entry in the app shell are wired. The header info button checks `PlatformFeature.about`; on a limited device it shows `UnsupportedFeatureNotice` instead of the dialog. **AP-11 stays `todo`** because the other runtime features (settings profile, crash reporting, deep links, notification preferences and app lock) are not wired. **AP-04 stays `todo`** because trial state, channel, update status and support/privacy links are placeholders. This document and `apps/campuscore/lib/platform/*.dart` must stay in sync.
 
 These floors are **toolchain floors, not a product-approved commitment**. The product spec confirms Windows 10/11 x64 first. The other floors are the minimums of the pinned Flutter 3.50 toolchain. Product must confirm or raise them before release; the code and tests must change together if a floor changes.
 
@@ -19,6 +19,7 @@ Notes:
 - Windows 11 reports its version as `10.0.x`. The floor `10.0` therefore covers both Windows 10 and Windows 11.
 - 32-bit devices are refused by the gate. The future native detector must report the real architecture; `DeviceOs.is64Bit` defaults to `true` only so tests and callers can opt in explicitly.
 - The pinned toolchain is Flutter 3.50.0 / Dart 3.14.x. CI uses Flutter 3.50.0. Local checks used Flutter 3.50.4.
+- The basic detector in `platform/about_info.dart` reads the OS, numeric version and 64-bit ABI with `dart:io` and `dart:ffi`. It does not probe biometric hardware; app lock therefore reports `hardwareMissing` until a native check lands. Web and Linux desktop report no supported OS and show the notice. A real-device detection run has not happened.
 
 ## Gate order
 
@@ -34,7 +35,7 @@ Version text such as `10.0.19045`, `15.0`, `v12` or `7` parses with `OsVersion.t
 
 ## Graceful degradation matrix
 
-Each runtime feature has one alternative when the gate refuses it. The UI uses `UnsupportedFeatureNotice` with a title, a plain message and an alternative label. The caller supplies English or Urdu strings from l10n in a later slice.
+Each runtime feature has one alternative when the gate refuses it. The UI uses `UnsupportedFeatureNotice` with a title, a plain message and an alternative label. Only the About entry is wired so far; it passes English and Urdu strings inline. Moving those strings to l10n is a later slice.
 
 | Feature | Catalogue | Minimum requirement | Supported behaviour | Older or unsupported behaviour | Alternative |
 |---|---|---|---|---|---|
@@ -45,6 +46,8 @@ Each runtime feature has one alternative when the gate refuses it. The UI uses `
 | Notification preferences and permission rationale | AP-10 | Supported OS | Show a plain reason before asking for a permission; save each person's alert choices | No crash; show alerts inside the app only | Read notices in the in-app list |
 | Biometric app lock and secure token storage | AP-07 | Supported OS plus biometric hardware | Biometric unlock with automatic lock; tokens only in OS secure storage | No crash; PIN and recovery-code unlock still apply | Use PIN or recovery code |
 
+The current About dialog shows version, build, channel (`Not set`), device, workspace sync status, trial state (`Not available`), update status (`Not checked`), support/privacy links (`Not set`) and a button for the open-source licence page.
+
 Release and hardware controls do not use the runtime gate:
 
 - **AP-01 signed installers:** build and signing pipeline control.
@@ -54,16 +57,18 @@ Release and hardware controls do not use the runtime gate:
 
 ## Current limits and next step
 
-- The gate is not wired into routing, shell or settings yet.
-- No runtime OS detector exists. A later slice supplies the real platform, numeric OS version, architecture and biometric availability.
+- The gate is wired only into the shell header info entry for About. Settings profile, crash reporting, deep links, notification preferences and app lock still need their own slices.
+- `detectDeviceOs()` reads the platform, numeric version and 64-bit ABI. It does not probe biometric hardware. Unparseable version strings become 0.0.0 and show the too-old notice. No detector run on real target hardware has happened.
 - No Android, iOS or macOS runner exists. Native checks and permissions need a separate approved slice.
-- Strings are passed into the notice widget; no l10n ARB entries exist yet.
-- `AP-11` remains `todo` until the notice is wired into a reachable screen and the behaviour is verified.
+- The About dialog and notice use inline English and Urdu strings; no l10n ARB entries exist yet. The About copy is not selectable or copyable yet and contains no secrets.
+- `AP-04` remains `todo` until trial state, real channel, update status, workspace health and support/privacy links are wired with tests.
+- `AP-11` remains `todo` until every runtime feature uses the gate and the notice is verified in a real window.
 
 ## Verification
 
 ```bash
 cd apps/campuscore
-flutter analyze lib/platform test/platform
+flutter analyze lib/platform lib/shell test/shell_test.dart
 flutter test test/platform/os_support_test.dart
+flutter test test/shell_test.dart
 ```

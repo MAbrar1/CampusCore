@@ -2,12 +2,19 @@ import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../platform/about_info.dart';
+import '../platform/os_support.dart';
 import 'sync_status.dart';
 
 /// A navigation destination in the desktop shell.
 @immutable
 class ShellDestination {
-  const ShellDestination({required this.path, required this.label, required this.icon, required this.selectedIcon});
+  const ShellDestination({
+    required this.path,
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
 
   final String path;
   final String Function(AppLocalizations l10n) label;
@@ -31,12 +38,16 @@ class CampusCoreShell extends StatelessWidget {
     required this.selectedPath,
     required this.onSelect,
     required this.child,
+    this.deviceOs,
   });
 
   final List<ShellDestination> destinations;
   final String selectedPath;
   final ValueChanged<String> onSelect;
   final Widget child;
+
+  /// Device facts used by the About entry; null uses [detectDeviceOs].
+  final DeviceOs? deviceOs;
 
   static const double sidebarBreakpoint = 1024;
   static const double railBreakpoint = 900;
@@ -48,6 +59,7 @@ class CampusCoreShell extends StatelessWidget {
         final width = constraints.maxWidth;
         if (width >= sidebarBreakpoint) {
           return _Frame(
+            deviceOs: deviceOs,
             navigation: _NavigationPanel(
               key: const Key('cc-sidebar'),
               destinations: destinations,
@@ -61,6 +73,7 @@ class CampusCoreShell extends StatelessWidget {
         }
         if (width >= railBreakpoint) {
           return _Frame(
+            deviceOs: deviceOs,
             navigation: _NavigationPanel(
               key: const Key('cc-rail'),
               destinations: destinations,
@@ -73,6 +86,7 @@ class CampusCoreShell extends StatelessWidget {
           );
         }
         return _Frame(
+          deviceOs: deviceOs,
           drawer: Drawer(
             child: SafeArea(
               child: _NavigationPanel(
@@ -96,11 +110,17 @@ class CampusCoreShell extends StatelessWidget {
 }
 
 class _Frame extends StatelessWidget {
-  const _Frame({required this.child, this.navigation, this.drawer});
+  const _Frame({
+    required this.child,
+    this.navigation,
+    this.drawer,
+    this.deviceOs,
+  });
 
   final Widget child;
   final Widget? navigation;
   final Widget? drawer;
+  final DeviceOs? deviceOs;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +135,11 @@ class _Frame extends StatelessWidget {
       appBar: AppBar(
         title: Row(
           children: [
-            Icon(Icons.school_outlined, size: 20, color: theme.colorScheme.primary),
+            Icon(
+              Icons.school_outlined,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(width: CampusCoreSpacing.x2),
             Flexible(
               child: Text(
@@ -126,9 +150,10 @@ class _Frame extends StatelessWidget {
             ),
           ],
         ),
-        actions: const [
-          _SyncChip(),
-          SizedBox(width: CampusCoreSpacing.x4),
+        actions: [
+          const _SyncChip(),
+          _AboutButton(deviceOs: deviceOs),
+          const SizedBox(width: CampusCoreSpacing.x4),
         ],
       ),
       body: SafeArea(
@@ -169,7 +194,10 @@ class _NavigationPanel extends StatelessWidget {
       width: width,
       color: theme.colorScheme.surface,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: CampusCoreSpacing.x3, horizontal: CampusCoreSpacing.x2),
+        padding: const EdgeInsets.symmetric(
+          vertical: CampusCoreSpacing.x3,
+          horizontal: CampusCoreSpacing.x2,
+        ),
         child: Column(
           children: [
             for (final destination in destinations)
@@ -210,8 +238,12 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final background = selected ? theme.colorScheme.primaryContainer : theme.colorScheme.surface;
-    final foreground = selected ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurfaceVariant;
+    final background = selected
+        ? theme.colorScheme.primaryContainer
+        : theme.colorScheme.surface;
+    final foreground = selected
+        ? theme.colorScheme.onPrimaryContainer
+        : theme.colorScheme.onSurfaceVariant;
 
     final content = Semantics(
       button: true,
@@ -221,16 +253,27 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(CampusCoreRadius.medium),
         child: Container(
-          constraints: const BoxConstraints(minHeight: CampusCoreLayout.touchMin),
+          constraints: const BoxConstraints(
+            minHeight: CampusCoreLayout.touchMin,
+          ),
           padding: EdgeInsets.symmetric(
             horizontal: showLabel ? CampusCoreSpacing.x3 : 0,
             vertical: CampusCoreSpacing.x2 + 2,
           ),
-          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(CampusCoreRadius.medium)),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(CampusCoreRadius.medium),
+          ),
           child: Row(
-            mainAxisAlignment: showLabel ? MainAxisAlignment.start : MainAxisAlignment.center,
+            mainAxisAlignment: showLabel
+                ? MainAxisAlignment.start
+                : MainAxisAlignment.center,
             children: [
-              Icon(selected ? destination.selectedIcon : destination.icon, size: 20, color: foreground),
+              Icon(
+                selected ? destination.selectedIcon : destination.icon,
+                size: 20,
+                color: foreground,
+              ),
               if (showLabel) ...[
                 const SizedBox(width: CampusCoreSpacing.x3),
                 Expanded(
@@ -254,6 +297,45 @@ class _NavItem extends StatelessWidget {
   }
 }
 
+class _AboutButton extends StatelessWidget {
+  const _AboutButton({this.deviceOs});
+
+  final DeviceOs? deviceOs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final urdu = l10n.localeName.startsWith('ur');
+    final label = urdu ? 'CampusCore کے بارے میں' : 'About CampusCore';
+    return IconButton(
+      key: const Key('cc-info-button'),
+      tooltip: label,
+      icon: const Icon(Icons.info_outline),
+      onPressed: () {
+        final snapshot = SyncStatusScope.of(context);
+        showDialog<void>(
+          context: context,
+          builder: (_) => CampusCoreAboutDialog(
+            deviceOs: deviceOs ?? detectDeviceOs(),
+            workspaceStatus: _syncSummary(l10n, snapshot),
+          ),
+        );
+      },
+    );
+  }
+}
+
+String _syncSummary(AppLocalizations l10n, SyncSnapshot snapshot) =>
+    switch (snapshot.state) {
+      SyncState.synced => l10n.syncedStatus,
+      SyncState.syncing => l10n.syncPending,
+      SyncState.offline =>
+        snapshot.pendingCount > 0
+            ? '${l10n.offlineStatus} · ${snapshot.pendingCount}'
+            : l10n.offlineStatus,
+      SyncState.reviewNeeded => l10n.reviewNeeded,
+    };
+
 class _SyncChip extends StatelessWidget {
   const _SyncChip();
 
@@ -261,16 +343,15 @@ class _SyncChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final snapshot = SyncStatusScope.of(context);
-    final (label, tone, icon) = switch (snapshot.state) {
-      SyncState.synced => (l10n.syncedStatus, CampusCoreTone.success, Icons.cloud_done_outlined),
-      SyncState.syncing => (l10n.syncPending, CampusCoreTone.info, Icons.cloud_sync_outlined),
-      SyncState.offline => (
-          snapshot.pendingCount > 0 ? '${l10n.offlineStatus} · ${snapshot.pendingCount}' : l10n.offlineStatus,
-          CampusCoreTone.warning,
-          Icons.cloud_off_outlined,
-        ),
-      SyncState.reviewNeeded => (l10n.reviewNeeded, CampusCoreTone.danger, Icons.rule_folder_outlined),
+    final tone = switch (snapshot.state) {
+      SyncState.synced => CampusCoreTone.success,
+      SyncState.syncing => CampusCoreTone.info,
+      SyncState.offline => CampusCoreTone.warning,
+      SyncState.reviewNeeded => CampusCoreTone.danger,
     };
-    return CampusCoreStatusPill(label: label, tone: tone);
+    return CampusCoreStatusPill(
+      label: _syncSummary(l10n, snapshot),
+      tone: tone,
+    );
   }
 }

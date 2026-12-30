@@ -18,9 +18,13 @@ import 'package:campuscore_app/features/principal/principal_repository.dart';
 import 'package:campuscore_app/features/public/public_models.dart';
 import 'package:campuscore_app/features/public/public_repository.dart';
 import 'package:campuscore_app/features/safety/safety_repository.dart';
+import 'package:campuscore_app/platform/about_info.dart';
+import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_app/shell/routing.dart';
+import 'package:campuscore_app/shell/shell_scaffold.dart';
 import 'package:campuscore_app/shell/sync_status.dart';
 import 'package:campuscore_domain/campuscore_domain.dart';
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -219,6 +223,37 @@ Future<void> _pump(
       lifecycleRepository: lifecycleRepository,
       hostelRepository: hostelRepository,
       goLiveRepository: goLiveRepository,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpShellInfo(
+  WidgetTester tester, {
+  required DeviceOs deviceOs,
+  Locale locale = const Locale('en'),
+  SyncSnapshot sync = const SyncSnapshot(),
+}) async {
+  tester.view.physicalSize = const Size(1200, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  final notifier = ValueNotifier<SyncSnapshot>(sync);
+  addTearDown(notifier.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: locale,
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: SyncStatusScope(
+        notifier: notifier,
+        child: CampusCoreShell(
+          destinations: const <ShellDestination>[],
+          selectedPath: CampusCorePaths.home,
+          onSelect: (_) {},
+          deviceOs: deviceOs,
+          child: const SizedBox.expand(),
+        ),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -1207,5 +1242,181 @@ void main() {
 
       expect(find.text('Synced'), findsOneWidget);
     });
+  });
+
+  group('about and system information', () {
+    testWidgets('info entry opens About with version, device and sync status', (
+      tester,
+    ) async {
+      await _pumpShellInfo(
+        tester,
+        deviceOs: const DeviceOs(
+          os: SupportedOs.windows,
+          version: OsVersion(10, 0, 19045),
+        ),
+        sync: const SyncSnapshot(state: SyncState.offline, pendingCount: 3),
+      );
+
+      expect(find.byKey(const Key('cc-info-button')), findsOneWidget);
+      expect(find.byTooltip('About CampusCore'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('cc-about-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('unsupported_feature_notice')), findsNothing);
+      expect(find.text('9.0.0 (build 1)'), findsOneWidget);
+      expect(find.text('Not set'), findsNWidgets(2));
+      expect(find.text('Windows 10.0.19045 · 64-bit'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('cc-about-workspace'))).data,
+        'Offline · 3',
+      );
+      expect(find.text('Not available'), findsOneWidget);
+      expect(find.text('Not checked'), findsOneWidget);
+      expect(find.byKey(const Key('cc-about-licences')), findsOneWidget);
+    });
+
+    testWidgets('licence button opens the licence page', (tester) async {
+      await _pumpShellInfo(
+        tester,
+        deviceOs: const DeviceOs(
+          os: SupportedOs.windows,
+          version: OsVersion(10, 0),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cc-about-licences')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LicensePage), findsOneWidget);
+    });
+
+    testWidgets('older OS shows the supported OS notice, not About', (
+      tester,
+    ) async {
+      await _pumpShellInfo(
+        tester,
+        deviceOs: const DeviceOs(
+          os: SupportedOs.windows,
+          version: OsVersion(6, 3),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('cc-about-notice-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const Key('unsupported_feature_notice')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('About is not available on this device'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('older than the supported version'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Contact your school administrator for help with this device.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('cc-about-licences')), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('cc-about-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cc-about-notice-dialog')), findsNothing);
+    });
+
+    testWidgets('unsupported platform and 32-bit devices show a notice', (
+      tester,
+    ) async {
+      await _pumpShellInfo(tester, deviceOs: const DeviceOs());
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('not a supported CampusCore client'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('cc-about-close')));
+      await tester.pumpAndSettle();
+
+      await _pumpShellInfo(
+        tester,
+        deviceOs: const DeviceOs(
+          os: SupportedOs.windows,
+          version: OsVersion(10, 0),
+          is64Bit: false,
+        ),
+      );
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('64-bit'), findsOneWidget);
+      expect(find.textContaining('32-bit platform'), findsOneWidget);
+    });
+
+    testWidgets('Urdu locale shows the About entry and dialog', (tester) async {
+      await _pumpShellInfo(
+        tester,
+        locale: const Locale('ur'),
+        deviceOs: const DeviceOs(
+          os: SupportedOs.android,
+          version: OsVersion(7, 0),
+        ),
+      );
+      expect(find.byTooltip('CampusCore کے بارے میں'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cc-about-dialog')), findsOneWidget);
+      expect(find.text('ورژن'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test(
+      'platform facts parse dotted versions and keep unsupported OS null',
+      () {
+        final windows = deviceOsFromFacts(
+          os: SupportedOs.windows,
+          rawVersion: 'Windows 10 Pro 10.0.19045',
+          is64Bit: true,
+        );
+        expect(windows.os, SupportedOs.windows);
+        expect(windows.version, const OsVersion(10, 0, 19045));
+        expect(windows.is64Bit, isTrue);
+
+        final macOS = deviceOsFromFacts(
+          os: SupportedOs.macOS,
+          rawVersion: 'Version 12.6 (Build 21G115)',
+          is64Bit: true,
+        );
+        expect(macOS.version, const OsVersion(12, 6, 0));
+
+        final android = deviceOsFromFacts(
+          os: SupportedOs.android,
+          rawVersion: '7.1',
+          is64Bit: false,
+        );
+        expect(android.version, const OsVersion(7, 1, 0));
+        expect(android.is64Bit, isFalse);
+
+        final unknown = deviceOsFromFacts(
+          os: null,
+          rawVersion: '6.8.0',
+          is64Bit: true,
+        );
+        expect(unknown.os, isNull);
+
+        final unparseable = deviceOsFromFacts(
+          os: SupportedOs.iOS,
+          rawVersion: 'unknown',
+          is64Bit: true,
+        );
+        expect(unparseable.version, const OsVersion(0));
+      },
+    );
   });
 }
