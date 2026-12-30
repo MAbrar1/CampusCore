@@ -37,8 +37,8 @@ CREATE POLICY owner_only ON private_vault.vault_devices
   WITH CHECK (owner_user_id = NULLIF(current_setting('app.user_id', true), '')::uuid);
 
 REVOKE ALL ON private_vault.vault_recovery, private_vault.vault_devices FROM PUBLIC;
-GRANT SELECT, INSERT, UPDATE ON private_vault.vault_recovery TO cc_api_runtime;
-GRANT SELECT, INSERT, UPDATE ON private_vault.vault_devices TO cc_api_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON private_vault.vault_recovery TO cc_api_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON private_vault.vault_devices TO cc_api_runtime;
 
 -- Earlier FAM-24 builds stored the recovery envelope as a normal vault record
 -- with a fixed operation id. Remove that legacy row so rotated recovery codes
