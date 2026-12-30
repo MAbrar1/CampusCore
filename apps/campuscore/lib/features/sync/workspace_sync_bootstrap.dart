@@ -26,6 +26,8 @@ import '../customisation_studio/workspace_setup_readiness_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
+import '../../platform/crash_report_consent.dart';
+import '../../platform/crash_report_log.dart';
 import '../../platform/settings_profile_store.dart';
 import '../../setup/device_enrolment.dart';
 import '../../shell/session_identity.dart';
@@ -94,6 +96,8 @@ class WorkspaceServices {
     required this.enrolment,
     required this.identity,
     required this.settingsProfileStore,
+    required this.crashReportConsentStore,
+    required this.crashLog,
     this.actorId,
     this.roles = const <TenantRole>{},
     this.branchId = '',
@@ -150,6 +154,12 @@ class WorkspaceServices {
 
   /// The local settings profile in `workspace_meta`.
   final SettingsProfileStore settingsProfileStore;
+
+  /// Opt-in crash-report consent in `workspace_meta`, scoped to actor and device.
+  final CrashReportConsentStore crashReportConsentStore;
+
+  /// Local diagnostic crash log in the workspace logs folder.
+  final CrashLog crashLog;
 
   /// The signed-in user id this workspace opened for.
   final String? actorId;
@@ -453,6 +463,9 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     execute: database.execute,
     select: database.select,
   );
+  final crashLog = CrashLog(
+    File('${paths.logsDir.path}${Platform.pathSeparator}crash_log.jsonl'),
+  );
   final enrolmentStore = DeviceEnrolmentStore(
     execute: database.execute,
     select: database.select,
@@ -473,6 +486,13 @@ Future<WorkspaceServices> openWorkspaceServices() async {
       enrolment: enrolment,
       identity: tenantIdentity,
       settingsProfileStore: settingsProfileStore,
+      crashReportConsentStore: CrashReportConsentStore(
+        execute: database.execute,
+        select: database.select,
+        actorScope: actorId,
+        deviceScope: 'unenrolled',
+      ),
+      crashLog: crashLog,
       actorId: actorId,
       roles: roles,
       parentRepository: _buildParentRepository(database, apiBaseSetting),
@@ -483,6 +503,12 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   final branchId = branchSetting.trim().isEmpty
       ? device.branchId
       : branchSetting.trim();
+  final crashReportConsentStore = CrashReportConsentStore(
+    execute: database.execute,
+    select: database.select,
+    actorScope: actorId,
+    deviceScope: device.deviceId,
+  );
   final context = OutboxWriteContext(
     tenantId: device.tenantId,
     branchId: branchId.isEmpty ? device.tenantId : branchId,
@@ -907,6 +933,8 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     enrolment: enrolment,
     identity: tenantIdentity,
     settingsProfileStore: settingsProfileStore,
+    crashReportConsentStore: crashReportConsentStore,
+    crashLog: crashLog,
     actorId: actorId,
     roles: roles,
     branchId: context.branchId,

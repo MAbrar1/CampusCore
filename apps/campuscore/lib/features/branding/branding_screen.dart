@@ -1,6 +1,7 @@
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/crash_report_panel.dart';
 import '../../platform/settings_profile.dart';
 import '../../platform/settings_profile_panel.dart';
 import 'branding_contrast.dart';
@@ -546,6 +547,8 @@ class _BrandingScreenState extends State<BrandingScreen> {
             },
           ),
         ),
+        const SizedBox(height: CampusCoreSpacing.x4),
+        const CrashReportPanel(key: Key('crash-report-panel')),
       ],
     );
   }

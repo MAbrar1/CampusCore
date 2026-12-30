@@ -1,0 +1,225 @@
+import 'package:campuscore_app/features/branding/branding_repository.dart';
+import 'package:campuscore_app/features/branding/branding_screen.dart';
+import 'package:campuscore_app/platform/crash_report_consent.dart';
+import 'package:campuscore_app/platform/crash_report_log.dart';
+import 'package:campuscore_app/platform/crash_report_panel.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeMeta {
+  final Map<String, String> rows = <String, String>{};
+  final List<String> executed = <String>[];
+
+  void execute(String sql, [List<Object?> parameters = const <Object?>[]]) {
+    executed.add(sql);
+    final key = parameters[0] as String;
+    rows[key] = parameters[1] as String;
+  }
+
+  List<Map<String, Object?>> select(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]) {
+    final key = parameters.first as String;
+    final value = rows[key];
+    if (value == null) return const <Map<String, Object?>>[];
+    return <Map<String, Object?>>[
+      <String, Object?>{'key': key, 'value': value},
+    ];
+  }
+}
+
+CrashReportConsentStore _store(_FakeMeta meta) => CrashReportConsentStore(
+  execute: meta.execute,
+  select: meta.select,
+  actorScope: 'actor-1',
+  deviceScope: 'device-1',
+  clock: () => DateTime.utc(2026, 12, 30, 10),
+);
+
+Future<void> _pumpPanel(
+  WidgetTester tester, {
+  CrashReportConsentStore? store,
+  CrashLogReader? local,
+  CrashLogReader? sent,
+}) async {
+  tester.view.physicalSize = const Size(1000, 2600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: CrashReportPanel(
+            consentStore: store,
+            readLocalLog: local,
+            readSentLog: sent,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('prompt records allow in workspace_meta', (tester) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => const <CrashLogEntry>[],
+      sent: () async => const <CrashLogEntry>[],
+    );
+
+    expect(find.byKey(const Key('crash-consent-prompt')), findsOneWidget);
+    expect(find.byKey(const Key('crash-consent-allow')), findsOneWidget);
+    expect(find.byKey(const Key('crash-consent-deny')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('crash-consent-allow')));
+    await tester.pumpAndSettle();
+
+    expect(meta.executed, hasLength(1));
+    expect(meta.executed.single, contains('workspace_meta'));
+    expect(store.read(), CrashConsentState.granted);
+    expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
+    expect(find.byKey(const Key('crash-consent-status')), findsOneWidget);
+    expect(find.textContaining('Crash reports are allowed'), findsOneWidget);
+  });
+
+  testWidgets('deny saves off and the choice can change later', (tester) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => const <CrashLogEntry>[],
+      sent: () async => const <CrashLogEntry>[],
+    );
+
+    await tester.tap(find.byKey(const Key('crash-consent-deny')));
+    await tester.pumpAndSettle();
+    expect(store.read(), CrashConsentState.denied);
+    expect(find.textContaining('Crash reports are off'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('crash-consent-allow')));
+    await tester.pumpAndSettle();
+    expect(store.read(), CrashConsentState.granted);
+    expect(meta.executed, hasLength(2));
+  });
+
+  testWidgets('shows the local and sent crash logs', (tester) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+        stackTrace: 'at login (login.dart:1:2)',
+      ),
+      CrashLogEntry(
+        kind: CrashLogKind.sendFailed,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+        reason: 'transport_failed',
+      ),
+    ];
+    const sent = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.sent,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+      ),
+    ];
+
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => local,
+      sent: () async => sent,
+    );
+
+    expect(find.byKey(const Key('crash-log-local-0')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-local-1')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-sent-0')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-sent-1')), findsNothing);
+    expect(find.textContaining('crash · build 9.0.0+1'), findsOneWidget);
+    expect(find.textContaining('sendFailed · build 9.0.0+1'), findsOneWidget);
+    expect(find.textContaining('sent · build 9.0.0+1'), findsOneWidget);
+    expect(find.textContaining('Reason: transport_failed'), findsOneWidget);
+    expect(find.textContaining('Type: StateError'), findsNWidgets(3));
+  });
+
+  testWidgets('refresh reloads the local log', (tester) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    final local = <CrashLogEntry>[
+      const CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+      ),
+    ];
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => List<CrashLogEntry>.of(local),
+      sent: () async => const <CrashLogEntry>[],
+    );
+    expect(find.byKey(const Key('crash-log-local-0')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-local-1')), findsNothing);
+
+    local.add(
+      const CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'FormatException',
+      ),
+    );
+    await tester.tap(find.byKey(const Key('crash-log-refresh')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-log-local-1')), findsOneWidget);
+    expect(find.textContaining('Type: FormatException'), findsOneWidget);
+  });
+
+  testWidgets('Settings route embeds the crash panel with the scope store', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    tester.view.physicalSize = const Size(1200, 3400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      CrashReportScope(
+        consentStore: store,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: BrandingScreen(repository: UnavailableBrandingRepository()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-report-panel')), findsOneWidget);
+    expect(find.byKey(const Key('crash-report-card')), findsOneWidget);
+    expect(find.byKey(const Key('crash-consent-prompt')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-local-empty')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-sent-empty')), findsOneWidget);
+  });
+
+  testWidgets('shows an honest state without a workspace store', (
+    tester,
+  ) async {
+    await _pumpPanel(tester);
+
+    expect(find.byKey(const Key('crash-consent-unavailable')), findsOneWidget);
+    expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
+    expect(find.byKey(const Key('crash-log-local-empty')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-sent-empty')), findsOneWidget);
+  });
+}

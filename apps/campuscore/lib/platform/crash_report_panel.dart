@@ -1,0 +1,316 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'crash_report_consent.dart';
+import 'crash_report_log.dart';
+
+/// Supplies the workspace-backed crash-report consent store and log.
+class CrashReportScope extends InheritedWidget {
+  const CrashReportScope({
+    super.key,
+    this.consentStore,
+    this.log,
+    required super.child,
+  });
+
+  final CrashReportConsentStore? consentStore;
+  final CrashLog? log;
+
+  static CrashReportScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CrashReportScope>();
+
+  @override
+  bool updateShouldNotify(CrashReportScope oldWidget) =>
+      consentStore != oldWidget.consentStore || log != oldWidget.log;
+}
+
+typedef CrashLogReader = Future<List<CrashLogEntry>> Function();
+
+/// Settings panel for AP-05: ask for crash-report consent and show the local
+/// and sent logs.
+///
+/// The prompt is shown while the stored choice is undecided. Allow and Deny
+/// save the choice through [CrashReportConsentStore] in `workspace_meta`. No
+/// report is sent from this panel and no HTTP transport is wired.
+class CrashReportPanel extends StatefulWidget {
+  const CrashReportPanel({
+    super.key,
+    this.consentStore,
+    this.log,
+    this.readLocalLog,
+    this.readSentLog,
+  });
+
+  final CrashReportConsentStore? consentStore;
+  final CrashLog? log;
+  final CrashLogReader? readLocalLog;
+  final CrashLogReader? readSentLog;
+
+  @override
+  State<CrashReportPanel> createState() => _CrashReportPanelState();
+}
+
+class _CrashReportPanelState extends State<CrashReportPanel> {
+  CrashReportConsentStore? _consentStore;
+  CrashLog? _log;
+  bool _resolved = false;
+  CrashConsentState? _state;
+  List<CrashLogEntry>? _local;
+  List<CrashLogEntry>? _sent;
+  String? _error;
+  bool _loadingLogs = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_resolved) return;
+    _resolved = true;
+    final scope = CrashReportScope.maybeOf(context);
+    _consentStore = widget.consentStore ?? scope?.consentStore;
+    _log = widget.log ?? scope?.log;
+    _readConsent();
+    unawaited(_loadLogs());
+  }
+
+  void _readConsent() {
+    final store = _consentStore;
+    if (store == null) return;
+    try {
+      _state = store.read();
+    } catch (_) {
+      _error = 'Could not read the crash-report choice.';
+    }
+  }
+
+  Future<List<CrashLogEntry>> _readLocalEntries() async {
+    final reader = widget.readLocalLog;
+    if (reader != null) return reader();
+    final log = _log;
+    if (log == null) return const <CrashLogEntry>[];
+    return log.read();
+  }
+
+  Future<List<CrashLogEntry>> _readSentEntries() async {
+    final reader = widget.readSentLog;
+    if (reader != null) return reader();
+    final log = _log;
+    if (log == null) return const <CrashLogEntry>[];
+    return log.readSent();
+  }
+
+  Future<void> _loadLogs({bool markLoading = false}) async {
+    if (markLoading) {
+      setState(() {
+        _loadingLogs = true;
+      });
+    }
+    try {
+      final local = await _readLocalEntries();
+      final sent = await _readSentEntries();
+      if (!mounted) return;
+      setState(() {
+        _local = local;
+        _sent = sent;
+        _loadingLogs = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not read the crash logs.';
+        _loadingLogs = false;
+      });
+    }
+  }
+
+  Future<void> _refresh() async {
+    _readConsent();
+    await _loadLogs(markLoading: true);
+  }
+
+  void _choose(CrashConsentState next) {
+    final store = _consentStore;
+    if (store == null) return;
+    try {
+      store.record(next);
+      setState(() {
+        _state = next;
+        _error = null;
+      });
+    } catch (_) {
+      setState(() {
+        _error = 'Could not save the crash-report choice.';
+      });
+    }
+  }
+
+  Widget _logList(
+    ThemeData theme, {
+    required List<CrashLogEntry>? entries,
+    required String prefix,
+    required String emptyKey,
+    required String emptyText,
+  }) {
+    if (entries == null) {
+      return Text(
+        'Loading crash log...',
+        key: Key('$prefix-loading'),
+        style: theme.textTheme.bodySmall,
+      );
+    }
+    if (entries.isEmpty) {
+      return Text(
+        emptyText,
+        key: Key(emptyKey),
+        style: theme.textTheme.bodySmall,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < entries.length; i++)
+          Padding(
+            key: Key('$prefix-$i'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${entries[i].kind.name} · build ${entries[i].buildId}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (entries[i].errorType != null)
+                  Text(
+                    'Type: ${entries[i].errorType}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                if (entries[i].reason != null)
+                  Text(
+                    'Reason: ${entries[i].reason}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                if (entries[i].stackTrace != null)
+                  Text(
+                    entries[i].stackTrace!,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final store = _consentStore;
+    final state = _state;
+    return Card(
+      key: const Key('crash-report-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Crash reports and diagnostics',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                TextButton.icon(
+                  key: const Key('crash-log-refresh'),
+                  onPressed: _loadingLogs ? null : _refresh,
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Refresh'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (store == null || state == null)
+              Text(
+                'Crash-report settings are available after a workspace opens.',
+                key: const Key('crash-consent-unavailable'),
+                style: theme.textTheme.bodyMedium,
+              )
+            else ...[
+              if (state == CrashConsentState.undecided)
+                Text(
+                  'Crash reports are off. Choose whether CampusCore may send '
+                  'redacted crash reports to help fix problems.',
+                  key: const Key('crash-consent-prompt'),
+                  style: theme.textTheme.bodyMedium,
+                )
+              else
+                Text(
+                  state == CrashConsentState.granted
+                      ? 'Crash reports are allowed. Only redacted build, '
+                            'error type and stack text are sent.'
+                      : 'Crash reports are off. Nothing is sent.',
+                  key: const Key('crash-consent-status'),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    key: const Key('crash-consent-allow'),
+                    onPressed: state == CrashConsentState.granted
+                        ? null
+                        : () => _choose(CrashConsentState.granted),
+                    child: const Text('Allow crash reports'),
+                  ),
+                  OutlinedButton(
+                    key: const Key('crash-consent-deny'),
+                    onPressed: state == CrashConsentState.denied
+                        ? null
+                        : () => _choose(CrashConsentState.denied),
+                    child: const Text('Do not send'),
+                  ),
+                ],
+              ),
+            ],
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _error!,
+                  key: const Key('crash-report-error'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+            const Divider(height: 24),
+            Text('Local crash log', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            _logList(
+              theme,
+              entries: _local,
+              prefix: 'crash-log-local',
+              emptyKey: 'crash-log-local-empty',
+              emptyText: 'No local crash records yet.',
+            ),
+            const SizedBox(height: 12),
+            Text('Sent crash reports', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            _logList(
+              theme,
+              entries: _sent,
+              prefix: 'crash-log-sent',
+              emptyKey: 'crash-log-sent-empty',
+              emptyText: 'No crash reports have been sent.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
