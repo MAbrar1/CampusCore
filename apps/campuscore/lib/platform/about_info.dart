@@ -1,7 +1,8 @@
-import 'dart:ffi';
+import 'dart:ffi' hide Size;
 import 'dart:io';
 
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import 'os_support.dart';
@@ -21,6 +22,16 @@ const String campusCoreBuild = String.fromEnvironment(
 const String campusCoreChannel = String.fromEnvironment(
   'CAMPUSCORE_CHANNEL',
   defaultValue: 'Not set',
+);
+
+/// Optional support and privacy URLs supplied at build time.
+const String campusCoreSupportUrl = String.fromEnvironment(
+  'CAMPUSCORE_SUPPORT_URL',
+  defaultValue: '',
+);
+const String campusCorePrivacyUrl = String.fromEnvironment(
+  'CAMPUSCORE_PRIVACY_URL',
+  defaultValue: '',
 );
 
 final RegExp _dottedVersion = RegExp(r'\d+(?:\.\d+)+');
@@ -66,11 +77,21 @@ DeviceOs detectDeviceOs() {
 
 /// About and system information dialog (AP-04), with the AP-11 notice when
 /// the current device cannot run this feature.
-class CampusCoreAboutDialog extends StatelessWidget {
+///
+/// The dialog works offline. It shows the build, channel, device, workspace
+/// sync state, trial state, update status and support/privacy links, and can
+/// copy a plain system summary. The summary has no tokens, email addresses or
+/// workspace identifiers; callers pass only display strings.
+class CampusCoreAboutDialog extends StatefulWidget {
   const CampusCoreAboutDialog({
     super.key,
     required this.deviceOs,
     required this.workspaceStatus,
+    this.channel,
+    this.trialState,
+    this.updateStatus,
+    this.supportUrl,
+    this.privacyUrl,
   });
 
   final DeviceOs deviceOs;
@@ -79,17 +100,116 @@ class CampusCoreAboutDialog extends StatelessWidget {
   /// health probe is not wired yet.
   final String workspaceStatus;
 
+  /// Optional build channel override; defaults to [campusCoreChannel].
+  final String? channel;
+
+  /// Optional trial state supplied by the shell when available.
+  final String? trialState;
+
+  /// Optional update status supplied by the shell when available.
+  final String? updateStatus;
+
+  /// Optional support URL; shown as selectable text and in the copy summary.
+  final String? supportUrl;
+
+  /// Optional privacy policy URL; shown as selectable text and in the copy summary.
+  final String? privacyUrl;
+
+  @override
+  State<CampusCoreAboutDialog> createState() => _CampusCoreAboutDialogState();
+}
+
+class _CampusCoreAboutDialogState extends State<CampusCoreAboutDialog> {
+  bool _copied = false;
+  String? _copyError;
+
   bool _urdu(BuildContext context) =>
       Localizations.maybeLocaleOf(context)?.languageCode == 'ur';
 
   String _t(BuildContext context, String en, String ur) =>
       _urdu(context) ? ur : en;
 
+  String _valueOr(String? value, String fallback) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? fallback : trimmed;
+  }
+
+  String _channelValue(BuildContext context) => _valueOr(
+    widget.channel,
+    _valueOr(campusCoreChannel, _t(context, 'Not set', 'مقرر نہیں')),
+  );
+
+  String _deviceLabel(BuildContext context) {
+    final os = widget.deviceOs.os;
+    if (os == null) return _t(context, 'Not detected', 'شناخت نہیں ہوئی');
+    final name = switch (os) {
+      SupportedOs.windows => 'Windows',
+      SupportedOs.macOS => 'macOS',
+      SupportedOs.android => 'Android',
+      SupportedOs.iOS => 'iOS',
+    };
+    final bits = widget.deviceOs.is64Bit ? '64-bit' : '32-bit';
+    final version =
+        '${widget.deviceOs.version.major}.${widget.deviceOs.version.minor}.${widget.deviceOs.version.patch}';
+    return '$name $version · $bits';
+  }
+
+  String _summary(BuildContext context) {
+    final trial = _valueOr(
+      widget.trialState,
+      _t(context, 'Not available', 'دستیاب نہیں'),
+    );
+    final update = _valueOr(
+      widget.updateStatus,
+      _t(context, 'Not checked', 'جانچا نہیں گیا'),
+    );
+    final support = _valueOr(
+      widget.supportUrl,
+      _valueOr(campusCoreSupportUrl, _t(context, 'Not set', 'مقرر نہیں')),
+    );
+    final privacy = _valueOr(
+      widget.privacyUrl,
+      _valueOr(campusCorePrivacyUrl, _t(context, 'Not set', 'مقرر نہیں')),
+    );
+    return [
+      'CampusCore',
+      '${_t(context, 'Version', 'ورژن')}: $campusCoreVersion ($campusCoreBuild)',
+      '${_t(context, 'Channel', 'چینل')}: ${_channelValue(context)}',
+      '${_t(context, 'Device', 'ڈیوائس')}: ${_deviceLabel(context)}',
+      '${_t(context, 'Workspace sync', 'ورک اسپیس ہم آہنگی')}: ${widget.workspaceStatus}',
+      '${_t(context, 'Trial state', 'ٹرائل کی حالت')}: $trial',
+      '${_t(context, 'Update status', 'اپ ڈیٹ کی حالت')}: $update',
+      '${_t(context, 'Support link', 'سپورٹ لنک')}: $support',
+      '${_t(context, 'Privacy policy', 'پرائیویسی پالیسی')}: $privacy',
+    ].join('\n');
+  }
+
+  Future<void> _copySummary() async {
+    try {
+      await Clipboard.setData(ClipboardData(text: _summary(context)));
+      if (!mounted) return;
+      setState(() {
+        _copied = true;
+        _copyError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _copied = false;
+        _copyError = _t(
+          context,
+          'Could not copy the system summary.',
+          'سسٹم خلاصہ کاپی نہیں ہو سکا۔',
+        );
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final urdu = _urdu(context);
     final limit = const OsSupportPolicy().check(
-      deviceOs,
+      widget.deviceOs,
       PlatformFeature.about,
     );
     if (limit != null) {
@@ -114,6 +234,7 @@ class CampusCoreAboutDialog extends StatelessWidget {
         actions: [
           TextButton(
             key: const Key('cc-about-close'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => Navigator.of(context).pop(),
             child: Text(_t(context, 'Close', 'بند کریں')),
           ),
@@ -121,6 +242,25 @@ class CampusCoreAboutDialog extends StatelessWidget {
       );
     }
 
+    final trial = _valueOr(
+      widget.trialState,
+      _t(context, 'Not available', 'دستیاب نہیں'),
+    );
+    final update = _valueOr(
+      widget.updateStatus,
+      _t(context, 'Not checked', 'جانچا نہیں گیا'),
+    );
+    final support = _valueOr(
+      widget.supportUrl,
+      _valueOr(campusCoreSupportUrl, _t(context, 'Not set', 'مقرر نہیں')),
+    );
+    final privacy = _valueOr(
+      widget.privacyUrl,
+      _valueOr(campusCorePrivacyUrl, _t(context, 'Not set', 'مقرر نہیں')),
+    );
+    final supportSet = support != _t(context, 'Not set', 'مقرر نہیں');
+    final privacySet = privacy != _t(context, 'Not set', 'مقرر نہیں');
+    final theme = Theme.of(context);
     return AlertDialog(
       key: const Key('cc-about-dialog'),
       title: Text(_t(context, 'About CampusCore', 'CampusCore کے بارے میں')),
@@ -136,7 +276,7 @@ class CampusCoreAboutDialog extends StatelessWidget {
             ),
             _InfoRow(
               label: _t(context, 'Channel', 'چینل'),
-              value: campusCoreChannel,
+              value: _channelValue(context),
               valueKey: const Key('cc-about-channel'),
             ),
             _InfoRow(
@@ -146,46 +286,100 @@ class CampusCoreAboutDialog extends StatelessWidget {
             ),
             _InfoRow(
               label: _t(context, 'Workspace sync', 'ورک اسپیس ہم آہنگی'),
-              value: workspaceStatus,
+              value: widget.workspaceStatus,
               valueKey: const Key('cc-about-workspace'),
             ),
             _InfoRow(
               label: _t(context, 'Trial state', 'ٹرائل کی حالت'),
-              value: _t(context, 'Not available', 'دستیاب نہیں'),
+              value: trial,
               valueKey: const Key('cc-about-trial'),
             ),
             _InfoRow(
               label: _t(context, 'Update status', 'اپ ڈیٹ کی حالت'),
-              value: _t(context, 'Not checked', 'جانچا نہیں گیا'),
+              value: update,
               valueKey: const Key('cc-about-update'),
             ),
             _InfoRow(
-              label: _t(
-                context,
-                'Support and privacy links',
-                'سپورٹ اور پرائیویسی لنکس',
-              ),
-              value: _t(context, 'Not set', 'مقرر نہیں'),
-              valueKey: const Key('cc-about-links'),
+              label: _t(context, 'Support link', 'سپورٹ لنک'),
+              value: support,
+              valueKey: const Key('cc-about-support'),
+              selectable: supportSet,
+            ),
+            _InfoRow(
+              label: _t(context, 'Privacy policy', 'پرائیویسی پالیسی'),
+              value: privacy,
+              valueKey: const Key('cc-about-privacy'),
+              selectable: privacySet,
             ),
             const SizedBox(height: CampusCoreSpacing.x4),
-            OutlinedButton(
-              key: const Key('cc-about-licences'),
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'CampusCore',
-                applicationVersion: '$campusCoreVersion+$campusCoreBuild',
-              ),
-              child: Text(
-                _t(context, 'Open-source licences', 'اوپن سورس لائسنس'),
-              ),
+            Wrap(
+              spacing: CampusCoreSpacing.x2,
+              runSpacing: CampusCoreSpacing.x2,
+              children: [
+                OutlinedButton(
+                  key: const Key('cc-about-licences'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => showLicensePage(
+                    context: context,
+                    applicationName: 'CampusCore',
+                    applicationVersion: '$campusCoreVersion+$campusCoreBuild',
+                  ),
+                  child: Text(
+                    _t(context, 'Open-source licences', 'اوپن سورس لائسنس'),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('cc-about-copy'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: _copySummary,
+                  icon: const Icon(Icons.copy_outlined, size: 18),
+                  label: Text(
+                    _t(context, 'Copy system summary', 'سسٹم خلاصہ کاپی کریں'),
+                  ),
+                ),
+              ],
             ),
+            if (_copied)
+              Padding(
+                padding: const EdgeInsets.only(top: CampusCoreSpacing.x2),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _t(
+                      context,
+                      'System summary copied.',
+                      'سسٹم خلاصہ کاپی ہو گیا۔',
+                    ),
+                    key: const Key('cc-about-copied'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ),
+            if (_copyError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: CampusCoreSpacing.x2),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _copyError!,
+                    key: const Key('cc-about-copy-error'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
       actions: [
         TextButton(
           key: const Key('cc-about-close'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () => Navigator.of(context).pop(),
           child: Text(_t(context, 'Close', 'بند کریں')),
         ),
@@ -213,21 +407,6 @@ class CampusCoreAboutDialog extends StatelessWidget {
             : 'This device does not have the hardware this feature needs.',
     };
   }
-
-  String _deviceLabel(BuildContext context) {
-    final os = deviceOs.os;
-    if (os == null) return _t(context, 'Not detected', 'شناخت نہیں ہوئی');
-    final name = switch (os) {
-      SupportedOs.windows => 'Windows',
-      SupportedOs.macOS => 'macOS',
-      SupportedOs.android => 'Android',
-      SupportedOs.iOS => 'iOS',
-    };
-    final bits = deviceOs.is64Bit ? '64-bit' : '32-bit';
-    final version =
-        '${deviceOs.version.major}.${deviceOs.version.minor}.${deviceOs.version.patch}';
-    return '$name $version · $bits';
-  }
 }
 
 class _InfoRow extends StatelessWidget {
@@ -235,11 +414,13 @@ class _InfoRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.valueKey,
+    this.selectable = false,
   });
 
   final String label;
   final String value;
   final Key valueKey;
+  final bool selectable;
 
   @override
   Widget build(BuildContext context) {
@@ -255,11 +436,13 @@ class _InfoRow extends StatelessWidget {
           ),
           const SizedBox(width: CampusCoreSpacing.x3),
           Expanded(
-            child: Text(
-              value,
-              key: valueKey,
-              style: theme.textTheme.bodyMedium,
-            ),
+            child: selectable
+                ? SelectableText(
+                    value,
+                    key: valueKey,
+                    style: theme.textTheme.bodyMedium,
+                  )
+                : Text(value, key: valueKey, style: theme.textTheme.bodyMedium),
           ),
         ],
       ),

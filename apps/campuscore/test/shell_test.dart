@@ -25,6 +25,7 @@ import 'package:campuscore_app/shell/shell_scaffold.dart';
 import 'package:campuscore_app/shell/sync_status.dart';
 import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -1265,7 +1266,7 @@ void main() {
       expect(find.byKey(const Key('cc-about-dialog')), findsOneWidget);
       expect(find.byKey(const Key('unsupported_feature_notice')), findsNothing);
       expect(find.text('9.0.0 (build 1)'), findsOneWidget);
-      expect(find.text('Not set'), findsNWidgets(2));
+      expect(find.text('Not set'), findsNWidgets(3));
       expect(find.text('Windows 10.0.19045 · 64-bit'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('cc-about-workspace'))).data,
@@ -1358,6 +1359,72 @@ void main() {
       expect(find.textContaining('64-bit'), findsOneWidget);
       expect(find.textContaining('32-bit platform'), findsOneWidget);
     });
+
+    testWidgets(
+      'shows supplied trial, update and link facts and copies a safe summary',
+      (tester) async {
+        final calls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              calls.add(call);
+              return null;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: CampusCoreAboutDialog(
+                deviceOs: const DeviceOs(
+                  os: SupportedOs.windows,
+                  version: OsVersion(10, 0, 19045),
+                ),
+                workspaceStatus: 'Synced',
+                channel: 'beta',
+                trialState: 'Active · 12 days left',
+                updateStatus: 'Up to date (9.0.0)',
+                supportUrl: 'https://support.example/help',
+                privacyUrl: 'https://support.example/privacy',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('beta'), findsOneWidget);
+        expect(find.byKey(const Key('cc-about-trial')), findsOneWidget);
+        expect(find.text('Active · 12 days left'), findsOneWidget);
+        expect(find.text('Up to date (9.0.0)'), findsOneWidget);
+        expect(find.text('https://support.example/help'), findsOneWidget);
+        expect(find.text('https://support.example/privacy'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('cc-about-copy')));
+        await tester.pumpAndSettle();
+
+        final copy = calls.firstWhere(
+          (call) => call.method == 'Clipboard.setData',
+        );
+        final text =
+            (copy.arguments as Map<Object?, Object?>)['text'] as String;
+        expect(text, contains('CampusCore'));
+        expect(text, contains('9.0.0 (1)'));
+        expect(text, contains('Channel: beta'));
+        expect(text, contains('Workspace sync: Synced'));
+        expect(text, contains('Trial state: Active · 12 days left'));
+        expect(text, contains('Support link: https://support.example/help'));
+        expect(
+          text,
+          contains('Privacy policy: https://support.example/privacy'),
+        );
+        expect(text, isNot(contains('token')));
+        expect(find.byKey(const Key('cc-about-copied')), findsOneWidget);
+        expect(find.text('System summary copied.'), findsOneWidget);
+      },
+    );
 
     testWidgets('Urdu locale shows the About entry and dialog', (tester) async {
       await _pumpShellInfo(
