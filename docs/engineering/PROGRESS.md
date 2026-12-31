@@ -2705,3 +2705,31 @@ S4 stays within its 5-file limit: 4 new files plus this log. No commit or push f
 * `docs/engineering/SETTINGS_PROFILE.md`: updated status, picker, preference application, limits and verification.
 * Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the five Dart files; `flutter analyze lib/platform lib/app.dart lib/main.dart lib/features/branding test/platform` clean; `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart test/branding/branding_screen_test.dart test/localization_test.dart` **41 pass**. Not run locally: full Flutter suite, CI, real window review or a real folder browse on a desktop.
 * Limits and stop points: the picker is in-app, not native; only `themeMode` and `locale` apply to the running app (`lowDataMode`, shortcuts and layouts are stored/exported only); no l10n ARB or native plugin. `AP-06` stays `todo`. S4 apply/picker slice is committed as `754a6bd`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: HTTP crash transport (4 files)
+
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: added `HttpCrashReportTransport` with the `campuscore.crash-report` version 1 body, 16 KiB cap, optional bearer header, timeout, and no response-body logging. Added `buildCrashReportTransport` which returns null for a blank or non-http(s) endpoint.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: added a non-null `crashReportService` to `WorkspaceServices`. It reads `CAMPUSCORE_CRASH_ENDPOINT` and `CAMPUSCORE_CRASH_REPORTS_ALLOWED` (default `true`), uses the About build id, passes the device token only for an enrolled workspace, and installs no transport when the endpoint is absent or invalid.
+* `apps/campuscore/lib/main.dart`: installs `opened.crashReportService` in the global handler instead of building a transport-less service there.
+* `apps/campuscore/test/platform/crash_report_transport_test.dart`: **5 tests** cover POST body and header, endpoint validation, missing token, server error without response text, and consent/policy gating.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; `flutter analyze lib/platform lib/main.dart lib/features/sync/workspace_sync_bootstrap.dart test/platform` clean; crash suite **29 pass** at this commit.
+* Limits and stop points: no server upload endpoint or server-side redaction exists in the repository; no school policy fetch (build flag only). `AP-05` stays `todo`. Committed as `7225752`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: crash log rotation, serialization and clear (4 files)
+
+* `apps/campuscore/lib/platform/crash_report_log.dart`: `CrashLog` now serializes file actions, rotates the current file to `<file>.1` before an append would pass 512 KiB (`maxCrashLogBytes`), and adds `clear()` to delete both files.
+* `apps/campuscore/lib/platform/crash_report_panel.dart`: added a **Clear log** action using the real log or an injected `clearLog` callback, and clear old errors on successful consent read, log reload and clear.
+* `apps/campuscore/test/platform/crash_report_log_test.dart`: **3 tests** cover concurrent appends, rotation at the cap and clear of both files.
+* `apps/campuscore/test/platform/crash_report_panel_test.dart`: **8 tests** now, adding the clear action and refresh clearing an old read error.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; `flutter analyze lib/platform test/platform` clean; crash suite **34 pass** (3 log, 8 panel, 10 core, 8 handler/startup prompt, 5 transport). Not run locally: full Flutter suite, CI, real window review or a real SQLCipher workspace open.
+* Limits and stop points: one rotated file only; Settings still reads the whole current log; async crash write and upload can lose the last record on immediate process exit; no server endpoint or policy fetch. `AP-05` stays `todo`. Committed as `e6e255b`.
+
+## 2026-12-31 · FAM-25 S4 follow-up: native file picker and export baseline (5 files)
+
+* `apps/campuscore/pubspec.yaml` / `pubspec.lock`: added `file_selector: ^1.1.0` (platform implementations resolved for Android, iOS, Linux, macOS, Web and Windows).
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: added `readOr(fallback)` so a workspace with no saved profile uses the current profile; `previewImport` accepts an optional `current` baseline.
+* `apps/campuscore/lib/platform/settings_profile_panel.dart`: **Browse** now opens the platform file dialog (`openFile` with a `.json` filter). Cancel leaves the path unchanged; a platform error falls back to the in-app folder browser. The panel uses `readOr(widget.initialProfile)` and passes the shown profile as the preview baseline. Native picker is injectable with `pickFile`.
+* `apps/campuscore/test/platform/settings_profile_apply_test.dart`: **11 tests** now, adding fresh-workspace export and preview baseline, native picker result, cancel and fallback.
+* `docs/engineering/SETTINGS_PROFILE.md`: updated status, picker behavior, export baseline, limits and verification.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the three Dart files; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart` **36 pass** (11 apply/picker, 8 panel, 17 codec). Not run locally: full Flutter suite, CI, real window review or a real native dialog on a desktop target.
+* Limits and stop points: platform dialog depends on `file_selector` plugin; in-app browser is fallback; still only `themeMode` and `locale` apply (`lowDataMode`, shortcuts and layouts stored/exported only); no l10n ARB. `AP-06` stays `todo`. Committed as `1e6e828`.

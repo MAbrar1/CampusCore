@@ -1,6 +1,6 @@
 # Settings profile import and export (AP-06, slice S4)
 
-Status (2026-12-31): the platform format, file helpers, workspace store, preview flow, Settings panel, in-app file picker and theme/locale application exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`) and receives the workspace-backed store when a workspace is open. **AP-06 stays `todo`** because the picker is in-app rather than native, and shortcut, layout and low-data preferences are stored but not applied to the running app yet.
+Status (2026-12-31): the platform format, file helpers, workspace store, preview flow, Settings panel, native file picker with in-app fallback and theme/locale application exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`) and receives the workspace-backed store when a workspace is open. **AP-06 stays `todo`** because shortcut, layout and low-data preferences are stored but not applied to the running app yet.
 
 ## Format (version 1)
 
@@ -62,17 +62,17 @@ Export uses `encodeSettingsProfile` and `writeSettingsProfileFile(file, profile)
 `SettingsProfilePanel` is embedded at the bottom of `BrandingScreen` on the `/settings` route. It provides:
 
 - a file path field, prefilled with `campuscore-settings-profile.json` in the user home folder or system temp folder when no home is set;
-- **Browse**, which opens an in-app folder browser for `.json` files with Up and Cancel, and writes the chosen path into the field;
+- **Browse**, which opens the platform file dialog for `.json` files and writes the chosen path into the field; the in-app folder browser is the fallback when the platform dialog fails;
 - **Export**, which writes the current profile with `writeSettingsProfileFile`;
 - **Preview import**, which reads the file and shows each `section.key: before -> after (kind)` change without saving;
 - **Confirm import** and **Cancel**; only confirm saves. A file with no changes shows a message and no confirm button;
 - safe errors that never echo imported values.
 
-`BrandingScreen` passes a profile built from the current screen locale (`en` or `ur`) and theme brightness (`light` or `dark`). `main.dart` wraps `CampusCoreApp` in `SettingsProfileStoreScope`; `openWorkspaceServices` creates the `SettingsProfileStore` over `workspace_meta`. `SettingsProfilePanel` uses an explicit `store` first, then the scope store, so confirmed imports are saved in `workspace_meta` when a workspace is open. Tests inject fake file callbacks and a fake workspace store; production uses the real file helpers.
+`BrandingScreen` passes a profile built from the current screen locale (`en` or `ur`) and theme brightness (`light` or `dark`). `main.dart` wraps `CampusCoreApp` in `SettingsProfileStoreScope`; `openWorkspaceServices` creates the `SettingsProfileStore` over `workspace_meta`. `SettingsProfilePanel` uses an explicit `store` first, then the scope store, so confirmed imports are saved in `workspace_meta` when a workspace is open. When `workspace_meta` has no saved profile, the panel uses `initialProfile` as the export and preview baseline (`SettingsProfileStore.readOr`), so a fresh workspace exports its current locale and theme instead of an empty profile. `previewImport(raw, current: ...)` compares against the profile shown in the panel. Tests inject fake file callbacks, a fake picker and a fake workspace store; production uses the real file helpers and platform dialog.
 
-## In-app file picker
+## Native file picker and in-app fallback
 
-The **Browse** button opens an in-app folder browser. It starts in the folder of the current path field, lists subfolders and `.json` files (hidden entries skipped), supports **Up** and **Cancel**, and puts the selected file path into the path field. Listing errors show "Could not open this folder." The lister is injectable for widget tests; production uses `Directory.list` from `dart:io`. Export still uses the path field and the file helper; there is no native save dialog.
+The **Browse** button first calls the platform file dialog through `file_selector` (`openFile` with a `.json` filter). A cancelled dialog leaves the path unchanged. If the platform dialog throws (for example, the plugin is unavailable), the panel opens the in-app folder browser. It starts in the folder of the current path field, lists subfolders and `.json` files (hidden entries skipped), supports **Up** and **Cancel**, and puts the selected file path into the path field. Listing errors show "Could not open this folder." The native picker and the lister are injectable for widget tests; production uses `file_selector` and `Directory.list` from `dart:io`. Export still uses the path field and the file helper; there is no native save dialog.
 
 ## Applying preferences to the running app
 
@@ -80,13 +80,13 @@ The **Browse** button opens an in-app folder browser. It starts in the folder of
 
 ## Current limits and stop points
 
-- The picker is in-app, not a native file dialog. The path field still accepts a typed or pasted path.
+- The native dialog depends on the `file_selector` platform plugin. When it fails, the in-app browser is the fallback. The path field still accepts a typed or pasted path.
 - `BrandingScreen` itself does not hold a `SettingsProfileStore`; the store comes from `SettingsProfileStoreScope`.
 - Only `themeMode` and `locale` preferences are applied to the running app. `lowDataMode`, shortcuts and layout values are stored and exported but not applied to shell behaviour yet.
 - No l10n ARB entries; the panel and picker use English labels like the rest of `BrandingScreen`.
-- No native plugin, platform channel, CI or real window review was added.
-- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, picker browse/up/select, and picker listing error.
-- Stop before a native file picker or applying the remaining preferences. `AP-06` stays `todo` until those gaps are closed and verified.
+- No CI, real window review or native dialog run on a desktop target was done locally.
+- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, fresh-workspace export and preview baseline, native picker result, cancel and fallback, in-app picker browse/up/select, and picker listing error.
+- Stop before applying the remaining preferences. `AP-06` stays `todo` until those gaps are closed and verified.
 
 ## Verification
 
@@ -98,4 +98,4 @@ flutter test test/platform/settings_profile_panel_test.dart
 flutter test test/platform/settings_profile_apply_test.dart
 ```
 
-Verified on 2026-12-31 (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart test/branding/branding_screen_test.dart test/localization_test.dart` **41 pass** (7 apply/picker, 8 panel, 17 codec, 4 branding, 5 localization); `flutter analyze lib/platform lib/app.dart lib/main.dart lib/features/branding test/platform` clean. Not run locally: full Flutter suite, CI, real window review, or a real folder browse on Windows.
+Verified on 2026-12-31 (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart` **36 pass** (11 apply/picker, 8 panel, 17 codec); `flutter analyze lib/platform test/platform` clean. Earlier combined branding and localization run passed 41 tests. Not run locally: full Flutter suite, CI, real window review, or a real native dialog on Windows.
