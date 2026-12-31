@@ -3,6 +3,7 @@ package fees
 import (
 	"errors"
 	"math"
+	"strconv"
 	"testing"
 	"time"
 
@@ -295,6 +296,31 @@ func TestLateFeeRuleAppliesAfterGraceToOverdueVoucher(t *testing.T) {
 	disabled, err := Generate(in)
 	if err != nil || disabled.Vouchers[0].Total.Minor != 620000 || len(disabled.Vouchers[0].Lines) != 2 {
 		t.Fatalf("disabled rule = %+v err=%v", disabled.Vouchers, err)
+	}
+}
+
+func BenchmarkAllocateFees(b *testing.B) {
+	period, err := NewPeriod(2026, time.April)
+	if err != nil {
+		b.Fatal(err)
+	}
+	plan := basePlan()
+	plan.Concessions = []Concession{{Kind: KindStaffChild, Percent: 10}}
+	plan.Siblings = SiblingRule{SecondPercent: 10, ThirdPercent: 15}
+	students := make([]Student, 100)
+	for i := range students {
+		students[i] = Student{
+			ID: "student-" + strconv.Itoa(i), Class: "Grade 5",
+			SiblingIndex: i%3 + 1, Concessions: []string{KindStaffChild},
+		}
+	}
+	in := RunInput{Plan: plan, Period: period, Students: students}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := Generate(in); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 

@@ -2,6 +2,11 @@ import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../platform/about/about_dialog.dart';
+import '../platform/about/about_repository.dart';
+import '../platform/notification_preference_screen.dart';
+import '../platform/notification_preferences.dart';
+import '../platform/permission_rationale.dart';
 import 'sync_status.dart';
 
 /// A navigation destination in the desktop shell.
@@ -31,12 +36,20 @@ class CampusCoreShell extends StatelessWidget {
     required this.selectedPath,
     required this.onSelect,
     required this.child,
+    this.aboutRepository,
+    this.aboutLinkLauncher,
+    this.notificationPreferences,
+    this.permissionRationale,
   });
 
   final List<ShellDestination> destinations;
   final String selectedPath;
   final ValueChanged<String> onSelect;
   final Widget child;
+  final AboutInfoRepository? aboutRepository;
+  final ExternalLinkLauncher? aboutLinkLauncher;
+  final NotificationPreferenceController? notificationPreferences;
+  final PermissionRationaleController? permissionRationale;
 
   static const double sidebarBreakpoint = 1024;
   static const double railBreakpoint = 900;
@@ -56,6 +69,10 @@ class CampusCoreShell extends StatelessWidget {
               width: CampusCoreLayout.sidebar,
               showLabels: true,
             ),
+            aboutRepository: aboutRepository,
+            aboutLinkLauncher: aboutLinkLauncher,
+            notificationPreferences: notificationPreferences,
+            permissionRationale: permissionRationale,
             child: child,
           );
         }
@@ -69,6 +86,10 @@ class CampusCoreShell extends StatelessWidget {
               width: CampusCoreLayout.sidebarCollapsed,
               showLabels: false,
             ),
+            aboutRepository: aboutRepository,
+            aboutLinkLauncher: aboutLinkLauncher,
+            notificationPreferences: notificationPreferences,
+            permissionRationale: permissionRationale,
             child: child,
           );
         }
@@ -88,6 +109,10 @@ class CampusCoreShell extends StatelessWidget {
               ),
             ),
           ),
+          aboutRepository: aboutRepository,
+          aboutLinkLauncher: aboutLinkLauncher,
+          notificationPreferences: notificationPreferences,
+          permissionRationale: permissionRationale,
           child: child,
         );
       },
@@ -96,11 +121,23 @@ class CampusCoreShell extends StatelessWidget {
 }
 
 class _Frame extends StatelessWidget {
-  const _Frame({required this.child, this.navigation, this.drawer});
+  const _Frame({
+    required this.child,
+    this.navigation,
+    this.drawer,
+    this.aboutRepository,
+    this.aboutLinkLauncher,
+    this.notificationPreferences,
+    this.permissionRationale,
+  });
 
   final Widget child;
   final Widget? navigation;
   final Widget? drawer;
+  final AboutInfoRepository? aboutRepository;
+  final ExternalLinkLauncher? aboutLinkLauncher;
+  final NotificationPreferenceController? notificationPreferences;
+  final PermissionRationaleController? permissionRationale;
 
   @override
   Widget build(BuildContext context) {
@@ -126,9 +163,33 @@ class _Frame extends StatelessWidget {
             ),
           ],
         ),
-        actions: const [
-          _SyncChip(),
-          SizedBox(width: CampusCoreSpacing.x4),
+        actions: [
+          if (aboutRepository != null)
+            IconButton(
+              key: const Key('cc-about'),
+              tooltip: 'About CampusCore',
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => showAboutCampusCoreDialog(
+                context,
+                repository: aboutRepository!,
+                launcher: aboutLinkLauncher,
+              ),
+            ),
+          if (notificationPreferences != null)
+            IconButton(
+              key: const Key('cc-notification-preferences'),
+              tooltip: 'Notification preferences',
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => NotificationPreferenceCentreDialog(
+                  controller: notificationPreferences!,
+                  permissionController: permissionRationale,
+                ),
+              ),
+            ),
+          const _SyncChip(),
+          const SizedBox(width: CampusCoreSpacing.x4),
         ],
       ),
       body: SafeArea(

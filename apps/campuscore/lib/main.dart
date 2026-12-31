@@ -4,6 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'app.dart';
 import 'features/fees/print/fee_counter_printing.dart';
 import 'features/sync/workspace_sync_bootstrap.dart';
+import 'platform/about/about_repository.dart';
+import 'platform/app_lock.dart';
+import 'platform/notification_preferences.dart';
+import 'platform/permission_rationale.dart';
+import 'platform/secure_token_storage.dart';
 import 'shell/routing.dart';
 
 Future<void> main() async {
@@ -17,16 +22,45 @@ Future<void> main() async {
 /// `device_identity` row, and only then can the app build its tenant, branch and
 /// device repositories and ask the server for signed receipt numbers.
 Future<void> _start() async {
+  // AP-07: tokens live in the OS secure store, never in a plain app file. A
+  // build-time token (first import) is copied there once and then read back.
+  final tokenStorage = SecureTokenStorage();
+  String? accessToken;
+  try {
+    accessToken = await tokenStorage.readAccessToken();
+  } catch (_) {
+    accessToken = null;
+  }
+  const configuredToken = String.fromEnvironment('CAMPUSCORE_DEVICE_TOKEN');
+  if ((accessToken ?? '').trim().isEmpty && configuredToken.trim().isNotEmpty) {
+    try {
+      await tokenStorage.writeAccessToken(configuredToken);
+      accessToken = configuredToken;
+    } catch (_) {
+      // Keep going with the configured token if the OS store is unavailable.
+      accessToken = configuredToken;
+    }
+  }
+
   // The workspace is the real source for the Sync centre, the fee counter and the
   // print queue. If it cannot be opened the screens show their error states; the
   // app never falls back to sample data.
   WorkspaceServices? services;
   try {
-    services = await openWorkspaceServices();
+    services = await openWorkspaceServices(accessToken: accessToken);
   } catch (_) {
     services = null;
   }
   final opened = services;
+
+  final appLock = AppLockController(storage: tokenStorage);
+  try {
+    await appLock.initialize();
+  } catch (_) {
+    // A broken OS biometric backend must not block the app; PIN fallback stays.
+  }
+  final notificationPreferences = NotificationPreferenceController();
+  final permissionRationale = PermissionRationaleController();
 
   // Printing is rebuilt after the setup screen saves the school identity, so the
   // print action appears without restarting the app.
@@ -89,6 +123,11 @@ Future<void> _start() async {
       tenantIdentity: opened?.identity,
       deviceEnrolment: opened?.enrolment,
       initialBlockError: opened?.blockError,
+      appLock: appLock,
+      aboutInfoRepository:
+          opened?.aboutRepository ?? AboutInfoRepository.offline(),
+      notificationPreferences: notificationPreferences,
+      permissionRationale: permissionRationale,
       onIdentitySaved: opened == null
           ? null
           : () => printing.value = opened.refreshPrinting(),

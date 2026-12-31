@@ -36,3 +36,7 @@ Rules: trial length 10 to 15 days (default 14). Grace 0 to 7 days (default 3), r
 ## Lease
 
 Contains tenant, device, policy version, entitlement hash, issued-at, expires-at, revocation epoch and maximum offline age. The device verifies it with a pinned public key. Clock rollback, cloned database, stale policy, key expiry and device loss each have a defined degraded mode, and none creates a permanent offline licence. Revocation has bounded propagation, not instant reach to a machine that is offline.
+
+## Tenant-readable trial state (About dialog)
+
+`GET /v1/trial/state` returns the caller tenant's safe trial summary for the About dialog: `state`, `mode`, `endsAt`, `graceDays`, `daysLeft`, `version` and optional `startsAt`. It requires a tenant session (anonymous is 401, a platform-only token is 403 `tenant_required`) and returns 404 when no trial is provisioned. It never returns the platform audit `events` or another tenant's data. The Flutter About repository caches the last successful summary for offline display and clearly labels it as unavailable when it has never loaded.

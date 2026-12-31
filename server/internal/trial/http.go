@@ -43,6 +43,42 @@ func NewServer(svc *Service, logger *slog.Logger) (*Server, error) {
 func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/platform/tenants/{tenantId}/trial", s.get)
 	mux.HandleFunc("PATCH /v1/platform/tenants/{tenantId}/trial", s.patch)
+	// Tenant-facing read used by the About dialog (AP-04). It carries only the
+	// state summary of the caller's own tenant, never the platform audit trail.
+	mux.HandleFunc("GET /v1/trial/state", s.tenantState)
+}
+
+// tenantTrialView is the small, safe trial shape a tenant session may read.
+type tenantTrialView struct {
+	State     State      `json:"state"`
+	Mode      Mode       `json:"mode"`
+	EndsAt    time.Time  `json:"endsAt"`
+	GraceDays int        `json:"graceDays"`
+	DaysLeft  int        `json:"daysLeft"`
+	Version   int64      `json:"version"`
+	StartsAt  *time.Time `json:"startsAt,omitempty"`
+}
+
+func (s *Server) tenantState(w http.ResponseWriter, r *http.Request) {
+	p := httpx.PrincipalFrom(r.Context())
+	if p == nil {
+		writeProblem(w, http.StatusUnauthorized, "unauthenticated", "Authentication is required.")
+		return
+	}
+	if p.Platform || strings.TrimSpace(p.TenantID) == "" {
+		writeProblem(w, http.StatusForbidden, "tenant_required", "A tenant session is required.")
+		return
+	}
+	sum, err := s.svc.Get(r.Context(), strings.TrimSpace(p.TenantID))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tenantTrialView{
+		State: sum.State, Mode: sum.Mode, EndsAt: sum.EndsAt,
+		GraceDays: sum.GraceDays, DaysLeft: sum.DaysLeft,
+		Version: sum.Version, StartsAt: sum.StartedAt,
+	})
 }
 
 type patchBody struct {

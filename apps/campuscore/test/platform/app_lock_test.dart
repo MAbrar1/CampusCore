@@ -1,0 +1,299 @@
+import 'dart:async';
+
+import 'package:campuscore_app/platform/app_lock.dart';
+import 'package:campuscore_app/platform/app_lock_screen.dart';
+import 'package:campuscore_app/platform/secure_token_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeTimerFactory {
+  final List<void Function()> callbacks = <void Function()>[];
+  final List<Duration> durations = <Duration>[];
+  int _cancelled = 0;
+
+  Timer call(Duration duration, void Function() callback) {
+    durations.add(duration);
+    callbacks.add(callback);
+    return _FakeTimer(() => _cancelled++);
+  }
+
+  void tick() {
+    for (final callback in List<void Function()>.from(callbacks)) {
+      callback();
+    }
+  }
+}
+
+class _FakeTimer implements Timer {
+  _FakeTimer(this._onCancel);
+  final void Function() _onCancel;
+  bool _active = true;
+
+  @override
+  void cancel() {
+    if (_active) {
+      _active = false;
+      _onCancel();
+    }
+  }
+
+  @override
+  bool get isActive => _active;
+
+  @override
+  int get tick => 0;
+}
+
+void main() {
+  group('AP-07 secure token storage', () {
+    test('stores access and refresh tokens only through the secure store', () async {
+      final secure = MemorySecureKeyValueStore();
+      final storage = SecureTokenStorage(store: secure);
+      await storage.writeAccessToken('token-abc');
+      await storage.writeRefreshToken('refresh-xyz');
+      expect(await storage.readAccessToken(), 'token-abc');
+      expect(await storage.readRefreshToken(), 'refresh-xyz');
+      expect(secure.values[SecureTokenStorage.accessTokenKey], 'token-abc');
+
+      await storage.wipe();
+      expect(await storage.readAccessToken(), isNull);
+      expect(await storage.readRefreshToken(), isNull);
+      expect(await storage.readPinDigest(), isNull);
+      expect(secure.values, isEmpty);
+    });
+
+    test('PIN digest is salted and verifies only the same PIN', () async {
+      final digest = PinDigestService(iterations: 1000);
+      final first = await digest.create('4829');
+      final second = await digest.create('4829');
+      expect(first, isNot(second), reason: 'each PIN uses a fresh salt');
+      expect(first, isNot(contains('4829')));
+      expect(await digest.verify('4829', first), isTrue);
+      expect(await digest.verify('0000', first), isFalse);
+    });
+  });
+
+  group('AP-07 app lock', () {
+    late MemorySecureKeyValueStore secure;
+    late MemoryBiometricAuthenticator biometrics;
+    late _FakeTimerFactory timers;
+    late DateTime now;
+    late AppLockController controller;
+
+    setUp(() async {
+      secure = MemorySecureKeyValueStore();
+      biometrics = MemoryBiometricAuthenticator();
+      timers = _FakeTimerFactory();
+      now = DateTime.utc(2026, 12, 31, 9);
+      controller = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        clock: () => now,
+        timerFactory: timers.call,
+      );
+      await controller.initialize();
+    });
+
+    tearDown(() => controller.dispose());
+
+    test('enables the lock, stores no plain PIN and locks immediately', () async {
+      expect(controller.locked, isFalse);
+      await controller.enableLock(pin: '2468');
+      expect(controller.enabled, isTrue);
+      expect(controller.locked, isTrue);
+      expect(secure.values[SecureTokenStorage.pinDigestKey], isNot(contains('2468')));
+      expect(await controller.unlockWithPin('2468'), PinUnlockResult.unlocked);
+      expect(controller.locked, isFalse);
+    });
+
+    test('wrong PIN locks out after the configured attempts', () async {
+      await controller.enableLock(pin: '2468');
+      for (var i = 0; i < 4; i++) {
+        expect(await controller.unlockWithPin('1111'), PinUnlockResult.wrongPin);
+      }
+      expect(controller.remainingAttempts, 1);
+      expect(await controller.unlockWithPin('1111'), PinUnlockResult.lockedOut);
+      expect(controller.isLockedOut, isTrue);
+      // Even the correct PIN is refused until the lockout ends.
+      expect(await controller.unlockWithPin('2468'), PinUnlockResult.lockedOut);
+      now = now.add(const Duration(minutes: 6));
+      expect(controller.isLockedOut, isFalse);
+      // The expired lockout gives a fresh attempt budget, then the right PIN wins.
+      expect(await controller.unlockWithPin('1111'), PinUnlockResult.wrongPin);
+      expect(await controller.unlockWithPin('2468'), PinUnlockResult.unlocked);
+    });
+
+    test('rejects a PIN that is too short or too long', () async {
+      await expectLater(controller.enableLock(pin: '123'), throwsArgumentError);
+      await expectLater(
+        controller.enableLock(pin: '1' * 65),
+        throwsArgumentError,
+      );
+      expect(controller.enabled, isFalse);
+    });
+
+    test('biometric unlock works and falls back to PIN on failure', () async {
+      await controller.enableLock(pin: '2468');
+      biometrics.result = false;
+      expect(await controller.unlockWithBiometrics(), isFalse);
+      expect(controller.locked, isTrue);
+      expect(controller.error, contains('Use your PIN'));
+      expect(controller.biometricAvailable, isTrue);
+      // PIN still unlocks after the biometric cancellation.
+      expect(await controller.unlockWithPin('2468'), PinUnlockResult.unlocked);
+    });
+
+    test('biometric is hidden when the platform has no backend', () async {
+      biometrics.available = false;
+      await controller.enableLock(pin: '2468');
+      expect(controller.biometricAvailable, isFalse);
+      expect(await controller.unlockWithBiometrics(), isFalse);
+      expect(controller.locked, isTrue);
+      expect(await controller.unlockWithPin('2468'), PinUnlockResult.unlocked);
+    });
+
+    test('auto-locks after the school-set idle time', () async {
+      await controller.enableLock(
+        pin: '2468',
+        idleTimeout: const Duration(seconds: 30),
+      );
+      await controller.unlockWithPin('2468');
+      expect(controller.locked, isFalse);
+      now = now.add(const Duration(seconds: 20));
+      controller.recordActivity();
+      now = now.add(const Duration(seconds: 20));
+      await controller.checkIdle();
+      expect(controller.locked, isFalse, reason: 'activity reset the idle time');
+      now = now.add(const Duration(seconds: 11));
+      await controller.checkIdle();
+      expect(controller.locked, isTrue);
+    });
+
+    test('school-set idle time persists across restart', () async {
+      await controller.enableLock(
+        pin: '2468',
+        idleTimeout: const Duration(seconds: 45),
+      );
+      final restarted = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        clock: () => now,
+        timerFactory: timers.call,
+      );
+      await restarted.initialize();
+      expect(restarted.idleTimeout, const Duration(seconds: 45));
+      expect(restarted.locked, isTrue);
+      restarted.dispose();
+    });
+
+    test('remote revoke wipes tokens and PIN material', () async {
+      await controller.saveTokens(
+        accessToken: 'secret-token',
+        refreshToken: 'secret-refresh',
+      );
+      await controller.enableLock(pin: '2468');
+      await controller.wipeForRemoteRevoke();
+      expect(await controller.readAccessToken(), isNull);
+      expect(controller.enabled, isFalse);
+      expect(controller.locked, isFalse);
+      expect(secure.values, isEmpty);
+    });
+
+    test('tokens are kept in secure storage across restart', () async {
+      await controller.saveTokens(accessToken: 'access-1', refreshToken: 'refresh-1');
+      final restarted = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        clock: () => now,
+        timerFactory: timers.call,
+      );
+      await restarted.initialize();
+      expect(await restarted.readAccessToken(), 'access-1');
+      restarted.dispose();
+    });
+  });
+
+  group('AP-07 lock gate widget', () {
+    testWidgets('shows the lock screen, accepts PIN, and auto-locks', (tester) async {
+      final secure = MemorySecureKeyValueStore();
+      final biometrics = MemoryBiometricAuthenticator();
+      final timers = _FakeTimerFactory();
+      var now = DateTime.utc(2026, 12, 31, 9);
+      final controller = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        clock: () => now,
+        timerFactory: timers.call,
+      );
+      await controller.initialize();
+      await controller.enableLock(
+        pin: '2468',
+        idleTimeout: const Duration(seconds: 30),
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppLockGate(
+            controller: controller,
+            child: const Scaffold(body: Text('Secret dashboard')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+      expect(find.text('Secret dashboard'), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('app-lock-pin')), '2468');
+      await tester.tap(find.byKey(const Key('app-lock-unlock')));
+      await tester.pumpAndSettle();
+      expect(find.text('Secret dashboard'), findsOneWidget);
+
+      now = now.add(const Duration(seconds: 31));
+      timers.tick();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+      expect(find.text('Secret dashboard'), findsNothing);
+    });
+
+    testWidgets('biometric button unlocks and wrong PIN shows the back-off', (tester) async {
+      final secure = MemorySecureKeyValueStore();
+      final biometrics = MemoryBiometricAuthenticator();
+      final controller = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        timerFactory: _FakeTimerFactory().call,
+      );
+      await controller.initialize();
+      await controller.enableLock(pin: '2468');
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppLockGate(
+            controller: controller,
+            child: const Scaffold(body: Text('Secret dashboard')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-biometric')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('app-lock-biometric')));
+      await tester.pumpAndSettle();
+      expect(find.text('Secret dashboard'), findsOneWidget);
+
+      await controller.lock();
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('app-lock-pin')), '0000');
+      await tester.tap(find.byKey(const Key('app-lock-unlock')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-error')), findsOneWidget);
+    });
+  });
+}

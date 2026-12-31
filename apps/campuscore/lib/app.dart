@@ -43,6 +43,13 @@ import 'features/teacher/teacher_repository.dart';
 import 'features/timetable/timetable_repository.dart';
 import 'features/sync/late_entries_screen.dart';
 import 'features/sync/sync_centre_models.dart';
+import 'platform/about/about_dialog.dart';
+import 'platform/about/about_repository.dart';
+import 'platform/app_lock.dart';
+import 'platform/app_lock_screen.dart';
+import 'platform/notification_preferences.dart';
+import 'platform/permission_rationale.dart';
+import 'platform/secure_token_storage.dart';
 import 'setup/device_enrolment.dart';
 import 'setup/tenant_identity_store.dart';
 import 'shell/routing.dart';
@@ -109,6 +116,11 @@ class CampusCoreApp extends StatefulWidget {
     this.initialBlockError,
     this.onIdentitySaved,
     this.onEnrolled,
+    this.appLock,
+    this.aboutInfoRepository,
+    this.aboutLinkLauncher,
+    this.notificationPreferences,
+    this.permissionRationale,
   });
 
   final Locale? localeOverride;
@@ -275,11 +287,47 @@ class CampusCoreApp extends StatefulWidget {
   /// with its tenant, branch and device repositories.
   final Future<void> Function()? onEnrolled;
 
+  /// AP-07 biometric and PIN app lock. Null leaves the app open (tests).
+  final AppLockController? appLock;
+
+  /// AP-04 About dialog sources. Null uses the honest offline defaults.
+  final AboutInfoRepository? aboutInfoRepository;
+
+  /// Opens support and privacy links from the About dialog.
+  final ExternalLinkLauncher? aboutLinkLauncher;
+
+  /// AP-10 notification preferences. Null uses an in-memory store.
+  final NotificationPreferenceController? notificationPreferences;
+
+  /// AP-10 permission rationale. Null uses a graceful in-memory gateway.
+  final PermissionRationaleController? permissionRationale;
+
   @override
   State<CampusCoreApp> createState() => _CampusCoreAppState();
 }
 
 class _CampusCoreAppState extends State<CampusCoreApp> {
+  late final AboutInfoRepository _aboutRepository;
+  late final NotificationPreferenceController _notificationPreferences;
+  late final PermissionRationaleController _permissionRationale;
+  late final bool _ownsNotifications;
+  late final bool _ownsPermissions;
+
+  @override
+  void initState() {
+    super.initState();
+    _aboutRepository =
+        widget.aboutInfoRepository ?? AboutInfoRepository.offline();
+    _ownsNotifications = widget.notificationPreferences == null;
+    _notificationPreferences =
+        widget.notificationPreferences ??
+        NotificationPreferenceController(store: MemorySecureKeyValueStore());
+    _ownsPermissions = widget.permissionRationale == null;
+    _permissionRationale =
+        widget.permissionRationale ??
+        PermissionRationaleController(gateway: MemoryPermissionGateway());
+  }
+
   late final GoRouter _router = campusCoreRouter(
     roles: widget.roles,
     initialLocation: widget.initialLocation,
@@ -330,6 +378,10 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     initialBlockError: widget.initialBlockError,
     onIdentitySaved: widget.onIdentitySaved,
     onEnrolled: widget.onEnrolled,
+    aboutRepository: _aboutRepository,
+    aboutLinkLauncher: widget.aboutLinkLauncher,
+    notificationPreferences: _notificationPreferences,
+    permissionRationale: _permissionRationale,
   );
   late final ValueNotifier<SyncSnapshot> _sync =
       widget.syncStatus ?? ValueNotifier<SyncSnapshot>(const SyncSnapshot());
@@ -341,6 +393,8 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     _router.dispose();
     if (widget.syncStatus == null) _sync.dispose();
     if (widget.tenantBrand == null) _localBrand.dispose();
+    if (_ownsNotifications) _notificationPreferences.dispose();
+    if (_ownsPermissions) _permissionRationale.dispose();
     super.dispose();
   }
 
@@ -377,13 +431,18 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,
-              builder: (context, child) => Theme(
-                data: CampusCoreTheme.forLocale(
-                  Theme.of(context),
-                  Localizations.localeOf(context),
-                ),
-                child: child ?? const SizedBox.shrink(),
-              ),
+              builder: (context, child) {
+                final themed = Theme(
+                  data: CampusCoreTheme.forLocale(
+                    Theme.of(context),
+                    Localizations.localeOf(context),
+                  ),
+                  child: child ?? const SizedBox.shrink(),
+                );
+                final lock = widget.appLock;
+                if (lock == null) return themed;
+                return AppLockGate(controller: lock, child: themed);
+              },
             ),
           );
         },

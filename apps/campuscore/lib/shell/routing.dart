@@ -84,6 +84,10 @@ import '../features/sync/sync_centre_screen.dart';
 import '../setup/device_enrolment.dart';
 import '../setup/tenant_identity_setup_screen.dart';
 import '../setup/tenant_identity_store.dart';
+import '../platform/about/about_dialog.dart';
+import '../platform/about/about_repository.dart';
+import '../platform/notification_preferences.dart';
+import '../platform/permission_rationale.dart';
 import 'permissions.dart';
 import 'shell_scaffold.dart';
 
@@ -466,6 +470,10 @@ GoRouter campusCoreRouter({
   String? initialBlockError,
   VoidCallback? onIdentitySaved,
   Future<void> Function()? onEnrolled,
+  AboutInfoRepository? aboutRepository,
+  ExternalLinkLauncher? aboutLinkLauncher,
+  NotificationPreferenceController? notificationPreferences,
+  PermissionRationaleController? permissionRationale,
 }) {
   final permissions = permissionsForRoles(roles);
   final visible = _destinations()
@@ -592,6 +600,10 @@ GoRouter campusCoreRouter({
       ShellRoute(
         builder: (context, state, child) => CampusCoreShell(
           destinations: visible,
+          aboutRepository: aboutRepository,
+          aboutLinkLauncher: aboutLinkLauncher,
+          notificationPreferences: notificationPreferences,
+          permissionRationale: permissionRationale,
           selectedPath:
               state.uri.path.startsWith('${CampusCorePaths.students}/')
               ? CampusCorePaths.students

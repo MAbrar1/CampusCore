@@ -26,6 +26,8 @@ import '../customisation_studio/workspace_setup_readiness_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
+import '../../platform/about/about_repository.dart';
+import '../../platform/secure_token_storage.dart';
 import '../../setup/device_enrolment.dart';
 import '../../shell/session_identity.dart';
 import '../../setup/tenant_identity_store.dart';
@@ -136,6 +138,7 @@ class WorkspaceServices {
     this.brandingRepository,
     this.tenantBrand,
     this.blockError,
+    this.aboutRepository,
     required FeeCounterPrinting? Function() buildPrinting,
   }) : _buildPrinting = buildPrinting,
        _printing = buildPrinting();
@@ -305,6 +308,9 @@ class WorkspaceServices {
   /// Why the start-up block request produced no block, or null. Shown by setup.
   final String? blockError;
 
+  /// AP-04 real trial state, update status and workspace health.
+  final AboutInfoRepository? aboutRepository;
+
   final FeeCounterPrinting? Function() _buildPrinting;
   FeeCounterPrinting? _printing;
 
@@ -330,6 +336,37 @@ Future<void> _refreshWorkspaceBrand(
   } catch (_) {
     // Offline: keep the cached brand already in the notifier.
   }
+}
+
+AboutInfoRepository _buildAboutRepository({
+  required String baseUrl,
+  required String token,
+  required String tenantId,
+  required List<Map<String, Object?>> Function(
+    String sql, [
+    List<Object?> parameters,
+  ]) select,
+}) {
+  final health = DatabaseWorkspaceHealthSource(select: select);
+  final base = Uri.tryParse(baseUrl.trim());
+  if (base == null ||
+      base.scheme.isEmpty ||
+      base.host.isEmpty ||
+      token.trim().isEmpty) {
+    return AboutInfoRepository.offline(healthSource: health);
+  }
+  return AboutInfoRepository(
+    trialSource: HttpTrialStatusSource(
+      baseUrl: base,
+      token: () => token,
+    ),
+    updateSource: HttpUpdateStatusSource(
+      baseUrl: base,
+      tenantId: tenantId,
+    ),
+    healthSource: health,
+    cache: KeyValueAboutCache(FlutterSecureKeyValueStore()),
+  );
 }
 
 ParentRepository _buildParentRepository(
@@ -418,12 +455,15 @@ Future<void> _pullStudents({
 ///
 /// Throws [WorkspaceNotOpenException] when the workspace root or actor is missing.
 /// The caller shows the honest error state; it never opens without a key.
-Future<WorkspaceServices> openWorkspaceServices() async {
+Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
   const root = String.fromEnvironment('CAMPUSCORE_WORKSPACE_ROOT');
   const actorSetting = String.fromEnvironment('CAMPUSCORE_ACTOR_ID');
   const branchSetting = String.fromEnvironment('CAMPUSCORE_BRANCH_ID');
   const apiBaseSetting = String.fromEnvironment('CAMPUSCORE_API_BASE');
-  const deviceToken = String.fromEnvironment('CAMPUSCORE_DEVICE_TOKEN');
+  const configuredToken = String.fromEnvironment('CAMPUSCORE_DEVICE_TOKEN');
+  final deviceToken = (accessToken ?? '').trim().isEmpty
+      ? configuredToken
+      : accessToken!.trim();
   final session = SessionIdentity.fromToken(deviceToken);
   final actorId = actorSetting.trim().isEmpty
       ? session.subject
@@ -467,6 +507,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
       actorId: actorId,
       roles: roles,
       parentRepository: _buildParentRepository(database, apiBaseSetting),
+      aboutRepository: AboutInfoRepository.offline(),
       buildPrinting: () => null,
     );
   }
@@ -944,6 +985,12 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     brandingRepository: brandingRepository,
     tenantBrand: brandNotifier,
     blockError: blockError,
+    aboutRepository: _buildAboutRepository(
+      baseUrl: cashBase,
+      token: deviceToken,
+      tenantId: device.tenantId,
+      select: database.select,
+    ),
     buildPrinting: () {
       final tenant = tenantIdentity.read();
       if (tenant == null) return null;

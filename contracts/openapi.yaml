@@ -395,6 +395,19 @@ paths:
         '400': { description: Missing account or invalid asOf }
         '403': { description: 'Tenant, branch or permission denied' }
         '422': { description: The balance does not fit in a signed 64-bit integer }
+  /v1/trial/state:
+    get:
+      summary: Read the caller's tenant trial state for the About dialog
+      description: A tenant session reads only its own tenant summary; platform audit events are never returned.
+      responses:
+        '200':
+          description: Safe tenant trial summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TenantTrialState' }
+        '401': { description: Authentication required }
+        '403': { description: Tenant session required }
+        '404': { description: No trial is provisioned for this tenant }
   /v1/platform/tenants/{tenantId}/trial:
     get:
       summary: Read trial and current entitlement summary
@@ -8311,6 +8324,17 @@ components:
         policyHash: { type: string }
         keyId: { type: string }
         createdAt: { type: string, format: date-time }
+    TenantTrialState:
+      type: object
+      required: [state, mode, endsAt, graceDays, daysLeft, version]
+      properties:
+        state: { $ref: '#/components/schemas/TrialState' }
+        mode: { type: string }
+        endsAt: { type: string, format: date-time }
+        graceDays: { type: integer, minimum: 0, maximum: 7 }
+        daysLeft: { type: integer }
+        version: { type: integer }
+        startsAt: { type: string, format: date-time }
     TrialSummary:
       type: object
       required: [state, endsAt, graceDays, version]

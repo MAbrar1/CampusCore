@@ -102,6 +102,48 @@ func TestTrialRouteRequiresAuthenticationAndPermission(t *testing.T) {
 	}
 }
 
+func TestTenantTrialStateRoute(t *testing.T) {
+	h, _, _ := httpHarness(t)
+
+	if rr := call(t, h, "", "GET", "/v1/trial/state", nil); rr.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous: %d", rr.Code)
+	}
+	if rr := call(t, h, "platform", "GET", "/v1/trial/state", nil); rr.Code != http.StatusForbidden {
+		t.Fatalf("platform token on tenant route: %d %s", rr.Code, rr.Body.String())
+	}
+	if rr := call(t, h, "tenant", "GET", "/v1/trial/state", nil); rr.Code != http.StatusNotFound {
+		t.Fatalf("no trial yet: %d %s", rr.Code, rr.Body.String())
+	}
+
+	start := call(t, h, "platform", "PATCH", "/v1/platform/tenants/"+httpTenant+"/trial", map[string]any{
+		"action": "start", "reason": "tenant about test",
+		"idempotencyKey": "tenant-state-start-key-01", "days": 14,
+	})
+	if start.Code != http.StatusOK {
+		t.Fatalf("start: %d %s", start.Code, start.Body.String())
+	}
+
+	rr := call(t, h, "tenant", "GET", "/v1/trial/state", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("tenant state: %d %s", rr.Code, rr.Body.String())
+	}
+	var view map[string]any
+	if err := json.Unmarshal(rr.Body.Bytes(), &view); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if view["state"] != "active" || view["mode"] != "read_write" {
+		t.Fatalf("state view: %v", view)
+	}
+	for _, key := range []string{"state", "mode", "endsAt", "graceDays", "daysLeft", "version"} {
+		if _, ok := view[key]; !ok {
+			t.Fatalf("missing %q in %v", key, view)
+		}
+	}
+	if _, leaked := view["events"]; leaked {
+		t.Fatalf("tenant view must not carry the platform audit events: %v", view)
+	}
+}
+
 func TestTrialRouteStartConflictAndReplay(t *testing.T) {
 	h, _, _ := httpHarness(t)
 	path := "/v1/platform/tenants/" + httpTenant + "/trial"

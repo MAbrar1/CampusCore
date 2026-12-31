@@ -1,0 +1,64 @@
+# Release pipeline (FAM-25, AP-01, AP-02)
+
+The release pipeline builds signed desktop artefacts and refuses to publish an
+unsigned or un-notarised build. Signing keys are **CI secrets only**; no
+certificate, private key or password is stored in this repository.
+
+## Artefacts
+
+| Platform | Artefact | Signing and verification |
+|---|---|---|
+| Windows | Signed MSIX (`dist/CampusCore.msix`) | Certificate PFX imported from `WINDOWS_CERTIFICATE_PFX_BASE64`; signed with `signtool`; `Get-AuthenticodeSignature` must report `Valid` |
+| macOS | Signed and notarised DMG and ZIP (`apps/campuscore/macos` runner project) | Developer ID Application certificate imported into a temporary keychain; hardened runtime `codesign`; `notarytool submit --wait`; `stapler staple` and `validate`; `spctl` assessment |
+
+## CI secrets
+
+Set these in GitHub → Settings → Secrets and variables → Actions. Values are
+never printed or written into the repository.
+
+| Secret | Used by | Purpose |
+|---|---|---|
+| `WINDOWS_CERTIFICATE_PFX_BASE64` | Windows MSIX job | Base64 of the code-signing PFX |
+| `WINDOWS_CERTIFICATE_PASSWORD` | Windows MSIX job | PFX password |
+| `MACOS_CERTIFICATE_P12_BASE64` | macOS job | Base64 of the Developer ID Application P12 |
+| `MACOS_CERTIFICATE_PASSWORD` | macOS job | P12 password |
+| `MACOS_KEYCHAIN_PASSWORD` | macOS job | Temporary CI keychain password |
+| `APPLE_ID` | macOS job | Apple ID for notarisation |
+| `APPLE_TEAM_ID` | macOS job | Apple team id |
+| `APPLE_APP_SPECIFIC_PASSWORD` | macOS job | App-specific password for notarisation |
+
+Optional environment values: `RELEASE_VERSION` (defaults to `9.0.0`).
+
+## Pipeline gates
+
+1. `release_gate.py --check-env` refuses the job before a build starts when any
+   required CI secret is missing. Exit code 2 means **REFUSED: unsigned artefact**.
+2. Windows `build_msix.ps1` signs the MSIX and writes signature evidence. The
+   job runs `release_gate.py --check-evidence`.
+3. macOS `build_macos.sh` signs with hardened runtime, notarises, staples and
+   validates the app. The job runs `release_gate.py --check-evidence`, which
+   rejects an unsigned, un-notarised or unstapled artefact.
+4. Clean uninstall check: the job installs the artefact, runs the uninstall
+   script with data removal, and runs `uninstall_check.py` to prove the install
+   and data paths are gone. The data-keep choice keeps the data path.
+
+## Dry run and tests
+
+```bash
+python3 -m unittest discover -s infra/release/tests -v
+python3 infra/release/release_gate.py --check-env --platform windows-msix  # fails without secrets
+```
+
+`tests/test_release_gate.py` is the pipeline dry run. It proves unsigned
+evidence and missing secrets are refused, signed MSIX is accepted, macOS needs
+signed + notarised + stapled evidence, and clean uninstall checks both data
+choices. Real install/uninstall runs on clean GitHub Windows and macOS runners
+in `.github/workflows/release.yml` and requires the secrets above.
+
+## Open qualification items
+
+* Real clean-VM install/uninstall for every supported OS release (the pipeline
+  covers clean GitHub runners).
+* Certificate renewal and key-custody approval (PRODUCT_SPEC §15).
+* macOS Developer ID and Apple notarisation account are release-time secrets;
+  the local workstation cannot notarise.
