@@ -191,6 +191,14 @@ void main() {
       expect(
         () => encodeSettingsProfile(
           const SettingsProfile(
+            shortcuts: <String, String>{'commandPalette': 'Ctrl+K'},
+          ),
+        ),
+        _throwsProfile('not_allowed'),
+      );
+      expect(
+        () => encodeSettingsProfile(
+          const SettingsProfile(
             layouts: <String, String>{'studentName': 'Ali'},
           ),
         ),

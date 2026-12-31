@@ -21,7 +21,6 @@ const Map<String, Set<String>> settingsProfilePreferenceValues =
 
 /// Allowed shortcut action names. The key chord is checked separately.
 const Set<String> settingsProfileShortcutActions = <String>{
-  'commandPalette',
   'search',
   'syncNow',
   'openAbout',

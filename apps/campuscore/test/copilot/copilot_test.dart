@@ -2,6 +2,9 @@ import 'package:campuscore_app/features/ai/ai_models.dart';
 import 'package:campuscore_app/features/ai/ai_repository.dart';
 import 'package:campuscore_app/features/copilot/copilot_models.dart';
 import 'package:campuscore_app/features/copilot/copilot_screen.dart';
+import 'package:campuscore_app/platform/settings_profile.dart';
+import 'package:campuscore_app/platform/settings_profile_panel.dart';
+import 'package:campuscore_app/platform/settings_profile_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +41,7 @@ CopilotAnswer _answer({
   String fallback = 'local',
   CopilotActionPlan? plan,
   bool refused = false,
+  CopilotTable? table,
 }) => CopilotAnswer(
   id: 'm2',
   threadId: _threadId,
@@ -48,12 +52,13 @@ CopilotAnswer _answer({
   queryPlan: refused ? '' : 'fee_dues WHERE class=7-B (read-only, limit 100, branch and role scope injected by server)',
   table: refused
       ? null
-      : const CopilotTable(
-          columns: <String>['Student', 'Class', 'Due'],
-          rows: <List<String>>[
-            <String>['Sample One', '7-B', 'Rs 5,000'],
-          ],
-        ),
+      : table ??
+            const CopilotTable(
+              columns: <String>['Student', 'Class', 'Due'],
+              rows: <List<String>>[
+                <String>['Sample One', '7-B', 'Rs 5,000'],
+              ],
+            ),
   sources: refused
       ? const <CopilotSource>[
           CopilotSource(kind: 'guard', ref: 'forbidden_action'),
@@ -199,11 +204,20 @@ class FakeGovernedSource implements AiDataSource {
   });
 }
 
-Future<void> _pump(WidgetTester tester, CopilotScreen screen) async {
+Future<void> _pump(
+  WidgetTester tester,
+  CopilotScreen screen, {
+  SettingsProfileController? profile,
+}) async {
   tester.view.physicalSize = const Size(1400, 1400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(home: Scaffold(body: screen)));
+  final app = MaterialApp(home: Scaffold(body: screen));
+  await tester.pumpWidget(
+    profile == null
+        ? app
+        : SettingsProfileStoreScope(controller: profile, child: app),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -250,6 +264,46 @@ void main() {
       expect(find.text('Sample One'), findsOneWidget);
     },
   );
+
+  testWidgets('copilot table rows follow the profile tableRows limit', (
+    tester,
+  ) async {
+    final source = FakeGovernedSource(overview: _overview());
+    source.answer = _answer(
+      table: CopilotTable(
+        columns: const <String>['Student', 'Class', 'Due'],
+        rows: <List<String>>[
+          for (var i = 1; i <= 12; i++)
+            <String>['Student $i', '7-B', 'Rs 1,000'],
+        ],
+      ),
+    );
+    final repo = AiRepository(source: source);
+    final controller = SettingsProfileController(
+      initial: const SettingsProfile(
+        layouts: <String, String>{'tableRows': '10'},
+      ),
+    );
+    await _pump(tester, CopilotScreen(repository: repo), profile: controller);
+    await tester.enterText(
+      find.byKey(const Key('copilot_question')),
+      'Total dues school-wide',
+    );
+    await _tap(tester, 'copilot_ask');
+
+    expect(find.text('Student 1'), findsOneWidget);
+    expect(find.text('Student 10'), findsOneWidget);
+    expect(find.text('Student 11'), findsNothing);
+    expect(find.text('Showing the first rows only.'), findsOneWidget);
+
+    controller.apply(
+      const SettingsProfile(layouts: <String, String>{'tableRows': '11'}),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Student 11'), findsOneWidget);
+    expect(find.text('Student 12'), findsNothing);
+    expect(find.text('Showing the first rows only.'), findsOneWidget);
+  });
 
   testWidgets('approve executes a prepared plan and undo cancels it', (
     tester,

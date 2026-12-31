@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/settings_profile_panel.dart';
 import '../ai/ai_repository.dart';
 import 'copilot_models.dart';
 
@@ -381,6 +382,16 @@ class _CopilotScreenState extends State<CopilotScreen> {
   ) {
     final theme = Theme.of(context);
     final table = answer.table;
+    final tableLimit = SettingsProfileStoreScope.controllerOf(context)
+        ?.tableRows;
+    final visibleRows = table == null
+        ? const <List<String>>[]
+        : tableLimit == null
+        ? table.rows
+        : table.rows.take(tableLimit).toList();
+    final rowsTruncated =
+        table != null &&
+        (table.truncated || visibleRows.length < table.rows.length);
     final sources = <String>[
       for (final source in answer.sources) '${source.kind}: ${source.ref}',
     ];
@@ -435,7 +446,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                       DataColumn(label: Text(column)),
                   ],
                   rows: [
-                    for (final row in table.rows)
+                    for (final row in visibleRows)
                       DataRow(
                         cells: [
                           for (var i = 0; i < table.columns.length; i++)
@@ -445,7 +456,7 @@ class _CopilotScreenState extends State<CopilotScreen> {
                   ],
                 ),
               ),
-              if (table.truncated)
+              if (rowsTruncated)
                 Text(
                   _t(
                     context,

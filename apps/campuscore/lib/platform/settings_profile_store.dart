@@ -145,6 +145,19 @@ class SettingsProfileController extends ChangeNotifier {
     return value.toDouble();
   }
 
+  /// Stored table row limit, or null when unset or invalid.
+  int? get tableRows {
+    final value = int.tryParse(_profile.layouts['tableRows'] ?? '');
+    final range = settingsProfileLayoutRanges['tableRows'];
+    if (value == null ||
+        range == null ||
+        value < range.$1 ||
+        value > range.$2) {
+      return null;
+    }
+    return value;
+  }
+
   /// Stored shortcut action to key chord map.
   Map<String, String> get shortcuts => _profile.shortcuts;
 
