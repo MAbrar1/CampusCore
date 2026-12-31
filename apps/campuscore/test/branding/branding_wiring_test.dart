@@ -15,6 +15,7 @@ import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _brand = TenantBrandVersion(
@@ -37,11 +38,14 @@ class _EmptyBrandingRepository implements BrandingRepository {
   Future<List<BrandVersion>> listVersions() async => const <BrandVersion>[];
 
   @override
-  Future<BrandVersion> publish(BrandDraft draft, {required String actor}) async =>
-      throw UnimplementedError();
+  Future<BrandVersion> publish(
+    BrandDraft draft, {
+    required String actor,
+  }) async => throw UnimplementedError();
 
   @override
-  Future<BrandVersion> rollback(int version) async => throw UnimplementedError();
+  Future<BrandVersion> rollback(int version) async =>
+      throw UnimplementedError();
 }
 
 class _FakeInnerRepository implements BrandingRepository {
@@ -52,30 +56,32 @@ class _FakeInnerRepository implements BrandingRepository {
   Future<List<BrandVersion>> listVersions() async => const <BrandVersion>[];
 
   @override
-  Future<BrandVersion> publish(BrandDraft draft, {required String actor}) async =>
-      BrandVersion(
-        version: 3,
-        tenantId: 'tenant-1',
-        nameLatin: draft.nameLatin,
-        nameUrdu: draft.nameUrdu,
-        logoUrl: draft.logoUrl,
-        primaryColor: draft.primaryColor,
-        receiptFooter: draft.receiptFooter,
-        idFooter: draft.idFooter,
-        publishedBy: actor,
-        active: true,
-      );
+  Future<BrandVersion> publish(
+    BrandDraft draft, {
+    required String actor,
+  }) async => BrandVersion(
+    version: 3,
+    tenantId: 'tenant-1',
+    nameLatin: draft.nameLatin,
+    nameUrdu: draft.nameUrdu,
+    logoUrl: draft.logoUrl,
+    primaryColor: draft.primaryColor,
+    receiptFooter: draft.receiptFooter,
+    idFooter: draft.idFooter,
+    publishedBy: actor,
+    active: true,
+  );
 
   @override
   Future<BrandVersion> rollback(int version) async => BrandVersion(
-        version: version,
-        tenantId: 'tenant-1',
-        nameLatin: 'Earlier Name',
-        nameUrdu: 'پرانے نام',
-        logoUrl: 'tenant/logo.png',
-        primaryColor: '#0B6B58',
-        active: true,
-      );
+    version: version,
+    tenantId: 'tenant-1',
+    nameLatin: 'Earlier Name',
+    nameUrdu: 'پرانے نام',
+    logoUrl: 'tenant/logo.png',
+    primaryColor: '#0B6B58',
+    active: true,
+  );
 }
 
 class _OfflineSource implements TenantBrandSource {
@@ -101,17 +107,21 @@ Future<void> _pumpApp(
   tester.view.physicalSize = const Size(1440, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(CampusCoreApp(
-    roles: roles,
-    initialLocation: initialLocation,
-    brandingRepository: branding,
-    tenantBrand: brand,
-  ));
+  await tester.pumpWidget(
+    CampusCoreApp(
+      roles: roles,
+      initialLocation: initialLocation,
+      brandingRepository: branding,
+      tenantBrand: brand,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('tenant admin opens branding studio from the shell', (tester) async {
+  testWidgets('tenant admin opens branding studio from the shell', (
+    tester,
+  ) async {
     await _pumpApp(tester, branding: _EmptyBrandingRepository());
     expect(find.byKey(const Key('brand-versions-empty')), findsOneWidget);
     expect(find.byKey(const Key('cc-nav-/settings')), findsOneWidget);
@@ -129,51 +139,59 @@ void main() {
     expect(find.byKey(const Key('brand-versions-empty')), findsNothing);
   });
 
-  test('brand cache survives a workspace database restart and loads offline', () async {
-    final dir = await Directory.systemTemp.createTemp('cc_brand_cache_');
-    addTearDown(() => dir.delete(recursive: true));
-    final file = File('${dir.path}${Platform.pathSeparator}workspace.db');
-    final key = Uint8List.fromList(List<int>.generate(32, (index) => index + 1));
+  test(
+    'brand cache survives a workspace database restart and loads offline',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('cc_brand_cache_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}${Platform.pathSeparator}workspace.db');
+      final key = Uint8List.fromList(
+        List<int>.generate(32, (index) => index + 1),
+      );
 
-    final first = await WorkspaceDatabase.open(
-      file: file,
-      key: key,
-      requireEncryption: false,
-    );
-    WorkspaceTenantBrandCache cacheFor(WorkspaceDatabase db) =>
-        WorkspaceTenantBrandCache(execute: db.execute, select: db.select);
-    cacheFor(first).write(_brand);
-    await first.close();
+      final first = await WorkspaceDatabase.open(
+        file: file,
+        key: key,
+        requireEncryption: false,
+      );
+      WorkspaceTenantBrandCache cacheFor(WorkspaceDatabase db) =>
+          WorkspaceTenantBrandCache(execute: db.execute, select: db.select);
+      cacheFor(first).write(_brand);
+      await first.close();
 
-    final reopened = await WorkspaceDatabase.open(
-      file: file,
-      key: key,
-      requireEncryption: false,
-    );
-    addTearDown(reopened.close);
-    final cache = cacheFor(reopened);
-    final cached = cache.read();
-    expect(cached, isNotNull);
-    expect(cached!.version, 2);
-    expect(cached.nameLatin, 'Test Academy');
-    expect(cached.primaryColor, '#064E3B');
-    expect(cached.receiptFooter, 'Fees once paid are non-refundable.');
+      final reopened = await WorkspaceDatabase.open(
+        file: file,
+        key: key,
+        requireEncryption: false,
+      );
+      addTearDown(reopened.close);
+      final cache = cacheFor(reopened);
+      final cached = cache.read();
+      expect(cached, isNotNull);
+      expect(cached!.version, 2);
+      expect(cached.nameLatin, 'Test Academy');
+      expect(cached.primaryColor, '#064E3B');
+      expect(cached.receiptFooter, 'Fees once paid are non-refundable.');
 
-    // Offline start returns the cached version without a server.
-    final loader = TenantBrandLoader(source: _OfflineSource(), cache: cache);
-    expect((await loader.load())!.version, 2);
+      // Offline start returns the cached version without a server.
+      final loader = TenantBrandLoader(source: _OfflineSource(), cache: cache);
+      expect((await loader.load())!.version, 2);
 
-    // A successful refresh updates the cache for the next offline start.
-    final next = TenantBrandVersion.fromJson({
-      ..._brand.toJson(),
-      'version': 4,
-      'nameLatin': 'Remote Academy',
-    });
-    final refreshed = TenantBrandLoader(source: _OnlineSource(next), cache: cache);
-    expect((await refreshed.refresh())!.version, 4);
-    expect(cache.read()!.nameLatin, 'Remote Academy');
-    expect((await loader.load())!.version, 4);
-  });
+      // A successful refresh updates the cache for the next offline start.
+      final next = TenantBrandVersion.fromJson({
+        ..._brand.toJson(),
+        'version': 4,
+        'nameLatin': 'Remote Academy',
+      });
+      final refreshed = TenantBrandLoader(
+        source: _OnlineSource(next),
+        cache: cache,
+      );
+      expect((await refreshed.refresh())!.version, 4);
+      expect(cache.read()!.nameLatin, 'Remote Academy');
+      expect((await loader.load())!.version, 4);
+    },
+  );
 
   test('publish and rollback update cache and runtime notifier', () async {
     final cache = MemoryTenantBrandCache();
@@ -204,43 +222,54 @@ void main() {
     expect(notifier.value!.nameLatin, 'Earlier Name');
   });
 
-  testWidgets('offline cached brand sets shell title and passes valid theme primary',
-      (tester) async {
-    final notifier = ValueNotifier<TenantBrandVersion?>(_brand);
-    addTearDown(notifier.dispose);
-    await _pumpApp(
-      tester,
-      initialLocation: CampusCorePaths.home,
-      brand: notifier,
-    );
+  testWidgets(
+    'offline cached brand sets shell title and passes valid theme primary',
+    (tester) async {
+      final notifier = ValueNotifier<TenantBrandVersion?>(_brand);
+      addTearDown(notifier.dispose);
+      await _pumpApp(
+        tester,
+        initialLocation: CampusCorePaths.home,
+        brand: notifier,
+      );
 
-    expect(find.text('Test Academy'), findsOneWidget);
-    final titleContext = tester.element(find.byKey(const Key('cc-shell-title')));
-    expect(Theme.of(titleContext).colorScheme.primary, tenantColorFromHex('#064E3B'));
-    expect(
-      Theme.of(titleContext).colorScheme.surface,
-      CampusCoreTheme.light().colorScheme.surface,
-    );
+      expect(find.text('Test Academy'), findsOneWidget);
+      final titleContext = tester.element(
+        find.byKey(const Key('cc-shell-title')),
+      );
+      expect(
+        Theme.of(titleContext).colorScheme.primary,
+        tenantColorFromHex('#064E3B'),
+      );
+      expect(
+        Theme.of(titleContext).colorScheme.surface,
+        CampusCoreTheme.light().colorScheme.surface,
+      );
 
-    // A low-contrast cached brand must not poison the app theme.
-    notifier.value = const TenantBrandVersion(
-      version: 3,
-      tenantId: 'tenant-1',
-      nameLatin: 'Guardrail Academy',
-      nameUrdu: 'حفاظت',
-      logoUrl: 'tenant/logo.png',
-      primaryColor: '#F0CF7A',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Guardrail Academy'), findsOneWidget);
-    final nextContext = tester.element(find.byKey(const Key('cc-shell-title')));
-    expect(
-      Theme.of(nextContext).colorScheme.primary,
-      CampusCoreTheme.light().colorScheme.primary,
-    );
-  });
+      // A low-contrast cached brand must not poison the app theme.
+      notifier.value = const TenantBrandVersion(
+        version: 3,
+        tenantId: 'tenant-1',
+        nameLatin: 'Guardrail Academy',
+        nameUrdu: 'حفاظت',
+        logoUrl: 'tenant/logo.png',
+        primaryColor: '#F0CF7A',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Guardrail Academy'), findsOneWidget);
+      final nextContext = tester.element(
+        find.byKey(const Key('cc-shell-title')),
+      );
+      expect(
+        Theme.of(nextContext).colorScheme.primary,
+        CampusCoreTheme.light().colorScheme.primary,
+      );
+    },
+  );
 
-  testWidgets('receipt and ID canvas read the same active brand version', (tester) async {
+  testWidgets('receipt and ID canvas read the same active brand version', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -257,18 +286,26 @@ void main() {
         ReceiptPrintLine(label: 'Tuition', amountMinor: 100000),
       ],
     );
-    final template = starterIdStudioTemplate(subjectType: 'student', orientation: 'landscape');
+    final template = starterIdStudioTemplate(
+      subjectType: 'student',
+      orientation: 'landscape',
+    );
 
     await tester.pumpWidget(
       TenantBrandScope(
         brand: _brand,
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: CampusCoreTheme.light(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: Column(
                 children: [
-                  ReceiptPrintPreview(document: receipt, paper: ReceiptPaper.a5),
+                  ReceiptPrintPreview(
+                    document: receipt,
+                    paper: ReceiptPaper.a5,
+                  ),
                   SizedBox(
                     width: 600,
                     height: 420,

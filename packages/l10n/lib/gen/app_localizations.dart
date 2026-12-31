@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -301,6 +298,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Private finance'**
   String get navPrivateFinance;
+
   /// No description provided for @navParent.
   ///
   /// In en, this message translates to:
@@ -6184,6 +6182,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setup step not complete: {step}'**
   String goLiveBlockerSetup(String step);
+
+  /// No description provided for @crashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get crashTitle;
+
+  /// No description provided for @crashStartupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore keeps a local diagnostic log. With your permission, it can also send redacted crash reports to help fix problems. No personal, school or financial data is included. You can change this later in Settings.'**
+  String get crashStartupBody;
+
+  /// No description provided for @crashAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow crash reports'**
+  String get crashAllow;
+
+  /// No description provided for @crashDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not send'**
+  String get crashDeny;
+
+  /// No description provided for @crashSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the crash-report choice.'**
+  String get crashSaveError;
+
+  /// No description provided for @crashPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports and diagnostics'**
+  String get crashPanelTitle;
+
+  /// No description provided for @crashClearLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear log'**
+  String get crashClearLog;
+
+  /// No description provided for @crashRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get crashRefresh;
+
+  /// No description provided for @crashUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash-report settings are available after a workspace opens.'**
+  String get crashUnavailable;
+
+  /// No description provided for @crashConsentPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports are off. Choose whether CampusCore may send redacted crash reports to help fix problems.'**
+  String get crashConsentPrompt;
+
+  /// No description provided for @crashConsentAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports are allowed. Only redacted build, error type and stack text are sent.'**
+  String get crashConsentAllowed;
+
+  /// No description provided for @crashConsentOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports are off. Nothing is sent.'**
+  String get crashConsentOff;
+
+  /// No description provided for @crashReadChoiceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the crash-report choice.'**
+  String get crashReadChoiceError;
+
+  /// No description provided for @crashReadLogsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the crash logs.'**
+  String get crashReadLogsError;
+
+  /// No description provided for @crashClearError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the crash logs.'**
+  String get crashClearError;
+
+  /// No description provided for @crashLoadingLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading crash log...'**
+  String get crashLoadingLog;
+
+  /// No description provided for @crashNoLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'No local crash records yet.'**
+  String get crashNoLocal;
+
+  /// No description provided for @crashNoSent.
+  ///
+  /// In en, this message translates to:
+  /// **'No crash reports have been sent.'**
+  String get crashNoSent;
+
+  /// No description provided for @crashLocalLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Local crash log'**
+  String get crashLocalLog;
+
+  /// No description provided for @crashSentLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent crash reports'**
+  String get crashSentLog;
+
+  /// No description provided for @crashBuildLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'build {build}'**
+  String crashBuildLabel(String build);
+
+  /// No description provided for @crashTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type: {type}'**
+  String crashTypeLabel(String type);
+
+  /// No description provided for @crashReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String crashReasonLabel(String reason);
+
+  /// No description provided for @settingsProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings profile'**
+  String get settingsProfileTitle;
+
+  /// No description provided for @settingsProfileIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Export or import non-secret preferences, shortcuts and layouts. Files never include passwords, keys or school data.'**
+  String get settingsProfileIntro;
+
+  /// No description provided for @settingsProfilePathLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile file path'**
+  String get settingsProfilePathLabel;
+
+  /// No description provided for @settingsProfileBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get settingsProfileBrowse;
+
+  /// No description provided for @settingsProfileExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get settingsProfileExport;
+
+  /// No description provided for @settingsProfilePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview import'**
+  String get settingsProfilePreview;
+
+  /// No description provided for @settingsProfileExportPathError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a file path for the export.'**
+  String get settingsProfileExportPathError;
+
+  /// No description provided for @settingsProfileWriteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write the settings profile file.'**
+  String get settingsProfileWriteError;
+
+  /// No description provided for @settingsProfileExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings profile exported to {path}.'**
+  String settingsProfileExported(String path);
+
+  /// No description provided for @settingsProfilePreviewPathError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a file path to preview an import.'**
+  String get settingsProfilePreviewPathError;
+
+  /// No description provided for @settingsProfileReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the settings profile file.'**
+  String get settingsProfileReadError;
+
+  /// No description provided for @settingsProfileSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the imported settings profile.'**
+  String get settingsProfileSaveError;
+
+  /// No description provided for @settingsProfileImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings profile imported.'**
+  String get settingsProfileImported;
+
+  /// No description provided for @settingsProfileCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled.'**
+  String get settingsProfileCancelled;
+
+  /// No description provided for @settingsProfileChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to import'**
+  String get settingsProfileChangesTitle;
+
+  /// No description provided for @settingsProfileConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm import'**
+  String get settingsProfileConfirm;
+
+  /// No description provided for @settingsProfileNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes to import.'**
+  String get settingsProfileNoChanges;
+
+  /// No description provided for @settingsProfileClosePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Close preview'**
+  String get settingsProfileClosePreview;
+
+  /// No description provided for @settingsProfilePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose settings profile'**
+  String get settingsProfilePickerTitle;
+
+  /// No description provided for @settingsProfilePickerUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up one folder'**
+  String get settingsProfilePickerUp;
+
+  /// No description provided for @settingsProfilePickerOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open this folder.'**
+  String get settingsProfilePickerOpenError;
+
+  /// No description provided for @settingsProfilePickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No .json files in this folder.'**
+  String get settingsProfilePickerEmpty;
+
+  /// No description provided for @settingsProfileEmptyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'empty'**
+  String get settingsProfileEmptyValue;
+
+  /// No description provided for @settingsProfileKindAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'added'**
+  String get settingsProfileKindAdded;
+
+  /// No description provided for @settingsProfileKindChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'changed'**
+  String get settingsProfileKindChanged;
+
+  /// No description provided for @settingsProfileKindRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'removed'**
+  String get settingsProfileKindRemoved;
+
+  /// No description provided for @settingsProfileErrorNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains a key or action that is not allowed.'**
+  String get settingsProfileErrorNotAllowed;
+
+  /// No description provided for @settingsProfileErrorInvalidValue.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains a value that is not supported.'**
+  String get settingsProfileErrorInvalidValue;
+
+  /// No description provided for @settingsProfileErrorTooManyEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has too many entries in one section.'**
+  String get settingsProfileErrorTooManyEntries;
+
+  /// No description provided for @settingsProfileErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings profile file is too large.'**
+  String get settingsProfileErrorTooLarge;
+
+  /// No description provided for @settingsProfileErrorInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings profile is not valid JSON.'**
+  String get settingsProfileErrorInvalidJson;
+
+  /// No description provided for @settingsProfileErrorInvalidShape.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings profile shape is not supported.'**
+  String get settingsProfileErrorInvalidShape;
+
+  /// No description provided for @settingsProfileErrorUnknownField.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings profile has an unknown top-level field.'**
+  String get settingsProfileErrorUnknownField;
+
+  /// No description provided for @settingsProfileErrorWrongFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings profile format is not supported.'**
+  String get settingsProfileErrorWrongFormat;
+
+  /// No description provided for @settingsProfileErrorUnsupportedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings profile version is not supported.'**
+  String get settingsProfileErrorUnsupportedVersion;
 }
 
 class _AppLocalizationsDelegate

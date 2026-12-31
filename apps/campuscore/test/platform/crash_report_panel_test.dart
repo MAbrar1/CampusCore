@@ -3,6 +3,7 @@ import 'package:campuscore_app/features/branding/branding_screen.dart';
 import 'package:campuscore_app/platform/crash_report_consent.dart';
 import 'package:campuscore_app/platform/crash_report_log.dart';
 import 'package:campuscore_app/platform/crash_report_panel.dart';
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +50,8 @@ Future<void> _pumpPanel(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: SingleChildScrollView(
           child: CrashReportPanel(
@@ -260,6 +263,8 @@ void main() {
       CrashReportScope(
         consentStore: store,
         child: const MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: BrandingScreen(repository: UnavailableBrandingRepository()),
           ),
@@ -284,5 +289,48 @@ void main() {
     expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
     expect(find.byKey(const Key('crash-log-local-empty')), findsOneWidget);
     expect(find.byKey(const Key('crash-log-sent-empty')), findsOneWidget);
+  });
+
+  testWidgets('Urdu locale renders right-to-left labels and 44 px actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final store = _store(_FakeMeta());
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ur'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CrashReportPanel(consentStore: store),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('کریش رپورٹس اور تشخیص'), findsOneWidget);
+    expect(find.text('کریش رپورٹس کی اجازت دیں'), findsOneWidget);
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('crash-report-card'))),
+      ),
+      TextDirection.rtl,
+    );
+    for (final key in const [
+      'crash-consent-allow',
+      'crash-consent-deny',
+      'crash-log-refresh',
+      'crash-log-clear',
+    ]) {
+      expect(
+        tester.getSize(find.byKey(Key(key))).height,
+        greaterThanOrEqualTo(44),
+        reason: key,
+      );
+    }
   });
 }

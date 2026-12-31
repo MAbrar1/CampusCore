@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'settings_profile.dart';
 import 'settings_profile_store.dart';
+
+const Size _touchTarget = Size(48, 48);
 
 /// Writes a profile to a path. The default uses `writeSettingsProfileFile`.
 typedef SettingsProfileFileWriter = Future<void> Function(
@@ -137,7 +140,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
     try {
       _profile = store.readOr(widget.initialProfile);
     } on SettingsProfileException catch (error) {
-      _error = error.message;
+      _error = _localizedError(AppLocalizations.of(context), error);
     }
   }
 
@@ -145,6 +148,24 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
   void dispose() {
     _path.dispose();
     super.dispose();
+  }
+
+  String _localizedError(
+    AppLocalizations l10n,
+    SettingsProfileException error,
+  ) {
+    return switch (error.code) {
+      'not_allowed' => l10n.settingsProfileErrorNotAllowed,
+      'invalid_value' => l10n.settingsProfileErrorInvalidValue,
+      'too_many_entries' => l10n.settingsProfileErrorTooManyEntries,
+      'too_large' => l10n.settingsProfileErrorTooLarge,
+      'invalid_json' => l10n.settingsProfileErrorInvalidJson,
+      'invalid_shape' => l10n.settingsProfileErrorInvalidShape,
+      'unknown_field' => l10n.settingsProfileErrorUnknownField,
+      'wrong_format' => l10n.settingsProfileErrorWrongFormat,
+      'unsupported_version' => l10n.settingsProfileErrorUnsupportedVersion,
+      _ => error.message,
+    };
   }
 
   static String _defaultPath() {
@@ -235,10 +256,11 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
 
   Future<void> _export() async {
     if (_busy) return;
+    final l10n = AppLocalizations.of(context);
     final path = _path.text.trim();
     if (path.isEmpty) {
       setState(() {
-        _error = 'Enter a file path for the export.';
+        _error = l10n.settingsProfileExportPathError;
         _message = null;
       });
       return;
@@ -257,29 +279,30 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _message = 'Settings profile exported to $path.';
+        _message = l10n.settingsProfileExported(path);
       });
     } on SettingsProfileException catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error.message;
+        _error = _localizedError(l10n, error);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not write the settings profile file.';
+        _error = l10n.settingsProfileWriteError;
       });
     }
   }
 
   Future<void> _loadPreview() async {
     if (_busy) return;
+    final l10n = AppLocalizations.of(context);
     final path = _path.text.trim();
     if (path.isEmpty) {
       setState(() {
-        _error = 'Enter a file path to preview an import.';
+        _error = l10n.settingsProfilePreviewPathError;
         _message = null;
         _preview = null;
       });
@@ -313,13 +336,13 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error.message;
+        _error = _localizedError(l10n, error);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not read the settings profile file.';
+        _error = l10n.settingsProfileReadError;
       });
     }
   }
@@ -327,6 +350,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
   Future<void> _confirmImport() async {
     final preview = _preview;
     if (preview == null || !preview.hasChanges || _busy) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -343,152 +367,185 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
         _busy = false;
         _profile = imported;
         _preview = null;
-        _message = 'Settings profile imported.';
+        _message = l10n.settingsProfileImported;
       });
     } on SettingsProfileException catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error.message;
+        _error = _localizedError(l10n, error);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not save the imported settings profile.';
+        _error = l10n.settingsProfileSaveError;
       });
     }
   }
 
   void _cancelImport() {
     if (_busy) return;
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _preview = null;
       _error = null;
-      _message = 'Import cancelled.';
+      _message = l10n.settingsProfileCancelled;
     });
   }
 
-  String _describe(SettingsProfileChange change) {
-    final before = change.before ?? 'empty';
-    final after = change.after ?? 'empty';
-    return '${change.section}.${change.key}: $before -> $after '
-        '(${change.kind.name})';
+  String _describe(AppLocalizations l10n, SettingsProfileChange change) {
+    final before = change.before ?? l10n.settingsProfileEmptyValue;
+    final after = change.after ?? l10n.settingsProfileEmptyValue;
+    final kind = switch (change.kind) {
+      SettingsProfileChangeKind.added => l10n.settingsProfileKindAdded,
+      SettingsProfileChangeKind.changed => l10n.settingsProfileKindChanged,
+      SettingsProfileChangeKind.removed => l10n.settingsProfileKindRemoved,
+    };
+    return '${change.section}.${change.key}: $before -> $after ($kind)';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final preview = _preview;
-    return Card(
-      key: const Key('settings-profile-card'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Settings profile', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              'Export or import non-secret preferences, shortcuts and layouts. '
-              'Files never include passwords, keys or school data.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('settings-profile-path'),
-              controller: _path,
-              decoration: const InputDecoration(
-                labelText: 'Profile file path',
-                prefixIcon: Icon(Icons.folder_outlined),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  key: const Key('settings-profile-browse'),
-                  onPressed: _busy ? null : _openPicker,
-                  icon: const Icon(Icons.folder_open_outlined, size: 18),
-                  label: const Text('Browse'),
-                ),
-                FilledButton.icon(
-                  key: const Key('settings-profile-export'),
-                  onPressed: _busy ? null : _export,
-                  icon: const Icon(Icons.file_download_outlined, size: 18),
-                  label: const Text('Export'),
-                ),
-                OutlinedButton.icon(
-                  key: const Key('settings-profile-import-preview'),
-                  onPressed: _busy ? null : _loadPreview,
-                  icon: const Icon(Icons.file_upload_outlined, size: 18),
-                  label: const Text('Preview import'),
-                ),
-              ],
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
+    return Semantics(
+      container: true,
+      child: Card(
+        key: const Key('settings-profile-card'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
                 child: Text(
-                  _error!,
-                  key: const Key('settings-profile-error'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
+                  l10n.settingsProfileTitle,
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
-            if (_message != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _message!,
-                  key: const Key('settings-profile-message'),
-                  style: theme.textTheme.bodyMedium,
-                ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.settingsProfileIntro,
+                style: theme.textTheme.bodyMedium,
               ),
-            if (preview != null && preview.hasChanges) ...[
               const SizedBox(height: 12),
-              Text('Changes to import', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 4),
-              for (var i = 0; i < preview.changes.length; i++)
-                Text(
-                  _describe(preview.changes[i]),
-                  key: Key('settings-profile-change-$i'),
-                  style: theme.textTheme.bodySmall,
+              TextField(
+                key: const Key('settings-profile-path'),
+                controller: _path,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                  labelText: l10n.settingsProfilePathLabel,
+                  prefixIcon: const Icon(Icons.folder_outlined),
                 ),
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilledButton(
-                    key: const Key('settings-profile-confirm'),
-                    onPressed: _busy ? null : _confirmImport,
-                    child: const Text('Confirm import'),
+                  OutlinedButton.icon(
+                    key: const Key('settings-profile-browse'),
+                    style: OutlinedButton.styleFrom(minimumSize: _touchTarget),
+                    onPressed: _busy ? null : _openPicker,
+                    icon: const Icon(Icons.folder_open_outlined, size: 18),
+                    label: Text(l10n.settingsProfileBrowse),
                   ),
-                  TextButton(
-                    key: const Key('settings-profile-cancel'),
-                    onPressed: _busy ? null : _cancelImport,
-                    child: const Text('Cancel'),
+                  FilledButton.icon(
+                    key: const Key('settings-profile-export'),
+                    style: FilledButton.styleFrom(minimumSize: _touchTarget),
+                    onPressed: _busy ? null : _export,
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
+                    label: Text(l10n.settingsProfileExport),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('settings-profile-import-preview'),
+                    style: OutlinedButton.styleFrom(minimumSize: _touchTarget),
+                    onPressed: _busy ? null : _loadPreview,
+                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    label: Text(l10n.settingsProfilePreview),
                   ),
                 ],
               ),
-            ] else if (preview != null) ...[
-              const SizedBox(height: 12),
-              const Text(
-                'No changes to import.',
-                key: Key('settings-profile-no-changes'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                key: const Key('settings-profile-cancel'),
-                onPressed: _busy ? null : _cancelImport,
-                child: const Text('Close preview'),
-              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      key: const Key('settings-profile-error'),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              if (_message != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _message!,
+                      key: const Key('settings-profile-message'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ),
+              if (preview != null && preview.hasChanges) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.settingsProfileChangesTitle,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (var i = 0; i < preview.changes.length; i++)
+                  Text(
+                    _describe(l10n, preview.changes[i]),
+                    key: Key('settings-profile-change-$i'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      key: const Key('settings-profile-confirm'),
+                      style: FilledButton.styleFrom(minimumSize: _touchTarget),
+                      onPressed: _busy ? null : _confirmImport,
+                      child: Text(l10n.settingsProfileConfirm),
+                    ),
+                    TextButton(
+                      key: const Key('settings-profile-cancel'),
+                      style: TextButton.styleFrom(minimumSize: _touchTarget),
+                      onPressed: _busy ? null : _cancelImport,
+                      child: Text(l10n.actionCancel),
+                    ),
+                  ],
+                ),
+              ] else if (preview != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.settingsProfileNoChanges,
+                  key: const Key('settings-profile-no-changes'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const Key('settings-profile-cancel'),
+                  style: TextButton.styleFrom(minimumSize: _touchTarget),
+                  onPressed: _busy ? null : _cancelImport,
+                  child: Text(l10n.settingsProfileClosePreview),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -540,7 +597,7 @@ class _SettingsProfileFilePickerState
       if (!mounted) return;
       setState(() {
         _entries = const <SettingsProfileFileEntry>[];
-        _error = 'Could not open this folder.';
+        _error = AppLocalizations.of(context).settingsProfilePickerOpenError;
       });
     }
   }
@@ -553,87 +610,101 @@ class _SettingsProfileFilePickerState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final entries = _entries;
     final parent = Directory(_directory).parent.path;
-    return AlertDialog(
-      key: const Key('settings-profile-picker-dialog'),
-      title: const Text('Choose settings profile'),
-      content: SizedBox(
-        width: 420,
-        height: 320,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
+    return Semantics(
+      namesRoute: true,
+      child: AlertDialog(
+        key: const Key('settings-profile-picker-dialog'),
+        title: Text(l10n.settingsProfilePickerTitle),
+        content: SizedBox(
+          width: 420,
+          height: 320,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _directory,
+                      key: const Key('settings-profile-picker-directory'),
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('settings-profile-picker-up'),
+                    tooltip: l10n.settingsProfilePickerUp,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: parent == _directory ? null : _goUp,
+                    icon: const Icon(Icons.arrow_upward, size: 18),
+                  ),
+                ],
+              ),
+              if (_error != null)
+                Semantics(
+                  liveRegion: true,
                   child: Text(
-                    _directory,
-                    key: const Key('settings-profile-picker-directory'),
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
+                    _error!,
+                    key: const Key('settings-profile-picker-error'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
                   ),
                 ),
-                IconButton(
-                  key: const Key('settings-profile-picker-up'),
-                  tooltip: 'Up one folder',
-                  onPressed: parent == _directory ? null : _goUp,
-                  icon: const Icon(Icons.arrow_upward, size: 18),
-                ),
-              ],
-            ),
-            if (_error != null)
-              Text(
-                _error!,
-                key: const Key('settings-profile-picker-error'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            if (entries == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (entries.isEmpty && _error == null)
-              Text(
-                'No .json files in this folder.',
-                key: const Key('settings-profile-picker-empty'),
-                style: theme.textTheme.bodySmall,
-              )
-            else
-              Expanded(
-                child: ListView(
-                  children: [
-                    for (var i = 0; i < entries.length; i++)
-                      ListTile(
-                        key: Key('settings-profile-picker-entry-$i'),
-                        dense: true,
-                        leading: Icon(
-                          entries[i].isDirectory
-                              ? Icons.folder_outlined
-                              : Icons.description_outlined,
-                          size: 20,
+              if (entries == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (entries.isEmpty && _error == null)
+                Text(
+                  l10n.settingsProfilePickerEmpty,
+                  key: const Key('settings-profile-picker-empty'),
+                  style: theme.textTheme.bodySmall,
+                )
+              else
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (var i = 0; i < entries.length; i++)
+                        ListTile(
+                          key: Key('settings-profile-picker-entry-$i'),
+                          dense: true,
+                          leading: Icon(
+                            entries[i].isDirectory
+                                ? Icons.folder_outlined
+                                : Icons.description_outlined,
+                            size: 20,
+                          ),
+                          title: Text(entries[i].name),
+                          onTap: entries[i].isDirectory
+                              ? () => _load(entries[i].path)
+                              : () =>
+                                    Navigator.of(context).pop(entries[i].path),
                         ),
-                        title: Text(entries[i].name),
-                        onTap: entries[i].isDirectory
-                            ? () => _load(entries[i].path)
-                            : () => Navigator.of(context).pop(entries[i].path),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            key: const Key('settings-profile-picker-cancel'),
+            style: TextButton.styleFrom(minimumSize: _touchTarget),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.actionCancel),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          key: const Key('settings-profile-picker-cancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-      ],
     );
   }
 }

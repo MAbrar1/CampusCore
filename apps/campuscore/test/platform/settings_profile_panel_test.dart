@@ -3,6 +3,7 @@ import 'package:campuscore_app/features/branding/branding_screen.dart';
 import 'package:campuscore_app/platform/settings_profile.dart';
 import 'package:campuscore_app/platform/settings_profile_panel.dart';
 import 'package:campuscore_app/platform/settings_profile_store.dart';
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,6 +70,8 @@ Future<void> _pumpPanel(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final app = MaterialApp(
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: SingleChildScrollView(
         child: SettingsProfilePanel(
@@ -98,6 +101,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: BrandingScreen(repository: UnavailableBrandingRepository()),
         ),
@@ -296,5 +301,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(decodeSettingsProfile(files.contents[exportPath]!), _incoming);
+  });
+
+  testWidgets('Urdu locale renders right-to-left labels and 44 px actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ur'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SettingsProfilePanel(
+              initialFilePath: '/tmp/profile.json',
+              readFile: (_) async => throw StateError('not read'),
+              writeFile: (_, _) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('ترتیبات پروفائل'), findsOneWidget);
+    expect(find.text('برآمد کریں'), findsOneWidget);
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('settings-profile-card'))),
+      ),
+      TextDirection.rtl,
+    );
+    for (final key in const [
+      'settings-profile-browse',
+      'settings-profile-export',
+      'settings-profile-import-preview',
+    ]) {
+      expect(
+        tester.getSize(find.byKey(Key(key))).height,
+        greaterThanOrEqualTo(44),
+        reason: key,
+      );
+    }
   });
 }
