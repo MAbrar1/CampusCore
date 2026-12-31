@@ -43,6 +43,7 @@ import 'features/teacher/teacher_repository.dart';
 import 'features/timetable/timetable_repository.dart';
 import 'features/sync/late_entries_screen.dart';
 import 'features/sync/sync_centre_models.dart';
+import 'platform/crash_report_panel.dart';
 import 'setup/device_enrolment.dart';
 import 'setup/tenant_identity_store.dart';
 import 'shell/routing.dart';
@@ -206,7 +207,6 @@ class CampusCoreApp extends StatefulWidget {
 
   /// The AI gateway, review queue and usage routes (FAM-17).
   final AiRepository? aiRepository;
-
 
   /// Owner private vault and finance routes (FAM-24).
   final PrivateFinanceRepository? privateFinanceRepository;
@@ -377,12 +377,15 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,
-              builder: (context, child) => Theme(
-                data: CampusCoreTheme.forLocale(
-                  Theme.of(context),
-                  Localizations.localeOf(context),
+              builder: (context, child) => CrashConsentStartupPrompt(
+                navigatorKey: _router.routerDelegate.navigatorKey,
+                child: Theme(
+                  data: CampusCoreTheme.forLocale(
+                    Theme.of(context),
+                    Localizations.localeOf(context),
+                  ),
+                  child: child ?? const SizedBox.shrink(),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
             ),
           );

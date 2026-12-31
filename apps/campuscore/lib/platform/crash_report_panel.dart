@@ -25,6 +25,136 @@ class CrashReportScope extends InheritedWidget {
       consentStore != oldWidget.consentStore || log != oldWidget.log;
 }
 
+/// Shows the one-time crash-report consent dialog at startup when the stored
+/// choice is undecided.
+///
+/// The dialog is shown once per app run and needs a [CrashReportScope] with a
+/// consent store. Without a workspace store nothing is shown. The choice is
+/// saved in `workspace_meta`; no report is sent here.
+class CrashConsentStartupPrompt extends StatefulWidget {
+  const CrashConsentStartupPrompt({
+    super.key,
+    required this.navigatorKey,
+    required this.child,
+  });
+
+  final GlobalKey<NavigatorState> navigatorKey;
+  final Widget child;
+
+  @override
+  State<CrashConsentStartupPrompt> createState() =>
+      _CrashConsentStartupPromptState();
+}
+
+class _CrashConsentStartupPromptState extends State<CrashConsentStartupPrompt> {
+  bool _scheduled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scheduled) return;
+    _scheduled = true;
+    final store = CrashReportScope.maybeOf(context)?.consentStore;
+    if (store == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePrompt(store));
+  }
+
+  void _maybePrompt(CrashReportConsentStore store) {
+    if (!mounted) return;
+    final navigator = widget.navigatorKey.currentState;
+    if (navigator == null) return;
+    CrashConsentState state;
+    try {
+      state = store.read();
+    } catch (_) {
+      return;
+    }
+    if (state != CrashConsentState.undecided) return;
+    unawaited(
+      showDialog<void>(
+        context: navigator.context,
+        barrierDismissible: false,
+        builder: (_) => _StartupConsentDialog(store: store),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _StartupConsentDialog extends StatefulWidget {
+  const _StartupConsentDialog({required this.store});
+
+  final CrashReportConsentStore store;
+
+  @override
+  State<_StartupConsentDialog> createState() => _StartupConsentDialogState();
+}
+
+class _StartupConsentDialogState extends State<_StartupConsentDialog> {
+  String? _error;
+
+  void _choose(CrashConsentState next) {
+    try {
+      widget.store.record(next);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not save the crash-report choice.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        key: const Key('crash-startup-consent-dialog'),
+        title: const Text('Crash reports'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'CampusCore keeps a local diagnostic log. With your permission, '
+              'it can also send redacted crash reports to help fix problems. '
+              'No personal, school or financial data is included. You can '
+              'change this later in Settings.',
+            ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                key: const Key('crash-startup-consent-error'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const Key('crash-startup-consent-deny'),
+            onPressed: () => _choose(CrashConsentState.denied),
+            child: const Text('Do not send'),
+          ),
+          FilledButton(
+            key: const Key('crash-startup-consent-allow'),
+            onPressed: () => _choose(CrashConsentState.granted),
+            child: const Text('Allow crash reports'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 typedef CrashLogReader = Future<List<CrashLogEntry>> Function();
 
 /// Settings panel for AP-05: ask for crash-report consent and show the local
