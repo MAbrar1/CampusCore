@@ -1,12 +1,12 @@
 # Opt-in crash reporting and consent (AP-05, slice S5)
 
-Status (2026-12-31): the platform consent store, redaction, local log, send gate, startup consent prompt, global crash handler, HTTP transport and Settings log view exist. The startup prompt asks once per run while the choice is undecided, crashes are recorded locally through the global handler, and sending works only when consent, policy and a configured endpoint all allow it. **AP-05 stays `todo`** because no server upload endpoint exists in this repository and the school policy is a build-time flag, not a fetched policy.
+Status (2026-12-31): the platform consent store, redaction, local log, send gate, startup consent prompt, global crash handler, HTTP transport, server upload endpoint, server-side redaction, school policy fetch and Settings log view exist. The startup prompt asks once per run while the choice is undecided, crashes are recorded locally through the global handler, and sending works only when consent, policy and a configured endpoint all allow it. **AP-05 stays `todo`** because the server store is a simple JSONL file with no retention or admin UI, the school policy is server environment configuration rather than a console-managed setting, and no deployed device-to-server upload was verified end to end.
 
 ## Rules implemented
 
 - **Opt-in only.** Consent states are `undecided`, `granted` and `denied`. The service sends only when the stored state is `granted`.
 - **Per user and device.** `CrashReportConsentStore` stores the actor scope and device scope beside the decision in `workspace_meta` key `crash_report.consent`. Another actor or device reads as `undecided`. Corrupted data fails closed as `undecided`.
-- **School policy can force off.** `CrashReportService(schoolPolicyAllows: false)` records the crash locally and never sends, even when consent is granted.
+- **School policy can force off.** `CrashReportService(schoolPolicyAllows: false)` records the crash locally and never sends, even when consent is granted. A build flag starts it off; a fetched server policy can also turn sending off at runtime without a restart.
 - **Local log always works.** Every crash appends a redacted `crash` entry to the JSONL log first, including when reporting is off, denied or undecided. `CrashLog.read()` returns local entries; `readSent()` returns only `sent` entries as the visible record of what was sent.
 - **No personal, school or financial data.** The report has only `buildId`, allowlisted `errorType` and redacted `stackTrace`. It has no user, tenant, device, actor, student, receipt or amount fields. The raw error message and `Object.toString()` are never included.
 - **Tied to a build, not a person.** `buildId` is sanitized to letters, digits, `.`, `_`, `+`, `-` up to 64 characters; anything else becomes `unknown`.
@@ -67,7 +67,26 @@ await service.recordCrash(event);
 - `CAMPUSCORE_CRASH_ENDPOINT`: absolute http(s) URL. Blank or invalid means local log only. Use HTTPS in production.
 - `CAMPUSCORE_CRASH_REPORTS_ALLOWED`: `true` by default. `false` makes `schoolPolicyAllows` false, so nothing is sent even with granted consent.
 
-The enrolled workspace passes the device token as an optional bearer header; an unenrolled workspace sends no token. There is no server endpoint implementation in this repository yet; the client expects `POST` of the JSON body above.
+The enrolled workspace passes the device token as an optional bearer header; an unenrolled workspace sends no token.
+
+## Server endpoint and school policy
+
+The API server mounts the crash routes when `CAMPUSCORE_CRASH_REPORT_DIR` is set:
+
+- `POST /v1/crash-reports`: requires a verified tenant principal. It checks the school policy, rejects unknown fields and extra JSON values, caps the body at 16 KiB, checks `format` and `version`, sanitizes `buildId`, allowlists `errorType`, redacts the stack trace again on the server, and appends one JSONL line to `<dir>/crash_reports.jsonl` with only the redacted fields and a received timestamp. It returns `202` with `{"accepted": true}`. A disabled school gets `403 policy_denied` and nothing is stored.
+- `GET /v1/crash-reports/policy`: requires the same tenant principal and returns `{"allowed": true|false}` for that tenant.
+
+Server environment settings:
+
+- `CAMPUSCORE_CRASH_REPORT_DIR`: folder for the append-only `crash_reports.jsonl` store; blank leaves the routes unmounted.
+- `CAMPUSCORE_CRASH_REPORTS_ALLOWED`: `true` (or `1` or blank) by default. `false` forces reporting off for every school.
+- `CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS`: comma-separated tenant ids forced off even when reporting is generally allowed.
+
+The server redaction repeats the client patterns and the 4000-character cap, so a modified client cannot store raw personal or secret text. The server logs no report body and stores no tenant, user, device or school fields.
+
+## School policy fetch
+
+The client reads `CAMPUSCORE_CRASH_POLICY_ENDPOINT` (absolute http(s) URL; blank or invalid skips the fetch). For an enrolled workspace with a device token, `openWorkspaceServices` fetches that URL in the background through `fetchCrashReportPolicy`: GET with `Accept: application/json` and the bearer token in the header, a 4 KiB response cap, and a 10-second timeout. A valid `{"allowed": bool}` answer sets `CrashReportService.schoolPolicyAllows = localFlag && allowed`, so a false answer stops sends without a restart. Any network, status or format failure returns null and keeps the local build flag. A build flag already false is never turned on.
 
 ## Global crash handler
 
@@ -85,15 +104,16 @@ The enrolled workspace passes the device token as an optional bearer header; an 
 
 ## Current limits and stop points
 
-- No server upload endpoint or server-side redaction exists in this repository. The client transport is verified against a local test HTTP server only.
-- The school policy is the `CAMPUSCORE_CRASH_REPORTS_ALLOWED` build flag, not a fetched school policy; no policy fetch is wired.
+- The server store is one append-only JSONL file per deployment with no rotation, retention limit, query UI or database store. It is tested locally, not against a deployed server.
+- Both server routes require a verified tenant principal, so an unenrolled workspace or a server without auth cannot upload. The client policy fetch runs only when an endpoint, a device token and the local build flag allow it, and only at startup.
+- School policy is deployment environment configuration, not a console-managed per-tenant setting. A change applies on the next server start or client start.
 - Without an opened workspace no handler is installed, because there is no workspace log or consent store to write to.
 - The log keeps one rotated file (`.1`) and has no configurable retention count. The Settings panel still reads the whole current log file.
 - Crash write and upload are asynchronous. A crash followed by immediate process exit can lose the last record or send.
 - Tear-off: errors caught by app code and errors inside child isolates are not recorded by the global hooks.
 - No l10n ARB, native plugin, CI or device test was added.
 - Consent scope identifiers stay in the local workspace database only; they are never part of a report.
-- Stop before a server endpoint, server-side redaction or policy fetch. `AP-05` stays `todo` until the endpoint and policy are reachable and verified.
+- Stop before a real deployed upload check, server log retention/rotation, console-managed policy and an end-to-end device test. `AP-05` stays `todo` until those gaps are closed and verified.
 
 ## Verification
 
@@ -109,3 +129,5 @@ Verified on 2026-12-30: the core has **10 tests**; the panel has **6 tests**; th
 Verified on 2026-12-31 (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/crash_report_handler_test.dart test/platform/crash_report_panel_test.dart test/platform/crash_report_consent_test.dart test/app_test.dart test/localization_test.dart` **30 pass** (8 handler/startup prompt, 6 panel, 10 core, 1 app, 5 localization); `flutter analyze lib/platform lib/app.dart lib/main.dart test/platform` clean.
 
 Verified after transport and log hardening (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/crash_report_log_test.dart test/platform/crash_report_panel_test.dart test/platform/crash_report_consent_test.dart test/platform/crash_report_handler_test.dart test/platform/crash_report_transport_test.dart` **34 pass** (3 log, 8 panel, 10 core, 8 handler/startup prompt, 5 transport); `flutter analyze lib/platform lib/main.dart lib/features/sync/workspace_sync_bootstrap.dart test/platform` clean. Full Flutter suite, CI, real window review and a real SQLCipher workspace open were not run locally.
+
+Verified after server endpoint and policy fetch (2026-12-31, Go 1.27.4 / Flutter 3.50.4 / Dart 3.14.4): `go vet ./internal/crashreport`, `go test ./internal/crashreport` **4 tests pass**, `go build ./cmd/api` pass; `flutter test test/platform/crash_report_transport_test.dart` **8 tests pass**; targeted Dart analysis clean. Not run locally: deployed server upload, real window review or a real SQLCipher workspace.

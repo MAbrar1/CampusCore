@@ -2733,3 +2733,30 @@ S4 stays within its 5-file limit: 4 new files plus this log. No commit or push f
 * `docs/engineering/SETTINGS_PROFILE.md`: updated status, picker behavior, export baseline, limits and verification.
 * Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the three Dart files; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart` **36 pass** (11 apply/picker, 8 panel, 17 codec). Not run locally: full Flutter suite, CI, real window review or a real native dialog on a desktop target.
 * Limits and stop points: platform dialog depends on `file_selector` plugin; in-app browser is fallback; still only `themeMode` and `locale` apply (`lowDataMode`, shortcuts and layouts stored/exported only); no l10n ARB. `AP-06` stays `todo`. Committed as `1e6e828`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: server crash endpoint and school policy (4 files)
+
+* `server/internal/crashreport/crashreport.go`: strict `campuscore.crash-report` version 1 normalization, build id sanitization, error type allowlist, server-side stack redaction with the same patterns and 4000-rune cap, per-tenant policy (`GlobalAllowed`, `DisabledTenants`), and an append-only `FileStore` writing one JSONL line to `<dir>/crash_reports.jsonl` with mode `0600` and an fsync.
+* `server/internal/crashreport/http.go`: `POST /v1/crash-reports` (authenticated tenant, policy check, 16 KiB body, unknown fields and trailing JSON rejected, `202` accepted, `403 policy_denied` for a disabled school) and `GET /v1/crash-reports/policy` returning `{"allowed": bool}`.
+* `server/internal/crashreport/crashreport_test.go`: **4 tests** cover normalization/redaction/sanitization, stored redacted line without tenant, bad requests (anonymous, unknown field, trailing JSON, bad format, oversized), disabled tenant policy and policy route.
+* `server/cmd/api/main.go`: `buildCrashReportAPI` reads `CAMPUSCORE_CRASH_REPORT_DIR`, `CAMPUSCORE_CRASH_REPORTS_ALLOWED` (default true) and `CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS` (comma list), and mounts the routes when the directory is set.
+* Verification (VERIFIED, Go 1.27.4): `gofmt`, `go vet ./internal/crashreport`, `go test ./internal/crashreport` **4 pass**, `go build ./cmd/api` pass. Not run: deployed upload or a real database-backed server flow.
+* Limits and stop points: JSONL file store has no rotation, retention or query UI; policy is server environment configuration; both routes require a verified tenant principal. `AP-05` stays `todo`. Committed as `2f39200`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: client school policy fetch (3 files)
+
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: `parseCrashEndpoint` is shared by transport and policy; added `fetchCrashReportPolicy` (GET `{allowed: bool}`, bearer header, 4 KiB cap, timeout, null on any failure) and a mutable `CrashReportService.schoolPolicyAllows` setter.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: reads `CAMPUSCORE_CRASH_POLICY_ENDPOINT`; for an enrolled workspace with a token and local policy true, fetches the policy in the background and sets `schoolPolicyAllows = local && allowed`.
+* `apps/campuscore/test/platform/crash_report_transport_test.dart`: **8 tests** now, adding policy answer and bearer header, bad-answer null handling, and runtime policy false stopping later sends without a restart.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; `flutter analyze` on the three changed Dart files clean; transport tests **8 pass**.
+* Limits and stop points: fetch runs only at startup for an enrolled workspace with a token; a network or format failure keeps the local flag; server policy needs a server restart after an environment change. `AP-05` stays `todo`. Committed as `4d6c15a`.
+
+## 2026-12-31 · FAM-25 S4 follow-up: apply sidebar width, shortcuts and low-data mode (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile_shortcuts.dart`: pure chord parser for letters, digits, `F1`-`F12` and named keys, with Ctrl/Shift/Alt/Meta modifiers; unknown tokens return null so a bad chord is ignored.
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: controller getters for `lowDataMode`, validated `sidebarWidth` and `shortcuts`.
+* `apps/campuscore/lib/shell/shell_scaffold.dart`: uses the stored sidebar width for the desktop sidebar and drawer; binds profile shortcuts through `CallbackShortcuts` with an autofocus node; maps actions to real destinations (`openAbout` opens the About dialog, `openSettings`, `newAdmission`, `collectFee`, `markAttendance`, `search`, `syncNow` navigate) and leaves unsupported actions unbound.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: reads the profile at startup and skips background student pull and brand refresh when `lowDataMode` is true.
+* `apps/campuscore/test/platform/settings_profile_shortcuts_test.dart`: **2 tests** cover chord parsing and shell sidebar width/shortcut application, including live width change.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; shortcuts and apply/picker tests **13 pass**.
+* Limits and stop points: `commandPalette` is stored/exported but unbound because no command-palette screen exists; `tableRows` is stored/exported but no generic table uses it; low-data mode affects startup pulls after a restart; no l10n ARB. `AP-06` stays `todo`. Committed as `6d462e5`.
