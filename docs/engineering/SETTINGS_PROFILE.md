@@ -91,10 +91,10 @@ The **Browse** button first calls the platform file dialog through `file_selecto
 - `BrandingScreen` itself does not hold a `SettingsProfileStore`; the store comes from `SettingsProfileStoreScope`.
 - Low-data mode applies to startup student and brand pulls after a restart; changing it does not cancel pulls already running.
 - `layouts.tableRows` applies to the Copilot answer table; other screens with lists do not use it yet. A profile with `commandPalette` in `shortcuts` is now refused.
-- No l10n ARB entries; the panel and picker use English labels like the rest of `BrandingScreen`.
-- No CI, real window review or native dialog run on a desktop target was done locally.
-- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, fresh-workspace export and preview baseline, native picker result, cancel and fallback, in-app picker browse/up/select, and picker listing error.
-- Stop before l10n/accessibility work and verifying a real window and restart flow. `AP-06` stays `todo` for those universal definition-of-done items; the earlier shortcut and table-row gaps are closed.
+- Panel, picker and error strings use English and Urdu ARB entries (`app_en.arb` / `app_ur.arb`) with right-to-left layout; action buttons have at least a 48 px minimum target, errors and notices use live regions, and section titles are marked as headers.
+- No CI, real window review, native dialog run on a desktop target or real screen-reader pass was done locally.
+- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, fresh-workspace export and preview baseline, native picker result, cancel and fallback, in-app picker browse/up/select, picker listing error, and Urdu right-to-left layout with 44 px minimum action height.
+- Stop before verifying a real window and restart flow and a real device screen-reader pass. `AP-06` stays `todo` for those universal definition-of-done checks; the earlier shortcut, table-row, l10n and accessibility gaps are closed.
 
 ## Verification
 
@@ -111,3 +111,5 @@ Verified on 2026-12-31 (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platfo
 Verified after applying sidebar width, shortcuts and low-data mode (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/settings_profile_shortcuts_test.dart test/platform/settings_profile_apply_test.dart` **13 pass** (2 shortcut parser/shell apply, 11 apply/picker); `flutter analyze` on the changed files clean. Not run locally: full Flutter suite, CI, a real window, or a real low-data restart.
 
 Verified after removing `commandPalette` and applying `tableRows` (Flutter 3.50.4 / Dart 3.14.4): settings suite **38 pass** (17 codec, 11 apply/picker, 8 panel, 2 shortcuts); `flutter test test/copilot/copilot_test.dart` **9 pass** including the live `tableRows` limit; `flutter analyze` on the five changed Dart files clean. Not run locally: full Flutter suite, CI, a real window or a real low-data restart.
+
+Verified after panel localisation and accessibility (Flutter 3.50.4 / Dart 3.14.4): ARB parity **2 pass**; settings suite **39 pass** (panel **9**, adding an Urdu RTL and 44 px action test); shell plus platform suite **164 pass**; targeted `flutter analyze` clean. Not run locally: CI, real window, native dialog or real screen-reader pass.

@@ -1,6 +1,6 @@
 # Opt-in crash reporting and consent (AP-05, slice S5)
 
-Status (2026-12-31): the platform consent store, redaction, local log, send gate, startup consent prompt, global crash handler, HTTP transport, server upload endpoint, server-side redaction, rotating JSONL store, per-tenant database policy, console policy routes, startup policy gate and Settings log view exist. The startup prompt asks once per run while the choice is undecided, crashes are recorded locally through the global handler, and sending works only when consent, policy and a configured endpoint all allow it. **AP-05 stays `todo`** for the remaining universal definition-of-done items (l10n strings, accessibility review and a real deployed device-to-server check), not for missing functional policy or retention work.
+Status (2026-12-31): the platform consent store, redaction, local log, send gate, startup consent prompt, global crash handler, HTTP transport, server upload endpoint, server-side redaction, rotating JSONL store, per-tenant database policy, console policy routes and screen, startup policy gate and Settings log view exist. The startup prompt asks once per run while the choice is undecided, crashes are recorded locally through the global handler, and sending works only when consent, policy and a configured endpoint all allow it. The client panel and startup dialog use English and Urdu strings with right-to-left layout and 48 px actions. **AP-05 stays `todo`** for a real deployed device-to-server upload and a device screen-reader pass, not for missing functional policy, retention or localisation work.
 
 ## Rules implemented
 
@@ -98,6 +98,8 @@ The Super Admin console routes read and change one tenant policy:
 
 Super Admin holds both through `*`; delegated platform operators need an explicit grant. Tenant roles are denied. Both routes return `404` for an unknown tenant and `400` for unknown fields, a missing or non-boolean `allowed`, or a bad body.
 
+The Super Admin console shows this policy as a **Crash policy** tab in the tenant detail (`apps/super_admin/lib/features/crash_policy/`). It loads the current value, toggles and saves with a confirmation, hides controls for read-only callers, and has loading, error, offline and access-denied states with retry.
+
 ## School policy fetch
 
 The client reads `CAMPUSCORE_CRASH_POLICY_ENDPOINT` (absolute http(s) URL; blank or invalid skips the fetch). For an enrolled workspace with a device token, `openWorkspaceServices` fetches that URL in the background through `fetchCrashReportPolicy`: GET with `Accept: application/json` and the bearer token in the header, a 4 KiB response cap, and a 10-second timeout. A valid `{"allowed": bool}` answer sets `CrashReportService.schoolPolicyAllows = localFlag && allowed`, so a false answer stops sends without a restart. Any network, status or format failure returns null and keeps the local build flag. A build flag already false is never turned on.
@@ -120,16 +122,16 @@ The service always appends the local crash log first, then awaits the `schoolPol
 
 ## Current limits and stop points
 
-- The server store is JSONL files in one folder with rotation and backup retention, but no database store or query UI. The console policy API has no Super Admin screen yet; it is reached by API calls.
+- The server store is JSONL files in one folder with rotation and backup retention, but no database store or query UI. The Super Admin policy screen uses English labels only; the tenant-app panels use English and Urdu ARB entries.
 - Both server routes require a verified tenant principal, so an unenrolled workspace or a server without auth cannot upload. The client policy fetch runs only when an endpoint, a device token and the local build flag allow it, and only at startup.
 - A policy change takes effect on the next client start (the client fetches policy once at startup); the upload route reads the database on every request.
 - Without an opened workspace no handler is installed, because there is no workspace log or consent store to write to.
 - The client log keeps one rotated file (`.1`) and has no configurable retention count. The Settings panel still reads the whole current log file.
 - Crash write and upload are asynchronous. A crash followed by immediate process exit can lose the last record or send.
 - Tear-off: errors caught by app code and errors inside child isolates are not recorded by the global hooks.
-- No l10n ARB, native plugin, CI or device test was added.
+- No native plugin, CI device test or real screen-reader pass was added.
 - Consent scope identifiers stay in the local workspace database only; they are never part of a report.
-- Stop before a real deployed upload check, a Super Admin policy screen, l10n and accessibility work, and an end-to-end device test. `AP-05` stays `todo` until those gaps are closed and verified.
+- Stop before a real deployed upload check, a screen-reader pass on a real device and an end-to-end device test. `AP-05` stays `todo` until those checks pass.
 
 ## Verification
 
@@ -149,3 +151,5 @@ Verified after transport and log hardening (Flutter 3.50.4 / Dart 3.14.4): `flut
 Verified after server endpoint and policy fetch (2026-12-31, Go 1.27.4 / Flutter 3.50.4 / Dart 3.14.4): `go vet ./internal/crashreport`, `go test ./internal/crashreport` **4 tests pass**, `go build ./cmd/api` pass; `flutter test test/platform/crash_report_transport_test.dart` **8 tests pass**; targeted Dart analysis clean. Not run locally: deployed server upload, real window review or a real SQLCipher workspace.
 
 Verified after the startup gate, server rotation and database policy (2026-12-31, Go 1.27.4 / Flutter 3.50.4 / Dart 3.14.4): `go test ./internal/crashreport ./internal/consoleapi` pass (**7 crashreport tests**: redaction, stored line, bad requests, rotation/retention, memory policy, disabled tenant route, failing policy fail-closed; **9 consoleapi tests** including console crash policy); `go test -tags integration -run '^$' ./internal/crashreport ./internal/consoleapi` compiles; `go build ./cmd/api` pass; crash Flutter suite **39 tests pass** (3 log, 8 panel, 10 core, 8 handler/startup prompt, 10 transport including two startup policy-gate tests); targeted Dart analysis clean. Not run locally: Postgres integration tests (no database in this VM), deployed upload, real window or real SQLCipher workspace.
+
+Verified after the Super Admin screen and panel localisation (2026-12-31, Flutter 3.50.4 / Dart 3.14.4): ARB parity **2 pass**; Super Admin `flutter analyze lib test` clean and `flutter test` **42 pass** (5 crash-policy screen tests plus console API crash-policy mapping); campuscore targeted analysis clean; crash suite **40 pass** (panel **9**, now with an Urdu RTL and 44 px action test); settings suite **39 pass** (panel **9** with an Urdu RTL and 44 px action test); shell plus platform suite **164 pass**. Not run: deployed upload, real device screen reader or real window.

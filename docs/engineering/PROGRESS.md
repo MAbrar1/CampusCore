@@ -2804,3 +2804,30 @@ S4 stays within its 5-file limit: 4 new files plus this log. No commit or push f
 * `apps/campuscore/test/copilot/copilot_test.dart`: added a widget test with 12 rows and a `tableRows` limit of 10, then a live change to 11.
 * Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; settings suite **38 pass** and Copilot tests **9 pass**.
 * Limits and stop points: `tableRows` applies to the Copilot answer table only; l10n/accessibility and a real window/restart check remain. `AP-06` stays `todo` for those universal definition-of-done items. Committed as `73834e4`.
+
+## 2026-12-31 · AP-05 follow-up: Super Admin crash policy screen (8 files)
+
+* `apps/super_admin/lib/features/crash_policy/crash_policy_repository.dart` and `console_api.dart`: typed fetch/setAllowed over `GET`/`PUT /v1/platform/tenants/{tenantId}/crash-policy`, mapping access denied, offline, validation and `policy_unavailable` errors.
+* `apps/super_admin/lib/features/crash_policy/crash_policy_screen.dart`: tenant tab with current policy, toggle, save confirmation, read-only notice, and loading/error/offline/denied states with retry; 48 px save target and live-region errors.
+* `apps/super_admin/lib/features/tenants/tenant_detail_screen.dart` and `app.dart`: added the **Crash policy** tab and wired it to the real console API.
+* Tests: `crash_policy_screen_test.dart` has **5 widget tests**; `console_api_test.dart` adds **2 tests** for the route calls and error mapping; `shell_test.dart` checks the tab. Super Admin `flutter test` **42 pass** and `flutter analyze lib test` clean.
+* Limits: the console screen uses English labels only; it is not tested against a live deployed API. Committed as `01e1313`.
+
+## 2026-12-31 · AP-05/AP-06 follow-up: localise and accessibility panels (15 files)
+
+* `packages/l10n/lib/l10n/app_en.arb` and `app_ur.arb`: added English and Urdu strings for crash consent, crash logs, settings profile panel, picker and validation errors; regenerated `packages/l10n/lib/gen/**` with `flutter gen-l10n`; ARB parity **2 pass**.
+* `apps/campuscore/lib/platform/crash_report_panel.dart` and `settings_profile_panel.dart`: all visible strings use `AppLocalizations`; headings have header semantics, errors and messages use live regions, actions use at least 48 px targets and path fields use LTR direction inside RTL layouts.
+* Tests: existing panel/widget tests now supply `appLocalizationsDelegates`; added Urdu RTL and 44 px action height tests to crash panel and settings profile panel. Crash suite **40 pass**, settings suite **39 pass**, shell plus platform **164 pass**, targeted `flutter analyze` clean.
+* Limits: screen-reader hardware pass and real window review are not done. Committed as `d1ff648`.
+
+## 2026-12-31 · AP-04 follow-up: complete About facts and system summary copy (2 files)
+
+* `apps/campuscore/lib/platform/about_info.dart`: `CampusCoreAboutDialog` now accepts optional channel, trial state, update status, support URL and privacy URL; support/privacy default to `CAMPUSCORE_SUPPORT_URL` / `CAMPUSCORE_PRIVACY_URL`; links are selectable; added **Copy system summary** (clipboard plain text with no tokens or identifiers), live-region copy result and 48 px actions.
+* `apps/campuscore/test/shell_test.dart`: added a widget test with mocked clipboard confirming supplied values, selectable links and summary text; existing About expectations updated for the separate support and privacy rows. Shell plus platform **164 pass**.
+* Limits: shell still passes no runtime trial/update/workspace health; there is no URL launcher and no real window review. `AP-04` stays `todo`. Committed as `6eb7791`.
+
+## 2026-12-31 · Current prompt completion check (FAM-25 App craft and distribution)
+
+* Status: **in progress, not complete**. Implemented so far: AP-11 OS policy/gate and About wiring, AP-09 performance budget doc, AP-04 About dialog (optional facts and safe copy), AP-06 settings profile export/import/preview/apply with native picker fallback, AP-05 crash consent/redaction/local log/transport/startup gate/server JSONL rotation/database policy/console API and screen.
+* FAM-25 acceptance is not met: there is no release pipeline that refuses unsigned artefacts, no clean-VM install/uninstall test, and no CI budget job on a 2 GB Android device and older PC. `infra/release/**` work and target-hardware CI remain.
+* Catalogue: all AP rows remain `todo`; no row is marked done without evidence. Next candidate slices: AP-07 biometric lock/secure token storage and AP-10 permission rationale/notification preference centre; release-packaging work needs signing keys and CI runners not present in this VM.
