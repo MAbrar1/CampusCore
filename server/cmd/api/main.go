@@ -27,6 +27,7 @@ import (
 	"campuscore/server/internal/consent"
 	"campuscore/server/internal/consoleapi"
 	"campuscore/server/internal/cost"
+	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/credential"
 	setupstudio "campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/device"
@@ -262,6 +263,32 @@ func buildDeviceAPI(log *slog.Logger, ents *entitlement.Service, trials *trial.S
 		log.Warn("lease signing key not set; devices can be enrolled but no lease can be issued")
 	}
 	return device.NewServer(svc, log)
+}
+
+// buildCrashReportAPI mounts opt-in crash upload and policy routes when a report
+// directory is configured. The school policy is a server-side setting: a global
+// allow flag plus a comma-separated list of disabled tenants.
+func buildCrashReportAPI(log *slog.Logger) (*crashreport.Server, error) {
+	dir := strings.TrimSpace(os.Getenv("CAMPUSCORE_CRASH_REPORT_DIR"))
+	if dir == "" {
+		return nil, nil
+	}
+	store, err := crashreport.NewFileStore(dir)
+	if err != nil {
+		return nil, err
+	}
+	allowed := strings.TrimSpace(os.Getenv("CAMPUSCORE_CRASH_REPORTS_ALLOWED"))
+	globalAllowed := allowed == "" || allowed == "1" || strings.EqualFold(allowed, "true")
+	disabled := map[string]bool{}
+	for _, tenant := range strings.Split(os.Getenv("CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS"), ",") {
+		if t := strings.TrimSpace(tenant); t != "" {
+			disabled[t] = true
+		}
+	}
+	if !globalAllowed {
+		log.Info("crash reporting policy forces all schools off")
+	}
+	return crashreport.NewServer(store, crashreport.Policy{GlobalAllowed: globalAllowed, DisabledTenants: disabled}, log)
 }
 
 // buildReleaseAPI mounts the release and update center.
@@ -1171,6 +1198,13 @@ func run(log *slog.Logger) error {
 	} else if releaseAPI != nil {
 		releaseAPI.Mount(mux)
 		log.Info("release routes mounted")
+	}
+
+	if crashAPI, err := buildCrashReportAPI(log); err != nil {
+		log.Error("crash report routes not mounted", "error", err)
+	} else if crashAPI != nil {
+		crashAPI.Mount(mux)
+		log.Info("crash report routes mounted")
 	}
 
 	if supportAPI, err := buildSupportAPI(log); err != nil {
