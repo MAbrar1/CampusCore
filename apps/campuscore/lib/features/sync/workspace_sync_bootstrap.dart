@@ -347,36 +347,48 @@ CrashReportService _buildCrashReportService({
   required String endpoint,
   required bool schoolPolicyAllows,
   String? token,
+  Future<void>? schoolPolicyReady,
 }) => CrashReportService(
   consentStore: consentStore,
   log: log,
   buildId: '$campusCoreVersion+$campusCoreBuild',
   schoolPolicyAllows: schoolPolicyAllows,
+  schoolPolicyReady: schoolPolicyReady,
   transport: buildCrashReportTransport(
     endpoint: endpoint,
     token: token == null ? null : () => token,
   ),
 );
 
-/// Fetches the school crash-report policy in the background. A false policy
-/// turns sending off without a restart. A network or format failure keeps the
-/// local build flag, and a build flag already false is never turned on.
+/// Fetches the school crash-report policy in the background and always calls
+/// [onDone] when the decision is final, so the service can wait before upload.
+/// A false policy turns sending off without a restart. A network or format
+/// failure keeps the local build flag, and a build flag already false is never
+/// turned on.
 void _applyCrashPolicy(
   CrashReportService service, {
   required String endpoint,
   required String token,
   required bool localAllows,
+  required void Function() onDone,
 }) {
   final uri = parseCrashEndpoint(endpoint);
   final trimmedToken = token.trim();
-  if (!localAllows || uri == null || trimmedToken.isEmpty) return;
+  if (!localAllows || uri == null || trimmedToken.isEmpty) {
+    onDone();
+    return;
+  }
   unawaited(() async {
-    final allowed = await fetchCrashReportPolicy(
-      endpoint: uri,
-      token: () => trimmedToken,
-    );
-    if (allowed != null) {
-      service.schoolPolicyAllows = localAllows && allowed;
+    try {
+      final allowed = await fetchCrashReportPolicy(
+        endpoint: uri,
+        token: () => trimmedToken,
+      );
+      if (allowed != null) {
+        service.schoolPolicyAllows = localAllows && allowed;
+      }
+    } finally {
+      onDone();
     }
   }());
 }
@@ -584,11 +596,13 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     actorScope: actorId,
     deviceScope: device.deviceId,
   );
+  final policyGate = Completer<void>();
   final crashReportService = _buildCrashReportService(
     consentStore: crashReportConsentStore,
     log: crashLog,
     endpoint: crashEndpoint,
     schoolPolicyAllows: crashPolicyAllows,
+    schoolPolicyReady: policyGate.future,
     token: deviceToken.trim().isEmpty ? null : deviceToken,
   );
   _applyCrashPolicy(
@@ -596,6 +610,9 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     endpoint: crashPolicyEndpoint,
     token: deviceToken,
     localAllows: crashPolicyAllows,
+    onDone: () {
+      if (!policyGate.isCompleted) policyGate.complete();
+    },
   );
   final context = OutboxWriteContext(
     tenantId: device.tenantId,

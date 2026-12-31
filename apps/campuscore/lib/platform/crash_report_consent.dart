@@ -336,17 +336,20 @@ class CrashReportService {
     required CrashLog log,
     required String buildId,
     required bool schoolPolicyAllows,
+    Future<void>? schoolPolicyReady,
     CrashReportTransport? transport,
   }) : _consentStore = consentStore,
        _log = log,
        _buildId = buildId,
        _schoolPolicyAllows = schoolPolicyAllows,
+       _schoolPolicyReady = schoolPolicyReady ?? Future<void>.value(),
        _transport = transport;
 
   final CrashReportConsentStore _consentStore;
   final CrashLog _log;
   final String _buildId;
   bool _schoolPolicyAllows;
+  final Future<void> _schoolPolicyReady;
   final CrashReportTransport? _transport;
 
   /// True when the build and any fetched school policy allow sending.
@@ -372,7 +375,12 @@ class CrashReportService {
     final report = redactCrashReport(event: event, buildId: _buildId);
     await _log.append(_entry(CrashLogKind.crash, report));
     final transport = _transport;
-    if (!_schoolPolicyAllows || transport == null) return;
+    if (transport == null) return;
+    // Wait for the startup school policy fetch before deciding to upload. A
+    // crash during startup must not bypass a school opt-out; the local log is
+    // already written above.
+    await _schoolPolicyReady;
+    if (!_schoolPolicyAllows) return;
     CrashConsentState consent;
     try {
       consent = _consentStore.read();

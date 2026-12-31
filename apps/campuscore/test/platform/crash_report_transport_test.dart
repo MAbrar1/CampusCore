@@ -78,6 +78,15 @@ CrashReportConsentStore _store(_FakeMeta meta) => CrashReportConsentStore(
   clock: () => DateTime.utc(2026, 12, 31, 10),
 );
 
+Future<List<CrashLogEntry>> _waitForLog(CrashLog log, int count) async {
+  for (var i = 0; i < 100; i++) {
+    final entries = await log.read();
+    if (entries.length >= count) return entries;
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+  return log.read();
+}
+
 void main() {
   test('transport posts only the redacted report and bearer header', () async {
     final (server, requestFuture) = await _serve(204);
@@ -278,6 +287,99 @@ void main() {
       Future<bool>.delayed(const Duration(milliseconds: 200), () => false),
     ]);
     expect(gotRequest, isFalse);
+  });
+
+  test('startup crash logs at once and waits for a policy opt-out', () async {
+    final (server, requestFuture) = await _serve(204);
+    addTearDown(() => server.close(force: true));
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final dir = await Directory.systemTemp.createTemp('cc-transport-');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = CrashLog(
+      File('${dir.path}${Platform.pathSeparator}crash.jsonl'),
+    );
+    final gate = Completer<void>();
+    final meta = _FakeMeta();
+    final service = CrashReportService(
+      consentStore: _store(meta)..record(CrashConsentState.granted),
+      log: log,
+      buildId: '9.0.0+1',
+      schoolPolicyAllows: true,
+      schoolPolicyReady: gate.future,
+      transport: buildCrashReportTransport(
+        endpoint: 'http://${server.address.address}:${server.port}/crash',
+        client: client,
+      ),
+    );
+
+    final crash = service.recordCrash(
+      const CrashEvent(errorType: 'StateError', stackTrace: 'frame:1:2'),
+    );
+    final before = await _waitForLog(log, 1);
+    expect(before.map((e) => e.kind), <CrashLogKind>[CrashLogKind.crash]);
+
+    var uploaded = false;
+    requestFuture.then((_) => uploaded = true);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(uploaded, isFalse);
+
+    service.schoolPolicyAllows = false;
+    gate.complete();
+    await crash;
+    expect((await log.read()).map((e) => e.kind), <CrashLogKind>[
+      CrashLogKind.crash,
+    ]);
+    final gotRequest = await Future.any<bool>(<Future<bool>>[
+      requestFuture.then((_) => true),
+      Future<bool>.delayed(const Duration(milliseconds: 150), () => false),
+    ]);
+    expect(gotRequest, isFalse);
+  });
+
+  test('startup crash uploads after an allowing policy result', () async {
+    final (server, requestFuture) = await _serve(204);
+    addTearDown(() => server.close(force: true));
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final dir = await Directory.systemTemp.createTemp('cc-transport-');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = CrashLog(
+      File('${dir.path}${Platform.pathSeparator}crash.jsonl'),
+    );
+    final gate = Completer<void>();
+    final meta = _FakeMeta();
+    final service = CrashReportService(
+      consentStore: _store(meta)..record(CrashConsentState.granted),
+      log: log,
+      buildId: '9.0.0+1',
+      schoolPolicyAllows: true,
+      schoolPolicyReady: gate.future,
+      transport: buildCrashReportTransport(
+        endpoint: 'http://${server.address.address}:${server.port}/crash',
+        client: client,
+      ),
+    );
+
+    final crash = service.recordCrash(
+      const CrashEvent(errorType: 'StateError', stackTrace: 'frame:1:2'),
+    );
+    expect((await _waitForLog(log, 1)).map((e) => e.kind), <CrashLogKind>[
+      CrashLogKind.crash,
+    ]);
+    var uploaded = false;
+    requestFuture.then((_) => uploaded = true);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(uploaded, isFalse);
+
+    gate.complete();
+    await crash;
+    final request = await requestFuture;
+    expect(request.path, '/crash');
+    expect((await log.read()).map((e) => e.kind), <CrashLogKind>[
+      CrashLogKind.crash,
+      CrashLogKind.sent,
+    ]);
   });
 
   test('consent and policy still gate HTTP sending', () async {
