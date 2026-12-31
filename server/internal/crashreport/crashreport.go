@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -22,6 +23,8 @@ const (
 	MaxStackTraceRunes  = 4000
 	MaxBuildIDLength    = 64
 	DefaultStoreFile    = "crash_reports.jsonl"
+	DefaultMaxFileBytes = int64(512 << 10)
+	DefaultMaxBackups   = 5
 	redactedHome        = "[redacted-home]"
 	redactedSecret      = "[redacted-secret]"
 	redactedEmail       = "[redacted-email]"
@@ -135,17 +138,33 @@ func (p Policy) Allowed(tenantID string) bool {
 	return !p.DisabledTenants[strings.TrimSpace(tenantID)]
 }
 
-// FileStore appends reports as JSONL to one file. Each line has only the
-// redacted report fields and a received timestamp.
-type FileStore struct {
-	dir  string
-	path string
-	mu   sync.Mutex
-	now  func() string
+// StoreOptions sets the size rotation and backup retention of a FileStore.
+// Zero or negative values use the defaults (512 KiB and 5 backup files).
+type StoreOptions struct {
+	MaxBytes   int64
+	MaxBackups int
 }
 
-// NewFileStore prepares an append-only JSONL store in dir.
+// FileStore appends reports as JSONL to one file. Each line has only the
+// redacted report fields and a received timestamp. Before an append would pass
+// MaxBytes, the current file rotates to <file>.1 and older backups shift up to
+// <file>.MaxBackups; files beyond the retention limit are deleted.
+type FileStore struct {
+	dir        string
+	path       string
+	mu         sync.Mutex
+	maxBytes   int64
+	maxBackups int
+}
+
+// NewFileStore prepares an append-only JSONL store in dir with default limits.
 func NewFileStore(dir string) (*FileStore, error) {
+	return NewFileStoreWithOptions(dir, StoreOptions{})
+}
+
+// NewFileStoreWithOptions prepares a JSONL store with explicit rotation and
+// retention limits, and prunes any stale backups beyond the limit.
+func NewFileStoreWithOptions(dir string, opts StoreOptions) (*FileStore, error) {
 	trimmed := strings.TrimSpace(dir)
 	if trimmed == "" {
 		return nil, ErrNoStore
@@ -153,13 +172,76 @@ func NewFileStore(dir string) (*FileStore, error) {
 	if err := os.MkdirAll(trimmed, 0o700); err != nil {
 		return nil, err
 	}
-	return &FileStore{dir: trimmed, path: filepath.Join(trimmed, DefaultStoreFile)}, nil
+	if opts.MaxBytes <= 0 {
+		opts.MaxBytes = DefaultMaxFileBytes
+	}
+	if opts.MaxBackups <= 0 {
+		opts.MaxBackups = DefaultMaxBackups
+	}
+	store := &FileStore{
+		dir:        trimmed,
+		path:       filepath.Join(trimmed, DefaultStoreFile),
+		maxBytes:   opts.MaxBytes,
+		maxBackups: opts.MaxBackups,
+	}
+	if err := store.pruneBackupsLocked(); err != nil {
+		return nil, err
+	}
+	return store, nil
 }
 
 // Path returns the JSONL file path.
 func (s *FileStore) Path() string { return s.path }
 
-// Append writes one redacted line and flushes it.
+// BackupPath returns the rotated file path for backup index n (1 is newest).
+func (s *FileStore) BackupPath(n int) string {
+	if s == nil || s.path == "" || n <= 0 {
+		return ""
+	}
+	return s.path + "." + strconv.Itoa(n)
+}
+
+func (s *FileStore) pruneBackupsLocked() error {
+	matches, err := filepath.Glob(s.path + ".*")
+	if err != nil {
+		return err
+	}
+	prefix := s.path + "."
+	for _, match := range matches {
+		n, err := strconv.Atoi(strings.TrimPrefix(match, prefix))
+		if err != nil || n <= s.maxBackups {
+			continue
+		}
+		if err := os.Remove(match); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *FileStore) rotateIfNeededLocked(incoming int64) error {
+	info, err := os.Stat(s.path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err == nil && info.Size() > 0 && info.Size()+incoming > s.maxBytes {
+		if err := os.Remove(s.BackupPath(s.maxBackups)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		for i := s.maxBackups - 1; i >= 1; i-- {
+			if err := os.Rename(s.BackupPath(i), s.BackupPath(i+1)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+		if err := os.Rename(s.path, s.BackupPath(1)); err != nil {
+			return err
+		}
+	}
+	return s.pruneBackupsLocked()
+}
+
+// Append writes one redacted line and flushes it. It rotates first when the
+// append would pass the configured size limit.
 func (s *FileStore) Append(receivedAt string, report Report) error {
 	if s == nil || s.path == "" {
 		return ErrNoStore
@@ -171,14 +253,18 @@ func (s *FileStore) Append(receivedAt string, report Report) error {
 	if err != nil {
 		return err
 	}
+	payload := append(line, '\n')
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.rotateIfNeededLocked(int64(len(payload))); err != nil {
+		return err
+	}
 	f, err := os.OpenFile(s.path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	if _, err := f.Write(append(line, '\n')); err != nil {
+	if _, err := f.Write(payload); err != nil {
 		return err
 	}
 	return f.Sync()

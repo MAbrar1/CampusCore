@@ -3,10 +3,12 @@ package crashreport
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -148,6 +150,69 @@ func TestUploadRejectsBadRequests(t *testing.T) {
 	rec := call(mux, http.MethodPost, "/v1/crash-reports", "tenant-a", big)
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("oversized: status = %d", rec.Code)
+	}
+}
+
+func TestFileStoreRotatesBySizeAndPrunesOldBackups(t *testing.T) {
+	dir := t.TempDir()
+	// A stale backup beyond the retention limit must be removed on open.
+	stale := filepath.Join(dir, DefaultStoreFile+".9")
+	if err := os.WriteFile(stale, []byte("old\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewFileStoreWithOptions(dir, StoreOptions{MaxBytes: 180, MaxBackups: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Fatalf("stale backup still exists: %v", err)
+	}
+
+	for i := 1; i <= 6; i++ {
+		report := Report{
+			BuildID: "9.0.0+1", ErrorType: "StateError",
+			StackTrace: fmt.Sprintf("frame-%d-%s", i, strings.Repeat("x", 60)),
+		}
+		if err := store.Append("2026-12-31T10:00:00Z", report); err != nil {
+			t.Fatalf("append %d: %v", i, err)
+		}
+	}
+
+	read := func(path string) string {
+		t.Helper()
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	current := read(store.Path())
+	if !strings.Contains(current, "frame-6-") || strings.Contains(current, "frame-5-") {
+		t.Fatalf("current file content = %s", current)
+	}
+	newest := read(store.BackupPath(1))
+	if !strings.Contains(newest, "frame-5-") || strings.Contains(newest, "frame-4-") {
+		t.Fatalf("backup 1 content = %s", newest)
+	}
+	oldest := read(store.BackupPath(2))
+	if !strings.Contains(oldest, "frame-4-") || strings.Contains(oldest, "frame-3-") {
+		t.Fatalf("backup 2 content = %s", oldest)
+	}
+	matches, err := filepath.Glob(store.Path() + ".*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 2 {
+		t.Fatalf("backup files = %v, want 2 files", matches)
+	}
+	if _, err := os.Stat(store.BackupPath(3)); !os.IsNotExist(err) {
+		t.Fatalf("backup 3 should not exist: %v", err)
+	}
+	for _, path := range append([]string{store.Path()}, matches...) {
+		raw := read(path)
+		if strings.Contains(raw, "frame-1-") || strings.Contains(raw, "frame-2-") || strings.Contains(raw, "frame-3-") {
+			t.Fatalf("pruned report still stored in %s: %s", path, raw)
+		}
 	}
 }
 
