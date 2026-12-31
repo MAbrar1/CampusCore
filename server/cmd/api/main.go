@@ -266,29 +266,26 @@ func buildDeviceAPI(log *slog.Logger, ents *entitlement.Service, trials *trial.S
 }
 
 // buildCrashReportAPI mounts opt-in crash upload and policy routes when a report
-// directory is configured. The school policy is a server-side setting: a global
-// allow flag plus a comma-separated list of disabled tenants.
+// directory is configured. School policy is read per tenant from
+// platform.crash_report_policies; no global policy environment flags exist.
 func buildCrashReportAPI(log *slog.Logger) (*crashreport.Server, error) {
 	dir := strings.TrimSpace(os.Getenv("CAMPUSCORE_CRASH_REPORT_DIR"))
 	if dir == "" {
 		return nil, nil
 	}
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, fmt.Errorf("crash report routes need CAMPUSCORE_DATABASE_URL for tenant policy")
+	}
 	store, err := crashreport.NewFileStore(dir)
 	if err != nil {
 		return nil, err
 	}
-	allowed := strings.TrimSpace(os.Getenv("CAMPUSCORE_CRASH_REPORTS_ALLOWED"))
-	globalAllowed := allowed == "" || allowed == "1" || strings.EqualFold(allowed, "true")
-	disabled := map[string]bool{}
-	for _, tenant := range strings.Split(os.Getenv("CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS"), ",") {
-		if t := strings.TrimSpace(tenant); t != "" {
-			disabled[t] = true
-		}
+	policy, err := crashreport.NewPostgresPolicyStore(dbURL)
+	if err != nil {
+		return nil, err
 	}
-	if !globalAllowed {
-		log.Info("crash reporting policy forces all schools off")
-	}
-	return crashreport.NewServer(store, crashreport.Policy{GlobalAllowed: globalAllowed, DisabledTenants: disabled}, log)
+	return crashreport.NewServer(store, policy, log)
 }
 
 // buildReleaseAPI mounts the release and update center.

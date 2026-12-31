@@ -123,21 +123,6 @@ func RedactStackTrace(raw string) string {
 	return text
 }
 
-// Policy decides whether a tenant may send crash reports. A school in
-// DisabledTenants is forced off even when reporting is generally allowed.
-type Policy struct {
-	GlobalAllowed   bool
-	DisabledTenants map[string]bool
-}
-
-// Allowed reports whether the tenant may send crash reports.
-func (p Policy) Allowed(tenantID string) bool {
-	if !p.GlobalAllowed {
-		return false
-	}
-	return !p.DisabledTenants[strings.TrimSpace(tenantID)]
-}
-
 // StoreOptions sets the size rotation and backup retention of a FileStore.
 // Zero or negative values use the defaults (512 KiB and 5 backup files).
 type StoreOptions struct {

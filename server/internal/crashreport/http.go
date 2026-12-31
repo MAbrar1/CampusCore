@@ -13,16 +13,19 @@ import (
 
 // Server exposes the crash upload and policy routes.
 type Server struct {
-	policy Policy
+	policy PolicyStore
 	store  *FileStore
 	log    *slog.Logger
 	now    func() time.Time
 }
 
-// NewServer mounts crash routes. A store is required.
-func NewServer(store *FileStore, policy Policy, logger *slog.Logger) (*Server, error) {
+// NewServer mounts crash routes. A store and policy store are required.
+func NewServer(store *FileStore, policy PolicyStore, logger *slog.Logger) (*Server, error) {
 	if store == nil {
 		return nil, ErrNoStore
+	}
+	if policy == nil {
+		return nil, ErrPolicyStore
 	}
 	if logger == nil {
 		logger = slog.Default()
@@ -56,7 +59,13 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	if tenantID == "" {
 		return
 	}
-	if !s.policy.Allowed(tenantID) {
+	allowed, err := s.policy.Allowed(r.Context(), tenantID)
+	if err != nil {
+		s.log.Error("crash report policy lookup failure")
+		writeProblem(w, http.StatusServiceUnavailable, "policy_unavailable", "The crash reporting policy could not be read.")
+		return
+	}
+	if !allowed {
 		writeProblem(w, http.StatusForbidden, "policy_denied", "Crash reporting is off for this school.")
 		return
 	}
@@ -90,7 +99,13 @@ func (s *Server) policyHandler(w http.ResponseWriter, r *http.Request) {
 	if tenantID == "" {
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"allowed": s.policy.Allowed(tenantID)})
+	allowed, err := s.policy.Allowed(r.Context(), tenantID)
+	if err != nil {
+		s.log.Error("crash report policy lookup failure")
+		writeProblem(w, http.StatusServiceUnavailable, "policy_unavailable", "The crash reporting policy could not be read.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"allowed": allowed})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

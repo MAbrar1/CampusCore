@@ -2,7 +2,9 @@ package crashreport
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -25,12 +27,15 @@ func (headerAuth) Authenticate(r *http.Request) (*httpx.Principal, error) {
 	return &httpx.Principal{Subject: "device-1", TenantID: tenant}, nil
 }
 
-func testServer(t *testing.T, policy Policy) (*Server, *http.ServeMux) {
+func testServer(t *testing.T, policy PolicyStore) (*Server, *http.ServeMux) {
 	t.Helper()
 	dir := t.TempDir()
 	store, err := NewFileStore(dir)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if policy == nil {
+		policy = NewMemoryPolicyStore()
 	}
 	srv, err := NewServer(store, policy, slog.New(slog.NewTextHandler(ioDiscard{}, nil)))
 	if err != nil {
@@ -103,7 +108,7 @@ func TestNormalizeRedactsAndSanitizes(t *testing.T) {
 }
 
 func TestUploadStoresRedactedReport(t *testing.T) {
-	srv, mux := testServer(t, Policy{GlobalAllowed: true})
+	srv, mux := testServer(t, nil)
 	rec := call(mux, http.MethodPost, "/v1/crash-reports", "tenant-a",
 		validBody(t, "at pay (C:\\Users\\Ali\\fees.dart:1:2) alice@example.com"))
 	if rec.Code != http.StatusAccepted {
@@ -130,7 +135,7 @@ func TestUploadStoresRedactedReport(t *testing.T) {
 }
 
 func TestUploadRejectsBadRequests(t *testing.T) {
-	_, mux := testServer(t, Policy{GlobalAllowed: true})
+	_, mux := testServer(t, nil)
 	cases := []struct {
 		name, tenant, body string
 		want               int
@@ -216,11 +221,36 @@ func TestFileStoreRotatesBySizeAndPrunesOldBackups(t *testing.T) {
 	}
 }
 
+func TestPolicyStoreDefaultsAllowedAndStoresPerTenant(t *testing.T) {
+	ctx := context.Background()
+	store := NewMemoryPolicyStore()
+	if allowed, err := store.Allowed(ctx, "tenant-a"); err != nil || !allowed {
+		t.Fatalf("default policy = %v %v, want true", allowed, err)
+	}
+	if err := store.SetAllowed(ctx, "tenant-a", false); err != nil {
+		t.Fatal(err)
+	}
+	if allowed, _ := store.Allowed(ctx, "tenant-a"); allowed {
+		t.Fatal("tenant-a should be off")
+	}
+	if allowed, _ := store.Allowed(ctx, "tenant-b"); !allowed {
+		t.Fatal("tenant-b should stay allowed")
+	}
+	if err := store.SetAllowed(ctx, "tenant-a", true); err != nil {
+		t.Fatal(err)
+	}
+	if allowed, _ := store.Allowed(ctx, "tenant-a"); !allowed {
+		t.Fatal("tenant-a should be on again")
+	}
+}
+
 func TestPolicyBlocksDisabledTenantAndPolicyRoute(t *testing.T) {
-	srv, mux := testServer(t, Policy{
-		GlobalAllowed:   true,
-		DisabledTenants: map[string]bool{"tenant-off": true},
-	})
+	ctx := context.Background()
+	policy := NewMemoryPolicyStore()
+	if err := policy.SetAllowed(ctx, "tenant-off", false); err != nil {
+		t.Fatal(err)
+	}
+	srv, mux := testServer(t, policy)
 	blocked := call(mux, http.MethodPost, "/v1/crash-reports", "tenant-off", validBody(t, "frame"))
 	if blocked.Code != http.StatusForbidden {
 		t.Fatalf("disabled upload status = %d", blocked.Code)
@@ -236,10 +266,28 @@ func TestPolicyBlocksDisabledTenantAndPolicyRoute(t *testing.T) {
 	if on.Code != http.StatusOK || !strings.Contains(on.Body.String(), `"allowed":true`) {
 		t.Fatalf("allowed policy = %d %s", on.Code, on.Body.String())
 	}
-	globalOff, mux2 := testServer(t, Policy{GlobalAllowed: false})
-	_ = globalOff
-	rec := call(mux2, http.MethodGet, "/v1/crash-reports/policy", "tenant-a", "")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"allowed":false`) {
-		t.Fatalf("global off policy = %d %s", rec.Code, rec.Body.String())
+}
+
+type failingPolicy struct{}
+
+func (failingPolicy) Allowed(context.Context, string) (bool, error) {
+	return false, errors.New("database down")
+}
+func (failingPolicy) SetAllowed(context.Context, string, bool) error {
+	return errors.New("database down")
+}
+
+func TestPolicyLookupFailureFailsClosed(t *testing.T) {
+	srv, mux := testServer(t, failingPolicy{})
+	rec := call(mux, http.MethodPost, "/v1/crash-reports", "tenant-a", validBody(t, "frame"))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("upload with failing policy status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if raw, _ := os.ReadFile(srv.store.Path()); len(raw) != 0 {
+		t.Fatalf("failing policy still stored a report: %s", raw)
+	}
+	policy := call(mux, http.MethodGet, "/v1/crash-reports/policy", "tenant-a", "")
+	if policy.Code != http.StatusServiceUnavailable {
+		t.Fatalf("policy read with failing store status = %d", policy.Code)
 	}
 }
