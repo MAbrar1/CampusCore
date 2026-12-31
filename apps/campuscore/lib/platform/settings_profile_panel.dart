@@ -15,23 +15,49 @@ typedef SettingsProfileFileWriter = Future<void> Function(
 /// `readSettingsProfileFile`.
 typedef SettingsProfileFileReader = Future<String> Function(String path);
 
-/// Supplies the workspace-backed settings profile store to the widget tree.
-class SettingsProfileStoreScope extends InheritedWidget {
+/// One folder or `.json` file shown by the in-app settings profile picker.
+class SettingsProfileFileEntry {
+  const SettingsProfileFileEntry({
+    required this.name,
+    required this.path,
+    required this.isDirectory,
+  });
+
+  final String name;
+  final String path;
+  final bool isDirectory;
+}
+
+/// Lists one folder for the in-app picker. Tests inject a fake lister.
+typedef SettingsProfileDirectoryLister =
+    Future<List<SettingsProfileFileEntry>> Function(String path);
+
+/// Supplies the workspace-backed settings profile store and active profile to
+/// the widget tree.
+class SettingsProfileStoreScope
+    extends InheritedNotifier<SettingsProfileController> {
   const SettingsProfileStoreScope({
     super.key,
     this.store,
+    this.controller,
     required super.child,
-  });
+  }) : super(notifier: controller);
 
   final SettingsProfileStore? store;
+  final SettingsProfileController? controller;
 
-  static SettingsProfileStore? maybeOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<SettingsProfileStoreScope>()
-      ?.store;
+  static SettingsProfileStoreScope? _scopeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SettingsProfileStoreScope>();
+
+  static SettingsProfileStore? maybeOf(BuildContext context) =>
+      _scopeOf(context)?.store;
+
+  static SettingsProfileController? controllerOf(BuildContext context) =>
+      _scopeOf(context)?.controller;
 
   @override
   bool updateShouldNotify(SettingsProfileStoreScope oldWidget) =>
-      store != oldWidget.store;
+      store != oldWidget.store || controller != oldWidget.controller;
 }
 
 /// Settings panel for AP-06: export the non-secret profile, load an incoming
@@ -50,6 +76,7 @@ class SettingsProfilePanel extends StatefulWidget {
     this.initialFilePath = '',
     this.readFile,
     this.writeFile,
+    this.listDirectory,
   });
 
   final SettingsProfileStore? store;
@@ -57,6 +84,7 @@ class SettingsProfilePanel extends StatefulWidget {
   final String initialFilePath;
   final SettingsProfileFileReader? readFile;
   final SettingsProfileFileWriter? writeFile;
+  final SettingsProfileDirectoryLister? listDirectory;
 
   @override
   State<SettingsProfilePanel> createState() => _SettingsProfilePanelState();
@@ -66,6 +94,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
   late final TextEditingController _path;
   late SettingsProfile _profile;
   SettingsProfileStore? _store;
+  SettingsProfileController? _controller;
   bool _resolvedStore = false;
   SettingsProfilePreview? _preview;
   String? _message;
@@ -88,7 +117,12 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
     super.didChangeDependencies();
     if (_resolvedStore) return;
     _resolvedStore = true;
-    final store = widget.store ?? SettingsProfileStoreScope.maybeOf(context);
+    final controller = SettingsProfileStoreScope.controllerOf(context);
+    _controller = controller;
+    final store =
+        widget.store ??
+        SettingsProfileStoreScope.maybeOf(context) ??
+        controller?.store;
     _store = store;
     if (store == null) return;
     try {
@@ -112,6 +146,61 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
     }
     return '${Directory.systemTemp.path}${Platform.pathSeparator}'
         'campuscore-settings-profile.json';
+  }
+
+  static Future<List<SettingsProfileFileEntry>> _listDirectory(
+    String path,
+  ) async {
+    final entries = <SettingsProfileFileEntry>[];
+    await for (final entity in Directory(path).list(followLinks: false)) {
+      final rawPath = entity.path;
+      final index = rawPath.lastIndexOf(Platform.pathSeparator);
+      final name = index < 0 ? rawPath : rawPath.substring(index + 1);
+      if (name.startsWith('.')) continue;
+      if (entity is Directory) {
+        entries.add(
+          SettingsProfileFileEntry(
+            name: name,
+            path: rawPath,
+            isDirectory: true,
+          ),
+        );
+      } else if (entity is File && name.toLowerCase().endsWith('.json')) {
+        entries.add(
+          SettingsProfileFileEntry(
+            name: name,
+            path: rawPath,
+            isDirectory: false,
+          ),
+        );
+      }
+    }
+    entries.sort((a, b) {
+      if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return entries;
+  }
+
+  Future<void> _openPicker() async {
+    if (_busy) return;
+    final current = _path.text.trim().isEmpty
+        ? _defaultPath()
+        : _path.text.trim();
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (context) => _SettingsProfileFilePicker(
+        initialDirectory: File(current).parent.path,
+        listDirectory: widget.listDirectory ?? _listDirectory,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _path.text = picked;
+      _error = null;
+      _message = null;
+      _preview = null;
+    });
   }
 
   Future<void> _export() async {
@@ -218,6 +307,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
       final imported = store != null
           ? store.confirmImport(preview)
           : preview.incoming;
+      _controller?.apply(imported);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -288,6 +378,12 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                OutlinedButton.icon(
+                  key: const Key('settings-profile-browse'),
+                  onPressed: _busy ? null : _openPicker,
+                  icon: const Icon(Icons.folder_open_outlined, size: 18),
+                  label: const Text('Browse'),
+                ),
                 FilledButton.icon(
                   key: const Key('settings-profile-export'),
                   onPressed: _busy ? null : _export,
@@ -365,6 +461,149 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// In-app folder browser for `.json` settings profiles. It uses `dart:io` by
+/// default; tests inject a fake [listDirectory].
+class _SettingsProfileFilePicker extends StatefulWidget {
+  const _SettingsProfileFilePicker({
+    required this.initialDirectory,
+    required this.listDirectory,
+  });
+
+  final String initialDirectory;
+  final SettingsProfileDirectoryLister listDirectory;
+
+  @override
+  State<_SettingsProfileFilePicker> createState() =>
+      _SettingsProfileFilePickerState();
+}
+
+class _SettingsProfileFilePickerState
+    extends State<_SettingsProfileFilePicker> {
+  late String _directory;
+  List<SettingsProfileFileEntry>? _entries;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _directory = widget.initialDirectory;
+    _load(_directory);
+  }
+
+  Future<void> _load(String path) async {
+    setState(() {
+      _directory = path;
+      _entries = null;
+      _error = null;
+    });
+    try {
+      final entries = await widget.listDirectory(path);
+      if (!mounted) return;
+      setState(() {
+        _entries = entries;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _entries = const <SettingsProfileFileEntry>[];
+        _error = 'Could not open this folder.';
+      });
+    }
+  }
+
+  void _goUp() {
+    final parent = Directory(_directory).parent.path;
+    if (parent == _directory) return;
+    _load(parent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final entries = _entries;
+    final parent = Directory(_directory).parent.path;
+    return AlertDialog(
+      key: const Key('settings-profile-picker-dialog'),
+      title: const Text('Choose settings profile'),
+      content: SizedBox(
+        width: 420,
+        height: 320,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _directory,
+                    key: const Key('settings-profile-picker-directory'),
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                IconButton(
+                  key: const Key('settings-profile-picker-up'),
+                  tooltip: 'Up one folder',
+                  onPressed: parent == _directory ? null : _goUp,
+                  icon: const Icon(Icons.arrow_upward, size: 18),
+                ),
+              ],
+            ),
+            if (_error != null)
+              Text(
+                _error!,
+                key: const Key('settings-profile-picker-error'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            if (entries == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (entries.isEmpty && _error == null)
+              Text(
+                'No .json files in this folder.',
+                key: const Key('settings-profile-picker-empty'),
+                style: theme.textTheme.bodySmall,
+              )
+            else
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (var i = 0; i < entries.length; i++)
+                      ListTile(
+                        key: Key('settings-profile-picker-entry-$i'),
+                        dense: true,
+                        leading: Icon(
+                          entries[i].isDirectory
+                              ? Icons.folder_outlined
+                              : Icons.description_outlined,
+                          size: 20,
+                        ),
+                        title: Text(entries[i].name),
+                        onTap: entries[i].isDirectory
+                            ? () => _load(entries[i].path)
+                            : () => Navigator.of(context).pop(entries[i].path),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('settings-profile-picker-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+      ],
     );
   }
 }

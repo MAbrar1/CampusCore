@@ -1,4 +1,8 @@
+import 'dart:ui' show Locale;
+
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
+import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import 'settings_profile.dart';
 
@@ -57,5 +61,74 @@ class SettingsProfileStore {
   SettingsProfile confirmImport(SettingsProfilePreview preview) {
     save(preview.incoming);
     return preview.incoming;
+  }
+}
+
+/// Maps the stored `themeMode` preference to a theme mode, or null when the
+/// profile does not set a valid value.
+ThemeMode? settingsProfileThemeMode(String? value) => switch (value) {
+  'light' => ThemeMode.light,
+  'dark' => ThemeMode.dark,
+  'system' => ThemeMode.system,
+  _ => null,
+};
+
+/// Maps the stored `locale` preference to a supported app locale, or null when
+/// the profile does not set a valid value.
+Locale? settingsProfileLocale(String? value) => switch (value) {
+  'en' => const Locale('en'),
+  'ur' => const Locale('ur'),
+  _ => null,
+};
+
+/// Holds the active settings profile for the running app.
+///
+/// The controller reads `workspace_meta` once at startup through the optional
+/// [store]. Confirming an import in the Settings panel calls [apply], so theme
+/// and locale preferences change without a restart.
+class SettingsProfileController extends ChangeNotifier {
+  SettingsProfileController({
+    SettingsProfileStore? store,
+    SettingsProfile? initial,
+  }) : _store = store,
+       _profile = initial ?? const SettingsProfile() {
+    _load();
+  }
+
+  final SettingsProfileStore? _store;
+  SettingsProfile _profile;
+  String? _loadError;
+
+  SettingsProfileStore? get store => _store;
+  SettingsProfile get profile => _profile;
+
+  /// Safe message when the stored profile could not be read, else null.
+  String? get loadError => _loadError;
+
+  /// Stored theme preference, or null when the profile does not set one.
+  ThemeMode? get themeMode =>
+      settingsProfileThemeMode(_profile.preferences['themeMode']);
+
+  /// Stored locale preference, or null when the profile does not set one.
+  Locale? get locale => settingsProfileLocale(_profile.preferences['locale']);
+
+  void _load() {
+    final store = _store;
+    if (store == null) return;
+    try {
+      _profile = store.read();
+      _loadError = null;
+    } on SettingsProfileException catch (error) {
+      _profile = const SettingsProfile();
+      _loadError = error.message;
+    }
+  }
+
+  /// Applies an imported profile to the running app.
+  void apply(SettingsProfile profile) {
+    if (profile == _profile) return;
+    _profile = profile;
+    _loadError = null;
+    notifyListeners();
   }
 }

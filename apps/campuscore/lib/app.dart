@@ -44,6 +44,7 @@ import 'features/timetable/timetable_repository.dart';
 import 'features/sync/late_entries_screen.dart';
 import 'features/sync/sync_centre_models.dart';
 import 'platform/crash_report_panel.dart';
+import 'platform/settings_profile_panel.dart';
 import 'setup/device_enrolment.dart';
 import 'setup/tenant_identity_store.dart';
 import 'shell/routing.dart';
@@ -354,6 +355,9 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
         builder: (context, brand, _) {
           final lightBase = CampusCoreTheme.light();
           final darkBase = CampusCoreTheme.dark();
+          final preferences = SettingsProfileStoreScope.controllerOf(context);
+          final themeMode = preferences?.themeMode ?? widget.themeMode;
+          final locale = preferences?.locale ?? widget.localeOverride;
           return TenantBrandScope(
             brand: brand,
             child: MaterialApp.router(
@@ -372,8 +376,8 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
                   brand,
                 ),
               ),
-              themeMode: widget.themeMode,
-              locale: widget.localeOverride,
+              themeMode: themeMode,
+              locale: locale,
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,

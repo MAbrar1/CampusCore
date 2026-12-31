@@ -9,6 +9,7 @@ import 'platform/crash_report_consent.dart';
 import 'platform/crash_report_handler.dart';
 import 'platform/crash_report_panel.dart';
 import 'platform/settings_profile_panel.dart';
+import 'platform/settings_profile_store.dart';
 import 'shell/routing.dart';
 
 Future<void> main() async {
@@ -49,6 +50,9 @@ Future<void> _start() async {
   // Printing is rebuilt after the setup screen saves the school identity, so the
   // print action appears without restarting the app.
   final printing = ValueNotifier<FeeCounterPrinting?>(opened?.printing);
+  final profileController = SettingsProfileController(
+    store: opened?.settingsProfileStore,
+  );
 
   runApp(
     CrashReportScope(
@@ -56,6 +60,7 @@ Future<void> _start() async {
       log: opened?.crashLog,
       child: SettingsProfileStoreScope(
         store: opened?.settingsProfileStore,
+        controller: profileController,
         child: CampusCoreApp(
           // A fresh start builds a fresh router over the new repositories.
           key: UniqueKey(),
