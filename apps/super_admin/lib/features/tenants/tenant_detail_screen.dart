@@ -5,6 +5,8 @@ import '../branches/branch_repository.dart';
 import '../branches/branches_screen.dart';
 import '../cost/cost_repository.dart';
 import '../cost/cost_screen.dart';
+import '../crash_policy/crash_policy_repository.dart';
+import '../crash_policy/crash_policy_screen.dart';
 import '../devices/device_repository.dart';
 import '../devices/devices_screen.dart';
 import '../invites/invite_repository.dart';
@@ -27,6 +29,7 @@ class TenantDetailScreen extends StatelessWidget {
     required this.devices,
     required this.support,
     this.cost,
+    this.crashPolicies,
     this.canManage = true,
   });
 
@@ -37,6 +40,7 @@ class TenantDetailScreen extends StatelessWidget {
   final DeviceRepository devices;
   final SupportRepository support;
   final CostRepository? cost;
+  final CrashPolicyRepository? crashPolicies;
   final bool canManage;
 
   @override
@@ -48,6 +52,7 @@ class TenantDetailScreen extends StatelessWidget {
       const Tab(text: 'Devices'),
       const Tab(text: 'Support'),
       if (cost != null) Tab(text: AppLocalizations.of(context).costTitle),
+      if (crashPolicies != null) const Tab(text: 'Crash policy'),
     ];
     return DefaultTabController(
       length: tabs.length,
@@ -91,6 +96,13 @@ class TenantDetailScreen extends StatelessWidget {
               CostScreen(
                 repository: cost!,
                 tenantId: tenant.id,
+                embedded: true,
+              ),
+            if (crashPolicies != null)
+              CrashPolicyScreen(
+                repository: crashPolicies!,
+                tenantId: tenant.id,
+                canManage: canManage,
                 embedded: true,
               ),
           ],
