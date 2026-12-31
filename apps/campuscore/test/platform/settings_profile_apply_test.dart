@@ -228,6 +228,7 @@ void main() {
                   initialFilePath: '/profiles/current.json',
                   readFile: files.read,
                   writeFile: files.write,
+                  pickFile: () async => throw StateError('no platform plugin'),
                   listDirectory: (path) async =>
                       dirs[path] ?? const <SettingsProfileFileEntry>[],
                 ),
@@ -277,6 +278,167 @@ void main() {
       expect(controller.profile, _darkUrdu);
     });
 
+    testWidgets('fresh workspace export uses the current profile as baseline', (
+      tester,
+    ) async {
+      const exportPath = '/tmp/export.json';
+      const importPath = '/tmp/import.json';
+      final files = _FakeFiles()
+        ..contents[importPath] = encodeSettingsProfile(_darkUrdu);
+      final meta = _FakeMeta();
+      final store = _store(meta);
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        SettingsProfileStoreScope(
+          store: store,
+          controller: SettingsProfileController(store: store),
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: SettingsProfilePanel(
+                  initialProfile: _initial,
+                  initialFilePath: exportPath,
+                  readFile: files.read,
+                  writeFile: files.write,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings-profile-export')));
+      await tester.pumpAndSettle();
+      expect(decodeSettingsProfile(files.contents[exportPath]!), _initial);
+
+      await tester.enterText(
+        find.byKey(const Key('settings-profile-path')),
+        importPath,
+      );
+      await tester.tap(
+        find.byKey(const Key('settings-profile-import-preview')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('preferences.themeMode: light -> dark (changed)'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('native picker result fills the path without in-app dialog', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SettingsProfilePanel(
+                initialFilePath: '/old/file.json',
+                readFile: _FakeFiles().read,
+                writeFile: _FakeFiles().write,
+                pickFile: () async => '/picked/native.json',
+                listDirectory: (path) async => throw StateError('unused'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings-profile-browse')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('settings-profile-picker-dialog')),
+        findsNothing,
+      );
+      final pathField = tester.widget<TextField>(
+        find.byKey(const Key('settings-profile-path')),
+      );
+      expect(pathField.controller?.text, '/picked/native.json');
+    });
+
+    testWidgets('native picker cancel leaves the path unchanged', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SettingsProfilePanel(
+                initialFilePath: '/old/file.json',
+                readFile: _FakeFiles().read,
+                writeFile: _FakeFiles().write,
+                pickFile: () async => null,
+                listDirectory: (path) async => throw StateError('unused'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings-profile-browse')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('settings-profile-picker-dialog')),
+        findsNothing,
+      );
+      final pathField = tester.widget<TextField>(
+        find.byKey(const Key('settings-profile-path')),
+      );
+      expect(pathField.controller?.text, '/old/file.json');
+    });
+
+    testWidgets('native picker failure falls back to the in-app picker', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SettingsProfilePanel(
+                initialFilePath: '/profiles/current.json',
+                readFile: _FakeFiles().read,
+                writeFile: _FakeFiles().write,
+                pickFile: () async => throw StateError('no platform plugin'),
+                listDirectory: (path) async => const <SettingsProfileFileEntry>[
+                  SettingsProfileFileEntry(
+                    name: 'fallback.json',
+                    path: '/profiles/fallback.json',
+                    isDirectory: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings-profile-browse')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('settings-profile-picker-dialog')),
+        findsOneWidget,
+      );
+      expect(find.text('fallback.json'), findsOneWidget);
+    });
+
     testWidgets('picker shows a safe error when a folder cannot be listed', (
       tester,
     ) async {
@@ -291,6 +453,7 @@ void main() {
                 initialFilePath: '/missing/profile.json',
                 readFile: _FakeFiles().read,
                 writeFile: _FakeFiles().write,
+                pickFile: () async => throw StateError('no platform plugin'),
                 listDirectory: (path) async => throw StateError('denied'),
               ),
             ),

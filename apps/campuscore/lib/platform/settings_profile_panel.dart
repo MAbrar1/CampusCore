@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'settings_profile.dart';
@@ -31,6 +32,10 @@ class SettingsProfileFileEntry {
 /// Lists one folder for the in-app picker. Tests inject a fake lister.
 typedef SettingsProfileDirectoryLister =
     Future<List<SettingsProfileFileEntry>> Function(String path);
+
+/// Picks one profile file and returns its path, or null when cancelled.
+/// The default uses the platform file dialog. Tests inject a fake picker.
+typedef SettingsProfileNativePicker = Future<String?> Function();
 
 /// Supplies the workspace-backed settings profile store and active profile to
 /// the widget tree.
@@ -66,8 +71,10 @@ class SettingsProfileStoreScope
 /// When [store] is supplied or a [SettingsProfileStoreScope] is above this
 /// panel, reads and confirmed imports use `workspace_meta`. Without a store, the
 /// profile stays in this panel for the current session.
-/// A native file picker is not wired; the path field takes a local file path.
-/// Tests inject [readFile] and [writeFile] instead of touching the file system.
+/// **Browse** opens the platform file dialog first and falls back to an in-app
+/// folder browser when the platform dialog is unavailable. Tests inject
+/// [readFile], [writeFile], [listDirectory] and [pickFile] instead of touching
+/// the file system or platform channels.
 class SettingsProfilePanel extends StatefulWidget {
   const SettingsProfilePanel({
     super.key,
@@ -77,6 +84,7 @@ class SettingsProfilePanel extends StatefulWidget {
     this.readFile,
     this.writeFile,
     this.listDirectory,
+    this.pickFile,
   });
 
   final SettingsProfileStore? store;
@@ -85,6 +93,7 @@ class SettingsProfilePanel extends StatefulWidget {
   final SettingsProfileFileReader? readFile;
   final SettingsProfileFileWriter? writeFile;
   final SettingsProfileDirectoryLister? listDirectory;
+  final SettingsProfileNativePicker? pickFile;
 
   @override
   State<SettingsProfilePanel> createState() => _SettingsProfilePanelState();
@@ -126,7 +135,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
     _store = store;
     if (store == null) return;
     try {
-      _profile = store.read();
+      _profile = store.readOr(widget.initialProfile);
     } on SettingsProfileException catch (error) {
       _error = error.message;
     }
@@ -182,21 +191,42 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
     return entries;
   }
 
-  Future<void> _openPicker() async {
-    if (_busy) return;
+  static Future<String?> _pickNativeFile() async {
+    final file = await openFile(
+      acceptedTypeGroups: const <XTypeGroup>[
+        XTypeGroup(
+          label: 'CampusCore settings profile',
+          extensions: <String>['json'],
+        ),
+      ],
+    );
+    return file?.path;
+  }
+
+  Future<String?> _showInAppPicker() {
     final current = _path.text.trim().isEmpty
         ? _defaultPath()
         : _path.text.trim();
-    final picked = await showDialog<String>(
+    return showDialog<String>(
       context: context,
       builder: (context) => _SettingsProfileFilePicker(
         initialDirectory: File(current).parent.path,
         listDirectory: widget.listDirectory ?? _listDirectory,
       ),
     );
+  }
+
+  Future<void> _openPicker() async {
+    if (_busy) return;
+    String? picked;
+    try {
+      picked = await (widget.pickFile ?? _pickNativeFile)();
+    } catch (_) {
+      picked = await _showInAppPicker();
+    }
     if (picked == null || !mounted) return;
     setState(() {
-      _path.text = picked;
+      _path.text = picked!;
       _error = null;
       _message = null;
       _preview = null;
@@ -268,7 +298,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
       final raw = await read(path);
       final store = _store;
       final preview = store != null
-          ? store.previewImport(raw)
+          ? store.previewImport(raw, current: _profile)
           : previewSettingsProfileImport(
               current: _profile,
               incoming: decodeSettingsProfile(raw),

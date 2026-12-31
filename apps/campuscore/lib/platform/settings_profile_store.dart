@@ -39,6 +39,19 @@ class SettingsProfileStore {
     return decodeSettingsProfile(raw);
   }
 
+  /// Returns the stored profile, or [fallback] when no profile is saved yet.
+  /// Corrupted stored data still throws [SettingsProfileException].
+  SettingsProfile readOr(SettingsProfile fallback) {
+    final rows = _select(
+      'SELECT value FROM workspace_meta WHERE key = ?',
+      <Object?>[key],
+    );
+    if (rows.isEmpty) return fallback;
+    final raw = '${rows.first['value'] ?? ''}';
+    if (raw.trim().isEmpty) return fallback;
+    return decodeSettingsProfile(raw);
+  }
+
   /// Validates and saves [profile]. Invalid or sensitive values are refused
   /// before any SQL runs.
   void save(SettingsProfile profile) {
@@ -51,10 +64,14 @@ class SettingsProfileStore {
     );
   }
 
-  /// Parses [raw] and compares it with the current profile. Does not write.
-  SettingsProfilePreview previewImport(String raw) {
+  /// Parses [raw] and compares it with [current], or with the stored profile
+  /// when [current] is null. Does not write.
+  SettingsProfilePreview previewImport(String raw, {SettingsProfile? current}) {
     final incoming = decodeSettingsProfile(raw);
-    return previewSettingsProfileImport(current: read(), incoming: incoming);
+    return previewSettingsProfileImport(
+      current: current ?? read(),
+      incoming: incoming,
+    );
   }
 
   /// Saves [preview.incoming] after the caller has shown [preview].
