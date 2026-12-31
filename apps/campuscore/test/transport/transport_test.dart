@@ -1,6 +1,9 @@
 import 'package:campuscore_app/features/transport/transport_models.dart';
 import 'package:campuscore_app/features/transport/transport_repository.dart';
 import 'package:campuscore_app/features/transport/transport_screen.dart';
+import 'package:campuscore_app/platform/notification_delivery.dart';
+import 'package:campuscore_app/platform/notification_preferences.dart';
+import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,6 +57,7 @@ class FakeTransportSource implements TransportDataSource {
   final List<String> scanOps = <String>[];
   int locationCalls = 0;
   int loadCalls = 0;
+  List<TransportAlert> missingAlerts = const <TransportAlert>[];
   TransportLiveLocation live = const TransportLiveLocation(
     visible: true,
     stale: false,
@@ -128,7 +132,7 @@ class FakeTransportSource implements TransportDataSource {
   Future<TransportLiveLocation> liveLocation(String tripId) => _guard(() => live);
 
   @override
-  Future<List<TransportAlert>> missingScans(String tripId) async => _guard(() => <TransportAlert>[]);
+  Future<List<TransportAlert>> missingScans(String tripId) async => _guard(() => missingAlerts);
 }
 
 Future<void> _pump(
@@ -352,6 +356,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('transport-live-result')), findsOneWidget);
       expect(find.textContaining('Hidden outside the privacy window.'), findsOneWidget);
+    });
+
+    testWidgets('missing-scan alert is held in quiet hours and delivered after them', (tester) async {
+      tester.view.physicalSize = const Size(1400, 1100);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final source = FakeTransportSource()
+        ..missingAlerts = const <TransportAlert>[
+          TransportAlert(
+            id: 'a-missing',
+            kind: 'missing_scan',
+            tripId: 'trip-1',
+            routeId: 'r-1',
+            message: 'No scan for this student.',
+          ),
+        ];
+      final repository = TransportRepository(source: source);
+      final prefs = NotificationPreferenceController(
+        store: MemorySecureKeyValueStore(),
+      );
+      await prefs.load();
+      addTearDown(prefs.dispose);
+      await prefs.setQuietHoursEnabled(true);
+      await prefs.setQuietHours(startMinutes: 22 * 60, endMinutes: 6 * 60);
+      var now = DateTime(2026, 12, 31, 23, 0);
+      final delivery = NotificationDeliveryService(
+        preferences: prefs,
+        clock: () => now,
+      );
+      addTearDown(delivery.dispose);
+      await tester.pumpWidget(MaterialApp(
+        home: NotificationDeliveryScope(
+          service: delivery,
+          child: NotificationDeliveryHost(
+            service: delivery,
+            child: Scaffold(body: TransportScreen(repository: repository)),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final trip = find.byKey(const Key('transport-missing-trip'));
+      await tester.ensureVisible(trip);
+      await tester.enterText(trip, 'trip-1');
+      final run = find.byKey(const Key('transport-missing-run'));
+      await tester.ensureVisible(run);
+      await tester.tap(run);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1 missing-scan alert'), findsOneWidget);
+      expect(delivery.delivered, isEmpty);
+
+      now = DateTime(2026, 12, 31, 12, 0);
+      await tester.ensureVisible(run);
+      await tester.tap(run);
+      await tester.pumpAndSettle();
+      expect(delivery.delivered, hasLength(1));
+      expect(delivery.latest!.category, NotificationCategory.attendance);
+      expect(delivery.latest!.title, 'Missing transport scans');
     });
 
     testWidgets('Urdu uses right-to-left layout and Urdu labels', (tester) async {

@@ -47,6 +47,7 @@ import 'platform/about/about_repository.dart';
 import 'platform/app_lock.dart';
 import 'platform/app_lock_screen.dart';
 import 'platform/crash_report_panel.dart';
+import 'platform/notification_delivery.dart';
 import 'platform/notification_preferences.dart';
 import 'platform/os_support.dart';
 import 'platform/permission_rationale.dart';
@@ -122,6 +123,7 @@ class CampusCoreApp extends StatefulWidget {
     this.aboutInfoRepository,
     this.aboutLinkLauncher,
     this.notificationPreferences,
+    this.notificationDelivery,
     this.permissionRationale,
     this.deviceOs,
   });
@@ -301,6 +303,9 @@ class CampusCoreApp extends StatefulWidget {
   /// AP-10 notification preferences. Null uses an in-memory store.
   final NotificationPreferenceController? notificationPreferences;
 
+  /// AP-10 preference-aware alert delivery. Null uses the app preferences.
+  final NotificationDeliveryService? notificationDelivery;
+
   /// AP-10 permission rationale. Null uses a graceful in-memory gateway.
   final PermissionRationaleController? permissionRationale;
 
@@ -314,8 +319,10 @@ class CampusCoreApp extends StatefulWidget {
 class _CampusCoreAppState extends State<CampusCoreApp> {
   late final AboutInfoRepository _aboutRepository;
   late final NotificationPreferenceController _notificationPreferences;
+  late final NotificationDeliveryService _notificationDelivery;
   late final PermissionRationaleController _permissionRationale;
   late final bool _ownsNotifications;
+  late final bool _ownsDelivery;
   late final bool _ownsPermissions;
 
   @override
@@ -327,6 +334,10 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     _notificationPreferences =
         widget.notificationPreferences ??
         NotificationPreferenceController(store: MemorySecureKeyValueStore());
+    _ownsDelivery = widget.notificationDelivery == null;
+    _notificationDelivery =
+        widget.notificationDelivery ??
+        NotificationDeliveryService(preferences: _notificationPreferences);
     _ownsPermissions = widget.permissionRationale == null;
     _permissionRationale =
         widget.permissionRationale ??
@@ -387,6 +398,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     aboutLinkLauncher: widget.aboutLinkLauncher,
     notificationPreferences: _notificationPreferences,
     permissionRationale: _permissionRationale,
+    appLock: widget.appLock,
     deviceOs: widget.deviceOs,
   );
   late final ValueNotifier<SyncSnapshot> _sync =
@@ -400,6 +412,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     if (widget.syncStatus == null) _sync.dispose();
     if (widget.tenantBrand == null) _localBrand.dispose();
     if (_ownsNotifications) _notificationPreferences.dispose();
+    if (_ownsDelivery) _notificationDelivery.dispose();
     if (_ownsPermissions) _permissionRationale.dispose();
     super.dispose();
   }
@@ -419,44 +432,47 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
           final locale = preferences?.locale ?? widget.localeOverride;
           return TenantBrandScope(
             brand: brand,
-            child: MaterialApp.router(
-              onGenerateTitle: (context) =>
-                  AppLocalizations.of(context).appTitle,
-              debugShowCheckedModeBanner: false,
-              theme: CampusCoreTheme.light(
-                tenantScheme: tenantBrandColorScheme(
-                  lightBase.colorScheme,
-                  brand,
-                ),
-              ),
-              darkTheme: CampusCoreTheme.dark(
-                tenantScheme: tenantBrandColorScheme(
-                  darkBase.colorScheme,
-                  brand,
-                ),
-              ),
-              themeMode: themeMode,
-              locale: locale,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              routerConfig: _router,
-              builder: (context, child) {
-                final content = CrashConsentStartupPrompt(
-                  navigatorKey: _router.routerDelegate.navigatorKey,
-                  child: child ?? const SizedBox.shrink(),
-                );
-                final lock = widget.appLock;
-                final locked = lock == null
-                    ? content
-                    : AppLockGate(controller: lock, child: content);
-                return Theme(
-                  data: CampusCoreTheme.forLocale(
-                    Theme.of(context),
-                    Localizations.localeOf(context),
+            child: NotificationDeliveryScope(
+              service: _notificationDelivery,
+              child: MaterialApp.router(
+                onGenerateTitle: (context) =>
+                    AppLocalizations.of(context).appTitle,
+                debugShowCheckedModeBanner: false,
+                theme: CampusCoreTheme.light(
+                  tenantScheme: tenantBrandColorScheme(
+                    lightBase.colorScheme,
+                    brand,
                   ),
-                  child: locked,
-                );
-              },
+                ),
+                darkTheme: CampusCoreTheme.dark(
+                  tenantScheme: tenantBrandColorScheme(
+                    darkBase.colorScheme,
+                    brand,
+                  ),
+                ),
+                themeMode: themeMode,
+                locale: locale,
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                routerConfig: _router,
+                builder: (context, child) {
+                  final content = CrashConsentStartupPrompt(
+                    navigatorKey: _router.routerDelegate.navigatorKey,
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                  final lock = widget.appLock;
+                  final locked = lock == null
+                      ? content
+                      : AppLockGate(controller: lock, child: content);
+                  return Theme(
+                    data: CampusCoreTheme.forLocale(
+                      Theme.of(context),
+                      Localizations.localeOf(context),
+                    ),
+                    child: locked,
+                  );
+                },
+              ),
             ),
           );
         },

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/notification_delivery.dart';
+import '../../platform/notification_preferences.dart';
+
 import 'timetable_models.dart';
 import 'timetable_repository.dart';
 
@@ -500,6 +503,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
       _setActionError(_t(context, 'Fill closure date and reason.', 'بندش کی تاریخ اور وجہ بھریں۔'));
       return;
     }
+    final delivery = NotificationDeliveryScope.maybeOf(context);
     setState(() => _busy = true);
     final operationId = 'calendar-closure-${DateTime.now().microsecondsSinceEpoch}';
     final result = await widget.repository.queueClosure(operationId: operationId, date: date, reason: reason);
@@ -512,6 +516,11 @@ class _TimetableScreenState extends State<TimetableScreen> {
       _setActionError(result.lastError!, conflict: result.hasConflict);
       return;
     }
+    await delivery?.deliver(
+      category: NotificationCategory.schoolCritical,
+      title: _t(context, 'School closure alert', 'بندش کا پیغام'),
+      body: '$date: $reason',
+    );
     if (result.pending > 0) {
       _setNotice(_t(context, 'Closure alert saved offline and queued.', 'بندش کا پیغام آف لائن قطار میں محفوظ ہے۔'));
       return;

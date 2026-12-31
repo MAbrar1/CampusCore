@@ -537,7 +537,10 @@ Future<void> _pullStudents({
 ///
 /// Throws [WorkspaceNotOpenException] when the workspace root or actor is missing.
 /// The caller shows the honest error state; it never opens without a key.
-Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
+Future<WorkspaceServices> openWorkspaceServices({
+  String? accessToken,
+  Future<void> Function()? onRemoteRevoke,
+}) async {
   const root = String.fromEnvironment('CAMPUSCORE_WORKSPACE_ROOT');
   const actorSetting = String.fromEnvironment('CAMPUSCORE_ACTOR_ID');
   const branchSetting = String.fromEnvironment('CAMPUSCORE_BRANCH_ID');
@@ -597,6 +600,7 @@ Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
     select: database.select,
     bearerToken: deviceToken,
     apiBase: apiBaseSetting,
+    onRemoteRevoke: onRemoteRevoke,
   );
 
   final device = enrolmentStore.read();

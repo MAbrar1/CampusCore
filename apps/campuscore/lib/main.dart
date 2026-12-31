@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:flutter/widgets.dart';
 
@@ -6,6 +8,7 @@ import 'features/fees/print/fee_counter_printing.dart';
 import 'features/sync/workspace_sync_bootstrap.dart';
 import 'platform/about/about_repository.dart';
 import 'platform/app_lock.dart';
+import 'platform/notification_delivery.dart';
 import 'platform/notification_preferences.dart';
 import 'platform/permission_rationale.dart';
 import 'platform/secure_token_storage.dart';
@@ -46,16 +49,33 @@ Future<void> _start() async {
     }
   }
 
+  // AP-07: OS secure storage lock. It is created before the workspace opens so
+  // a server device revoke can wipe tokens and PIN material immediately.
+  final appLock = AppLockController(storage: tokenStorage);
+  try {
+    await appLock.initialize();
+  } catch (_) {
+    // A broken OS biometric backend must not block the app; PIN fallback stays.
+  }
+
   // The workspace is the real source for the Sync centre, the fee counter and the
   // print queue. If it cannot be opened the screens show their error states; the
   // app never falls back to sample data.
   WorkspaceServices? services;
   try {
-    services = await openWorkspaceServices(accessToken: accessToken);
+    services = await openWorkspaceServices(
+      accessToken: accessToken,
+      onRemoteRevoke: appLock.wipeForRemoteRevoke,
+    );
   } catch (_) {
     services = null;
   }
   final opened = services;
+  if (opened != null) {
+    // The server device-status check is best effort; an offline start keeps
+    // working and the next start tries again.
+    unawaited(opened.enrolment.checkRemoteRevoke());
+  }
 
   // Record crashes locally and, only when consent, policy and a configured
   // endpoint all allow it, send the redacted report through the transport.
@@ -63,14 +83,16 @@ Future<void> _start() async {
     CrashReportHandler.install(opened.crashReportService);
   }
 
-  // AP-07 and AP-10 controllers: OS secure storage lock and preference centre.
-  final appLock = AppLockController(storage: tokenStorage);
-  try {
-    await appLock.initialize();
-  } catch (_) {
-    // A broken OS biometric backend must not block the app; PIN fallback stays.
-  }
+  // AP-10: preferences are loaded before the first alert can be delivered.
   final notificationPreferences = NotificationPreferenceController();
+  try {
+    await notificationPreferences.load();
+  } catch (_) {
+    // Defaults are used when the secure store is unavailable.
+  }
+  final notificationDelivery = NotificationDeliveryService(
+    preferences: notificationPreferences,
+  );
   final permissionRationale = PermissionRationaleController();
 
   // Printing is rebuilt after the setup screen saves the school identity, so the
@@ -147,6 +169,7 @@ Future<void> _start() async {
           aboutInfoRepository:
               opened?.aboutRepository ?? AboutInfoRepository.offline(),
           notificationPreferences: notificationPreferences,
+          notificationDelivery: notificationDelivery,
           permissionRationale: permissionRationale,
           onIdentitySaved: opened == null
               ? null

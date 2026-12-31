@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:campuscore_app/platform/app_lock.dart';
 import 'package:campuscore_app/platform/app_lock_screen.dart';
+import 'package:campuscore_app/platform/app_lock_settings_panel.dart';
 import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -188,6 +189,42 @@ void main() {
       restarted.dispose();
     });
 
+    test('change PIN needs the current PIN and keeps the lock on', () async {
+      await controller.enableLock(pin: '2468');
+      expect(
+        await controller.changePin(currentPin: '0000', newPin: '1357'),
+        PinUnlockResult.wrongPin,
+      );
+      expect(
+        await controller.changePin(currentPin: '2468', newPin: '1357'),
+        PinUnlockResult.unlocked,
+      );
+      expect(controller.enabled, isTrue);
+      expect(controller.locked, isTrue);
+      expect(await controller.unlockWithPin('2468'), PinUnlockResult.wrongPin);
+      expect(await controller.unlockWithPin('1357'), PinUnlockResult.unlocked);
+      await expectLater(
+        controller.changePin(currentPin: '1357', newPin: '12'),
+        throwsArgumentError,
+      );
+    });
+
+    test('idle timeout accepts only 15 seconds to 24 hours', () async {
+      await controller.enableLock(pin: '1357');
+      await expectLater(
+        controller.setIdleTimeout(const Duration(seconds: 14)),
+        throwsArgumentError,
+      );
+      await expectLater(
+        controller.setIdleTimeout(const Duration(hours: 24, seconds: 1)),
+        throwsArgumentError,
+      );
+      await controller.setIdleTimeout(const Duration(seconds: 15));
+      expect(controller.idleTimeout, const Duration(seconds: 15));
+      await controller.setIdleTimeout(const Duration(hours: 24));
+      expect(controller.idleTimeout, const Duration(hours: 24));
+    });
+
     test('remote revoke wipes tokens and PIN material', () async {
       await controller.saveTokens(
         accessToken: 'secret-token',
@@ -294,6 +331,105 @@ void main() {
       await tester.tap(find.byKey(const Key('app-lock-unlock')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('app-lock-error')), findsOneWidget);
+    });
+  });
+
+  group('AP-07 app lock settings panel', () {
+    late MemorySecureKeyValueStore secure;
+    late MemoryBiometricAuthenticator biometrics;
+    late AppLockController controller;
+
+    Future<void> pumpPanel(
+      WidgetTester tester, {
+      bool canSetIdleTimeout = true,
+    }) async {
+      tester.view.physicalSize = const Size(1000, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await controller.initialize();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AppLockSettingsPanel(
+                controller: controller,
+                canSetIdleTimeout: canSetIdleTimeout,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    setUp(() {
+      secure = MemorySecureKeyValueStore();
+      biometrics = MemoryBiometricAuthenticator();
+      controller = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        timerFactory: _FakeTimerFactory().call,
+      );
+    });
+
+    testWidgets('enables lock with a PIN and a biometric choice', (tester) async {
+      await pumpPanel(tester);
+      expect(find.byKey(const Key('app-lock-enable')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('app-lock-biometric-toggle')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('app-lock-set-pin')), '1357');
+      await tester.enterText(find.byKey(const Key('app-lock-confirm-pin')), '1357');
+      await tester.ensureVisible(find.byKey(const Key('app-lock-enable')));
+      await tester.tap(find.byKey(const Key('app-lock-enable')));
+      await tester.pumpAndSettle();
+      expect(controller.enabled, isTrue);
+      expect(controller.biometricEnabled, isFalse);
+      expect(find.byKey(const Key('app-lock-change-pin')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('app-lock-biometric-toggle')));
+      await tester.pumpAndSettle();
+      expect(controller.biometricEnabled, isTrue);
+    });
+
+    testWidgets('rejects a mismatched PIN, changes PIN and saves idle timeout', (tester) async {
+      await pumpPanel(tester);
+      await tester.enterText(find.byKey(const Key('app-lock-set-pin')), '1357');
+      await tester.enterText(find.byKey(const Key('app-lock-confirm-pin')), '2468');
+      await tester.ensureVisible(find.byKey(const Key('app-lock-enable')));
+      await tester.tap(find.byKey(const Key('app-lock-enable')));
+      await tester.pumpAndSettle();
+      expect(controller.enabled, isFalse);
+      expect(find.byKey(const Key('app-lock-settings-error')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('app-lock-set-pin')), '1357');
+      await tester.enterText(find.byKey(const Key('app-lock-confirm-pin')), '1357');
+      await tester.tap(find.byKey(const Key('app-lock-enable')));
+      await tester.pumpAndSettle();
+      expect(controller.enabled, isTrue);
+
+      await tester.enterText(find.byKey(const Key('app-lock-current-pin')), '1357');
+      await tester.enterText(find.byKey(const Key('app-lock-new-pin')), '8642');
+      await tester.enterText(find.byKey(const Key('app-lock-confirm-pin')), '8642');
+      await tester.ensureVisible(find.byKey(const Key('app-lock-change-pin')));
+      await tester.tap(find.byKey(const Key('app-lock-change-pin')));
+      await tester.pumpAndSettle();
+      expect(find.text('PIN changed.'), findsOneWidget);
+      expect(await controller.unlockWithPin('8642'), PinUnlockResult.unlocked);
+
+      await tester.tap(find.byKey(const Key('app-lock-idle-timeout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15 minutes').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('app-lock-save-idle')));
+      await tester.tap(find.byKey(const Key('app-lock-save-idle')));
+      await tester.pumpAndSettle();
+      expect(controller.idleTimeout, const Duration(minutes: 15));
+    });
+
+    testWidgets('idle timeout is read-only without school settings permission', (tester) async {
+      await pumpPanel(tester, canSetIdleTimeout: false);
+      expect(find.byKey(const Key('app-lock-save-idle')), findsNothing);
+      expect(find.byKey(const Key('app-lock-idle-readonly')), findsOneWidget);
     });
   });
 }

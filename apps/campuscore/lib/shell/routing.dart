@@ -85,6 +85,7 @@ import '../setup/device_enrolment.dart';
 import '../setup/tenant_identity_setup_screen.dart';
 import '../setup/tenant_identity_store.dart';
 import '../platform/about/about_repository.dart';
+import '../platform/app_lock.dart';
 import '../platform/notification_preferences.dart';
 import '../platform/os_support.dart';
 import '../platform/permission_rationale.dart';
@@ -475,6 +476,7 @@ GoRouter campusCoreRouter({
   NotificationPreferenceController? notificationPreferences,
   PermissionRationaleController? permissionRationale,
   DeviceOs? deviceOs,
+  AppLockController? appLock,
 }) {
   final permissions = permissionsForRoles(roles);
   final visible = _destinations()
@@ -606,6 +608,10 @@ GoRouter campusCoreRouter({
           notificationPreferences: notificationPreferences,
           permissionRationale: permissionRationale,
           deviceOs: deviceOs,
+          appLock: appLock,
+          canManageIdleTimeout: permissions.allows(
+            ShellPermission.settingsWrite,
+          ),
           selectedPath:
               state.uri.path.startsWith('${CampusCorePaths.students}/')
               ? CampusCorePaths.students

@@ -38,6 +38,7 @@ func NewServer(svc *Service, logger *slog.Logger) (*Server, error) {
 func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/sync/receipt-blocks", s.issue)
 	mux.HandleFunc("GET /v1/sync/receipt-blocks/public-key", s.publicKey)
+	mux.HandleFunc("GET /v1/sync/device-status", s.deviceStatus)
 }
 
 type issueRequest struct {
@@ -134,6 +135,29 @@ func (s *Server) publicKey(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) deviceStatus(w http.ResponseWriter, r *http.Request) {
+	if s.svc == nil {
+		s.problem(w, http.StatusServiceUnavailable, "store_missing", "this server cannot check devices.")
+		return
+	}
+	status, err := s.svc.DeviceStatus(r.Context(), r.URL.Query().Get("tenantId"), r.URL.Query().Get("deviceId"))
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrInput):
+			s.problem(w, http.StatusBadRequest, "invalid_request", "tenantId and deviceId are required.")
+		case errors.Is(err, ErrDevice):
+			s.problem(w, http.StatusForbidden, "device_not_active", "this device is not active in the tenant.")
+		default:
+			s.log.Error("device status check failed", "error", err)
+			s.problem(w, http.StatusInternalServerError, "status_failed", "the device status was not read.")
+		}
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]any{"status": status, "active": true})
+}
+
 func (s *Server) issue(w http.ResponseWriter, r *http.Request) {
 	if s.svc == nil || s.svc.Signer == nil {
 		s.problem(w, http.StatusServiceUnavailable, "signing_key_missing",
@@ -185,6 +209,7 @@ func (s *Server) problem(w http.ResponseWriter, status int, code, detail string)
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"type":   fmt.Sprintf("https://campuscore.invalid/problems/%s", code),
 		"title":  code,
+		"code":   code,
 		"status": status,
 		"detail": detail,
 	})

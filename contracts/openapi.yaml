@@ -161,6 +161,39 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ReceiptBlockPublicKey' }
         '503': { description: No signing key, or the signer has no public half }
+  /v1/sync/device-status:
+    get:
+      summary: Check whether an enrolled device is still active in its tenant
+      description: >-
+        A device calls this route when its workspace starts. The app compares the
+        problem code `device_not_active` and calls its remote-revoke wipe, which
+        removes access tokens, refresh tokens and PIN material from the operating
+        system secure store. A 200 response keeps the workspace open. An offline
+        or failed check does not wipe local data; the next start checks again.
+      parameters:
+        - name: tenantId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: deviceId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The device is enrolled, active and in the tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, active]
+                properties:
+                  status: { type: string, example: active }
+                  active: { type: boolean, example: true }
+        '400': { description: 'Missing tenantId or deviceId (problem code invalid_request)' }
+        '403': { description: 'Device is unknown, revoked or outside the tenant (problem code device_not_active)' }
+        '500': { description: 'The device status could not be read (problem code status_failed)' }
+        '503': { description: 'The server cannot check devices (problem code store_missing)' }
   /v1/fees/vouchers:
     post:
       summary: Generate and save monthly fee vouchers

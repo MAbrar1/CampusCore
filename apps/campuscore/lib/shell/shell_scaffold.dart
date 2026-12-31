@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../platform/about/about_repository.dart';
 import '../platform/about_info.dart';
+import '../platform/app_lock.dart';
+import '../platform/app_lock_settings_panel.dart';
+import '../platform/notification_delivery.dart';
 import '../platform/notification_preference_screen.dart';
 import '../platform/notification_preferences.dart';
 import '../platform/os_support.dart';
@@ -61,6 +64,8 @@ class CampusCoreShell extends StatelessWidget {
     this.aboutLinkLauncher,
     this.notificationPreferences,
     this.permissionRationale,
+    this.appLock,
+    this.canManageIdleTimeout = false,
   });
 
   final List<ShellDestination> destinations;
@@ -71,6 +76,8 @@ class CampusCoreShell extends StatelessWidget {
   final ExternalLinkLauncher? aboutLinkLauncher;
   final NotificationPreferenceController? notificationPreferences;
   final PermissionRationaleController? permissionRationale;
+  final AppLockController? appLock;
+  final bool canManageIdleTimeout;
 
   /// Device facts used by the About entry; null uses [detectDeviceOs].
   final DeviceOs? deviceOs;
@@ -93,7 +100,12 @@ class CampusCoreShell extends StatelessWidget {
       bindings.putIfAbsent(activator, () {
         return () {
           if (destination == 'about') {
-            _showAboutDialog(context, deviceOs, aboutRepository, aboutLinkLauncher);
+            _showAboutDialog(
+              context,
+              deviceOs,
+              aboutRepository,
+              aboutLinkLauncher,
+            );
           } else {
             onSelect(destination);
           }
@@ -118,6 +130,8 @@ class CampusCoreShell extends StatelessWidget {
             aboutLinkLauncher: aboutLinkLauncher,
             notificationPreferences: notificationPreferences,
             permissionRationale: permissionRationale,
+            appLock: appLock,
+            canManageIdleTimeout: canManageIdleTimeout,
             child: child,
           );
         }
@@ -136,6 +150,8 @@ class CampusCoreShell extends StatelessWidget {
             aboutLinkLauncher: aboutLinkLauncher,
             notificationPreferences: notificationPreferences,
             permissionRationale: permissionRationale,
+            appLock: appLock,
+            canManageIdleTimeout: canManageIdleTimeout,
             child: child,
           );
         }
@@ -160,16 +176,22 @@ class CampusCoreShell extends StatelessWidget {
           aboutLinkLauncher: aboutLinkLauncher,
           notificationPreferences: notificationPreferences,
           permissionRationale: permissionRationale,
+          appLock: appLock,
+          canManageIdleTimeout: canManageIdleTimeout,
           child: child,
         );
       },
     );
-    if (bindings.isEmpty) return frame;
+    final delivery = NotificationDeliveryScope.maybeOf(context);
+    final hosted = delivery == null
+        ? frame
+        : NotificationDeliveryHost(service: delivery, child: frame);
+    if (bindings.isEmpty) return hosted;
     // The autofocus node receives key events until a field takes focus. Keys
     // still bubble through this subtree while a field is focused.
     return CallbackShortcuts(
       bindings: bindings,
-      child: Focus(autofocus: true, child: frame),
+      child: Focus(autofocus: true, child: hosted),
     );
   }
 }
@@ -184,6 +206,8 @@ class _Frame extends StatelessWidget {
     this.aboutLinkLauncher,
     this.notificationPreferences,
     this.permissionRationale,
+    this.appLock,
+    this.canManageIdleTimeout = false,
   });
 
   final Widget child;
@@ -194,6 +218,8 @@ class _Frame extends StatelessWidget {
   final ExternalLinkLauncher? aboutLinkLauncher;
   final NotificationPreferenceController? notificationPreferences;
   final PermissionRationaleController? permissionRationale;
+  final AppLockController? appLock;
+  final bool canManageIdleTimeout;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +250,17 @@ class _Frame extends StatelessWidget {
           ],
         ),
         actions: [
+          if (appLock != null)
+            IconButton(
+              key: const Key('cc-app-lock'),
+              tooltip: 'App lock',
+              icon: const Icon(Icons.lock),
+              onPressed: () => showAppLockSettingsDialog(
+                context,
+                controller: appLock!,
+                canSetIdleTimeout: canManageIdleTimeout,
+              ),
+            ),
           if (notificationPreferences != null)
             IconButton(
               key: const Key('cc-notification-preferences'),
@@ -407,7 +444,11 @@ void _showAboutDialog(
 }
 
 class _AboutButton extends StatelessWidget {
-  const _AboutButton({this.deviceOs, this.aboutRepository, this.aboutLinkLauncher});
+  const _AboutButton({
+    this.deviceOs,
+    this.aboutRepository,
+    this.aboutLinkLauncher,
+  });
 
   final DeviceOs? deviceOs;
   final AboutInfoRepository? aboutRepository;
@@ -422,8 +463,12 @@ class _AboutButton extends StatelessWidget {
       key: const Key('cc-info-button'),
       tooltip: label,
       icon: const Icon(Icons.info_outline),
-      onPressed: () =>
-          _showAboutDialog(context, deviceOs, aboutRepository, aboutLinkLauncher),
+      onPressed: () => _showAboutDialog(
+        context,
+        deviceOs,
+        aboutRepository,
+        aboutLinkLauncher,
+      ),
     );
   }
 }

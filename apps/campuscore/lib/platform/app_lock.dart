@@ -303,14 +303,13 @@ class AppLockController extends ChangeNotifier {
     Duration? idleTimeout,
     bool biometricEnabled = true,
   }) async {
-    final cleaned = pin.trim();
-    if (cleaned.length < 4 || cleaned.length > 64) {
-      throw ArgumentError('PIN must have 4 to 64 digits or characters.');
-    }
+    final cleaned = _validatedPin(pin);
+    final timeout = idleTimeout ?? _settings.idleTimeout;
+    _validateIdleTimeout(timeout);
     _settings = AppLockSettings(
       enabled: true,
       biometricEnabled: biometricEnabled,
-      idleTimeout: idleTimeout ?? _settings.idleTimeout,
+      idleTimeout: timeout,
       maxPinAttempts: _settings.maxPinAttempts,
       lockoutDuration: _settings.lockoutDuration,
     );
@@ -348,9 +347,7 @@ class AppLockController extends ChangeNotifier {
 
   /// Stores the school-set idle time. It is persisted for the next start.
   Future<void> setIdleTimeout(Duration duration) async {
-    if (duration.inSeconds < 15) {
-      throw ArgumentError('The lock idle time must be at least 15 seconds.');
-    }
+    _validateIdleTimeout(duration);
     _settings = AppLockSettings(
       enabled: _settings.enabled,
       biometricEnabled: _settings.biometricEnabled,
@@ -377,6 +374,66 @@ class AppLockController extends ChangeNotifier {
     await _storage.writeLockSettings(jsonEncode(_settings.toJson()));
     _biometricAvailable = await _biometrics.isAvailable();
     notifyListeners();
+  }
+
+  /// Changes the PIN after checking the current PIN. A wrong current PIN uses
+  /// the same back-off as an unlock attempt; the biometric choice and idle time
+  /// stay in place.
+  Future<PinUnlockResult> changePin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    if (!_settings.enabled) return PinUnlockResult.notConfigured;
+    final cleaned = _validatedPin(newPin);
+    if (_lockoutUntil != null && !isLockedOut) {
+      _lockoutUntil = null;
+      _failedAttempts = 0;
+    }
+    if (isLockedOut) {
+      _error = 'Too many wrong PIN attempts. Try again later.';
+      notifyListeners();
+      return PinUnlockResult.lockedOut;
+    }
+    final encoded = await _storage.readPinDigest();
+    if (encoded == null || encoded.isEmpty) {
+      return PinUnlockResult.notConfigured;
+    }
+    final ok = await _pinDigest.verify(currentPin, encoded);
+    if (!ok) {
+      _failedAttempts++;
+      if (_failedAttempts >= _settings.maxPinAttempts) {
+        _lockoutUntil = _clock().toUtc().add(_settings.lockoutDuration);
+        _error = 'Too many wrong PIN attempts. Try again later.';
+        notifyListeners();
+        return PinUnlockResult.lockedOut;
+      }
+      _error = 'Current PIN is wrong. ${remainingAttempts} attempt(s) left.';
+      notifyListeners();
+      return PinUnlockResult.wrongPin;
+    }
+    await _storage.writePinDigest(await _pinDigest.create(cleaned));
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+    _error = null;
+    notifyListeners();
+    return PinUnlockResult.unlocked;
+  }
+
+  String _validatedPin(String pin) {
+    final cleaned = pin.trim();
+    if (cleaned.length < 4 || cleaned.length > 64) {
+      throw ArgumentError('PIN must have 4 to 64 digits or characters.');
+    }
+    return cleaned;
+  }
+
+  void _validateIdleTimeout(Duration duration) {
+    if (duration.inSeconds < 15) {
+      throw ArgumentError('The lock idle time must be at least 15 seconds.');
+    }
+    if (duration.inSeconds > 86400) {
+      throw ArgumentError('The lock idle time must be at most 24 hours.');
+    }
   }
 
   /// Locks the app now. Does nothing when no PIN is configured.
@@ -480,6 +537,7 @@ class AppLockController extends ChangeNotifier {
     _failedAttempts = 0;
     _lockoutUntil = null;
     _error = null;
+    _lastActivity = null;
     notifyListeners();
   }
 

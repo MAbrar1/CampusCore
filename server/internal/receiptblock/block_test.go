@@ -324,3 +324,58 @@ func TestIssueCarriesSavedReceiptHeader(t *testing.T) {
 		t.Fatalf("view header = %+v", view.ReceiptHeader)
 	}
 }
+
+func TestDeviceStatusAllowsOnlyActiveEnrolledDevices(t *testing.T) {
+	store := newMemoryStore()
+	svc := service(t, store)
+	ctx := context.Background()
+
+	status, err := svc.DeviceStatus(ctx, "tenant-1", "device-1")
+	if err != nil || status != "active" {
+		t.Fatalf("active device: status=%q err=%v", status, err)
+	}
+	if _, err := svc.DeviceStatus(ctx, "tenant-1", "device-2"); !errors.Is(err, ErrDevice) {
+		t.Fatalf("revoked device: %v", err)
+	}
+	if _, err := svc.DeviceStatus(ctx, "tenant-1", "unknown"); !errors.Is(err, ErrDevice) {
+		t.Fatalf("unknown device: %v", err)
+	}
+	if _, err := svc.DeviceStatus(ctx, "tenant-2", "device-1"); !errors.Is(err, ErrDevice) {
+		t.Fatalf("other tenant: %v", err)
+	}
+	if _, err := svc.DeviceStatus(ctx, "", "device-1"); !errors.Is(err, ErrInput) {
+		t.Fatalf("empty tenant: %v", err)
+	}
+
+	srv, err := NewServer(svc, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	srv.Mount(mux)
+	for _, tc := range []struct {
+		query  string
+		status int
+		code   string
+	}{
+		{"?tenantId=tenant-1&deviceId=device-1", http.StatusOK, ""},
+		{"?tenantId=tenant-1&deviceId=device-2", http.StatusForbidden, "device_not_active"},
+		{"?tenantId=&deviceId=device-1", http.StatusBadRequest, "invalid_request"},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/v1/sync/device-status"+tc.query, nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Fatalf("%s: status = %d, want %d", tc.query, rec.Code, tc.status)
+		}
+		if tc.code != "" {
+			var problem map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil {
+				t.Fatal(err)
+			}
+			if problem["code"] != tc.code || problem["title"] != tc.code {
+				t.Fatalf("%s: problem = %v", tc.query, problem)
+			}
+		}
+	}
+}

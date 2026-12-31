@@ -8,6 +8,9 @@ import 'package:campuscore_app/features/timetable/timetable_models.dart';
 import 'package:campuscore_app/features/timetable/timetable_repository.dart';
 import 'package:campuscore_app/features/timetable/timetable_screen.dart';
 import 'package:campuscore_app/features/timetable/workspace_timetable_outbox_store.dart';
+import 'package:campuscore_app/platform/notification_delivery.dart';
+import 'package:campuscore_app/platform/notification_preferences.dart';
+import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:campuscore_app/shell/routing.dart';
 import 'package:campuscore_domain/campuscore_domain.dart';
 
@@ -516,6 +519,48 @@ void main() {
     expect(source.assessmentCalls, 1);
     expect(repository.pending().pendingCount, 0);
     expect(find.byKey(const Key('timetable-assessment-notices')), findsOneWidget);
+  });
+
+  testWidgets('screen closure alert goes through the preference scope during quiet hours', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final source = FakeTimetableSource();
+    final repository = TimetableRepository(source: source);
+    final prefs = NotificationPreferenceController(
+      store: MemorySecureKeyValueStore(),
+    );
+    await prefs.load();
+    addTearDown(prefs.dispose);
+    await prefs.setQuietHoursEnabled(true);
+    await prefs.setQuietHours(startMinutes: 22 * 60, endMinutes: 6 * 60);
+    final delivery = NotificationDeliveryService(
+      preferences: prefs,
+      clock: () => DateTime(2026, 12, 31, 23, 0),
+    );
+    addTearDown(delivery.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: NotificationDeliveryScope(
+        service: delivery,
+        child: NotificationDeliveryHost(
+          service: delivery,
+          child: TimetableScreen(repository: repository),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('timetable-tab-calendar')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('timetable-closure-date')), '2027-02-10');
+    await tester.enterText(find.byKey(const Key('timetable-closure-reason')), 'Heavy rain');
+    await tester.ensureVisible(find.byKey(const Key('timetable-closure-add')));
+    await tester.tap(find.byKey(const Key('timetable-closure-add')));
+    await tester.pumpAndSettle();
+    expect(source.closureCalls, 1);
+    expect(delivery.delivered, hasLength(1));
+    expect(delivery.latest!.category, NotificationCategory.schoolCritical);
+    expect(delivery.latest!.title, 'School closure alert');
+    expect(delivery.latest!.body, '2027-02-10: Heavy rain');
   });
 
   testWidgets('screen handles server calendar conflict and read-only Urdu RTL', (tester) async {

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/notification_delivery.dart';
+import '../../platform/notification_preferences.dart';
+
 import 'transport_models.dart';
 import 'transport_repository.dart';
 
@@ -676,6 +679,7 @@ class _TransportScreenState extends State<TransportScreen> {
             onPressed: _busy
                 ? null
                 : () async {
+                    final delivery = NotificationDeliveryScope.maybeOf(context);
                     setState(() {
                       _busy = true;
                       _actionError = null;
@@ -689,6 +693,13 @@ class _TransportScreenState extends State<TransportScreen> {
                         _busy = false;
                         _missingResult = alerts;
                       });
+                      if (alerts.isNotEmpty) {
+                        await delivery?.deliver(
+                          category: NotificationCategory.attendance,
+                          title: _t(context, 'Missing transport scans', 'گمشدہ ٹرانسپورٹ اسکینز'),
+                          body: '${alerts.length} missing transport scan alert(s) raised.',
+                        );
+                      }
                       _setNotice(alerts.isEmpty
                           ? _t(context, 'No missing scans found.', 'کوئی گمشدہ اسکین نہیں ملا۔')
                           : _t(context, '${alerts.length} missing-scan alert(s) raised.', '${alerts.length} گمشدہ اسکین الرٹس پیدا ہوئے۔'));
