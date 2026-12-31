@@ -411,7 +411,7 @@ class DeviceEnrolmentService {
         return DeviceEnrolmentResult(
           identity: stored,
           revoked: true,
-          blockError: 'This device was revoked by the school. Local access is blocked.',
+          blockError: error.message,
         );
       }
       return DeviceEnrolmentResult(identity: stored, blockError: error.message);

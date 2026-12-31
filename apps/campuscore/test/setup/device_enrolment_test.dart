@@ -176,7 +176,7 @@ void main() {
       onRemoteRevoke: () async => revokes++,
     ).enrol(enrolmentRecord());
     expect(result.revoked, isTrue);
-    expect(result.blockError, contains('revoked'));
+    expect(result.blockError, 'this device is not active in the tenant.');
     expect(revokes, 1);
   });
 
