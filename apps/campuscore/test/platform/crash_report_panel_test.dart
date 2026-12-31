@@ -42,6 +42,7 @@ Future<void> _pumpPanel(
   CrashReportConsentStore? store,
   CrashLogReader? local,
   CrashLogReader? sent,
+  Future<void> Function()? clearLog,
 }) async {
   tester.view.physicalSize = const Size(1000, 2600);
   tester.view.devicePixelRatio = 1.0;
@@ -54,6 +55,7 @@ Future<void> _pumpPanel(
             consentStore: store,
             readLocalLog: local,
             readSentLog: sent,
+            clearLog: clearLog,
           ),
         ),
       ),
@@ -183,6 +185,67 @@ void main() {
 
     expect(find.byKey(const Key('crash-log-local-1')), findsOneWidget);
     expect(find.textContaining('Type: FormatException'), findsOneWidget);
+  });
+
+  testWidgets('clear log calls clear and reloads empty logs', (tester) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    var cleared = false;
+    var local = <CrashLogEntry>[
+      const CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+      ),
+    ];
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => List<CrashLogEntry>.of(local),
+      sent: () async => const <CrashLogEntry>[],
+      clearLog: () async {
+        cleared = true;
+        local = <CrashLogEntry>[];
+      },
+    );
+    expect(find.byKey(const Key('crash-log-local-0')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('crash-log-clear')));
+    await tester.pumpAndSettle();
+
+    expect(cleared, isTrue);
+    expect(find.byKey(const Key('crash-log-local-empty')), findsOneWidget);
+    expect(find.byKey(const Key('crash-report-error')), findsNothing);
+  });
+
+  testWidgets('refresh clears a previous log read error', (tester) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    var fail = true;
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async {
+        if (fail) throw StateError('disk failed');
+        return const <CrashLogEntry>[
+          CrashLogEntry(
+            kind: CrashLogKind.crash,
+            buildId: '9.0.0+1',
+            errorType: 'StateError',
+          ),
+        ];
+      },
+      sent: () async => const <CrashLogEntry>[],
+    );
+    expect(find.byKey(const Key('crash-report-error')), findsOneWidget);
+    expect(find.text('Could not read the crash logs.'), findsOneWidget);
+
+    fail = false;
+    await tester.tap(find.byKey(const Key('crash-log-refresh')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-report-error')), findsNothing);
+    expect(find.byKey(const Key('crash-log-local-0')), findsOneWidget);
   });
 
   testWidgets('Settings route embeds the crash panel with the scope store', (

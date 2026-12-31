@@ -162,7 +162,7 @@ typedef CrashLogReader = Future<List<CrashLogEntry>> Function();
 ///
 /// The prompt is shown while the stored choice is undecided. Allow and Deny
 /// save the choice through [CrashReportConsentStore] in `workspace_meta`. No
-/// report is sent from this panel and no HTTP transport is wired.
+/// report is sent from this panel. Clearing removes the local log files.
 class CrashReportPanel extends StatefulWidget {
   const CrashReportPanel({
     super.key,
@@ -170,12 +170,14 @@ class CrashReportPanel extends StatefulWidget {
     this.log,
     this.readLocalLog,
     this.readSentLog,
+    this.clearLog,
   });
 
   final CrashReportConsentStore? consentStore;
   final CrashLog? log;
   final CrashLogReader? readLocalLog;
   final CrashLogReader? readSentLog;
+  final Future<void> Function()? clearLog;
 
   @override
   State<CrashReportPanel> createState() => _CrashReportPanelState();
@@ -208,6 +210,7 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
     if (store == null) return;
     try {
       _state = store.read();
+      _error = null;
     } catch (_) {
       _error = 'Could not read the crash-report choice.';
     }
@@ -243,6 +246,7 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
         _local = local;
         _sent = sent;
         _loadingLogs = false;
+        _error = null;
       });
     } catch (_) {
       if (!mounted) return;
@@ -255,6 +259,33 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
 
   Future<void> _refresh() async {
     _readConsent();
+    await _loadLogs(markLoading: true);
+  }
+
+  bool get _canClear => widget.clearLog != null || _log != null;
+
+  Future<void> _clearLogs() async {
+    if (_loadingLogs || !_canClear) return;
+    setState(() {
+      _loadingLogs = true;
+      _error = null;
+    });
+    try {
+      final clear = widget.clearLog;
+      if (clear != null) {
+        await clear();
+      } else {
+        await _log!.clear();
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not clear the crash logs.';
+        _loadingLogs = false;
+      });
+      return;
+    }
+    if (!mounted) return;
     await _loadLogs(markLoading: true);
   }
 
@@ -352,6 +383,12 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                     'Crash reports and diagnostics',
                     style: theme.textTheme.titleMedium,
                   ),
+                ),
+                TextButton.icon(
+                  key: const Key('crash-log-clear'),
+                  onPressed: _loadingLogs || !_canClear ? null : _clearLogs,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Clear log'),
                 ),
                 TextButton.icon(
                   key: const Key('crash-log-refresh'),

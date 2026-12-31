@@ -1,5 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+/// Size cap for the local crash log. A larger log is rotated to `<file>.1`
+/// before the next line is appended, so the newest records stay small.
+const int maxCrashLogBytes = 512 * 1024;
 
 /// Kind of line in the local crash-report log.
 enum CrashLogKind { crash, sent, sendFailed }
@@ -71,17 +76,39 @@ class CrashLog {
   CrashLog(this.file);
 
   final File file;
+  Future<void> _tail = Future<void>.value();
 
-  Future<void> append(CrashLogEntry entry) async {
-    await file.parent.create(recursive: true);
-    await file.writeAsString(
-      '${jsonEncode(entry.toJson())}\n',
-      mode: FileMode.append,
-      flush: true,
-    );
+  File get _rotated => File('${file.path}.1');
+
+  /// Runs one file action at a time so crash storms cannot interleave lines.
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _tail = _tail.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stack) {
+        completer.completeError(error, stack);
+      }
+    });
+    return completer.future;
   }
 
-  Future<List<CrashLogEntry>> read() async {
+  Future<void> append(CrashLogEntry entry) => _serialized(() async {
+    await file.parent.create(recursive: true);
+    final line = '${jsonEncode(entry.toJson())}\n';
+    if (await file.exists()) {
+      final length = await file.length();
+      if (length + utf8.encode(line).length > maxCrashLogBytes) {
+        if (await _rotated.exists()) await _rotated.delete();
+        await file.rename(_rotated.path);
+      }
+    }
+    await file.writeAsString(line, mode: FileMode.append, flush: true);
+  });
+
+  Future<List<CrashLogEntry>> read() => _serialized(_readUnlocked);
+
+  Future<List<CrashLogEntry>> _readUnlocked() async {
     if (!await file.exists()) return const <CrashLogEntry>[];
     final raw = await file.readAsString();
     final entries = <CrashLogEntry>[];
@@ -101,4 +128,10 @@ class CrashLog {
         .where((entry) => entry.kind == CrashLogKind.sent)
         .toList(growable: false);
   }
+
+  /// Deletes the current log and its rotated file.
+  Future<void> clear() => _serialized(() async {
+    if (await file.exists()) await file.delete();
+    if (await _rotated.exists()) await _rotated.delete();
+  });
 }
