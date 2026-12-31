@@ -1,6 +1,6 @@
 # Settings profile import and export (AP-06, slice S4)
 
-Status (2026-12-30): the platform format, file helpers, workspace store, preview flow and Settings panel exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`) and receives the workspace-backed store when a workspace is open. **AP-06 stays `todo`** because there is no native file picker and imported preferences are not applied to the running app theme or locale.
+Status (2026-12-31): the platform format, file helpers, workspace store, preview flow, Settings panel, in-app file picker and theme/locale application exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`) and receives the workspace-backed store when a workspace is open. **AP-06 stays `todo`** because the picker is in-app rather than native, and shortcut, layout and low-data preferences are stored but not applied to the running app yet.
 
 ## Format (version 1)
 
@@ -62,6 +62,7 @@ Export uses `encodeSettingsProfile` and `writeSettingsProfileFile(file, profile)
 `SettingsProfilePanel` is embedded at the bottom of `BrandingScreen` on the `/settings` route. It provides:
 
 - a file path field, prefilled with `campuscore-settings-profile.json` in the user home folder or system temp folder when no home is set;
+- **Browse**, which opens an in-app folder browser for `.json` files with Up and Cancel, and writes the chosen path into the field;
 - **Export**, which writes the current profile with `writeSettingsProfileFile`;
 - **Preview import**, which reads the file and shows each `section.key: before -> after (kind)` change without saving;
 - **Confirm import** and **Cancel**; only confirm saves. A file with no changes shows a message and no confirm button;
@@ -69,15 +70,23 @@ Export uses `encodeSettingsProfile` and `writeSettingsProfileFile(file, profile)
 
 `BrandingScreen` passes a profile built from the current screen locale (`en` or `ur`) and theme brightness (`light` or `dark`). `main.dart` wraps `CampusCoreApp` in `SettingsProfileStoreScope`; `openWorkspaceServices` creates the `SettingsProfileStore` over `workspace_meta`. `SettingsProfilePanel` uses an explicit `store` first, then the scope store, so confirmed imports are saved in `workspace_meta` when a workspace is open. Tests inject fake file callbacks and a fake workspace store; production uses the real file helpers.
 
+## In-app file picker
+
+The **Browse** button opens an in-app folder browser. It starts in the folder of the current path field, lists subfolders and `.json` files (hidden entries skipped), supports **Up** and **Cancel**, and puts the selected file path into the path field. Listing errors show "Could not open this folder." The lister is injectable for widget tests; production uses `Directory.list` from `dart:io`. Export still uses the path field and the file helper; there is no native save dialog.
+
+## Applying preferences to the running app
+
+`SettingsProfileController` in `settings_profile_store.dart` reads the stored profile once at startup and exposes `themeMode` and `locale` mapped from `preferences.themeMode` (`system`, `light`, `dark`) and `preferences.locale` (`en`, `ur`). `main.dart` creates one controller per start and passes it to `SettingsProfileStoreScope`. `CampusCoreApp` reads the controller from the scope and uses its values for `MaterialApp.router.themeMode` and `locale`, falling back to the constructor `themeMode` and `localeOverride` when the profile does not set a valid value. Confirming an import in `SettingsProfilePanel` calls `controller.apply(imported)`, so the theme and locale change without a restart, including in the session fallback when no workspace is open. Corrupted stored data keeps defaults and records a safe `loadError` message.
+
 ## Current limits and stop points
 
-- No native file picker: the user types or pastes a path. Path handling uses `dart:io`.
-- `BrandingScreen` itself does not hold a `SettingsProfileStore`; the store comes from `SettingsProfileStoreScope`. If no workspace is open (`store` is null), confirmed imports fall back to the panel session only.
-- Imported preferences are stored or held in the panel but not applied to `CampusCoreApp` theme or locale yet; those are still constructor inputs.
-- No l10n ARB entries; the panel uses English labels like the rest of `BrandingScreen`.
+- The picker is in-app, not a native file dialog. The path field still accepts a typed or pasted path.
+- `BrandingScreen` itself does not hold a `SettingsProfileStore`; the store comes from `SettingsProfileStoreScope`.
+- Only `themeMode` and `locale` preferences are applied to the running app. `lowDataMode`, shortcuts and layout values are stored and exported but not applied to shell behaviour yet.
+- No l10n ARB entries; the panel and picker use English labels like the rest of `BrandingScreen`.
 - No native plugin, platform channel, CI or real window review was added.
-- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback and workspace-store scope save through `workspace_meta`.
-- Stop before wiring a native file picker or applying imported theme/locale if that exceeds the 5-file slice limit. `AP-06` stays `todo` until those gaps are closed and verified.
+- Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, picker browse/up/select, and picker listing error.
+- Stop before a native file picker or applying the remaining preferences. `AP-06` stays `todo` until those gaps are closed and verified.
 
 ## Verification
 
@@ -86,4 +95,7 @@ cd apps/campuscore
 flutter analyze lib/platform lib/features/branding test/platform
 flutter test test/platform/settings_profile_test.dart
 flutter test test/platform/settings_profile_panel_test.dart
+flutter test test/platform/settings_profile_apply_test.dart
 ```
+
+Verified on 2026-12-31 (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart test/branding/branding_screen_test.dart test/localization_test.dart` **41 pass** (7 apply/picker, 8 panel, 17 codec, 4 branding, 5 localization); `flutter analyze lib/platform lib/app.dart lib/main.dart lib/features/branding test/platform` clean. Not run locally: full Flutter suite, CI, real window review, or a real folder browse on Windows.
