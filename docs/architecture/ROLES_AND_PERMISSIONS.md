@@ -202,6 +202,15 @@ The copilot routes (`/v1/copilot*`, FAM-23) reuse these permissions without addi
 
 Cost rows live in the platform schema, where the tenant runtime role has no schema access. Tenant admins never see another tenant's spend or platform margin.
 
+## Crash reporting policy permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `platform.crash_policy.read` | Read a tenant's crash-reporting policy | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+| `platform.crash_policy.manage` | Change a tenant's crash-reporting policy; the change appends a `tenant.crash_policy.update` audit event | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+
+Crash policy rows live in `platform.crash_report_policies`, where the tenant runtime role has no schema access.
+
 ## Multi-branch operations permissions
 
 | Permission | Meaning | Default holders |

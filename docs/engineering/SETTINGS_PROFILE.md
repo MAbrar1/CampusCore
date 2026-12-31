@@ -35,7 +35,7 @@ The format is an allowlist, not a copy of app storage. Any other key is refused 
 | `preferences` | `themeMode` | `system`, `light`, `dark` |
 | `preferences` | `locale` | `en`, `ur` |
 | `preferences` | `lowDataMode` | `true`, `false` |
-| `shortcuts` | `commandPalette`, `search`, `syncNow`, `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance` | Key chord 1-40 characters matching `^[A-Za-z0-9]+(?:[+-][A-Za-z0-9]+)*$`, for example `Ctrl+Shift+S` or `F1` |
+| `shortcuts` | `search`, `syncNow`, `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance` | Key chord 1-40 characters matching `^[A-Za-z0-9]+(?:[+-][A-Za-z0-9]+)*$`, for example `Ctrl+Shift+S` or `F1` |
 | `layouts` | `sidebarWidth` | Integer 200-400 |
 | `layouts` | `tableRows` | Integer 10-100 |
 
@@ -76,23 +76,25 @@ The **Browse** button first calls the platform file dialog through `file_selecto
 
 ## Applying preferences to the running app
 
-`SettingsProfileController` in `settings_profile_store.dart` reads the stored profile once at startup and exposes `themeMode`, `locale`, `lowDataMode`, `sidebarWidth` and `shortcuts`. `main.dart` creates one controller per start and passes it to `SettingsProfileStoreScope`. `CampusCoreApp` reads the controller from the scope and uses its values for `MaterialApp.router.themeMode` and `locale`, falling back to the constructor `themeMode` and `localeOverride` when the profile does not set a valid value. Confirming an import in `SettingsProfilePanel` calls `controller.apply(imported)`, so the applied values change without a restart, including in the session fallback when no workspace is open. Corrupted stored data keeps defaults and records a safe `loadError` message.
+`SettingsProfileController` in `settings_profile_store.dart` reads the stored profile once at startup and exposes `themeMode`, `locale`, `lowDataMode`, `sidebarWidth`, `tableRows` and `shortcuts`. `main.dart` creates one controller per start and passes it to `SettingsProfileStoreScope`. `CampusCoreApp` reads the controller from the scope and uses its values for `MaterialApp.router.themeMode` and `locale`, falling back to the constructor `themeMode` and `localeOverride` when the profile does not set a valid value. Confirming an import in `SettingsProfilePanel` calls `controller.apply(imported)`, so the applied values change without a restart, including in the session fallback when no workspace is open. Corrupted stored data keeps defaults and records a safe `loadError` message.
 
 - **Theme and locale** apply at once through `MaterialApp.router`.
 - **Sidebar width** (`layouts.sidebarWidth`, 200-400) changes the desktop sidebar and drawer width at once; the 900-1023 px icon rail keeps its compact width.
 - **Shortcuts** (`shortcuts`) bind in the shell with `CallbackShortcuts`. Supported key tokens are letters, digits, `F1`-`F12`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Delete`, arrow keys, `Home`, `End`, `PageUp` and `PageDown`; modifiers are `Ctrl`/`Control`, `Shift`, `Alt`/`Option` and `Meta`/`Cmd`/`Command`/`Super`. Bound actions with real destinations are `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance`, `search` and `syncNow`. An unknown token or duplicate chord is ignored, and the first action in that fixed order wins a shared chord.
 - **Low-data mode** (`preferences.lowDataMode`) is read when the workspace opens. When true, startup background student pulls and the background brand refresh are skipped. A change takes effect for those pulls on the next start.
+- **Table rows** (`layouts.tableRows`, 10-100) limits the rows shown in the Copilot answer table at once; when rows are hidden, the existing "Showing the first rows only." note appears. A confirmed import changes the limit without a restart.
+- **`commandPalette`** was removed from the allowed shortcut actions because no command-palette screen exists. A profile that still names it is rejected as `not_allowed`.
 
 ## Current limits and stop points
 
 - The native dialog depends on the `file_selector` platform plugin. When it fails, the in-app browser is the fallback. The path field still accepts a typed or pasted path.
 - `BrandingScreen` itself does not hold a `SettingsProfileStore`; the store comes from `SettingsProfileStoreScope`.
-- `commandPalette` has no command-palette screen, so that shortcut action is stored and exported but not bound. `layouts.tableRows` is stored and exported but no generic table uses it yet.
 - Low-data mode applies to startup student and brand pulls after a restart; changing it does not cancel pulls already running.
+- `layouts.tableRows` applies to the Copilot answer table; other screens with lists do not use it yet. A profile with `commandPalette` in `shortcuts` is now refused.
 - No l10n ARB entries; the panel and picker use English labels like the rest of `BrandingScreen`.
 - No CI, real window review or native dialog run on a desktop target was done locally.
 - Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, fresh-workspace export and preview baseline, native picker result, cancel and fallback, in-app picker browse/up/select, and picker listing error.
-- Stop before binding `commandPalette`, applying `tableRows` and verifying a real window and restart flow. `AP-06` stays `todo` until those gaps are closed and verified.
+- Stop before l10n/accessibility work and verifying a real window and restart flow. `AP-06` stays `todo` for those universal definition-of-done items; the earlier shortcut and table-row gaps are closed.
 
 ## Verification
 
@@ -107,3 +109,5 @@ flutter test test/platform/settings_profile_apply_test.dart
 Verified on 2026-12-31 (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart` **36 pass** (11 apply/picker, 8 panel, 17 codec); `flutter analyze lib/platform test/platform` clean. Earlier combined branding and localization run passed 41 tests. Not run locally: full Flutter suite, CI, real window review, or a real native dialog on Windows.
 
 Verified after applying sidebar width, shortcuts and low-data mode (Flutter 3.50.4 / Dart 3.14.4): `flutter test test/platform/settings_profile_shortcuts_test.dart test/platform/settings_profile_apply_test.dart` **13 pass** (2 shortcut parser/shell apply, 11 apply/picker); `flutter analyze` on the changed files clean. Not run locally: full Flutter suite, CI, a real window, or a real low-data restart.
+
+Verified after removing `commandPalette` and applying `tableRows` (Flutter 3.50.4 / Dart 3.14.4): settings suite **38 pass** (17 codec, 11 apply/picker, 8 panel, 2 shortcuts); `flutter test test/copilot/copilot_test.dart` **9 pass** including the live `tableRows` limit; `flutter analyze` on the five changed Dart files clean. Not run locally: full Flutter suite, CI, a real window or a real low-data restart.

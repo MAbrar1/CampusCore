@@ -23,6 +23,7 @@ Rules:
 
 | Migration | Applies | Rollback path |
 |---|---|---|
+| `platform/008_crash_report_policy.sql` | Per-tenant crash-reporting policy in `platform.crash_report_policies` with `cc_platform_rw`/`cc_platform_ro` grants (AP-05) | Reverse with `DROP TABLE platform.crash_report_policies` only after exporting tenant choices; tenants then fall back to the default allowed policy. |
 | `platform/001_platform_core.sql` | Platform control schema: tenants, branches, platform roles, trials, entitlements, devices, audit chain, dual control | Reverse order: `DROP SCHEMA platform CASCADE` only after exporting tenants, trials and the platform audit chain. The audit chain is evidence: export it before any drop. |
 | `tenant/001_tenant_core.sql` | Tenant schema, RLS on every tenant-bearing table, branch scope, append-only ledger/audit/consent/marks, runtime role `cc_api_runtime` | `DROP SCHEMA school CASCADE` destroys financial and safety history. Correct path: restore the last verified snapshot into a fresh database. `cc_api_runtime` is cluster-wide; revoke it, do not drop it while another tenant uses it. |
 | `platform/002_tenant_admin_invites.sql` | Tenant Admin invitations: hashed single-use tokens, one live invite per address, immutable terms, no delete (revoke only), grants for `cc_platform_rw`/`cc_platform_ro` | Reverse with `DROP TABLE platform.tenant_admin_invites` only after every pending invite is revoked and the audit chain is exported; accepted invites are evidence of who was given tenant ownership. |

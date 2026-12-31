@@ -2760,3 +2760,47 @@ S4 stays within its 5-file limit: 4 new files plus this log. No commit or push f
 * `apps/campuscore/test/platform/settings_profile_shortcuts_test.dart`: **2 tests** cover chord parsing and shell sidebar width/shortcut application, including live width change.
 * Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; shortcuts and apply/picker tests **13 pass**.
 * Limits and stop points: `commandPalette` is stored/exported but unbound because no command-palette screen exists; `tableRows` is stored/exported but no generic table uses it; low-data mode affects startup pulls after a restart; no l10n ARB. `AP-06` stays `todo`. Committed as `6d462e5`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: wait for startup policy before upload (3 files)
+
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: `CrashReportService` accepts an optional `schoolPolicyReady` future. `recordCrash` still writes the local `crash` log first, then awaits the gate before checking policy, consent or transport, so a startup crash cannot upload before a school opt-out is known.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: enrolled workspaces pass a `Completer<void>` gate and complete it when the startup policy fetch succeeds, fails or is skipped; no-fetch cases complete at once.
+* `apps/campuscore/test/platform/crash_report_transport_test.dart`: **10 tests** now, adding startup crash opt-out while the gate is pending and upload after an allow result, both checking the local log is written first.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; crash suite **39 pass**. Not run: real window or real SQLCipher workspace.
+* Limits and stop points: policy fetch still runs only at startup for an enrolled workspace with a token; a fetch failure keeps the local build flag. `AP-05` stays `todo`. Committed as `eb87c5a`; pushed.
+
+## 2026-12-31 · S5 follow-up: rotate server crash JSONL store (2 files)
+
+* `server/internal/crashreport/crashreport.go`: `FileStore` now has `StoreOptions{MaxBytes, MaxBackups}` with defaults 512 KiB and 5 backups, `NewFileStoreWithOptions`, `BackupPath`, size rotation to `<file>.1`, backup shifting, and stale-file pruning on open and rotation.
+* `server/internal/crashreport/crashreport_test.go`: added rotation and retention test using a small limit, confirming newest line current, backups 1-2 kept, backup 3 absent, stale `.9` removed and old lines gone (**7 crashreport tests** total).
+* Verification (VERIFIED, Go 1.27.4): `gofmt`, `go vet ./internal/crashreport`, `go test ./internal/crashreport` pass.
+* Limits and stop points: limits are constructor defaults, not environment settings; no query UI. Committed as `505802c`.
+
+## 2026-12-31 · S5 follow-up: per-tenant crash policy in Postgres (8 files)
+
+* `database/platform/008_crash_report_policy.sql`: `platform.crash_report_policies(tenant_id, allowed, updated_at)` with tenant cascade and `cc_platform_rw`/`cc_platform_ro` grants.
+* `server/internal/crashreport/policy.go` and `policy_pg.go`: `PolicyStore` interface, `MemoryPolicyStore`, and `PostgresPolicyStore` (`Allowed` defaults true when missing, `SetAllowed` upsert). `policy_pg_integration_test.go` covers the DB store per tenant under the integration tag.
+* `server/internal/crashreport/http.go` and `crashreport.go`: removed the static env policy type; upload and policy read call the store, return `503 policy_unavailable` on lookup failure (fail closed), and keep `403 policy_denied` for a disabled tenant.
+* `server/internal/crashreport/crashreport_test.go`: memory policy per-tenant test and failing-store fail-closed test.
+* `server/cmd/api/main.go`: `buildCrashReportAPI` now requires `CAMPUSCORE_DATABASE_URL` for `PostgresPolicyStore`; `CAMPUSCORE_CRASH_REPORTS_ALLOWED` and `CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS` server flags removed.
+* Verification (VERIFIED, Go 1.27.4): `gofmt`, `go vet`, `go test ./internal/crashreport` pass; `go test -tags integration -run '^$' ./internal/crashreport` compiles; `go build ./cmd/api` pass. Integration test was not run locally (no Postgres).
+* Limits and stop points: only policy is in Postgres; crash reports remain JSONL files. Committed as `a4486bc`.
+
+## 2026-12-31 · S5 follow-up: console API for crash policy (4 files)
+
+* `server/internal/consoleapi/api.go`: added `GET` and `PUT /v1/platform/tenants/{tenantId}/crash-policy` with `platform.crash_policy.read`/`manage`, tenant lookup, strict `{"allowed": bool}` body validation, `policy_unavailable` error mapping and optional `tenant.crash_policy.update` audit event; `Config` now requires `CrashPolicies` and accepts optional `Auditor`.
+* `server/cmd/api/main.go`: console API receives `PostgresPolicyStore` and the platform audit store.
+* `server/internal/consoleapi/api_test.go`: added console policy test covering default, disable, allow, store state, audit, tenant denial, delegated read/write permission, bad types, missing field, unknown field and unknown tenant.
+* `server/internal/consoleapi/smoke_integration_test.go`: wired the Postgres policy store and added smoke checks for default, disable, stored row, restore and tenant denial.
+* Verification (VERIFIED, Go 1.27.4): `go vet ./internal/consoleapi ./internal/crashreport ./cmd/api`, `go test ./internal/consoleapi ./internal/crashreport` **9 consoleapi tests** and 7 crashreport tests pass; integration-tagged packages compile; `go build ./cmd/api` pass. Not run: Postgres integration smoke (no database).
+* Limits and stop points: no Super Admin Dart screen calls these routes yet; tenant roles are denied. `AP-05` stays `todo`. Committed as `29f7605`.
+
+## 2026-12-31 · AP-06 gap closure: remove commandPalette and apply tableRows (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile.dart`: removed `commandPalette` from `settingsProfileShortcutActions`; profiles that name it are now rejected as `not_allowed`.
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: added validated `SettingsProfileController.tableRows`.
+* `apps/campuscore/lib/features/copilot/copilot_screen.dart`: the Copilot answer table shows at most `tableRows` rows and shows the existing truncation note when rows are hidden; a live profile change re-renders the table.
+* `apps/campuscore/test/platform/settings_profile_test.dart`: asserts `commandPalette` is rejected.
+* `apps/campuscore/test/copilot/copilot_test.dart`: added a widget test with 12 rows and a `tableRows` limit of 10, then a live change to 11.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; settings suite **38 pass** and Copilot tests **9 pass**.
+* Limits and stop points: `tableRows` applies to the Copilot answer table only; l10n/accessibility and a real window/restart check remain. `AP-06` stays `todo` for those universal definition-of-done items. Committed as `73834e4`.
