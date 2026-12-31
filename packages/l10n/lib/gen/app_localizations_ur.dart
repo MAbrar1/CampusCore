@@ -3409,4 +3409,204 @@ class AppLocalizationsUr extends AppLocalizations {
   String goLiveBlockerSetup(String step) {
     return 'سیٹ اپ مرحلہ مکمل نہیں: $step';
   }
+
+  @override
+  String get crashTitle => 'کریش رپورٹس';
+
+  @override
+  String get crashStartupBody =>
+      'کیمپس کور مقامی تشخیصی لاگ رکھتا ہے۔ آپ کی اجازت سے یہ مسائل حل کرنے کے لیے ذاتی معلومات ہٹا کر کریش رپورٹس بھی بھیج سکتا ہے۔ اس میں کوئی ذاتی، اسکولی یا مالی معلومات شامل نہیں ہوتیں۔ آپ اسے بعد میں ترتیبات سے بدل سکتے ہیں۔';
+
+  @override
+  String get crashAllow => 'کریش رپورٹس کی اجازت دیں';
+
+  @override
+  String get crashDeny => 'نہ بھیجیں';
+
+  @override
+  String get crashSaveError => 'کریش رپورٹ کا انتخاب محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get crashPanelTitle => 'کریش رپورٹس اور تشخیص';
+
+  @override
+  String get crashClearLog => 'لاگ صاف کریں';
+
+  @override
+  String get crashRefresh => 'تازہ کریں';
+
+  @override
+  String get crashUnavailable =>
+      'ورک اسپیس کھلنے کے بعد کریش رپورٹ کی ترتیبات دستیاب ہوں گی۔';
+
+  @override
+  String get crashConsentPrompt =>
+      'کریش رپورٹس بند ہیں۔ منتخب کریں کہ کیمپس کور مسائل حل کرنے کے لیے ذاتی معلومات ہٹا کر کریش رپورٹس بھیج سکتا ہے یا نہیں۔';
+
+  @override
+  String get crashConsentAllowed =>
+      'کریش رپورٹس کی اجازت ہے۔ صرف صاف شدہ بلڈ، خرابی کی قسم اور اسٹیک متن بھیجا جاتا ہے۔';
+
+  @override
+  String get crashConsentOff => 'کریش رپورٹس بند ہیں۔ کچھ نہیں بھیجا جاتا۔';
+
+  @override
+  String get crashReadChoiceError => 'کریش رپورٹ کا انتخاب پڑھا نہیں جا سکا۔';
+
+  @override
+  String get crashReadLogsError => 'کریش لاگز پڑھے نہیں جا سکے۔';
+
+  @override
+  String get crashClearError => 'کریش لاگز صاف نہیں ہو سکے۔';
+
+  @override
+  String get crashLoadingLog => 'کریش لاگ لوڈ ہو رہا ہے...';
+
+  @override
+  String get crashNoLocal => 'ابھی کوئی مقامی کریش ریکارڈ نہیں۔';
+
+  @override
+  String get crashNoSent => 'ابھی کوئی کریش رپورٹ نہیں بھیجی گئی۔';
+
+  @override
+  String get crashLocalLog => 'مقامی کریش لاگ';
+
+  @override
+  String get crashSentLog => 'بھیجی گئی کریش رپورٹس';
+
+  @override
+  String crashBuildLabel(String build) {
+    return 'بلڈ $build';
+  }
+
+  @override
+  String crashTypeLabel(String type) {
+    return 'قسم: $type';
+  }
+
+  @override
+  String crashReasonLabel(String reason) {
+    return 'وجہ: $reason';
+  }
+
+  @override
+  String get settingsProfileTitle => 'ترتیبات پروفائل';
+
+  @override
+  String get settingsProfileIntro =>
+      'غیر خفیہ ترجیحات، شارٹ کٹس اور لے آؤٹ برآمد یا درآمد کریں۔ فائلوں میں پاس ورڈ، چابیاں یا اسکولی معلومات کبھی شامل نہیں ہوتیں۔';
+
+  @override
+  String get settingsProfilePathLabel => 'پروفائل فائل کا راستہ';
+
+  @override
+  String get settingsProfileBrowse => 'براؤز کریں';
+
+  @override
+  String get settingsProfileExport => 'برآمد کریں';
+
+  @override
+  String get settingsProfilePreview => 'درآمد کا پیش منظر';
+
+  @override
+  String get settingsProfileExportPathError =>
+      'برآمد کے لیے فائل کا راستہ درج کریں۔';
+
+  @override
+  String get settingsProfileWriteError =>
+      'ترتیبات پروفائل فائل لکھی نہیں جا سکی۔';
+
+  @override
+  String settingsProfileExported(String path) {
+    return 'ترتیبات پروفائل $path پر برآمد ہو گیا۔';
+  }
+
+  @override
+  String get settingsProfilePreviewPathError =>
+      'درآمد کا پیش منظر دیکھنے کے لیے فائل کا راستہ درج کریں۔';
+
+  @override
+  String get settingsProfileReadError =>
+      'ترتیبات پروفائل فائل پڑھی نہیں جا سکی۔';
+
+  @override
+  String get settingsProfileSaveError =>
+      'درآمد شدہ ترتیبات پروفائل محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get settingsProfileImported => 'ترتیبات پروفائل درآمد ہو گیا۔';
+
+  @override
+  String get settingsProfileCancelled => 'درآمد منسوخ ہو گئی۔';
+
+  @override
+  String get settingsProfileChangesTitle => 'درآمد کی تبدیلیاں';
+
+  @override
+  String get settingsProfileConfirm => 'درآمد کی تصدیق کریں';
+
+  @override
+  String get settingsProfileNoChanges => 'درآمد کے لیے کوئی تبدیلی نہیں۔';
+
+  @override
+  String get settingsProfileClosePreview => 'پیش منظر بند کریں';
+
+  @override
+  String get settingsProfilePickerTitle => 'ترتیبات پروفائل منتخب کریں';
+
+  @override
+  String get settingsProfilePickerUp => 'ایک فولڈر اوپر';
+
+  @override
+  String get settingsProfilePickerOpenError => 'یہ فولڈر کھلا نہیں جا سکا۔';
+
+  @override
+  String get settingsProfilePickerEmpty => 'اس فولڈر میں کوئی .json فائل نہیں۔';
+
+  @override
+  String get settingsProfileEmptyValue => 'خالی';
+
+  @override
+  String get settingsProfileKindAdded => 'شامل';
+
+  @override
+  String get settingsProfileKindChanged => 'تبدیل';
+
+  @override
+  String get settingsProfileKindRemoved => 'ہٹایا گیا';
+
+  @override
+  String get settingsProfileErrorNotAllowed =>
+      'فائل میں کوئی کلید یا عمل شامل ہے جس کی اجازت نہیں۔';
+
+  @override
+  String get settingsProfileErrorInvalidValue =>
+      'فائل میں کوئی غیر معاون قدر ہے۔';
+
+  @override
+  String get settingsProfileErrorTooManyEntries =>
+      'فائل کے ایک حصے میں بہت زیادہ اندراجات ہیں۔';
+
+  @override
+  String get settingsProfileErrorTooLarge => 'ترتیبات پروفائل فائل بہت بڑی ہے۔';
+
+  @override
+  String get settingsProfileErrorInvalidJson =>
+      'ترتیبات پروفائل درست JSON نہیں ہے۔';
+
+  @override
+  String get settingsProfileErrorInvalidShape =>
+      'ترتیبات پروفائل کی ساخت معاون نہیں ہے۔';
+
+  @override
+  String get settingsProfileErrorUnknownField =>
+      'ترتیبات پروفائل میں نامعلوم اعلیٰ سطحی فیلڈ ہے۔';
+
+  @override
+  String get settingsProfileErrorWrongFormat =>
+      'ترتیبات پروفائل کا فارمیٹ معاون نہیں ہے۔';
+
+  @override
+  String get settingsProfileErrorUnsupportedVersion =>
+      'ترتیبات پروفائل کا ورژن معاون نہیں ہے۔';
 }

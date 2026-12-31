@@ -5,6 +5,34 @@ import 'dart:io';
 import 'about_models.dart';
 import '../secure_token_storage.dart';
 
+typedef ExternalLinkLauncher = Future<void> Function(Uri uri);
+typedef ClipboardWriter = Future<void> Function(String text);
+
+/// Opens an external support or privacy link with the host operating system.
+Future<void> launchExternalUri(Uri uri) async {
+  final String executable;
+  final List<String> arguments;
+  switch (Platform.operatingSystem) {
+    case 'windows':
+      executable = 'cmd.exe';
+      arguments = <String>['/c', 'start', '', uri.toString()];
+    case 'macos':
+      executable = 'open';
+      arguments = <String>[uri.toString()];
+    case 'linux':
+      executable = 'xdg-open';
+      arguments = <String>[uri.toString()];
+    default:
+      throw UnsupportedError(
+        'no URI launcher for ${Platform.operatingSystem}',
+      );
+  }
+  final result = await Process.run(executable, arguments);
+  if (result.exitCode != 0) {
+    throw StateError('launcher exited ${result.exitCode}');
+  }
+}
+
 /// Thrown when a live source cannot answer. The repository degrades honestly.
 class AboutSourceException implements Exception {
   const AboutSourceException(this.code, this.message);

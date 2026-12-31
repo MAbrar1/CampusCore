@@ -527,7 +527,43 @@ func clampPercent(value int) int {
 	return value
 }
 
-func (s *Service) replayPlan(ctx context.Context, tenant, branch, op, kind, wantHash string) (ActionPlan, bool, error) {
+// planResultJSON stores the internal actor and version beside the API fields
+// so a replayed plan decision or undo returns the same plan as the first call.
+func planResultJSON(plan ActionPlan) ([]byte, error) {
+	return json.Marshal(struct {
+		ActionPlan
+		Actor   string `json:"actor"`
+		Version int64  `json:"version"`
+	}{ActionPlan: plan, Actor: plan.Actor, Version: plan.Version})
+}
+
+func decodePlanResult(raw []byte, actor string) (ActionPlan, error) {
+	var wire struct {
+		ActionPlan
+		Actor   string `json:"actor"`
+		Version int64  `json:"version"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return ActionPlan{}, ErrNotFound
+	}
+	plan := wire.ActionPlan
+	plan.Actor = wire.Actor
+	if plan.Actor == "" {
+		plan.Actor = actor
+	}
+	plan.Version = wire.Version
+	if plan.Version == 0 {
+		// Operations written before actor/version were stored: a decision is
+		// always version 2 and an undo is always version 3.
+		plan.Version = 2
+		if plan.Status == PlanUndone {
+			plan.Version = 3
+		}
+	}
+	return plan, nil
+}
+
+func (s *Service) replayPlan(ctx context.Context, tenant, branch, actor, op, kind, wantHash string) (ActionPlan, bool, error) {
 	rec, ok, err := s.Store.FindOperation(ctx, tenant, branch, op)
 	if err != nil || !ok {
 		return ActionPlan{}, false, err
@@ -535,9 +571,9 @@ func (s *Service) replayPlan(ctx context.Context, tenant, branch, op, kind, want
 	if rec.Kind != kind || rec.Hash != wantHash {
 		return ActionPlan{}, false, ErrOpConflict
 	}
-	var plan ActionPlan
-	if err := json.Unmarshal(rec.Result, &plan); err != nil {
-		return ActionPlan{}, false, ErrNotFound
+	plan, err := decodePlanResult(rec.Result, actor)
+	if err != nil {
+		return ActionPlan{}, false, err
 	}
 	return plan, true, nil
 }
@@ -561,7 +597,7 @@ func (s *Service) Decide(ctx context.Context, tenantID, branchID string, caller 
 		return ActionPlan{}, fmt.Errorf("%w: decision must be approve or reject", ErrInvalid)
 	}
 	inputHash := hashOf(map[string]any{"op": "copilot.plan.decision", "planId": planID, "decision": decision, "actor": actor})
-	if plan, ok, err := s.replayPlan(ctx, tenant, branch, op, "copilot.plan.decision", inputHash); err != nil {
+	if plan, ok, err := s.replayPlan(ctx, tenant, branch, actor, op, "copilot.plan.decision", inputHash); err != nil {
 		return ActionPlan{}, err
 	} else if ok {
 		return plan, nil
@@ -578,8 +614,9 @@ func (s *Service) Decide(ctx context.Context, tenantID, branchID string, caller 
 	}
 	now := s.now()
 	nowText := now.Format(time.RFC3339)
+	expectedVersion := plan.Version
 	commit := DecisionCommit{
-		PlanID: planID, Actor: actor, At: now, ExpectedVersion: plan.Version, Status: PlanRejected,
+		PlanID: planID, Actor: actor, At: now, ExpectedVersion: expectedVersion, Status: PlanRejected,
 		Operation: OperationRecord{ID: op, Kind: "copilot.plan.decision", Hash: inputHash},
 		Audit:     AuditEvent{ID: newID(), Actor: actor, Action: "copilot.plan.rejected", Detail: planID + " " + plan.Kind, At: now},
 	}
@@ -603,7 +640,8 @@ func (s *Service) Decide(ctx context.Context, tenantID, branchID string, caller 
 	plan.Status = commit.Status
 	plan.ApprovedBy = actor
 	plan.DecidedAt = nowText
-	raw, err := json.Marshal(plan)
+	plan.Version = expectedVersion + 1
+	raw, err := planResultJSON(plan)
 	if err != nil {
 		return ActionPlan{}, err
 	}
@@ -611,7 +649,7 @@ func (s *Service) Decide(ctx context.Context, tenantID, branchID string, caller 
 	saved, err := s.Store.CommitDecision(ctx, tenant, branch, commit)
 	if err != nil {
 		if errors.Is(err, ErrConflict) || errors.Is(err, ErrOpConflict) {
-			if replayed, ok, rerr := s.replayPlan(ctx, tenant, branch, op, "copilot.plan.decision", inputHash); rerr != nil {
+			if replayed, ok, rerr := s.replayPlan(ctx, tenant, branch, actor, op, "copilot.plan.decision", inputHash); rerr != nil {
 				return ActionPlan{}, rerr
 			} else if ok {
 				return replayed, nil
@@ -637,7 +675,7 @@ func (s *Service) Undo(ctx context.Context, tenantID, branchID string, caller Ca
 		return ActionPlan{}, fmt.Errorf("%w: planId must be a UUID", ErrInvalid)
 	}
 	inputHash := hashOf(map[string]any{"op": "copilot.plan.undo", "planId": planID, "actor": actor})
-	if plan, ok, err := s.replayPlan(ctx, tenant, branch, op, "copilot.plan.undo", inputHash); err != nil {
+	if plan, ok, err := s.replayPlan(ctx, tenant, branch, actor, op, "copilot.plan.undo", inputHash); err != nil {
 		return ActionPlan{}, err
 	} else if ok {
 		return plan, nil
@@ -654,25 +692,27 @@ func (s *Service) Undo(ctx context.Context, tenantID, branchID string, caller Ca
 	}
 	now := s.now()
 	nowText := now.Format(time.RFC3339)
+	expectedVersion := plan.Version
 	events := make([]ActionEvent, 0, len(plan.Targets))
 	for _, target := range plan.Targets {
 		events = append(events, ActionEvent{ID: newID(), PlanID: planID, StudentID: target.StudentID, Event: "cancelled", Actor: actor, At: now})
 	}
 	plan.Status = PlanUndone
 	plan.UndoneAt = nowText
-	raw, err := json.Marshal(plan)
+	plan.Version = expectedVersion + 1
+	raw, err := planResultJSON(plan)
 	if err != nil {
 		return ActionPlan{}, err
 	}
 	commit := UndoCommit{
-		PlanID: planID, Actor: actor, At: now, ExpectedVersion: plan.Version, ActionEvents: events,
+		PlanID: planID, Actor: actor, At: now, ExpectedVersion: expectedVersion, ActionEvents: events,
 		Operation: OperationRecord{ID: op, Kind: "copilot.plan.undo", Hash: inputHash, Result: raw},
 		Audit:     AuditEvent{ID: newID(), Actor: actor, Action: "copilot.plan.undone", Detail: planID + " " + plan.Kind + " targets=" + fmt.Sprint(plan.TargetCount), At: now},
 	}
 	saved, err := s.Store.CommitUndo(ctx, tenant, branch, commit)
 	if err != nil {
 		if errors.Is(err, ErrConflict) || errors.Is(err, ErrOpConflict) {
-			if replayed, ok, rerr := s.replayPlan(ctx, tenant, branch, op, "copilot.plan.undo", inputHash); rerr != nil {
+			if replayed, ok, rerr := s.replayPlan(ctx, tenant, branch, actor, op, "copilot.plan.undo", inputHash); rerr != nil {
 				return ActionPlan{}, rerr
 			} else if ok {
 				return replayed, nil

@@ -27,7 +27,12 @@ import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
 import '../../platform/about/about_repository.dart';
+import '../../platform/about_info.dart';
+import '../../platform/crash_report_consent.dart';
+import '../../platform/crash_report_log.dart';
 import '../../platform/secure_token_storage.dart';
+import '../../platform/settings_profile.dart';
+import '../../platform/settings_profile_store.dart';
 import '../../setup/device_enrolment.dart';
 import '../../shell/session_identity.dart';
 import '../../setup/tenant_identity_store.dart';
@@ -94,6 +99,10 @@ class WorkspaceServices {
   WorkspaceServices({
     required this.enrolment,
     required this.identity,
+    required this.settingsProfileStore,
+    required this.crashReportConsentStore,
+    required this.crashLog,
+    required this.crashReportService,
     this.actorId,
     this.roles = const <TenantRole>{},
     this.branchId = '',
@@ -148,6 +157,19 @@ class WorkspaceServices {
 
   /// The school letterhead in `workspace_meta`, which the setup screen writes.
   final TenantIdentityStore identity;
+
+  /// The local settings profile in `workspace_meta`.
+  final SettingsProfileStore settingsProfileStore;
+
+  /// Opt-in crash-report consent in `workspace_meta`, scoped to actor and device.
+  final CrashReportConsentStore crashReportConsentStore;
+
+  /// Local diagnostic crash log in the workspace logs folder.
+  final CrashLog crashLog;
+
+  /// Consent-gated crash service. Its transport is null unless
+  /// `CAMPUSCORE_CRASH_ENDPOINT` is set to an absolute http(s) URL.
+  final CrashReportService crashReportService;
 
   /// The signed-in user id this workspace opened for.
   final String? actorId;
@@ -253,7 +275,6 @@ class WorkspaceServices {
   /// The AI gateway, review queue and usage routes over the server.
   final AiRepository? aiRepository;
 
-
   /// Owner private vault and finance repository (FAM-24).
   final PrivateFinanceRepository? privateFinanceRepository;
 
@@ -326,6 +347,58 @@ class WorkspaceServices {
   FeeCounterPrinting? refreshPrinting() => _printing = _buildPrinting();
 }
 
+CrashReportService _buildCrashReportService({
+  required CrashReportConsentStore consentStore,
+  required CrashLog log,
+  required String endpoint,
+  required bool schoolPolicyAllows,
+  String? token,
+  Future<void>? schoolPolicyReady,
+}) => CrashReportService(
+  consentStore: consentStore,
+  log: log,
+  buildId: '$campusCoreVersion+$campusCoreBuild',
+  schoolPolicyAllows: schoolPolicyAllows,
+  schoolPolicyReady: schoolPolicyReady,
+  transport: buildCrashReportTransport(
+    endpoint: endpoint,
+    token: token == null ? null : () => token,
+  ),
+);
+
+/// Fetches the school crash-report policy in the background and always calls
+/// [onDone] when the decision is final, so the service can wait before upload.
+/// A false policy turns sending off without a restart. A network or format
+/// failure keeps the local build flag, and a build flag already false is never
+/// turned on.
+void _applyCrashPolicy(
+  CrashReportService service, {
+  required String endpoint,
+  required String token,
+  required bool localAllows,
+  required void Function() onDone,
+}) {
+  final uri = parseCrashEndpoint(endpoint);
+  final trimmedToken = token.trim();
+  if (!localAllows || uri == null || trimmedToken.isEmpty) {
+    onDone();
+    return;
+  }
+  unawaited(() async {
+    try {
+      final allowed = await fetchCrashReportPolicy(
+        endpoint: uri,
+        token: () => trimmedToken,
+      );
+      if (allowed != null) {
+        service.schoolPolicyAllows = localAllows && allowed;
+      }
+    } finally {
+      onDone();
+    }
+  }());
+}
+
 Future<void> _refreshWorkspaceBrand(
   TenantBrandLoader loader,
   ValueNotifier<TenantBrandVersion?> notifier,
@@ -367,6 +440,15 @@ AboutInfoRepository _buildAboutRepository({
     healthSource: health,
     cache: KeyValueAboutCache(FlutterSecureKeyValueStore()),
   );
+}
+
+SettingsProfile _readSettingsProfile(SettingsProfileStore store) {
+  try {
+    return store.readOr(const SettingsProfile());
+  } on SettingsProfileException {
+    return const SettingsProfile();
+  }
+
 }
 
 ParentRepository _buildParentRepository(
@@ -485,6 +567,26 @@ Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
     execute: database.execute,
     select: database.select,
   );
+  final settingsProfileStore = SettingsProfileStore(
+    execute: database.execute,
+    select: database.select,
+  );
+  // Low-data mode skips startup background pulls. A later import applies to
+  // the sidebar and shortcuts at once, and to these pulls after the next start.
+  final lowDataMode =
+      _readSettingsProfile(settingsProfileStore).preferences['lowDataMode'] ==
+      'true';
+  final crashLog = CrashLog(
+    File('${paths.logsDir.path}${Platform.pathSeparator}crash_log.jsonl'),
+  );
+  const crashEndpoint = String.fromEnvironment('CAMPUSCORE_CRASH_ENDPOINT');
+  const crashPolicyEndpoint = String.fromEnvironment(
+    'CAMPUSCORE_CRASH_POLICY_ENDPOINT',
+  );
+  const crashPolicyAllows = bool.fromEnvironment(
+    'CAMPUSCORE_CRASH_REPORTS_ALLOWED',
+    defaultValue: true,
+  );
   final enrolmentStore = DeviceEnrolmentStore(
     execute: database.execute,
     select: database.select,
@@ -501,9 +603,24 @@ Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
   if (device == null) {
     // Nothing is invented for an unenrolled workspace: the setup screen imports
     // the console record, and that row is the only way to reach a tenant.
+    final unenrolledConsentStore = CrashReportConsentStore(
+      execute: database.execute,
+      select: database.select,
+      actorScope: actorId,
+      deviceScope: 'unenrolled',
+    );
     return WorkspaceServices(
       enrolment: enrolment,
       identity: tenantIdentity,
+      settingsProfileStore: settingsProfileStore,
+      crashReportConsentStore: unenrolledConsentStore,
+      crashLog: crashLog,
+      crashReportService: _buildCrashReportService(
+        consentStore: unenrolledConsentStore,
+        log: crashLog,
+        endpoint: crashEndpoint,
+        schoolPolicyAllows: crashPolicyAllows,
+      ),
       actorId: actorId,
       roles: roles,
       parentRepository: _buildParentRepository(database, apiBaseSetting),
@@ -515,6 +632,30 @@ Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
   final branchId = branchSetting.trim().isEmpty
       ? device.branchId
       : branchSetting.trim();
+  final crashReportConsentStore = CrashReportConsentStore(
+    execute: database.execute,
+    select: database.select,
+    actorScope: actorId,
+    deviceScope: device.deviceId,
+  );
+  final policyGate = Completer<void>();
+  final crashReportService = _buildCrashReportService(
+    consentStore: crashReportConsentStore,
+    log: crashLog,
+    endpoint: crashEndpoint,
+    schoolPolicyAllows: crashPolicyAllows,
+    schoolPolicyReady: policyGate.future,
+    token: deviceToken.trim().isEmpty ? null : deviceToken,
+  );
+  _applyCrashPolicy(
+    crashReportService,
+    endpoint: crashPolicyEndpoint,
+    token: deviceToken,
+    localAllows: crashPolicyAllows,
+    onDone: () {
+      if (!policyGate.isCompleted) policyGate.complete();
+    },
+  );
   final context = OutboxWriteContext(
     tenantId: device.tenantId,
     branchId: branchId.isEmpty ? device.tenantId : branchId,
@@ -564,7 +705,7 @@ Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
   // Pull student identity rows for the fee counter. This runs after the window
   // is open, so an offline start never waits on the network; the counter keeps
   // the rows it already has, and a later search sees newly pulled names.
-  if (deviceToken.trim().isNotEmpty) {
+  if (!lowDataMode && deviceToken.trim().isNotEmpty) {
     final apiBase = Uri.parse(
       apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim(),
     );
@@ -932,12 +1073,18 @@ Future<WorkspaceServices> openWorkspaceServices({String? accessToken}) async {
       source: BrandingTenantBrandSource(remoteBrand),
       cache: brandCache,
     );
-    unawaited(_refreshWorkspaceBrand(brandLoader, brandNotifier));
+    if (!lowDataMode) {
+      unawaited(_refreshWorkspaceBrand(brandLoader, brandNotifier));
+    }
   }
 
   return WorkspaceServices(
     enrolment: enrolment,
     identity: tenantIdentity,
+    settingsProfileStore: settingsProfileStore,
+    crashReportConsentStore: crashReportConsentStore,
+    crashLog: crashLog,
+    crashReportService: crashReportService,
     actorId: actorId,
     roles: roles,
     branchId: context.branchId,

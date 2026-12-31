@@ -61,6 +61,7 @@ class CampusCoreConsoleApp extends StatelessWidget {
                 devices: api!.devices,
                 support: api!.support,
                 cost: api!.cost,
+                crashPolicies: api!.crashPolicies,
               ),
             ),
     );
@@ -126,9 +127,7 @@ class _ConsoleBootstrapScreenState extends State<ConsoleBootstrapScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.consoleTitle),
-      ),
+      appBar: AppBar(title: Text(l10n.consoleTitle)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -148,10 +147,7 @@ class _ConsoleBootstrapScreenState extends State<ConsoleBootstrapScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.consoleScaffoldBody,
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(l10n.consoleScaffoldBody, style: theme.textTheme.bodyMedium),
             const SizedBox(height: CampusCoreSpacing.x6),
             const LinearProgressIndicator(),
           ],
@@ -162,10 +158,7 @@ class _ConsoleBootstrapScreenState extends State<ConsoleBootstrapScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.consoleScaffoldBody,
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(l10n.consoleScaffoldBody, style: theme.textTheme.bodyMedium),
             if (widget.onBootstrapComplete != null) ...[
               const SizedBox(height: CampusCoreSpacing.x4),
               FilledButton(
@@ -181,11 +174,7 @@ class _ConsoleBootstrapScreenState extends State<ConsoleBootstrapScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.error_outline,
-              color: theme.colorScheme.error,
-              size: 32,
-            ),
+            Icon(Icons.error_outline, color: theme.colorScheme.error, size: 32),
             const SizedBox(height: CampusCoreSpacing.x3),
             Text(
               _errorDetail ?? 'Console initialization failed.',

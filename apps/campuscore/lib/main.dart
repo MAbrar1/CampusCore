@@ -9,6 +9,10 @@ import 'platform/app_lock.dart';
 import 'platform/notification_preferences.dart';
 import 'platform/permission_rationale.dart';
 import 'platform/secure_token_storage.dart';
+import 'platform/crash_report_handler.dart';
+import 'platform/crash_report_panel.dart';
+import 'platform/settings_profile_panel.dart';
+import 'platform/settings_profile_store.dart';
 import 'shell/routing.dart';
 
 Future<void> main() async {
@@ -53,6 +57,13 @@ Future<void> _start() async {
   }
   final opened = services;
 
+  // Record crashes locally and, only when consent, policy and a configured
+  // endpoint all allow it, send the redacted report through the transport.
+  if (opened != null) {
+    CrashReportHandler.install(opened.crashReportService);
+  }
+
+  // AP-07 and AP-10 controllers: OS secure storage lock and preference centre.
   final appLock = AppLockController(storage: tokenStorage);
   try {
     await appLock.initialize();
@@ -65,73 +76,84 @@ Future<void> _start() async {
   // Printing is rebuilt after the setup screen saves the school identity, so the
   // print action appears without restarting the app.
   final printing = ValueNotifier<FeeCounterPrinting?>(opened?.printing);
+  final profileController = SettingsProfileController(
+    store: opened?.settingsProfileStore,
+  );
 
   runApp(
-    CampusCoreApp(
-      // A fresh start builds a fresh router over the new repositories.
-      key: UniqueKey(),
-      // A workspace with a saved school identity opens on the first route its roles
-      // may see; a new one starts at the setup form that enrols the device and writes
-      // the identity.
-      initialLocation: opened?.printing == null
-          ? CampusCorePaths.setup
-          : defaultRouteForRoles(opened?.roles ?? const <TenantRole>{}),
-      syncCentreRepository: opened?.syncCentre,
-      lateEntriesRepository: opened?.lateEntries,
-      feeCounterRepository: opened?.feeCounter,
-      feeVoidRepository: opened?.feeVoidRepository,
-      actorId: opened?.actorId,
-      roles: opened?.roles ?? const <TenantRole>{},
-      cashRepository: opened?.cashRepository,
-      cashCloseQueue: opened?.cashCloseQueue,
-      cashExpenseQueue: opened?.cashExpenseQueue,
-      studentRepository: opened?.studentRepository,
-      admissionsRepository: opened?.admissionsRepository,
-      admissionsQueue: opened?.admissionsQueue,
-      admissionsQuoteCache: opened?.admissionsQuoteCache,
-      academicsRepository: opened?.academicsRepository,
-      timetableRepository: opened?.timetableRepository,
-      examRepository: opened?.examRepository,
-      quranRepository: opened?.quranRepository,
-      staffRepository: opened?.staffRepository,
-      workloadRepository: opened?.workloadRepository,
-      payrollRepository: opened?.payrollRepository,
-      transportRepository: opened?.transportRepository,
-      storesRepository: opened?.storesRepository,
-      libraryRepository: opened?.libraryRepository,
-      safetyRepository: opened?.safetyRepository,
-      consentRepository: opened?.consentRepository,
-      principalRepository: opened?.principalRepository,
-      publicRepository: opened?.publicRepository,
-      aiRepository: opened?.aiRepository,
-      privateFinanceRepository: opened?.privateFinanceRepository,
-      branchId: opened?.branchId ?? '',
-      lifecycleRepository: opened?.lifecycleRepository,
-      multiBranchRepository: opened?.multiBranchRepository,
-      hostelRepository: opened?.hostelRepository,
-      goLiveRepository: opened?.goLiveRepository,
-      setupReadinessRepository: opened?.setupReadinessRepository,
-      importRepository: opened?.importRepository,
-      attendanceRepository: opened?.attendanceRepository,
-      gateRepository: opened?.gateRepository,
-      teacherRepository: opened?.teacherRepository,
-      parentRepository: opened?.parentRepository,
-      brandingRepository: opened?.brandingRepository,
-      tenantBrand: opened?.tenantBrand,
-      reversalHistory: opened?.reversalHistory,
-      feeCounterPrinting: printing,
-      tenantIdentity: opened?.identity,
-      deviceEnrolment: opened?.enrolment,
-      initialBlockError: opened?.blockError,
-      appLock: appLock,
-      aboutInfoRepository:
-          opened?.aboutRepository ?? AboutInfoRepository.offline(),
-      notificationPreferences: notificationPreferences,
-      permissionRationale: permissionRationale,
-      onIdentitySaved: opened == null
-          ? null
-          : () => printing.value = opened.refreshPrinting(),
-      onEnrolled: opened == null ? null : _start,
+    CrashReportScope(
+      consentStore: opened?.crashReportConsentStore,
+      log: opened?.crashLog,
+      child: SettingsProfileStoreScope(
+        store: opened?.settingsProfileStore,
+        controller: profileController,
+        child: CampusCoreApp(
+          // A fresh start builds a fresh router over the new repositories.
+          key: UniqueKey(),
+          // A workspace with a saved school identity opens on the first route its roles
+          // may see; a new one starts at the setup form that enrols the device and writes
+          // the identity.
+          initialLocation: opened?.printing == null
+              ? CampusCorePaths.setup
+              : defaultRouteForRoles(opened?.roles ?? const <TenantRole>{}),
+          syncCentreRepository: opened?.syncCentre,
+          lateEntriesRepository: opened?.lateEntries,
+          feeCounterRepository: opened?.feeCounter,
+          feeVoidRepository: opened?.feeVoidRepository,
+          actorId: opened?.actorId,
+          roles: opened?.roles ?? const <TenantRole>{},
+          cashRepository: opened?.cashRepository,
+          cashCloseQueue: opened?.cashCloseQueue,
+          cashExpenseQueue: opened?.cashExpenseQueue,
+          studentRepository: opened?.studentRepository,
+          admissionsRepository: opened?.admissionsRepository,
+          admissionsQueue: opened?.admissionsQueue,
+          admissionsQuoteCache: opened?.admissionsQuoteCache,
+          academicsRepository: opened?.academicsRepository,
+          timetableRepository: opened?.timetableRepository,
+          examRepository: opened?.examRepository,
+          quranRepository: opened?.quranRepository,
+          staffRepository: opened?.staffRepository,
+          workloadRepository: opened?.workloadRepository,
+          payrollRepository: opened?.payrollRepository,
+          transportRepository: opened?.transportRepository,
+          storesRepository: opened?.storesRepository,
+          libraryRepository: opened?.libraryRepository,
+          safetyRepository: opened?.safetyRepository,
+          consentRepository: opened?.consentRepository,
+          principalRepository: opened?.principalRepository,
+          publicRepository: opened?.publicRepository,
+          aiRepository: opened?.aiRepository,
+          privateFinanceRepository: opened?.privateFinanceRepository,
+          branchId: opened?.branchId ?? '',
+          lifecycleRepository: opened?.lifecycleRepository,
+          multiBranchRepository: opened?.multiBranchRepository,
+          hostelRepository: opened?.hostelRepository,
+          goLiveRepository: opened?.goLiveRepository,
+          setupReadinessRepository: opened?.setupReadinessRepository,
+          importRepository: opened?.importRepository,
+          attendanceRepository: opened?.attendanceRepository,
+          gateRepository: opened?.gateRepository,
+          teacherRepository: opened?.teacherRepository,
+          parentRepository: opened?.parentRepository,
+          brandingRepository: opened?.brandingRepository,
+          tenantBrand: opened?.tenantBrand,
+          reversalHistory: opened?.reversalHistory,
+          feeCounterPrinting: printing,
+          tenantIdentity: opened?.identity,
+          deviceEnrolment: opened?.enrolment,
+          initialBlockError: opened?.blockError,
+          appLock: appLock,
+          aboutInfoRepository:
+              opened?.aboutRepository ?? AboutInfoRepository.offline(),
+          notificationPreferences: notificationPreferences,
+          permissionRationale: permissionRationale,
+          onIdentitySaved: opened == null
+              ? null
+              : () => printing.value = opened.refreshPrinting(),
+          onEnrolled: opened == null ? null : _start,
+        ),
+      ),
     ),
   );
 }

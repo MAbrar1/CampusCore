@@ -1,4 +1,5 @@
 import 'package:campuscore_super_admin/features/branches/branch_repository.dart';
+import 'package:campuscore_super_admin/features/crash_policy/crash_policy_repository.dart';
 import 'package:campuscore_super_admin/features/devices/device_repository.dart';
 import 'package:campuscore_super_admin/features/support/support_repository.dart';
 import 'package:campuscore_super_admin/features/invites/invite_repository.dart';
@@ -46,16 +47,22 @@ class _FakeInvites implements InviteRepository {
   Future<List<Invite>> list(String tenantId) async => const [];
 
   @override
-  Future<Invite> create({required String tenantId, required String email}) async =>
-      throw UnimplementedError();
+  Future<Invite> create({
+    required String tenantId,
+    required String email,
+  }) async => throw UnimplementedError();
 
   @override
-  Future<Invite> resend({required String tenantId, required String inviteId}) async =>
-      throw UnimplementedError();
+  Future<Invite> resend({
+    required String tenantId,
+    required String inviteId,
+  }) async => throw UnimplementedError();
 
   @override
-  Future<Invite> revoke({required String tenantId, required String inviteId}) async =>
-      throw UnimplementedError();
+  Future<Invite> revoke({
+    required String tenantId,
+    required String inviteId,
+  }) async => throw UnimplementedError();
 }
 
 class _FakeBranches implements BranchRepository {
@@ -63,8 +70,10 @@ class _FakeBranches implements BranchRepository {
   Future<List<Branch>> listBranches(String tenantId) async => const [];
 
   @override
-  Future<List<BranchRequest>> listRequests({String? tenantId, BranchRequestState? state}) async =>
-      const [];
+  Future<List<BranchRequest>> listRequests({
+    String? tenantId,
+    BranchRequestState? state,
+  }) async => const [];
 
   @override
   Future<Branch> provision({
@@ -72,20 +81,32 @@ class _FakeBranches implements BranchRepository {
     required String code,
     required String name,
     required String timezoneId,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
-  Future<Branch> retire({required String tenantId, required String branchId}) async =>
-      throw UnimplementedError();
+  Future<Branch> retire({
+    required String tenantId,
+    required String branchId,
+  }) async => throw UnimplementedError();
 
   @override
   Future<BranchDecision> decide({
     required String requestId,
     required bool approve,
     required String reason,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
+}
+
+class _FakeCrashPolicies implements CrashPolicyRepository {
+  @override
+  Future<CrashPolicy> fetch(String tenantId) async =>
+      CrashPolicy(tenantId: tenantId, allowed: true);
+
+  @override
+  Future<CrashPolicy> setAllowed(
+    String tenantId, {
+    required bool allowed,
+  }) async => CrashPolicy(tenantId: tenantId, allowed: allowed);
 }
 
 class _FakeSupport implements SupportRepository {
@@ -107,28 +128,29 @@ class _FakeDevices implements DeviceRepository {
     required DeviceKind kind,
     required String branchId,
     required String publicKeyBase64,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
-  Future<Device> revoke({required String tenantId, required String deviceId}) async =>
-      throw UnimplementedError();
+  Future<Device> revoke({
+    required String tenantId,
+    required String deviceId,
+  }) async => throw UnimplementedError();
 }
 
 class _FakeTrials implements TrialRepository {
   @override
   Future<TrialSummary> fetch(String tenantId) async => TrialSummary(
-        trialId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-        tenantId: tenantId,
-        state: TrialState.active,
-        mode: TrialMode.readWrite,
-        endsAt: DateTime.utc(2026, 12, 25),
-        graceDays: 3,
-        daysLeft: 14,
-        version: 1,
-        actions: const ['extend'],
-        events: const [],
-      );
+    trialId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    tenantId: tenantId,
+    state: TrialState.active,
+    mode: TrialMode.readWrite,
+    endsAt: DateTime.utc(2026, 12, 25),
+    graceDays: 3,
+    daysLeft: 14,
+    version: 1,
+    actions: const ['extend'],
+    events: const [],
+  );
 
   @override
   Future<TrialResult> change(String tenantId, TrialChange change) async =>
@@ -184,7 +206,9 @@ void main() {
     expect(find.textContaining('tenant permission'), findsOneWidget);
   });
 
-  testWidgets('tenant detail shows the three tabs and switches between them', (tester) async {
+  testWidgets('tenant detail shows the three tabs and switches between them', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: TenantDetailScreen(
@@ -194,12 +218,14 @@ void main() {
           trials: _FakeTrials(),
           devices: _FakeDevices(),
           support: _FakeSupport(),
+          crashPolicies: _FakeCrashPolicies(),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('campus-01'), findsOneWidget);
+    expect(find.text('Crash policy'), findsOneWidget);
     expect(find.text('Tenant Admin'), findsOneWidget);
     expect(find.text('Branches'), findsOneWidget);
     expect(find.text('Trial'), findsOneWidget);

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../features/branches/branch_repository.dart';
 import '../features/cost/cost_repository.dart';
+import '../features/crash_policy/crash_policy_repository.dart';
 import '../features/devices/device_repository.dart';
 import '../features/releases/release_repository.dart';
 import '../features/support/support_repository.dart';
@@ -36,7 +37,11 @@ class ConsoleTransportException implements Exception {
 }
 
 class ConsoleResponse {
-  const ConsoleResponse({required this.status, required this.body, this.headers = const {}});
+  const ConsoleResponse({
+    required this.status,
+    required this.body,
+    this.headers = const {},
+  });
 
   final int status;
   final String body;
@@ -54,8 +59,10 @@ abstract interface class ConsoleTransport {
 
 /// Minimal `dart:io` transport: no extra dependency, and a test swaps in a fake.
 class IoConsoleTransport implements ConsoleTransport {
-  IoConsoleTransport({HttpClient? client, this.timeout = const Duration(seconds: 20)})
-      : _client = client ?? HttpClient();
+  IoConsoleTransport({
+    HttpClient? client,
+    this.timeout = const Duration(seconds: 20),
+  }) : _client = client ?? HttpClient();
 
   final HttpClient _client;
   final Duration timeout;
@@ -71,25 +78,39 @@ class IoConsoleTransport implements ConsoleTransport {
       final request = await _client.openUrl(method, url).timeout(timeout);
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (bearerToken != null && bearerToken.isNotEmpty) {
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearerToken');
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $bearerToken',
+        );
       }
       if (body != null) {
         request.headers.contentType = ContentType.json;
         request.write(jsonEncode(body));
       }
       final response = await request.close().timeout(timeout);
-      final text = await response.transform(utf8.decoder).join().timeout(timeout);
+      final text = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(timeout);
       final headers = <String, String>{};
       response.headers.forEach((name, values) {
         headers[name.toLowerCase()] = values.join(',');
       });
-      return ConsoleResponse(status: response.statusCode, body: text, headers: headers);
+      return ConsoleResponse(
+        status: response.statusCode,
+        body: text,
+        headers: headers,
+      );
     } on TimeoutException {
-      throw const ConsoleTransportException('The console API did not respond in time.');
+      throw const ConsoleTransportException(
+        'The console API did not respond in time.',
+      );
     } on SocketException {
       throw const ConsoleTransportException('The console API is unreachable.');
     } on HttpException {
-      throw const ConsoleTransportException('The console API connection failed.');
+      throw const ConsoleTransportException(
+        'The console API connection failed.',
+      );
     }
   }
 }
@@ -115,6 +136,7 @@ class ConsoleApi {
   SupportRepository get support => _SupportHttp(this);
   ReleaseRepository get releases => _ReleaseHttp(this);
   CostRepository get cost => _CostHttp(this);
+  CrashPolicyRepository get crashPolicies => _CrashPolicyHttp(this);
 
   Uri uri(String path, [Map<String, String>? query]) {
     final prefix = baseUrl.path.endsWith('/')
@@ -144,7 +166,9 @@ class ConsoleApi {
     if (response.body.isEmpty) return const {};
     final decoded = jsonDecode(response.body);
     if (decoded is Map<String, dynamic>) return decoded;
-    throw const ConsoleTransportException('The API returned an unexpected body.');
+    throw const ConsoleTransportException(
+      'The API returned an unexpected body.',
+    );
   }
 
   List<Map<String, dynamic>> decodeList(ConsoleResponse response, String key) {
@@ -206,7 +230,11 @@ class _TenantHttp implements TenantRepository {
       throw TenantAccessDeniedException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
@@ -219,7 +247,11 @@ class _TenantHttp implements TenantRepository {
 
   @override
   Future<Tenant> create(String code) async {
-    final response = await api.send('POST', '/v1/platform/tenants', body: {'code': code});
+    final response = await api.send(
+      'POST',
+      '/v1/platform/tenants',
+      body: {'code': code},
+    );
     _guard(response);
     return _tenant(api.decodeObject(response));
   }
@@ -250,19 +282,29 @@ class _InviteHttp implements InviteRepository {
       throw InviteAccessDeniedException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
   @override
   Future<List<Invite>> list(String tenantId) async {
-    final response = await api.send('GET', '/v1/platform/tenants/$tenantId/invites');
+    final response = await api.send(
+      'GET',
+      '/v1/platform/tenants/$tenantId/invites',
+    );
     _guard(response);
     return api.decodeList(response, 'invites').map(_invite).toList();
   }
 
   @override
-  Future<Invite> create({required String tenantId, required String email}) async {
+  Future<Invite> create({
+    required String tenantId,
+    required String email,
+  }) async {
     final response = await api.send(
       'POST',
       '/v1/platform/tenants/$tenantId/invites',
@@ -273,7 +315,10 @@ class _InviteHttp implements InviteRepository {
   }
 
   @override
-  Future<Invite> resend({required String tenantId, required String inviteId}) async {
+  Future<Invite> resend({
+    required String tenantId,
+    required String inviteId,
+  }) async {
     final response = await api.send(
       'POST',
       '/v1/platform/tenants/$tenantId/invites/$inviteId/resend',
@@ -283,7 +328,10 @@ class _InviteHttp implements InviteRepository {
   }
 
   @override
-  Future<Invite> revoke({required String tenantId, required String inviteId}) async {
+  Future<Invite> revoke({
+    required String tenantId,
+    required String inviteId,
+  }) async {
     final response = await api.send(
       'POST',
       '/v1/platform/tenants/$tenantId/invites/$inviteId/revoke',
@@ -334,13 +382,20 @@ class _BranchHttp implements BranchRepository {
       throw BranchLimitException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
   @override
   Future<List<Branch>> listBranches(String tenantId) async {
-    final response = await api.send('GET', '/v1/platform/tenants/$tenantId/branches');
+    final response = await api.send(
+      'GET',
+      '/v1/platform/tenants/$tenantId/branches',
+    );
     _guard(response);
     return api.decodeList(response, 'branches').map(_branch).toList();
   }
@@ -362,7 +417,10 @@ class _BranchHttp implements BranchRepository {
   }
 
   @override
-  Future<Branch> retire({required String tenantId, required String branchId}) async {
+  Future<Branch> retire({
+    required String tenantId,
+    required String branchId,
+  }) async {
     final response = await api.send(
       'POST',
       '/v1/platform/tenants/$tenantId/branches/$branchId/retire',
@@ -372,11 +430,18 @@ class _BranchHttp implements BranchRepository {
   }
 
   @override
-  Future<List<BranchRequest>> listRequests({String? tenantId, BranchRequestState? state}) async {
+  Future<List<BranchRequest>> listRequests({
+    String? tenantId,
+    BranchRequestState? state,
+  }) async {
     final query = <String, String>{};
     if (tenantId != null && tenantId.isNotEmpty) query['tenantId'] = tenantId;
     if (state != null) query['state'] = state.name;
-    final response = await api.send('GET', '/v1/platform/branch-requests', query: query);
+    final response = await api.send(
+      'GET',
+      '/v1/platform/branch-requests',
+      query: query,
+    );
     _guard(response);
     return api.decodeList(response, 'requests').map(_request).toList();
   }
@@ -394,7 +459,9 @@ class _BranchHttp implements BranchRepository {
     );
     _guard(response);
     final body = api.decodeObject(response);
-    final request = _request((body['request'] as Map<String, dynamic>?) ?? const {});
+    final request = _request(
+      (body['request'] as Map<String, dynamic>?) ?? const {},
+    );
     final branch = body['branch'];
     return BranchDecision(
       request: request,
@@ -420,7 +487,8 @@ class _TrialHttp implements TrialRepository {
       graceDays: (raw['graceDays'] as num?)?.toInt() ?? 0,
       daysLeft: (raw['daysLeft'] as num?)?.toInt() ?? 0,
       version: (raw['version'] as num?)?.toInt() ?? 0,
-      actions: (raw['actions'] as List?)?.whereType<String>().toList() ?? const [],
+      actions:
+          (raw['actions'] as List?)?.whereType<String>().toList() ?? const [],
       events: (raw['events'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(
@@ -450,13 +518,20 @@ class _TrialHttp implements TrialRepository {
       throw TrialConflictException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
   @override
   Future<TrialSummary> fetch(String tenantId) async {
-    final response = await api.send('GET', '/v1/platform/tenants/$tenantId/trial');
+    final response = await api.send(
+      'GET',
+      '/v1/platform/tenants/$tenantId/trial',
+    );
     _guard(response);
     return _summary(api.decodeObject(response));
   }
@@ -471,7 +546,8 @@ class _TrialHttp implements TrialRepository {
         'reason': change.reason,
         'idempotencyKey': change.idempotencyKey,
         if (change.days != null) 'days': change.days,
-        if (change.retentionHours != null) 'retentionHours': change.retentionHours,
+        if (change.retentionHours != null)
+          'retentionHours': change.retentionHours,
         if (change.exportOffered) 'exportOffered': true,
       },
     );
@@ -508,13 +584,20 @@ class _DeviceHttp implements DeviceRepository {
       throw DeviceAccessDeniedException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
   @override
   Future<List<Device>> list(String tenantId) async {
-    final response = await api.send('GET', '/v1/platform/tenants/$tenantId/devices');
+    final response = await api.send(
+      'GET',
+      '/v1/platform/tenants/$tenantId/devices',
+    );
     _guard(response);
     return api.decodeList(response, 'devices').map(_device).toList();
   }
@@ -541,7 +624,10 @@ class _DeviceHttp implements DeviceRepository {
   }
 
   @override
-  Future<Device> revoke({required String tenantId, required String deviceId}) async {
+  Future<Device> revoke({
+    required String tenantId,
+    required String deviceId,
+  }) async {
     final response = await api.send(
       'POST',
       '/v1/platform/tenants/$tenantId/devices/$deviceId/revoke',
@@ -588,7 +674,11 @@ class _SupportHttp implements SupportRepository {
       throw SupportAccessDeniedException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
@@ -640,7 +730,11 @@ class _ReleaseHttp implements ReleaseRepository {
       throw ReleaseAccessDeniedException(api.problemDetail(response));
     }
     if (response.status >= 400) {
-      throw ConsoleApiException(response.status, api.problemCode(response), api.problemDetail(response));
+      throw ConsoleApiException(
+        response.status,
+        api.problemCode(response),
+        api.problemDetail(response),
+      );
     }
   }
 
@@ -683,6 +777,71 @@ class _ReleaseHttp implements ReleaseRepository {
   }
 }
 
+// ----------------------------- crash policy -----------------------------
+
+class _CrashPolicyHttp implements CrashPolicyRepository {
+  _CrashPolicyHttp(this.api);
+
+  final ConsoleApi api;
+
+  Future<ConsoleResponse> _send(
+    String method,
+    String path, {
+    Object? body,
+  }) async {
+    try {
+      return await api.send(method, path, body: body);
+    } on ConsoleTransportException {
+      throw const CrashPolicyOfflineException();
+    }
+  }
+
+  void _guard(ConsoleResponse response) {
+    if (response.status == 401 || response.status == 403) {
+      throw CrashPolicyAccessDeniedException(api.problemDetail(response));
+    }
+    if (response.status >= 400) {
+      throw CrashPolicyRequestException(
+        api.problemDetail(response).isEmpty
+            ? 'The request failed (${response.status}).'
+            : api.problemDetail(response),
+        code: api.problemCode(response),
+      );
+    }
+  }
+
+  CrashPolicy _parse(Map<String, dynamic> raw) {
+    return CrashPolicy(
+      tenantId: raw['tenantId'] as String? ?? '',
+      allowed: raw['allowed'] == true,
+    );
+  }
+
+  @override
+  Future<CrashPolicy> fetch(String tenantId) async {
+    final response = await _send(
+      'GET',
+      '/v1/platform/tenants/$tenantId/crash-policy',
+    );
+    _guard(response);
+    return _parse(api.decodeObject(response));
+  }
+
+  @override
+  Future<CrashPolicy> setAllowed(
+    String tenantId, {
+    required bool allowed,
+  }) async {
+    final response = await _send(
+      'PUT',
+      '/v1/platform/tenants/$tenantId/crash-policy',
+      body: {'allowed': allowed},
+    );
+    _guard(response);
+    return _parse(api.decodeObject(response));
+  }
+}
+
 // -------------------------------- cost --------------------------------
 
 class _CostHttp implements CostRepository {
@@ -720,7 +879,11 @@ class _CostHttp implements CostRepository {
     }
   }
 
-  Map<String, String> _scopeQuery(String tenantId, String branchId, String month) {
+  Map<String, String> _scopeQuery(
+    String tenantId,
+    String branchId,
+    String month,
+  ) {
     final query = <String, String>{'tenantId': tenantId, 'month': month};
     if (branchId.isNotEmpty) query['branchId'] = branchId;
     return query;
@@ -730,7 +893,10 @@ class _CostHttp implements CostRepository {
   Future<List<CostTenantTarget>> fetchTargets() async {
     final response = await _send('GET', '/v1/platform/cost/targets');
     _guardCost(response);
-    return api.decodeList(response, 'targets').map(CostTenantTarget.fromJson).toList();
+    return api
+        .decodeList(response, 'targets')
+        .map(CostTenantTarget.fromJson)
+        .toList();
   }
 
   @override
@@ -760,7 +926,10 @@ class _CostHttp implements CostRepository {
       query: _scopeQuery(tenantId, branchId, month),
     );
     _guardCost(response);
-    return api.decodeList(response, 'budgets').map(CostBudgetView.fromJson).toList();
+    return api
+        .decodeList(response, 'budgets')
+        .map(CostBudgetView.fromJson)
+        .toList();
   }
 
   @override

@@ -43,13 +43,15 @@ import 'features/teacher/teacher_repository.dart';
 import 'features/timetable/timetable_repository.dart';
 import 'features/sync/late_entries_screen.dart';
 import 'features/sync/sync_centre_models.dart';
-import 'platform/about/about_dialog.dart';
 import 'platform/about/about_repository.dart';
 import 'platform/app_lock.dart';
 import 'platform/app_lock_screen.dart';
+import 'platform/crash_report_panel.dart';
 import 'platform/notification_preferences.dart';
+import 'platform/os_support.dart';
 import 'platform/permission_rationale.dart';
 import 'platform/secure_token_storage.dart';
+import 'platform/settings_profile_panel.dart';
 import 'setup/device_enrolment.dart';
 import 'setup/tenant_identity_store.dart';
 import 'shell/routing.dart';
@@ -121,6 +123,7 @@ class CampusCoreApp extends StatefulWidget {
     this.aboutLinkLauncher,
     this.notificationPreferences,
     this.permissionRationale,
+    this.deviceOs,
   });
 
   final Locale? localeOverride;
@@ -219,7 +222,6 @@ class CampusCoreApp extends StatefulWidget {
   /// The AI gateway, review queue and usage routes (FAM-17).
   final AiRepository? aiRepository;
 
-
   /// Owner private vault and finance routes (FAM-24).
   final PrivateFinanceRepository? privateFinanceRepository;
 
@@ -302,6 +304,9 @@ class CampusCoreApp extends StatefulWidget {
   /// AP-10 permission rationale. Null uses a graceful in-memory gateway.
   final PermissionRationaleController? permissionRationale;
 
+  /// Device facts for the OS support gate in tests; production detects them.
+  final DeviceOs? deviceOs;
+
   @override
   State<CampusCoreApp> createState() => _CampusCoreAppState();
 }
@@ -382,6 +387,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     aboutLinkLauncher: widget.aboutLinkLauncher,
     notificationPreferences: _notificationPreferences,
     permissionRationale: _permissionRationale,
+    deviceOs: widget.deviceOs,
   );
   late final ValueNotifier<SyncSnapshot> _sync =
       widget.syncStatus ?? ValueNotifier<SyncSnapshot>(const SyncSnapshot());
@@ -408,6 +414,9 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
         builder: (context, brand, _) {
           final lightBase = CampusCoreTheme.light();
           final darkBase = CampusCoreTheme.dark();
+          final preferences = SettingsProfileStoreScope.controllerOf(context);
+          final themeMode = preferences?.themeMode ?? widget.themeMode;
+          final locale = preferences?.locale ?? widget.localeOverride;
           return TenantBrandScope(
             brand: brand,
             child: MaterialApp.router(
@@ -426,22 +435,27 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
                   brand,
                 ),
               ),
-              themeMode: widget.themeMode,
-              locale: widget.localeOverride,
+              themeMode: themeMode,
+              locale: locale,
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,
               builder: (context, child) {
-                final themed = Theme(
+                final content = CrashConsentStartupPrompt(
+                  navigatorKey: _router.routerDelegate.navigatorKey,
+                  child: child ?? const SizedBox.shrink(),
+                );
+                final lock = widget.appLock;
+                final locked = lock == null
+                    ? content
+                    : AppLockGate(controller: lock, child: content);
+                return Theme(
                   data: CampusCoreTheme.forLocale(
                     Theme.of(context),
                     Localizations.localeOf(context),
                   ),
-                  child: child ?? const SizedBox.shrink(),
+                  child: locked,
                 );
-                final lock = widget.appLock;
-                if (lock == null) return themed;
-                return AppLockGate(controller: lock, child: themed);
               },
             ),
           );

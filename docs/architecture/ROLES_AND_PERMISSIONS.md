@@ -178,12 +178,12 @@ A policy acknowledgement is a personal, append-only record with a digest chained
 
 | Permission | Meaning | Default holders |
 |---|---|---|
-| `ai.read` | Read the AI governance console: status and fallback level, settings, providers, skills, draft review queue, quality stats, usage ledger without private finance detail and the budget meter | principal, branch_manager, vice_principal, teacher, accountant, auditor |
-| `ai.use` | Run the AI gateway for an allowed skill; the output is always a draft in the review queue | principal, branch_manager, vice_principal, teacher, accountant |
+| `ai.read` | Read the AI governance console: status and fallback level, settings, providers, skills, draft review queue, quality stats, usage ledger without private finance detail and the budget meter | principal, branch_manager, vice_principal, teacher, accountant, auditor, registrar, admissions_officer, fee_cashier |
+| `ai.use` | Run the AI gateway for an allowed skill; the output is always a draft in the review queue | principal, branch_manager, vice_principal, teacher, accountant, registrar, admissions_officer, fee_cashier |
 | `ai.review` | Approve, edit or reject a draft in the AI review queue | principal, branch_manager, vice_principal |
 | `ai.manage` | Change the kill switch, budget caps, redaction rules, providers and skill policies | principal |
 
-The copilot routes (`/v1/copilot*`, FAM-23) reuse these permissions without adding a new one: reading the overview, saved threads and skill list needs `ai.read`; asking, approving or rejecting a plan and undoing an executed plan need `ai.use` (and the asker must be the plan owner); managing the skills library needs `ai.manage`. Every answer and action still applies the asker's own data permissions, branch scope and class scope. `tenant_admin` keeps its existing wildcard access. Roles without `ai.read` (registrar, admissions officer, fee cashier, guardian) cannot open `/copilot` until a permission is granted.
+The copilot routes (`/v1/copilot*`, FAM-23) reuse these permissions without adding a new one: reading the overview, saved threads and skill list needs `ai.read`; asking, approving or rejecting a plan and undoing an executed plan need `ai.use` (and the asker must be the plan owner); managing the skills library needs `ai.manage`. Every answer and action still applies the asker's own data permissions, branch scope and class scope. `tenant_admin` keeps its existing wildcard access. Registrar, admissions officer and fee cashier carry `ai.read` and `ai.use` because they own built-in copilot skills; guardian has neither and cannot open `/copilot` until a permission is granted.
 
 ## Lifecycle, graduation and retention permissions
 
@@ -201,6 +201,15 @@ The copilot routes (`/v1/copilot*`, FAM-23) reuse these permissions without addi
 | `platform.cost.manage` | Record in-app meter events, shared-cost pools, active-student counts and budgets with a reason | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
 
 Cost rows live in the platform schema, where the tenant runtime role has no schema access. Tenant admins never see another tenant's spend or platform margin.
+
+## Crash reporting policy permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `platform.crash_policy.read` | Read a tenant's crash-reporting policy | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+| `platform.crash_policy.manage` | Change a tenant's crash-reporting policy; the change appends a `tenant.crash_policy.update` audit event | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+
+Crash policy rows live in `platform.crash_report_policies`, where the tenant runtime role has no schema access.
 
 ## Multi-branch operations permissions
 

@@ -84,9 +84,9 @@ import '../features/sync/sync_centre_screen.dart';
 import '../setup/device_enrolment.dart';
 import '../setup/tenant_identity_setup_screen.dart';
 import '../setup/tenant_identity_store.dart';
-import '../platform/about/about_dialog.dart';
 import '../platform/about/about_repository.dart';
 import '../platform/notification_preferences.dart';
+import '../platform/os_support.dart';
 import '../platform/permission_rationale.dart';
 import 'permissions.dart';
 import 'shell_scaffold.dart';
@@ -474,6 +474,7 @@ GoRouter campusCoreRouter({
   ExternalLinkLauncher? aboutLinkLauncher,
   NotificationPreferenceController? notificationPreferences,
   PermissionRationaleController? permissionRationale,
+  DeviceOs? deviceOs,
 }) {
   final permissions = permissionsForRoles(roles);
   final visible = _destinations()
@@ -604,6 +605,7 @@ GoRouter campusCoreRouter({
           aboutLinkLauncher: aboutLinkLauncher,
           notificationPreferences: notificationPreferences,
           permissionRationale: permissionRationale,
+          deviceOs: deviceOs,
           selectedPath:
               state.uri.path.startsWith('${CampusCorePaths.students}/')
               ? CampusCorePaths.students
@@ -792,6 +794,7 @@ GoRouter campusCoreRouter({
                   CampusCorePaths.copilot => CopilotScreen(
                     repository: aiRepo,
                     canAsk: permissions.allows(ShellPermission.aiUse),
+                    canManage: permissions.allows(ShellPermission.aiManage),
                   ),
                   CampusCorePaths.lifecycle => LifecycleScreen(
                     repository: lifecycleRepo,

@@ -1,7 +1,8 @@
 import 'package:campuscore_app/app.dart';
-import 'package:campuscore_app/platform/about/about_dialog.dart';
+import 'package:campuscore_app/platform/about_info.dart';
 import 'package:campuscore_app/platform/about/about_models.dart';
 import 'package:campuscore_app/platform/about/about_repository.dart';
+import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_app/platform/notification_preferences.dart';
 import 'package:campuscore_app/platform/permission_rationale.dart';
 import 'package:campuscore_app/platform/secure_token_storage.dart';
@@ -182,8 +183,13 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: CampusCoreAboutDialog(
-              repository: _repository(trial, update, health),
-              launcher: (uri) async => launched.add(uri),
+              deviceOs: const DeviceOs(
+                os: SupportedOs.windows,
+                version: OsVersion(10, 0, 19045),
+              ),
+              workspaceStatus: 'Synced',
+              aboutRepository: _repository(trial, update, health),
+              linkLauncher: (uri) async => launched.add(uri),
               clipboardWriter: (text) async => copied = text,
             ),
           ),
@@ -191,29 +197,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('about-dialog')), findsOneWidget);
-      expect(find.text('9.0.0'), findsOneWidget);
+      expect(find.byKey(const Key('cc-about-dialog')), findsOneWidget);
+      expect(find.text('9.0.0 (build 1)'), findsOneWidget);
       expect(find.text('Active · 12 day(s) left'), findsOneWidget);
       expect(find.textContaining('Up to date'), findsOneWidget);
       expect(find.textContaining('Healthy'), findsOneWidget);
-      expect(find.text('CampusCore commercial licence'), findsOneWidget);
+      expect(find.byKey(const Key('cc-about-licences')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('about-support-link')));
+      await tester.tap(find.byKey(const Key('cc-about-support-link')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('about-privacy-link')));
+      await tester.tap(find.byKey(const Key('cc-about-privacy-link')));
       await tester.pumpAndSettle();
       expect(launched, <Uri>[
         AboutInfo.defaultSupportUri,
         AboutInfo.defaultPrivacyUri,
       ]);
 
-      await tester.tap(find.byKey(const Key('about-copy-summary')));
+      await tester.tap(find.byKey(const Key('cc-about-copy')));
       await tester.pumpAndSettle();
-      expect(copied, contains('CampusCore 9.0.0 (build 1)'));
-      expect(copied, contains('Trial: Active'));
-      expect(copied, contains('Workspace: Healthy'));
+      expect(copied, contains('Version: 9.0.0 (1)'));
+      expect(copied, contains('Trial state: Active'));
+      expect(copied, contains('Workspace health: Healthy'));
       expect(copied, isNot(contains('token')));
-      expect(find.byKey(const Key('about-copied')), findsOneWidget);
+      expect(find.byKey(const Key('cc-about-copied')), findsOneWidget);
     });
   });
 
@@ -246,14 +252,19 @@ void main() {
           permissionRationale: PermissionRationaleController(
             gateway: MemoryPermissionGateway(),
           ),
+          deviceOs: const DeviceOs(
+            os: SupportedOs.windows,
+            version: OsVersion(10, 0, 19045),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('cc-about')));
+      await tester.tap(find.byKey(const Key('cc-info-button')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('about-dialog')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('about-close')));
+      expect(find.byKey(const Key('cc-about-dialog')), findsOneWidget);
+      expect(find.text('Active · 12 day(s) left'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cc-about-close')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('cc-notification-preferences')));

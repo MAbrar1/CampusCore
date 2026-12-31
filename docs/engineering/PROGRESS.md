@@ -2580,3 +2580,268 @@ finds no plaintext marker in the file, and shows raw SQLite cannot read the sche
 * **AP-01/AP-02 release pipeline**: `infra/release/release_gate.py` refuses missing CI signing secrets and unsigned/un-notarised/unstapled evidence; `build_msix.ps1` signs and verifies MSIX; `build_macos.sh` signs with hardened runtime, notarises, staples and validates; `.github/workflows/release.yml` runs both on clean runners, installs, uninstalls with data removal and checks clean removal with `uninstall_check.py`; secrets documented by name only in `infra/release/README.md`.
 * **AP-09 performance budget job**: `docs/engineering/PERF_BUDGET.md` defines the 2 GB Android profile, older PC profile and CI proxy budgets; `apps/campuscore/test/platform/performance_budget_test.dart` enforces memory/operation budgets; `server/internal/fees` adds `BenchmarkAllocateFees`; `.github/workflows/ci.yml` adds the `perf-budget` job and `tools/validate_perf_budget.py` guards the document and test presence.
 * **Checks**: `gofmt` clean; `go vet ./internal/trial ./internal/fees ./cmd/api`; `go test -count=1 ./internal/trial ./internal/fees`; `go test ./internal/fees -run '^$' -bench BenchmarkAllocateFees -benchtime=10x` pass. `flutter analyze` clean; focused platform tests pass (app lock, notification preferences/rationale, About dialog/shell wiring, performance budget). `python3 -m unittest discover -s infra/release/tests -v` 9 pass; `tools/validate_perf_budget.py` passes; shell script syntax checks pass. Added the macOS Flutter runner project under `apps/campuscore/macos` with `app.campuscore.desktop`, network-client and keychain entitlements and camera/location/contacts usage text; the macOS build scripts now refuse clearly when the runner project is missing. Catalogue status review: AP-04/AP-07/AP-10 are done on local tests and code evidence; AP-01/AP-02/AP-09 stay `in_progress` until real signed installers, notarisation, device install/uninstall and profile performance runs are verified. Not run locally: real certificate/notarisation builds, Windows MSIX install/uninstall and macOS Gatekeeper on a physical runner, native biometric/OS prompt device checks, full Flutter suite, full Go race suite, PostgreSQL checks.
+## 2026-12-30 · Branch review: governed copilot client, message order, owner draw journal id, private finance fixes
+
+Reviewed the target branch (`freebuff/cdabd555eb9ff64c4851c1df`, equal to remote `main` at `ca935f2`) for gaps, bugs and doc drift in FAM-23 governed copilot and FAM-24 private finance.
+
+* Copilot message order: migration `database/tenant/054_copilot_message_sequence.sql` adds `school.copilot_messages.seq`; `aigateway.PostgresStore.CommitAsk` locks the thread row and numbers each message after the thread's current last seq; `LoadThread` orders by `created_at, seq, id`. Before this, messages that shared one timestamp (including turns formatted to whole seconds) came back in random UUID order on PostgreSQL. `database/tests/copilot_tests.sql` checks the order, and a new `server/internal/aigateway/pg_integration_test.go` covers ask order, replay, plan approve/undo and skill upserts on PostgreSQL. The integration test also found a replay bug: stored plan operation results lost `Actor` and `Version`, so a replayed decision or undo returned version 0. `planResultJSON`/`decodePlanResult` now preserve both beside the API fields.
+* Flutter `/copilot` now matches the governed backend: `copilot_models.dart` and `CopilotScreen` use `/v1/copilot*` (overview, ask, thread view, plan decision, plan undo, skill upsert) instead of the old `/v1/ai/*` copilot calls removed from the client. The screen shows fallback/kill-switch/budget notice, skills, skill manager for `ai.manage`, saved threads, answer cards (metric, confidence, query plan, sources, table, refusals/abstentions), plan approve/reject/undo cards and read-only mode. `routing.dart` passes `canManage`. Models no longer import removed classes.
+* Permissions: `server/internal/identity/roles.go` gives `registrar`, `admissions_officer` and `fee_cashier` the `ai.read` and `ai.use` permissions their built-in copilot skills need (they were listed as skill roles but could not open `/copilot`). `roles_test.go` checks it; `ROLES_AND_PERMISSIONS.md` updated.
+* Ownerdraw replay: `Draw.JournalID` is now stably `owner-draw:<requestId>` in create, approve, replay and lists; previously the first call returned one value and replay/list returned the journal UUID. `ownerdraw/pg_store_integration_test.go` asserts replay equality.
+* Semantic profile: `aigovsemantic.StudentProfile` attendance query now filters events by the requested month range (`scope.From`/`scope.To`), avoiding all-time attendance in a monthly profile.
+* Private finance: `FilePrivateExportStore` refuses path parts in export file names (save and read); `enableBiometricUnlock` on a locked vault now refreshes records and resets lockout counters; `VaultKey` instances are disposed whenever the repository locks, wipes or replaces the key. Tests cover locked-vault biometric setup and export name traversal.
+* Docs: `AI_COPILOT.md` status cleared of conflicting paragraphs and stale migration/limit claims; `PRIVATE_FINANCE.md` migration number corrected to 053; `MIGRATIONS.md` row for 054 added.
+
+Checks (VERIFIED locally): Go `gofmt`; `go vet ./internal/aigateway ./internal/ownerdraw ./internal/identity ./internal/aigovsemantic ./cmd/api`; `go test -count=1 ./internal/aigateway ./internal/ownerdraw ./internal/identity ./internal/aigovsemantic ./internal/aiplan ./internal/academics`; `go test -tags integration -run TestPostgresCopilot` compiles and skips without a database URL. Flutter 3.50.4 / Dart 3.14.4: `flutter analyze` on `lib/features/copilot lib/features/ai lib/shell/routing.dart test/copilot test/ai test/shell_test.dart` and on `lib/features/private_finance test/private_finance`; `flutter test` copilot (8), ai (12), private finance (15) pass; earlier shell test run passed 79 tests before the copilot test compile fix. PostgreSQL checks run locally against PostgreSQL 16 with temporary extension shims (no contrib extensions in the local binary: `pgcrypto.digest` shim and the `btree_gist` EXCLUDE constraint omitted in a copied schema): `copilot_tests.sql` passes, and `TestPostgresCopilotAskOrderPlanLifecycleAndSkills` plus both ownerdraw integration tests pass. CI with PostgreSQL 18.7 and the real extensions remains the final check. Not run locally: full Flutter suite, visual review of the copilot screen.
+
+FAM-25 (app craft and distribution) was checked as the next prompt and not started: its acceptance needs signed MSIX/macOS artefacts, clean-VM install/uninstall tests and CI performance jobs (clean VMs, signing certificates and native project changes beyond the prompt's 3 allowed paths / 12-file limit). The prompt's stop rule applies; split FAM-25 into smaller prompts before implementing. Catalogue rows AP-01..AP-11 stay `todo`.
+
+## 2026-12-30 · FAM-25 slice S1: AP-11 supported OS policy and capability gate
+
+Split FAM-25 into small ordered slices and started S1 only, within its 5-file limit.
+
+* `docs/engineering/SUPPORTED_OS.md`: supported client matrix, gate order, graceful-degradation matrix for AP-03/04/05/06/07/10, release-control notes for AP-01/02/08/09, and honest limits. Floors: Windows 10/11 x64 10.0 (PRODUCT_SPEC); macOS 12.0, Android 7.0/API 24 and iOS 15.0 (Flutter 3.50 template/default floors). The non-Windows floors are toolchain floors and are not product-approved yet.
+* `apps/campuscore/lib/platform/os_support.dart`: pure-Dart `SupportedOs`, `OsVersion`, `DeviceOs`, `PlatformFeature`, `FeatureLimit`, `FeatureAvailability` and `OsSupportPolicy`. The gate checks unsupported platform, then 32-bit, then version floor, then biometric hardware. No runtime detector yet.
+* `apps/campuscore/lib/platform/unsupported_feature_notice.dart`: reusable notice with title, message, plain-text or button alternative, live-region semantics and a 48 px button target. Caller supplies strings, so no l10n ARB edits were needed.
+* `apps/campuscore/test/platform/os_support_test.dart`: 12 tests cover version parsing, comparison, floors, old OS on each platform, unknown platforms, 32-bit refusal, biometric hardware, `checkAll`, notice rendering, callback and narrow-screen layout.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format --set-exit-if-changed` on `lib/platform` and `test/platform`; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/os_support_test.dart` **12 pass**. Not run: full Flutter suite and CI. Not viewed in a real window.
+* Not done (by design): shell/settings wiring, l10n strings, runtime OS detection, native runners, and native checks. `AP-11` stays `todo` until the notice is wired into a reachable screen. No catalogue rows changed. Next slices per the split: S2 performance budget doc/checker, then S3 shell info entry (About + OS notice wiring).
+
+## 2026-12-30 · FAM-25 S1 review and slice S2: AP-09 performance budgets
+
+### S1 fresh-eyes review (still the same 4 code/doc files plus this log)
+
+* Simplified the gate: `OsSupportPolicy.check` now returns `FeatureLimit?` (`null` means available). Removed the `FeatureAvailability` wrapper, `checkAll`, `minimumFor` and `OsVersion.toString`, which no caller needed. Floors stay in `minimumVersions` and the named constants.
+* Removed the duplicate title label from the decorative notice icon (`ExcludeSemantics`); the visible title now provides the one announcement. Updated `SUPPORTED_OS.md` and the tests to match. Test count changed from 12 to 11 because the removed `checkAll` helper took its test with it.
+* Re-verified (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format --set-exit-if-changed lib/platform test/platform`; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/os_support_test.dart` **11 pass**.
+
+### S2 (5-file limit: 4 new files plus this log)
+
+* `docs/engineering/PERF_BUDGET.md`: two target profiles (`android_2gb` 2 GB Android phone and `school_pc` older Windows 10 x64 PC), metric definitions, limits, report schema, checker usage, exit codes and stop points. All thresholds are **ASSUMED provisional limits**, not measured baselines and not product-approved.
+* `infra/release/perf_budget_check.py`: standard-library Python checker. Strict profile and metric set; rejects missing metrics, unknown metrics, unknown profiles, wrong schema, non-numeric, boolean, negative and non-finite values. Equal to limit passes; above limit fails. Exit `0` pass, `1` schema/budget failure, `2` read/JSON error.
+* `infra/release/test_perf_budget_check.py`: 16 tests (11 unit, 5 CLI) with synthetic reports only.
+* `infra/release/README.md`: folder contents, usage and limits. No CI, signing or packaging tools added.
+* Verification (VERIFIED, Python 3.12.3): `python3 infra/release/test_perf_budget_check.py` and `python3 -m unittest discover -s infra/release -p 'test_*.py'` both **16 pass**.
+* Not done (by design): no `.github/workflows/ci.yml` change, no CI job, no device measurement on a 2 GB Android phone or older school PC, no runner setup. `AP-09` stays `todo`; no budget is claimed met. Stop before CI enforcement until target hardware and budget approval exist. No other files changed.
+
+## 2026-12-30 · FAM-25 slice S3: About/system information entry and supported OS notice in the app shell
+
+S1 and S2 were committed as `e2fa865` and pushed to `freebuff/b56a6f296d77af4c056b66dd` before starting S3. S3 stays within its 5-file limit: 4 code/doc/test files plus this log.
+
+* `apps/campuscore/lib/platform/about_info.dart`: `campusCoreVersion` (`9.0.0`), `campusCoreBuild` (`1`) and `campusCoreChannel` (`Not set`), each overridable with `--dart-define`. `deviceOsFromFacts` parses numeric OS versions from platform strings; `detectDeviceOs` reads `Platform` and the 64-bit `Abi`. `CampusCoreAboutDialog` shows version, build, channel, device, workspace sync status, trial state (`Not available`), update status (`Not checked`), support/privacy links (`Not set`) and an open-source licence button. When the gate refuses About, it shows `UnsupportedFeatureNotice` with a reason-specific message and a plain-text alternative.
+* `apps/campuscore/lib/shell/shell_scaffold.dart`: app bar info button (`cc-info-button`) opens the About dialog or notice. Workspace sync status comes from the shell's `SyncStatusScope`. `CampusCoreShell` accepts an optional `deviceOs` for tests; production falls back to `detectDeviceOs()`. English and Urdu strings are inline, so no l10n ARB edits.
+* `apps/campuscore/test/shell_test.dart`: 6 new tests: About content, licence page, older OS notice, unsupported/32-bit notice, Urdu locale and platform-fact parsing.
+* `docs/engineering/SUPPORTED_OS.md`: status and limits updated. The detector is basic; biometric hardware is not probed; no real target-hardware run happened.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format --set-exit-if-changed` on the three changed Dart files; `flutter analyze lib/platform lib/shell test/shell_test.dart` clean; `flutter test test/platform/os_support_test.dart test/shell_test.dart` **84 pass** (11 OS support + 73 shell, including the 6 new tests). Not run: full Flutter suite, CI, real window review, or `detectDeviceOs` on Windows/Android/iOS/macOS.
+* Not done (by design): `AP-04` stays `todo` (trial state, channel, update status, workspace health and policy links are placeholders; no copy-to-clipboard yet). `AP-11` stays `todo` (only About is wired; settings profile, crash reporting, deep links, notification preferences and app lock remain). No native biometric probe, l10n ARB, routing or settings changes. Stop before those slices and before marking either catalogue row done.
+* Fresh-eyes review (same 5 files): removed the unused `hasBiometricHardware` parameter from `deviceOsFromFacts`, compiled the version regexes once, collapsed the duplicated English/Urdu limit-message switch, and made `_SyncChip` use the shared `_syncSummary` helper (removing the unused icon tuple field). Re-verified: format clean, `flutter analyze` clean, **84 tests pass**.
+* S3 was committed as `076afbe` and pushed to `freebuff/b56a6f296d77af4c056b66dd`.
+
+## 2026-12-30 · FAM-25 slice S4: AP-06 settings profile import and export
+
+S4 stays within its 5-file limit: 4 new files plus this log. No commit or push for S4 yet.
+
+* `apps/campuscore/lib/platform/settings_profile.dart`: version 1 `campuscore.settings-profile` JSON format with sorted keys, 64 KiB size cap and 64-entry section cap. Strict allowlists: preferences (`themeMode`, `locale`, `lowDataMode`), shortcut actions with a checked key-chord pattern, and layout keys with integer ranges (`sidebarWidth`, `tableRows`). Unknown fields, keys, non-string values, unsafe values and secret/school-data keys are refused on export and import. Includes file read/write helpers, map equality, and preview diff (`added`, `changed`, `removed`) without writing.
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: `SettingsProfileStore` reads and saves the profile in `workspace_meta` key `settings.profile` through the existing `OutboxExecute`/`OutboxSelect` types. Import is two-step: `previewImport(raw)` decodes and compares without writing; `confirmImport(preview)` saves after confirmation.
+* `apps/campuscore/test/platform/settings_profile_test.dart`: **17 tests** cover round-trip and sorted keys, empty sections, malformed JSON/shape/version, non-string and nested values, secret and school-data key rejection on decode and encode, shortcut and layout limits, size/entry caps, preview diffs, file round-trip, oversized file, store empty/save/read, invalid save with no SQL, preview without write, confirm import and corrupted data.
+* `docs/engineering/SETTINGS_PROFILE.md`: format example, allowlist table, limits, preview flow, API summary and stop points.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the three Dart files; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/settings_profile_test.dart` **17 pass**. Not run: full Flutter suite, CI, UI or real window review.
+* Not done (by design): `AP-06` stays `todo`. No Settings screen entry, file picker, route, l10n ARB or app theme/locale application from the imported profile. No native plugin or platform channel. Stop before UI wiring and before marking the row done.
+* Fresh-eyes review (same 5 files): removed the unused `current` field from `SettingsProfilePreview` (preview now carries only `incoming` and `changes`), updated the store test, and re-verified format clean, `flutter analyze lib/platform test/platform` clean, and **17 tests pass**.
+* S4 was committed as `8245d33` and pushed to `freebuff/b56a6f296d77af4c056b66dd`.
+
+## 2026-12-30 · FAM-25 S4 wiring: Settings profile panel (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile_panel.dart`: panel with path field, Export, Preview import, Confirm import, Cancel and safe errors. Shows each change before confirm; no changes hides confirm. Optional `SettingsProfileStore`; file read/write callbacks are injectable for tests and default to the real file helpers.
+* `apps/campuscore/lib/features/branding/branding_screen.dart`: embeds the panel in the reachable `/settings` route (`BrandingScreen`). Initial profile reflects the current locale (`en`/`ur`) and theme brightness (`light`/`dark`).
+* `apps/campuscore/test/platform/settings_profile_panel_test.dart`: 7 widget tests cover Settings reachability, export, preview/confirm with store, cancel without write, invalid/secret file error, no-change preview and session fallback. File callbacks are faked in widget tests so they do not touch the disk.
+* `docs/engineering/SETTINGS_PROFILE.md`: updated status, panel behavior and limits.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the three Dart files; `flutter analyze lib/platform lib/features/branding test/platform/settings_profile_panel_test.dart` clean; `flutter test test/branding/branding_screen_test.dart test/platform/settings_profile_test.dart test/platform/settings_profile_panel_test.dart` **28 pass** (4 branding, 17 codec, 7 panel). Not run: full Flutter suite, CI, real window review.
+* Fresh-eyes review (same 5 files): removed the duplicate "No changes to import." message during preview (the panel now shows only the no-changes row and Close preview button), and re-verified format, analyze and the combined tests.
+* Stop points and limits: no native file picker; `BrandingScreen` does not pass a workspace store, so Settings imports stay in the panel session; imported theme/locale are not applied to `CampusCoreApp`; no l10n ARB or native plugin. `AP-06` stays `todo`. S4 wiring is committed as `af51b7d`.
+
+## 2026-12-30 · FAM-25 S4 wiring: workspace-backed settings profile store (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile_panel.dart`: added `SettingsProfileStoreScope` and resolved the store from an explicit parameter or the scope in `didChangeDependencies`; confirmed imports and previews now use that store.
+* `apps/campuscore/test/platform/settings_profile_panel_test.dart`: added a scope test that confirms an import writes to the fake `workspace_meta` table; **8 panel tests** now pass.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: creates a `SettingsProfileStore` over the opened database and exposes it as a non-null `WorkspaceServices` field.
+* `apps/campuscore/lib/main.dart`: wraps `CampusCoreApp` in `SettingsProfileStoreScope` with `opened?.settingsProfileStore`.
+* `docs/engineering/SETTINGS_PROFILE.md`: updated the panel wiring, scope, limits and tests.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the four Dart files; targeted `flutter analyze` clean (platform, branding, workspace bootstrap, main, panel test); `flutter test test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart test/branding/branding_screen_test.dart` **29 pass** (8 panel, 17 codec, 4 branding). Not run: full Flutter suite, CI, real window review or a real SQLCipher workspace open.
+* Limits: no native file picker and no theme/locale apply. If no workspace is open, the store is null and the panel keeps its session fallback. `AP-06` stays `todo`. S4 workspace wiring is committed as `84b44bd`.
+
+## 2026-12-30 · FAM-25 slice S5: AP-05 crash-report consent, redaction and local log (5 files)
+
+* `apps/campuscore/lib/platform/crash_report_log.dart`: JSONL append-only local log with `crash`, `sent` and `sendFailed` entries, tolerant read that skips malformed lines, and `readSent()` for the visible sent record. No user, tenant, device, school or financial fields.
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: `CrashConsentState`, allowlisted error classification, stack-trace redaction (home paths, secrets/tokens/JWT, emails, query strings, phone and long numbers), 4000-character cap, safe build id, `CrashReportConsentStore` in `workspace_meta` scoped per actor and device, and `CrashReportService`. Service always writes a local crash record; sends only when school policy allows, consent is granted and a transport exists; logs `sent` or `sendFailed` and never throws on transport failure. Corrupted consent data fails closed as `undecided`.
+* `apps/campuscore/test/platform/crash_report_consent_test.dart`: **10 tests** cover redaction leaks, error/build/stack safety, consent persistence and scope isolation, corrupted data, local-only logging for undecided/denied, policy-off block, send with redacted report and sent log, transport failure without leak, device scope mismatch and read error fail-closed, and malformed log lines.
+* `docs/engineering/CRASH_REPORTING.md`: rules, redaction list, usage, limits and stop points.
+* Fresh-eyes review: compiled the safe build-id pattern once, moved repeated crash log entry construction into one helper, and made the device-scope test exercise a failing consent read.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the three Dart files; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/crash_report_consent_test.dart` **10 pass**. Not run: full Flutter suite, CI, UI or real window review.
+* Not done (by design): `AP-05` stays `todo`. No global crash/error hook, no HTTP upload endpoint or transport, no server policy fetch, no l10n ARB, native plugin or CI change. UI wiring is a separate slice. S5 core is committed as `3da9143`.
+
+## 2026-12-30 · FAM-25 S5 wiring: crash-report consent prompt and Settings logs (5 files)
+
+* `apps/campuscore/lib/platform/crash_report_panel.dart`: new `CrashReportScope` and `CrashReportPanel`. The panel shows the consent prompt while undecided, saves Allow/Deny through the consent store, shows the current choice and lets the user change it, and lists local and sent log entries with a Refresh button. Log readers are injectable for widget tests; no HTTP transport or send action exists.
+* `apps/campuscore/test/platform/crash_report_panel_test.dart`: **6 widget tests** cover the prompt saving allow to `workspace_meta`, deny and changing the choice, local/sent log display, refresh, reachability in the Settings route with the scope store, and the honest unavailable state without a workspace store.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: creates the workspace `CrashReportConsentStore` (actor plus device, or `unenrolled`) and `CrashLog` at `logs/crash_log.jsonl`, and exposes both as non-null `WorkspaceServices` fields.
+* `apps/campuscore/lib/main.dart`: wraps the app in `CrashReportScope` with the opened consent store and log.
+* `apps/campuscore/lib/features/branding/branding_screen.dart`: embeds `CrashReportPanel` at the bottom of the `/settings` route.
+* `docs/engineering/CRASH_REPORTING.md`: updated status, Settings panel behavior, limits and verification.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the five Dart files; targeted `flutter analyze` clean (platform, branding, workspace bootstrap, main, platform tests); `flutter test test/platform/crash_report_panel_test.dart test/platform/crash_report_consent_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart test/branding/branding_screen_test.dart` **45 pass** (6 panel, 10 core, 8 settings panel, 17 codec, 4 branding). Not run locally: full Flutter suite, real window review or a real SQLCipher workspace open.
+* Limits and stop points: the consent prompt is inside the Settings panel, not a startup modal. No HTTP transport or upload endpoint, no global crash handler, no school policy fetch, no l10n ARB, native plugin or CI change. `AP-05` stays `todo`. S5 wiring is committed as `527f4ac`.
+* Commit sequence on `freebuff/b56a6f296d77af4c056b66dd`: S4 UI `af51b7d`, S4 workspace store `84b44bd`, S5 core `3da9143`, S5 wiring `527f4ac`, then this documentation update.
+
+## 2026-12-31 · FAM-25 S5 wiring: startup consent prompt and global crash handler (5 files)
+
+* `apps/campuscore/lib/platform/crash_report_handler.dart`: new `CrashReportHandler` installs one `FlutterError.onError` hook and one `PlatformDispatcher.onError` hook that record redacted crashes through `CrashReportService`. `install` swaps the service without stacking hooks, the previous handlers still run, logging failures never rethrow, and `restore` resets the handlers for tests. No transport is installed.
+* `apps/campuscore/lib/platform/crash_report_panel.dart`: new `CrashConsentStartupPrompt` shows a non-dismissable consent dialog once per app run while the stored state is `undecided`, saves Allow/Deny in `workspace_meta`, and shows nothing when the state is already decided or no workspace store exists.
+* `apps/campuscore/lib/app.dart`: wraps the app builder with `CrashConsentStartupPrompt` using the router's root navigator key.
+* `apps/campuscore/lib/main.dart`: creates a transport-less `CrashReportService` from the workspace consent store and crash log with the About build id and installs the global handler when a workspace opens. No policy fetch exists yet, so `schoolPolicyAllows` is `true`.
+* `apps/campuscore/test/platform/crash_report_handler_test.dart`: **8 tests** (4 handler: Flutter error local record + chaining, platform error previous result, reinstall swaps service, restore; 4 startup prompt: allow, deny and decided stays quiet, granted stays quiet, no workspace store).
+* `docs/engineering/CRASH_REPORTING.md`: updated status, startup prompt, global handler and limits.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the five Dart files; `flutter analyze lib/platform lib/app.dart lib/main.dart test/platform` clean; `flutter test test/platform/crash_report_handler_test.dart test/platform/crash_report_panel_test.dart test/platform/crash_report_consent_test.dart test/app_test.dart test/localization_test.dart` **30 pass**. Not run locally: full Flutter suite, CI, real window review, real SQLCipher workspace open or a real crash in a running app.
+* Limits and stop points: no HTTP transport or upload endpoint, so reports stay local; no school policy fetch; no handler when no workspace is open; local log has no size cap, rotation or clear action; no l10n ARB or native plugin. `AP-05` stays `todo`. S5 startup/handler slice is committed as `1ab46c4`.
+
+## 2026-12-31 · FAM-25 S4 wiring: apply theme/locale and in-app file picker (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: added `settingsProfileThemeMode`, `settingsProfileLocale` and `SettingsProfileController`. The controller reads `workspace_meta` once at startup, exposes the active profile, theme mode and locale, keeps defaults with a safe `loadError` on corrupt data, and notifies listeners when an imported profile is applied.
+* `apps/campuscore/lib/platform/settings_profile_panel.dart`: `SettingsProfileStoreScope` is now an `InheritedNotifier` carrying the store and controller. The panel resolves the store through an explicit parameter, the scope or the controller; confirmed imports call `controller.apply`. Added the **Browse** button and in-app folder picker (`SettingsProfileFileEntry`, injectable `SettingsProfileDirectoryLister`, Up and Cancel, `.json` filter, safe listing error), plus a `listDirectory` test hook.
+* `apps/campuscore/lib/app.dart`: reads the controller from the scope and uses its theme mode and locale for `MaterialApp.router`, falling back to the constructor values when unset or invalid.
+* `apps/campuscore/lib/main.dart`: creates one `SettingsProfileController` per start and passes it to `SettingsProfileStoreScope`.
+* `apps/campuscore/test/platform/settings_profile_apply_test.dart`: **7 tests** cover preference mapping and corrupt data, apply notifications, app theme/locale at startup and after a change, panel confirm applying imported preferences, picker browse/up/select plus import, and the picker listing error.
+* `docs/engineering/SETTINGS_PROFILE.md`: updated status, picker, preference application, limits and verification.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the five Dart files; `flutter analyze lib/platform lib/app.dart lib/main.dart lib/features/branding test/platform` clean; `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart test/branding/branding_screen_test.dart test/localization_test.dart` **41 pass**. Not run locally: full Flutter suite, CI, real window review or a real folder browse on a desktop.
+* Limits and stop points: the picker is in-app, not native; only `themeMode` and `locale` apply to the running app (`lowDataMode`, shortcuts and layouts are stored/exported only); no l10n ARB or native plugin. `AP-06` stays `todo`. S4 apply/picker slice is committed as `754a6bd`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: HTTP crash transport (4 files)
+
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: added `HttpCrashReportTransport` with the `campuscore.crash-report` version 1 body, 16 KiB cap, optional bearer header, timeout, and no response-body logging. Added `buildCrashReportTransport` which returns null for a blank or non-http(s) endpoint.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: added a non-null `crashReportService` to `WorkspaceServices`. It reads `CAMPUSCORE_CRASH_ENDPOINT` and `CAMPUSCORE_CRASH_REPORTS_ALLOWED` (default `true`), uses the About build id, passes the device token only for an enrolled workspace, and installs no transport when the endpoint is absent or invalid.
+* `apps/campuscore/lib/main.dart`: installs `opened.crashReportService` in the global handler instead of building a transport-less service there.
+* `apps/campuscore/test/platform/crash_report_transport_test.dart`: **5 tests** cover POST body and header, endpoint validation, missing token, server error without response text, and consent/policy gating.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; `flutter analyze lib/platform lib/main.dart lib/features/sync/workspace_sync_bootstrap.dart test/platform` clean; crash suite **29 pass** at this commit.
+* Limits and stop points: no server upload endpoint or server-side redaction exists in the repository; no school policy fetch (build flag only). `AP-05` stays `todo`. Committed as `7225752`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: crash log rotation, serialization and clear (4 files)
+
+* `apps/campuscore/lib/platform/crash_report_log.dart`: `CrashLog` now serializes file actions, rotates the current file to `<file>.1` before an append would pass 512 KiB (`maxCrashLogBytes`), and adds `clear()` to delete both files.
+* `apps/campuscore/lib/platform/crash_report_panel.dart`: added a **Clear log** action using the real log or an injected `clearLog` callback, and clear old errors on successful consent read, log reload and clear.
+* `apps/campuscore/test/platform/crash_report_log_test.dart`: **3 tests** cover concurrent appends, rotation at the cap and clear of both files.
+* `apps/campuscore/test/platform/crash_report_panel_test.dart`: **8 tests** now, adding the clear action and refresh clearing an old read error.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; `flutter analyze lib/platform test/platform` clean; crash suite **34 pass** (3 log, 8 panel, 10 core, 8 handler/startup prompt, 5 transport). Not run locally: full Flutter suite, CI, real window review or a real SQLCipher workspace open.
+* Limits and stop points: one rotated file only; Settings still reads the whole current log; async crash write and upload can lose the last record on immediate process exit; no server endpoint or policy fetch. `AP-05` stays `todo`. Committed as `e6e255b`.
+
+## 2026-12-31 · FAM-25 S4 follow-up: native file picker and export baseline (5 files)
+
+* `apps/campuscore/pubspec.yaml` / `pubspec.lock`: added `file_selector: ^1.1.0` (platform implementations resolved for Android, iOS, Linux, macOS, Web and Windows).
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: added `readOr(fallback)` so a workspace with no saved profile uses the current profile; `previewImport` accepts an optional `current` baseline.
+* `apps/campuscore/lib/platform/settings_profile_panel.dart`: **Browse** now opens the platform file dialog (`openFile` with a `.json` filter). Cancel leaves the path unchanged; a platform error falls back to the in-app folder browser. The panel uses `readOr(widget.initialProfile)` and passes the shown profile as the preview baseline. Native picker is injectable with `pickFile`.
+* `apps/campuscore/test/platform/settings_profile_apply_test.dart`: **11 tests** now, adding fresh-workspace export and preview baseline, native picker result, cancel and fallback.
+* `docs/engineering/SETTINGS_PROFILE.md`: updated status, picker behavior, export baseline, limits and verification.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean on the three Dart files; `flutter analyze lib/platform test/platform` clean; `flutter test test/platform/settings_profile_apply_test.dart test/platform/settings_profile_panel_test.dart test/platform/settings_profile_test.dart` **36 pass** (11 apply/picker, 8 panel, 17 codec). Not run locally: full Flutter suite, CI, real window review or a real native dialog on a desktop target.
+* Limits and stop points: platform dialog depends on `file_selector` plugin; in-app browser is fallback; still only `themeMode` and `locale` apply (`lowDataMode`, shortcuts and layouts stored/exported only); no l10n ARB. `AP-06` stays `todo`. Committed as `1e6e828`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: server crash endpoint and school policy (4 files)
+
+* `server/internal/crashreport/crashreport.go`: strict `campuscore.crash-report` version 1 normalization, build id sanitization, error type allowlist, server-side stack redaction with the same patterns and 4000-rune cap, per-tenant policy (`GlobalAllowed`, `DisabledTenants`), and an append-only `FileStore` writing one JSONL line to `<dir>/crash_reports.jsonl` with mode `0600` and an fsync.
+* `server/internal/crashreport/http.go`: `POST /v1/crash-reports` (authenticated tenant, policy check, 16 KiB body, unknown fields and trailing JSON rejected, `202` accepted, `403 policy_denied` for a disabled school) and `GET /v1/crash-reports/policy` returning `{"allowed": bool}`.
+* `server/internal/crashreport/crashreport_test.go`: **4 tests** cover normalization/redaction/sanitization, stored redacted line without tenant, bad requests (anonymous, unknown field, trailing JSON, bad format, oversized), disabled tenant policy and policy route.
+* `server/cmd/api/main.go`: `buildCrashReportAPI` reads `CAMPUSCORE_CRASH_REPORT_DIR`, `CAMPUSCORE_CRASH_REPORTS_ALLOWED` (default true) and `CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS` (comma list), and mounts the routes when the directory is set.
+* Verification (VERIFIED, Go 1.27.4): `gofmt`, `go vet ./internal/crashreport`, `go test ./internal/crashreport` **4 pass**, `go build ./cmd/api` pass. Not run: deployed upload or a real database-backed server flow.
+* Limits and stop points: JSONL file store has no rotation, retention or query UI; policy is server environment configuration; both routes require a verified tenant principal. `AP-05` stays `todo`. Committed as `2f39200`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: client school policy fetch (3 files)
+
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: `parseCrashEndpoint` is shared by transport and policy; added `fetchCrashReportPolicy` (GET `{allowed: bool}`, bearer header, 4 KiB cap, timeout, null on any failure) and a mutable `CrashReportService.schoolPolicyAllows` setter.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: reads `CAMPUSCORE_CRASH_POLICY_ENDPOINT`; for an enrolled workspace with a token and local policy true, fetches the policy in the background and sets `schoolPolicyAllows = local && allowed`.
+* `apps/campuscore/test/platform/crash_report_transport_test.dart`: **8 tests** now, adding policy answer and bearer header, bad-answer null handling, and runtime policy false stopping later sends without a restart.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; `flutter analyze` on the three changed Dart files clean; transport tests **8 pass**.
+* Limits and stop points: fetch runs only at startup for an enrolled workspace with a token; a network or format failure keeps the local flag; server policy needs a server restart after an environment change. `AP-05` stays `todo`. Committed as `4d6c15a`.
+
+## 2026-12-31 · FAM-25 S4 follow-up: apply sidebar width, shortcuts and low-data mode (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile_shortcuts.dart`: pure chord parser for letters, digits, `F1`-`F12` and named keys, with Ctrl/Shift/Alt/Meta modifiers; unknown tokens return null so a bad chord is ignored.
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: controller getters for `lowDataMode`, validated `sidebarWidth` and `shortcuts`.
+* `apps/campuscore/lib/shell/shell_scaffold.dart`: uses the stored sidebar width for the desktop sidebar and drawer; binds profile shortcuts through `CallbackShortcuts` with an autofocus node; maps actions to real destinations (`openAbout` opens the About dialog, `openSettings`, `newAdmission`, `collectFee`, `markAttendance`, `search`, `syncNow` navigate) and leaves unsupported actions unbound.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: reads the profile at startup and skips background student pull and brand refresh when `lowDataMode` is true.
+* `apps/campuscore/test/platform/settings_profile_shortcuts_test.dart`: **2 tests** cover chord parsing and shell sidebar width/shortcut application, including live width change.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; shortcuts and apply/picker tests **13 pass**.
+* Limits and stop points: `commandPalette` is stored/exported but unbound because no command-palette screen exists; `tableRows` is stored/exported but no generic table uses it; low-data mode affects startup pulls after a restart; no l10n ARB. `AP-06` stays `todo`. Committed as `6d462e5`.
+
+## 2026-12-31 · FAM-25 S5 follow-up: wait for startup policy before upload (3 files)
+
+* `apps/campuscore/lib/platform/crash_report_consent.dart`: `CrashReportService` accepts an optional `schoolPolicyReady` future. `recordCrash` still writes the local `crash` log first, then awaits the gate before checking policy, consent or transport, so a startup crash cannot upload before a school opt-out is known.
+* `apps/campuscore/lib/features/sync/workspace_sync_bootstrap.dart`: enrolled workspaces pass a `Completer<void>` gate and complete it when the startup policy fetch succeeds, fails or is skipped; no-fetch cases complete at once.
+* `apps/campuscore/test/platform/crash_report_transport_test.dart`: **10 tests** now, adding startup crash opt-out while the gate is pending and upload after an allow result, both checking the local log is written first.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; crash suite **39 pass**. Not run: real window or real SQLCipher workspace.
+* Limits and stop points: policy fetch still runs only at startup for an enrolled workspace with a token; a fetch failure keeps the local build flag. `AP-05` stays `todo`. Committed as `eb87c5a`; pushed.
+
+## 2026-12-31 · S5 follow-up: rotate server crash JSONL store (2 files)
+
+* `server/internal/crashreport/crashreport.go`: `FileStore` now has `StoreOptions{MaxBytes, MaxBackups}` with defaults 512 KiB and 5 backups, `NewFileStoreWithOptions`, `BackupPath`, size rotation to `<file>.1`, backup shifting, and stale-file pruning on open and rotation.
+* `server/internal/crashreport/crashreport_test.go`: added rotation and retention test using a small limit, confirming newest line current, backups 1-2 kept, backup 3 absent, stale `.9` removed and old lines gone (**7 crashreport tests** total).
+* Verification (VERIFIED, Go 1.27.4): `gofmt`, `go vet ./internal/crashreport`, `go test ./internal/crashreport` pass.
+* Limits and stop points: limits are constructor defaults, not environment settings; no query UI. Committed as `505802c`.
+
+## 2026-12-31 · S5 follow-up: per-tenant crash policy in Postgres (8 files)
+
+* `database/platform/008_crash_report_policy.sql`: `platform.crash_report_policies(tenant_id, allowed, updated_at)` with tenant cascade and `cc_platform_rw`/`cc_platform_ro` grants.
+* `server/internal/crashreport/policy.go` and `policy_pg.go`: `PolicyStore` interface, `MemoryPolicyStore`, and `PostgresPolicyStore` (`Allowed` defaults true when missing, `SetAllowed` upsert). `policy_pg_integration_test.go` covers the DB store per tenant under the integration tag.
+* `server/internal/crashreport/http.go` and `crashreport.go`: removed the static env policy type; upload and policy read call the store, return `503 policy_unavailable` on lookup failure (fail closed), and keep `403 policy_denied` for a disabled tenant.
+* `server/internal/crashreport/crashreport_test.go`: memory policy per-tenant test and failing-store fail-closed test.
+* `server/cmd/api/main.go`: `buildCrashReportAPI` now requires `CAMPUSCORE_DATABASE_URL` for `PostgresPolicyStore`; `CAMPUSCORE_CRASH_REPORTS_ALLOWED` and `CAMPUSCORE_CRASH_REPORTS_DISABLED_TENANTS` server flags removed.
+* Verification (VERIFIED, Go 1.27.4): `gofmt`, `go vet`, `go test ./internal/crashreport` pass; `go test -tags integration -run '^$' ./internal/crashreport` compiles; `go build ./cmd/api` pass. Integration test was not run locally (no Postgres).
+* Limits and stop points: only policy is in Postgres; crash reports remain JSONL files. Committed as `a4486bc`.
+
+## 2026-12-31 · S5 follow-up: console API for crash policy (4 files)
+
+* `server/internal/consoleapi/api.go`: added `GET` and `PUT /v1/platform/tenants/{tenantId}/crash-policy` with `platform.crash_policy.read`/`manage`, tenant lookup, strict `{"allowed": bool}` body validation, `policy_unavailable` error mapping and optional `tenant.crash_policy.update` audit event; `Config` now requires `CrashPolicies` and accepts optional `Auditor`.
+* `server/cmd/api/main.go`: console API receives `PostgresPolicyStore` and the platform audit store.
+* `server/internal/consoleapi/api_test.go`: added console policy test covering default, disable, allow, store state, audit, tenant denial, delegated read/write permission, bad types, missing field, unknown field and unknown tenant.
+* `server/internal/consoleapi/smoke_integration_test.go`: wired the Postgres policy store and added smoke checks for default, disable, stored row, restore and tenant denial.
+* Verification (VERIFIED, Go 1.27.4): `go vet ./internal/consoleapi ./internal/crashreport ./cmd/api`, `go test ./internal/consoleapi ./internal/crashreport` **9 consoleapi tests** and 7 crashreport tests pass; integration-tagged packages compile; `go build ./cmd/api` pass. Not run: Postgres integration smoke (no database).
+* Limits and stop points: no Super Admin Dart screen calls these routes yet; tenant roles are denied. `AP-05` stays `todo`. Committed as `29f7605`.
+
+## 2026-12-31 · AP-06 gap closure: remove commandPalette and apply tableRows (5 files)
+
+* `apps/campuscore/lib/platform/settings_profile.dart`: removed `commandPalette` from `settingsProfileShortcutActions`; profiles that name it are now rejected as `not_allowed`.
+* `apps/campuscore/lib/platform/settings_profile_store.dart`: added validated `SettingsProfileController.tableRows`.
+* `apps/campuscore/lib/features/copilot/copilot_screen.dart`: the Copilot answer table shows at most `tableRows` rows and shows the existing truncation note when rows are hidden; a live profile change re-renders the table.
+* `apps/campuscore/test/platform/settings_profile_test.dart`: asserts `commandPalette` is rejected.
+* `apps/campuscore/test/copilot/copilot_test.dart`: added a widget test with 12 rows and a `tableRows` limit of 10, then a live change to 11.
+* Verification (VERIFIED, Flutter 3.50.4 / Dart 3.14.4): `dart format` clean; targeted `flutter analyze` clean; settings suite **38 pass** and Copilot tests **9 pass**.
+* Limits and stop points: `tableRows` applies to the Copilot answer table only; l10n/accessibility and a real window/restart check remain. `AP-06` stays `todo` for those universal definition-of-done items. Committed as `73834e4`.
+
+## 2026-12-31 · AP-05 follow-up: Super Admin crash policy screen (8 files)
+
+* `apps/super_admin/lib/features/crash_policy/crash_policy_repository.dart` and `console_api.dart`: typed fetch/setAllowed over `GET`/`PUT /v1/platform/tenants/{tenantId}/crash-policy`, mapping access denied, offline, validation and `policy_unavailable` errors.
+* `apps/super_admin/lib/features/crash_policy/crash_policy_screen.dart`: tenant tab with current policy, toggle, save confirmation, read-only notice, and loading/error/offline/denied states with retry; 48 px save target and live-region errors.
+* `apps/super_admin/lib/features/tenants/tenant_detail_screen.dart` and `app.dart`: added the **Crash policy** tab and wired it to the real console API.
+* Tests: `crash_policy_screen_test.dart` has **5 widget tests**; `console_api_test.dart` adds **2 tests** for the route calls and error mapping; `shell_test.dart` checks the tab. Super Admin `flutter test` **42 pass** and `flutter analyze lib test` clean.
+* Limits: the console screen uses English labels only; it is not tested against a live deployed API. Committed as `01e1313`.
+
+## 2026-12-31 · AP-05/AP-06 follow-up: localise and accessibility panels (15 files)
+
+* `packages/l10n/lib/l10n/app_en.arb` and `app_ur.arb`: added English and Urdu strings for crash consent, crash logs, settings profile panel, picker and validation errors; regenerated `packages/l10n/lib/gen/**` with `flutter gen-l10n`; ARB parity **2 pass**.
+* `apps/campuscore/lib/platform/crash_report_panel.dart` and `settings_profile_panel.dart`: all visible strings use `AppLocalizations`; headings have header semantics, errors and messages use live regions, actions use at least 48 px targets and path fields use LTR direction inside RTL layouts.
+* Tests: existing panel/widget tests now supply `appLocalizationsDelegates`; added Urdu RTL and 44 px action height tests to crash panel and settings profile panel. Crash suite **40 pass**, settings suite **39 pass**, shell plus platform **164 pass**, targeted `flutter analyze` clean.
+* Limits: screen-reader hardware pass and real window review are not done. Committed as `d1ff648`.
+
+## 2026-12-31 · AP-04 follow-up: complete About facts and system summary copy (2 files)
+
+* `apps/campuscore/lib/platform/about_info.dart`: `CampusCoreAboutDialog` now accepts optional channel, trial state, update status, support URL and privacy URL; support/privacy default to `CAMPUSCORE_SUPPORT_URL` / `CAMPUSCORE_PRIVACY_URL`; links are selectable; added **Copy system summary** (clipboard plain text with no tokens or identifiers), live-region copy result and 48 px actions.
+* `apps/campuscore/test/shell_test.dart`: added a widget test with mocked clipboard confirming supplied values, selectable links and summary text; existing About expectations updated for the separate support and privacy rows. Shell plus platform **164 pass**.
+* Limits: shell still passes no runtime trial/update/workspace health; there is no URL launcher and no real window review. `AP-04` stays `todo`. Committed as `6eb7791`.
+
+## 2026-12-31 · Current prompt completion check (FAM-25 App craft and distribution)
+
+* Status: **in progress, not complete**. Implemented so far: AP-11 OS policy/gate and About wiring, AP-09 performance budget doc, AP-04 About dialog (optional facts and safe copy), AP-06 settings profile export/import/preview/apply with native picker fallback, AP-05 crash consent/redaction/local log/transport/startup gate/server JSONL rotation/database policy/console API and screen.
+* FAM-25 acceptance is not met: there is no release pipeline that refuses unsigned artefacts, no clean-VM install/uninstall test, and no CI budget job on a 2 GB Android device and older PC. `infra/release/**` work and target-hardware CI remain.
+* Catalogue: all AP rows remain `todo`; no row is marked done without evidence. Next candidate slices: AP-07 biometric lock/secure token storage and AP-10 permission rationale/notification preference centre; release-packaging work needs signing keys and CI runners not present in this VM.
+
+## 2026-12-31 · FAM-25 merge status update
+
+* Merged the parallel `freebuff/b56a6f296d77af4c056b66dd` work (OS support gate, About facts/copy, settings profile, crash reporting, console policy) into this branch and combined the single About dialog: live trial/update/workspace-health values and clickable support/privacy links now feed the existing OS-gated About dialog.
+* Added the real macOS Flutter runner project and test hook for the OS gate. Catalogue status after review: AP-04, AP-07 and AP-10 are `done` on local test evidence; AP-01, AP-02 and AP-09 remain `in_progress` until signed installers, notarisation, clean-runner install/uninstall and target-hardware performance reports are verified.
+* Checks after merge: `flutter analyze` clean; 199 merged platform/shell/app tests pass; `go vet` and `go test` focused pass; release gate 9 tests and performance checker 16 tests pass; catalogue and perf-budget validators pass.

@@ -3431,4 +3431,205 @@ class AppLocalizationsEn extends AppLocalizations {
   String goLiveBlockerSetup(String step) {
     return 'Setup step not complete: $step';
   }
+
+  @override
+  String get crashTitle => 'Crash reports';
+
+  @override
+  String get crashStartupBody =>
+      'CampusCore keeps a local diagnostic log. With your permission, it can also send redacted crash reports to help fix problems. No personal, school or financial data is included. You can change this later in Settings.';
+
+  @override
+  String get crashAllow => 'Allow crash reports';
+
+  @override
+  String get crashDeny => 'Do not send';
+
+  @override
+  String get crashSaveError => 'Could not save the crash-report choice.';
+
+  @override
+  String get crashPanelTitle => 'Crash reports and diagnostics';
+
+  @override
+  String get crashClearLog => 'Clear log';
+
+  @override
+  String get crashRefresh => 'Refresh';
+
+  @override
+  String get crashUnavailable =>
+      'Crash-report settings are available after a workspace opens.';
+
+  @override
+  String get crashConsentPrompt =>
+      'Crash reports are off. Choose whether CampusCore may send redacted crash reports to help fix problems.';
+
+  @override
+  String get crashConsentAllowed =>
+      'Crash reports are allowed. Only redacted build, error type and stack text are sent.';
+
+  @override
+  String get crashConsentOff => 'Crash reports are off. Nothing is sent.';
+
+  @override
+  String get crashReadChoiceError => 'Could not read the crash-report choice.';
+
+  @override
+  String get crashReadLogsError => 'Could not read the crash logs.';
+
+  @override
+  String get crashClearError => 'Could not clear the crash logs.';
+
+  @override
+  String get crashLoadingLog => 'Loading crash log...';
+
+  @override
+  String get crashNoLocal => 'No local crash records yet.';
+
+  @override
+  String get crashNoSent => 'No crash reports have been sent.';
+
+  @override
+  String get crashLocalLog => 'Local crash log';
+
+  @override
+  String get crashSentLog => 'Sent crash reports';
+
+  @override
+  String crashBuildLabel(String build) {
+    return 'build $build';
+  }
+
+  @override
+  String crashTypeLabel(String type) {
+    return 'Type: $type';
+  }
+
+  @override
+  String crashReasonLabel(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get settingsProfileTitle => 'Settings profile';
+
+  @override
+  String get settingsProfileIntro =>
+      'Export or import non-secret preferences, shortcuts and layouts. Files never include passwords, keys or school data.';
+
+  @override
+  String get settingsProfilePathLabel => 'Profile file path';
+
+  @override
+  String get settingsProfileBrowse => 'Browse';
+
+  @override
+  String get settingsProfileExport => 'Export';
+
+  @override
+  String get settingsProfilePreview => 'Preview import';
+
+  @override
+  String get settingsProfileExportPathError =>
+      'Enter a file path for the export.';
+
+  @override
+  String get settingsProfileWriteError =>
+      'Could not write the settings profile file.';
+
+  @override
+  String settingsProfileExported(String path) {
+    return 'Settings profile exported to $path.';
+  }
+
+  @override
+  String get settingsProfilePreviewPathError =>
+      'Enter a file path to preview an import.';
+
+  @override
+  String get settingsProfileReadError =>
+      'Could not read the settings profile file.';
+
+  @override
+  String get settingsProfileSaveError =>
+      'Could not save the imported settings profile.';
+
+  @override
+  String get settingsProfileImported => 'Settings profile imported.';
+
+  @override
+  String get settingsProfileCancelled => 'Import cancelled.';
+
+  @override
+  String get settingsProfileChangesTitle => 'Changes to import';
+
+  @override
+  String get settingsProfileConfirm => 'Confirm import';
+
+  @override
+  String get settingsProfileNoChanges => 'No changes to import.';
+
+  @override
+  String get settingsProfileClosePreview => 'Close preview';
+
+  @override
+  String get settingsProfilePickerTitle => 'Choose settings profile';
+
+  @override
+  String get settingsProfilePickerUp => 'Up one folder';
+
+  @override
+  String get settingsProfilePickerOpenError => 'Could not open this folder.';
+
+  @override
+  String get settingsProfilePickerEmpty => 'No .json files in this folder.';
+
+  @override
+  String get settingsProfileEmptyValue => 'empty';
+
+  @override
+  String get settingsProfileKindAdded => 'added';
+
+  @override
+  String get settingsProfileKindChanged => 'changed';
+
+  @override
+  String get settingsProfileKindRemoved => 'removed';
+
+  @override
+  String get settingsProfileErrorNotAllowed =>
+      'The file contains a key or action that is not allowed.';
+
+  @override
+  String get settingsProfileErrorInvalidValue =>
+      'The file contains a value that is not supported.';
+
+  @override
+  String get settingsProfileErrorTooManyEntries =>
+      'The file has too many entries in one section.';
+
+  @override
+  String get settingsProfileErrorTooLarge =>
+      'The settings profile file is too large.';
+
+  @override
+  String get settingsProfileErrorInvalidJson =>
+      'The settings profile is not valid JSON.';
+
+  @override
+  String get settingsProfileErrorInvalidShape =>
+      'The settings profile shape is not supported.';
+
+  @override
+  String get settingsProfileErrorUnknownField =>
+      'The settings profile has an unknown top-level field.';
+
+  @override
+  String get settingsProfileErrorWrongFormat =>
+      'The settings profile format is not supported.';
+
+  @override
+  String get settingsProfileErrorUnsupportedVersion =>
+      'The settings profile version is not supported.';
 }

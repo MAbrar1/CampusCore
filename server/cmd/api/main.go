@@ -27,6 +27,7 @@ import (
 	"campuscore/server/internal/consent"
 	"campuscore/server/internal/consoleapi"
 	"campuscore/server/internal/cost"
+	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/credential"
 	setupstudio "campuscore/server/internal/customisation_studio"
 	"campuscore/server/internal/device"
@@ -182,13 +183,19 @@ func buildConsoleAPI(log *slog.Logger) (http.Handler, error) {
 		return nil, err
 	}
 
+	crashPolicies, err := crashreport.NewPostgresPolicyStore(dbURL)
+	if err != nil {
+		return nil, err
+	}
 	srv, err := consoleapi.New(consoleapi.Config{
-		Tenants:   &tenant.Service{Store: tenantStore, Auditor: auditStore, Logger: log},
-		Invites:   &tenant.InviteService{Invites: inviteStore, Auditor: auditStore, Logger: log},
-		Branches:  &branch.Service{Store: branchStore, Quota: branchStore, Auditor: auditStore, Logger: log},
-		Mail:      buildMailer(log),
-		AcceptURL: acceptURL,
-		Logger:    log,
+		Tenants:       &tenant.Service{Store: tenantStore, Auditor: auditStore, Logger: log},
+		Invites:       &tenant.InviteService{Invites: inviteStore, Auditor: auditStore, Logger: log},
+		Branches:      &branch.Service{Store: branchStore, Quota: branchStore, Auditor: auditStore, Logger: log},
+		CrashPolicies: crashPolicies,
+		Auditor:       auditStore,
+		Mail:          buildMailer(log),
+		AcceptURL:     acceptURL,
+		Logger:        log,
 	})
 	if err != nil {
 		return nil, err
@@ -262,6 +269,29 @@ func buildDeviceAPI(log *slog.Logger, ents *entitlement.Service, trials *trial.S
 		log.Warn("lease signing key not set; devices can be enrolled but no lease can be issued")
 	}
 	return device.NewServer(svc, log)
+}
+
+// buildCrashReportAPI mounts opt-in crash upload and policy routes when a report
+// directory is configured. School policy is read per tenant from
+// platform.crash_report_policies; no global policy environment flags exist.
+func buildCrashReportAPI(log *slog.Logger) (*crashreport.Server, error) {
+	dir := strings.TrimSpace(os.Getenv("CAMPUSCORE_CRASH_REPORT_DIR"))
+	if dir == "" {
+		return nil, nil
+	}
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, fmt.Errorf("crash report routes need CAMPUSCORE_DATABASE_URL for tenant policy")
+	}
+	store, err := crashreport.NewFileStore(dir)
+	if err != nil {
+		return nil, err
+	}
+	policy, err := crashreport.NewPostgresPolicyStore(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return crashreport.NewServer(store, policy, log)
 }
 
 // buildReleaseAPI mounts the release and update center.
@@ -1171,6 +1201,13 @@ func run(log *slog.Logger) error {
 	} else if releaseAPI != nil {
 		releaseAPI.Mount(mux)
 		log.Info("release routes mounted")
+	}
+
+	if crashAPI, err := buildCrashReportAPI(log); err != nil {
+		log.Error("crash report routes not mounted", "error", err)
+	} else if crashAPI != nil {
+		crashAPI.Mount(mux)
+		log.Info("crash report routes mounted")
 	}
 
 	if supportAPI, err := buildSupportAPI(log); err != nil {

@@ -90,7 +90,7 @@ func (m *MemoryStore) Approve(_ context.Context, tenant, branch string, req Requ
 		Purpose:     current.Purpose,
 		ApprovedBy:  approver,
 		VaultRef:    current.VaultRef,
-		JournalID:   "journal-" + current.ID,
+		JournalID:   "owner-draw:" + current.ID,
 		PostedAt:    at.UTC().Format(time.RFC3339),
 	}
 	current.Status = StatusApproved

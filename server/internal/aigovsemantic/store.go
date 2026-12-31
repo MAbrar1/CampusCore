@@ -413,6 +413,9 @@ func (s *PostgresStore) StudentProfile(ctx context.Context, scope Scope) ([]Row,
 		placeholder := len(args)
 		whereSQL += fmt.Sprintf(` AND (lower(s.legal_name) LIKE lower($%d) ESCAPE '\' OR lower(coalesce(s.urdu_name,'')) LIKE lower($%d) ESCAPE '\' OR lower(coalesce(s.preferred_name,'')) LIKE lower($%d) ESCAPE '\')`, placeholder, placeholder, placeholder)
 	}
+	args = append(args, scope.From, scope.To)
+	attendanceFrom := len(args) - 1
+	attendanceTo := len(args)
 	args = append(args, scope.Limit)
 	limit := len(args)
 	query := `
@@ -437,7 +440,7 @@ attendance AS (
     count(ev.id)::int AS sessions,
     count(ev.id) FILTER (WHERE ev.status IN ('present','late'))::int AS present
   FROM school.attendance_events ev
-  WHERE ev.tenant_id = $1::uuid
+  WHERE ev.tenant_id = $1::uuid AND ev.event_at >= $` + fmt.Sprint(attendanceFrom) + ` AND ev.event_at < $` + fmt.Sprint(attendanceTo) + `
   GROUP BY ev.student_id
 )
 SELECT s.id::text, s.legal_name, coalesce(s.urdu_name, ''), s.admission_number, ` + classExprFor("s") + `, s.status,
