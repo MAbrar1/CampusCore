@@ -129,6 +129,25 @@ class SettingsProfileController extends ChangeNotifier {
   /// Stored locale preference, or null when the profile does not set one.
   Locale? get locale => settingsProfileLocale(_profile.preferences['locale']);
 
+  /// True when the profile asks the app to avoid background data pulls.
+  bool get lowDataMode => _profile.preferences['lowDataMode'] == 'true';
+
+  /// Stored sidebar width in logical pixels, or null when unset or invalid.
+  double? get sidebarWidth {
+    final value = int.tryParse(_profile.layouts['sidebarWidth'] ?? '');
+    final range = settingsProfileLayoutRanges['sidebarWidth'];
+    if (value == null ||
+        range == null ||
+        value < range.$1 ||
+        value > range.$2) {
+      return null;
+    }
+    return value.toDouble();
+  }
+
+  /// Stored shortcut action to key chord map.
+  Map<String, String> get shortcuts => _profile.shortcuts;
+
   void _load() {
     final store = _store;
     if (store == null) return;

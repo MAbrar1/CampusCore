@@ -29,6 +29,7 @@ import '../admissions/workspace_admissions_queue_store.dart';
 import '../../platform/about_info.dart';
 import '../../platform/crash_report_consent.dart';
 import '../../platform/crash_report_log.dart';
+import '../../platform/settings_profile.dart';
 import '../../platform/settings_profile_store.dart';
 import '../../setup/device_enrolment.dart';
 import '../../shell/session_identity.dart';
@@ -392,6 +393,14 @@ Future<void> _refreshWorkspaceBrand(
   }
 }
 
+SettingsProfile _readSettingsProfile(SettingsProfileStore store) {
+  try {
+    return store.readOr(const SettingsProfile());
+  } on SettingsProfileException {
+    return const SettingsProfile();
+  }
+}
+
 ParentRepository _buildParentRepository(
   WorkspaceDatabase database,
   String apiBase,
@@ -509,6 +518,11 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     execute: database.execute,
     select: database.select,
   );
+  // Low-data mode skips startup background pulls. A later import applies to
+  // the sidebar and shortcuts at once, and to these pulls after the next start.
+  final lowDataMode =
+      _readSettingsProfile(settingsProfileStore).preferences['lowDataMode'] ==
+      'true';
   final crashLog = CrashLog(
     File('${paths.logsDir.path}${Platform.pathSeparator}crash_log.jsonl'),
   );
@@ -632,7 +646,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   // Pull student identity rows for the fee counter. This runs after the window
   // is open, so an offline start never waits on the network; the counter keeps
   // the rows it already has, and a later search sees newly pulled names.
-  if (deviceToken.trim().isNotEmpty) {
+  if (!lowDataMode && deviceToken.trim().isNotEmpty) {
     final apiBase = Uri.parse(
       apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim(),
     );
@@ -1000,7 +1014,9 @@ Future<WorkspaceServices> openWorkspaceServices() async {
       source: BrandingTenantBrandSource(remoteBrand),
       cache: brandCache,
     );
-    unawaited(_refreshWorkspaceBrand(brandLoader, brandNotifier));
+    if (!lowDataMode) {
+      unawaited(_refreshWorkspaceBrand(brandLoader, brandNotifier));
+    }
   }
 
   return WorkspaceServices(

@@ -4,7 +4,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../platform/about_info.dart';
 import '../platform/os_support.dart';
+import '../platform/settings_profile_panel.dart';
+import '../platform/settings_profile_shortcuts.dart';
 import 'sync_status.dart';
+
+/// Shortcut actions with a real destination in the shell. Actions that have no
+/// screen yet stay stored in the profile but are not bound.
+const Map<String, String> _shortcutDestinations = <String, String>{
+  'openAbout': 'about',
+  'openSettings': '/settings',
+  'collectFee': '/fees',
+  'markAttendance': '/attendance',
+  'newAdmission': '/admissions',
+  'search': '/students',
+  'syncNow': '/sync',
+};
 
 /// A navigation destination in the desktop shell.
 @immutable
@@ -54,7 +68,27 @@ class CampusCoreShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    final controller = SettingsProfileStoreScope.controllerOf(context);
+    final sidebarWidth = controller?.sidebarWidth ?? CampusCoreLayout.sidebar;
+    final shortcuts = controller?.shortcuts ?? const <String, String>{};
+    final bindings = <ShortcutActivator, VoidCallback>{};
+    for (final entry in _shortcutDestinations.entries) {
+      final chord = shortcuts[entry.key];
+      if (chord == null) continue;
+      final activator = parseSettingsShortcutChord(chord);
+      if (activator == null) continue;
+      final destination = entry.value;
+      bindings.putIfAbsent(activator, () {
+        return () {
+          if (destination == 'about') {
+            _showAboutDialog(context, deviceOs);
+          } else {
+            onSelect(destination);
+          }
+        };
+      });
+    }
+    final frame = LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         if (width >= sidebarBreakpoint) {
@@ -65,7 +99,7 @@ class CampusCoreShell extends StatelessWidget {
               destinations: destinations,
               selectedPath: selectedPath,
               onSelect: onSelect,
-              width: CampusCoreLayout.sidebar,
+              width: sidebarWidth,
               showLabels: true,
             ),
             child: child,
@@ -97,7 +131,7 @@ class CampusCoreShell extends StatelessWidget {
                   Navigator.of(context).pop();
                   onSelect(path);
                 },
-                width: CampusCoreLayout.sidebar,
+                width: sidebarWidth,
                 showLabels: true,
               ),
             ),
@@ -105,6 +139,13 @@ class CampusCoreShell extends StatelessWidget {
           child: child,
         );
       },
+    );
+    if (bindings.isEmpty) return frame;
+    // The autofocus node receives key events until a field takes focus. Keys
+    // still bubble through this subtree while a field is focused.
+    return CallbackShortcuts(
+      bindings: bindings,
+      child: Focus(autofocus: true, child: frame),
     );
   }
 }
@@ -297,6 +338,18 @@ class _NavItem extends StatelessWidget {
   }
 }
 
+void _showAboutDialog(BuildContext context, DeviceOs? deviceOs) {
+  final l10n = AppLocalizations.of(context);
+  final snapshot = SyncStatusScope.of(context);
+  showDialog<void>(
+    context: context,
+    builder: (_) => CampusCoreAboutDialog(
+      deviceOs: deviceOs ?? detectDeviceOs(),
+      workspaceStatus: _syncSummary(l10n, snapshot),
+    ),
+  );
+}
+
 class _AboutButton extends StatelessWidget {
   const _AboutButton({this.deviceOs});
 
@@ -311,16 +364,7 @@ class _AboutButton extends StatelessWidget {
       key: const Key('cc-info-button'),
       tooltip: label,
       icon: const Icon(Icons.info_outline),
-      onPressed: () {
-        final snapshot = SyncStatusScope.of(context);
-        showDialog<void>(
-          context: context,
-          builder: (_) => CampusCoreAboutDialog(
-            deviceOs: deviceOs ?? detectDeviceOs(),
-            workspaceStatus: _syncSummary(l10n, snapshot),
-          ),
-        );
-      },
+      onPressed: () => _showAboutDialog(context, deviceOs),
     );
   }
 }
