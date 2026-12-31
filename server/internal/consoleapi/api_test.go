@@ -16,6 +16,7 @@ import (
 
 	"campuscore/server/internal/audit"
 	"campuscore/server/internal/branch"
+	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/mail"
 	"campuscore/server/internal/tenant"
@@ -38,6 +39,11 @@ func (roleAuth) Authenticate(r *http.Request) (*httpx.Principal, error) {
 		return &httpx.Principal{
 			Subject: "support-user", Platform: true, Roles: []string{"platform_support"},
 			Permissions: []string{"platform.tenant.read", "platform.branch.read"},
+		}, nil
+	case "platform-crash-read":
+		return &httpx.Principal{
+			Subject: "crash-reader", Platform: true,
+			Permissions: []string{"platform.crash_policy.read"},
 		}, nil
 	case "tenant":
 		return &httpx.Principal{
@@ -130,6 +136,7 @@ type harness struct {
 	handler http.Handler
 	mail    *captureMail
 	audit   *recordAuditor
+	policy  *crashreport.MemoryPolicyStore
 }
 
 func newHarness(t *testing.T, branchLimit int) *harness {
@@ -151,13 +158,16 @@ func newHarness(t *testing.T, branchLimit int) *harness {
 		Now:     func() time.Time { return clock },
 	}
 
+	policy := crashreport.NewMemoryPolicyStore()
 	srv, err := New(Config{
-		Tenants:   tSvc,
-		Invites:   iSvc,
-		Branches:  bSvc,
-		Mail:      cm,
-		AcceptURL: "https://app.example.invalid/invites/accept",
-		Now:       func() time.Time { return clock },
+		Tenants:       tSvc,
+		Invites:       iSvc,
+		Branches:      bSvc,
+		CrashPolicies: policy,
+		Auditor:       rec,
+		Mail:          cm,
+		AcceptURL:     "https://app.example.invalid/invites/accept",
+		Now:           func() time.Time { return clock },
 	})
 	if err != nil {
 		t.Fatalf("server: %v", err)
@@ -168,6 +178,7 @@ func newHarness(t *testing.T, branchLimit int) *harness {
 		handler: httpx.Chain(srv.Handler(), log, roleAuth{}, 1<<20),
 		mail:    cm,
 		audit:   rec,
+		policy:  policy,
 	}
 }
 
@@ -410,6 +421,69 @@ func TestBranchRequestApproveEndToEnd(t *testing.T) {
 		map[string]any{"reason": "again"})
 	if again.Code != http.StatusConflict {
 		t.Fatalf("double approve: got %d want 409", again.Code)
+	}
+}
+
+func TestCrashPolicyConsoleRoutes(t *testing.T) {
+	h := newHarness(t, 3)
+	created := h.do(t, "platform", "POST", "/v1/platform/tenants", map[string]any{"code": "policy-school"})
+	if created.Code != http.StatusCreated {
+		t.Fatalf("create tenant: %d %s", created.Code, created.Body.String())
+	}
+	tenantID, _ := decodeBody(t, created)["id"].(string)
+	if tenantID == "" {
+		t.Fatal("tenant id missing")
+	}
+	path := "/v1/platform/tenants/" + tenantID + "/crash-policy"
+
+	get := h.do(t, "platform", "GET", path, nil)
+	if get.Code != http.StatusOK || !strings.Contains(get.Body.String(), `"allowed":true`) ||
+		!strings.Contains(get.Body.String(), `"tenantId":"`+tenantID+`"`) {
+		t.Fatalf("default policy: %d %s", get.Code, get.Body.String())
+	}
+
+	put := h.do(t, "platform", "PUT", path, map[string]any{"allowed": false})
+	if put.Code != http.StatusOK || !strings.Contains(put.Body.String(), `"allowed":false`) {
+		t.Fatalf("disable policy: %d %s", put.Code, put.Body.String())
+	}
+	if allowed, err := h.policy.Allowed(context.Background(), tenantID); err != nil || allowed {
+		t.Fatalf("stored policy = %v %v, want false", allowed, err)
+	}
+	get = h.do(t, "platform", "GET", path, nil)
+	if get.Code != http.StatusOK || !strings.Contains(get.Body.String(), `"allowed":false`) {
+		t.Fatalf("disabled policy read: %d %s", get.Code, get.Body.String())
+	}
+	put = h.do(t, "platform", "PUT", path, map[string]any{"allowed": true})
+	if put.Code != http.StatusOK || !strings.Contains(put.Body.String(), `"allowed":true`) {
+		t.Fatalf("allow policy: %d %s", put.Code, put.Body.String())
+	}
+	if !strings.Contains(strings.Join(h.audit.actions(), ","), "tenant.crash_policy.update") {
+		t.Fatalf("audit actions = %v", h.audit.actions())
+	}
+
+	if rr := h.do(t, "tenant", "GET", path, nil); rr.Code != http.StatusForbidden {
+		t.Fatalf("tenant read: %d", rr.Code)
+	}
+	if rr := h.do(t, "platform-readonly", "GET", path, nil); rr.Code != http.StatusForbidden {
+		t.Fatalf("reader without permission: %d", rr.Code)
+	}
+	if rr := h.do(t, "platform-crash-read", "GET", path, nil); rr.Code != http.StatusOK {
+		t.Fatalf("delegated reader: %d %s", rr.Code, rr.Body.String())
+	}
+	if rr := h.do(t, "platform-crash-read", "PUT", path, map[string]any{"allowed": false}); rr.Code != http.StatusForbidden {
+		t.Fatalf("delegated reader write: %d", rr.Code)
+	}
+	if rr := h.do(t, "platform", "PUT", path, map[string]any{"allowed": "no"}); rr.Code != http.StatusBadRequest {
+		t.Fatalf("bad allowed type: %d", rr.Code)
+	}
+	if rr := h.do(t, "platform", "PUT", path, map[string]any{}); rr.Code != http.StatusBadRequest {
+		t.Fatalf("missing allowed: %d", rr.Code)
+	}
+	if rr := h.do(t, "platform", "PUT", path, map[string]any{"allowed": false, "extra": 1}); rr.Code != http.StatusBadRequest {
+		t.Fatalf("unknown field: %d", rr.Code)
+	}
+	if rr := h.do(t, "platform", "GET", "/v1/platform/tenants/55555555-5555-4555-8555-555555555555/crash-policy", nil); rr.Code != http.StatusNotFound {
+		t.Fatalf("unknown tenant: %d %s", rr.Code, rr.Body.String())
 	}
 }
 

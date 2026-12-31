@@ -16,7 +16,9 @@ import (
 	"strings"
 	"time"
 
+	"campuscore/server/internal/audit"
 	"campuscore/server/internal/branch"
+	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/mail"
 	"campuscore/server/internal/policy"
@@ -28,16 +30,23 @@ const (
 	defaultTTL   = 72 * time.Hour
 )
 
+// Auditor records console policy changes (optional).
+type Auditor interface {
+	Append(ctx context.Context, e audit.Event) (audit.Event, error)
+}
+
 // Config wires the services and delivery used by the routes.
 type Config struct {
-	Tenants   *tenant.Service
-	Invites   *tenant.InviteService
-	Branches  *branch.Service
-	Mail      mail.Sender
-	AcceptURL string
-	InviteTTL time.Duration
-	Logger    *slog.Logger
-	Now       func() time.Time
+	Tenants       *tenant.Service
+	Invites       *tenant.InviteService
+	Branches      *branch.Service
+	CrashPolicies crashreport.PolicyStore
+	Auditor       Auditor
+	Mail          mail.Sender
+	AcceptURL     string
+	InviteTTL     time.Duration
+	Logger        *slog.Logger
+	Now           func() time.Time
 }
 
 // Server holds the route table.
@@ -46,8 +55,8 @@ type Server struct {
 }
 
 func New(cfg Config) (*Server, error) {
-	if cfg.Tenants == nil || cfg.Invites == nil || cfg.Branches == nil {
-		return nil, fmt.Errorf("consoleapi: tenant, invite and branch services are required")
+	if cfg.Tenants == nil || cfg.Invites == nil || cfg.Branches == nil || cfg.CrashPolicies == nil {
+		return nil, fmt.Errorf("consoleapi: tenant, invite, branch and crash policy services are required")
 	}
 	if cfg.Mail == nil {
 		return nil, fmt.Errorf("consoleapi: a mail sender is required")
@@ -76,6 +85,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/platform/tenants", s.listTenants)
 	mux.HandleFunc("POST /v1/platform/tenants", s.createTenant)
 	mux.HandleFunc("GET /v1/platform/tenants/{tenantId}", s.getTenant)
+	mux.HandleFunc("GET /v1/platform/tenants/{tenantId}/crash-policy", s.getCrashPolicy)
+	mux.HandleFunc("PUT /v1/platform/tenants/{tenantId}/crash-policy", s.setCrashPolicy)
 
 	mux.HandleFunc("GET /v1/platform/tenants/{tenantId}/invites", s.listInvites)
 	mux.HandleFunc("POST /v1/platform/tenants/{tenantId}/invites", s.createInvite)
@@ -113,6 +124,8 @@ var actionFor = map[string]string{
 	"GET /v1/platform/tenants":                                        "platform.tenant.read",
 	"POST /v1/platform/tenants":                                       "platform.tenant.create",
 	"GET /v1/platform/tenants/{tenantId}":                             "platform.tenant.read",
+	"GET /v1/platform/tenants/{tenantId}/crash-policy":                "platform.crash_policy.read",
+	"PUT /v1/platform/tenants/{tenantId}/crash-policy":                "platform.crash_policy.manage",
 	"GET /v1/platform/tenants/{tenantId}/invites":                     "platform.invite.read",
 	"POST /v1/platform/tenants/{tenantId}/invites":                    "platform.invite.create",
 	"POST /v1/platform/tenants/{tenantId}/invites/{inviteId}/resend":  "platform.invite.resend",
@@ -224,6 +237,10 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		errors.Is(err, tenant.ErrInviteRole), errors.Is(err, tenant.ErrInviteEmail),
 		errors.Is(err, tenant.ErrInviteSubject), errors.Is(err, tenant.ErrInviteNotFound):
 		writeProblem(w, http.StatusBadRequest, "invalid_request", err.Error())
+	case errors.Is(err, crashreport.ErrPolicyStore):
+		writeProblem(w, http.StatusServiceUnavailable, "policy_unavailable", "The crash reporting policy store is not configured.")
+	case errors.Is(err, crashreport.ErrInvalid), errors.Is(err, crashreport.ErrTenant):
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "The tenant or crash reporting policy is invalid.")
 	case errors.Is(err, mail.ErrDelivery):
 		// The invite exists; resend or re-invite after the provider recovers.
 		writeProblem(w, http.StatusBadGateway, "delivery_failed", "The invitation could not be delivered. Resend it.")
@@ -297,6 +314,83 @@ func (s *Server) getTenant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, viewTenant(found))
+}
+
+// ---------------------------- crash policy ----------------------------
+
+type crashPolicyView struct {
+	TenantID string `json:"tenantId"`
+	Allowed  bool   `json:"allowed"`
+}
+
+func (s *Server) crashPolicyTenant(w http.ResponseWriter, r *http.Request) (string, *httpx.Principal, bool) {
+	p, ok := s.platformPrincipal(w, r)
+	if !ok {
+		return "", nil, false
+	}
+	service := s.cfg.Tenants
+	if service == nil || service.Store == nil {
+		writeProblem(w, http.StatusServiceUnavailable, "unavailable", "Tenant lookup is not configured.")
+		return "", nil, false
+	}
+	tenantID := strings.TrimSpace(r.PathValue("tenantId"))
+	if _, err := s.cfg.Tenants.Get(r.Context(),
+		tenant.Principal{Subject: p.Subject, Platform: true}, tenantID); err != nil {
+		s.fail(w, err)
+		return "", nil, false
+	}
+	return tenantID, p, true
+}
+
+func (s *Server) getCrashPolicy(w http.ResponseWriter, r *http.Request) {
+	tenantID, _, ok := s.crashPolicyTenant(w, r)
+	if !ok {
+		return
+	}
+	allowed, err := s.cfg.CrashPolicies.Allowed(r.Context(), tenantID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, crashPolicyView{TenantID: tenantID, Allowed: allowed})
+}
+
+func (s *Server) setCrashPolicy(w http.ResponseWriter, r *http.Request) {
+	tenantID, p, ok := s.crashPolicyTenant(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Allowed *bool `json:"allowed"`
+	}
+	if err := decode(r, &body); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if body.Allowed == nil {
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "allowed must be true or false.")
+		return
+	}
+	allowed := *body.Allowed
+	if err := s.cfg.CrashPolicies.SetAllowed(r.Context(), tenantID, allowed); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if s.cfg.Auditor != nil {
+		if _, err := s.cfg.Auditor.Append(r.Context(), audit.Event{
+			Actor:      strings.TrimSpace(p.Subject),
+			Tenant:     tenantID,
+			Action:     "tenant.crash_policy.update",
+			TargetType: "crash_report_policy",
+			TargetID:   tenantID,
+			Reason:     fmt.Sprintf("allowed=%t", allowed),
+			RequestID:  httpx.RequestID(r.Context()),
+			At:         s.now(),
+		}); err != nil {
+			s.cfg.Logger.Warn("crash policy audit append failed", "tenant_id", tenantID, "error", err)
+		}
+	}
+	writeJSON(w, http.StatusOK, crashPolicyView{TenantID: tenantID, Allowed: allowed})
 }
 
 // ---------------------------- invitations ----------------------------

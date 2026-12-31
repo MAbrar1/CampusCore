@@ -20,6 +20,7 @@ import (
 
 	"campuscore/server/internal/audit"
 	"campuscore/server/internal/branch"
+	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/entitlement"
 	"campuscore/server/internal/httpx"
 	"campuscore/server/internal/mail"
@@ -105,7 +106,12 @@ func newSmoke(t *testing.T) *smoke {
 	if err != nil {
 		t.Fatalf("entitlement store: %v", err)
 	}
+	crashPolicyStore, err := crashreport.NewPostgresPolicyStore(url)
+	if err != nil {
+		t.Fatalf("crash policy store: %v", err)
+	}
 	t.Cleanup(func() {
+		_ = crashPolicyStore.Close()
 		_ = entStore.Close()
 		_ = trialStore.Close()
 		_ = branchStore.Close()
@@ -127,12 +133,14 @@ func newSmoke(t *testing.T) *smoke {
 
 	mailer := &smokeMail{}
 	api, err := New(Config{
-		Tenants:   &tenant.Service{Store: tenantStore, Auditor: auditStore, Logger: log},
-		Invites:   &tenant.InviteService{Invites: inviteStore, Auditor: auditStore, Logger: log},
-		Branches:  &branch.Service{Store: branchStore, Quota: branchStore, Auditor: auditStore, Logger: log},
-		Mail:      mailer,
-		AcceptURL: "https://console.example/accept",
-		Logger:    log,
+		Tenants:       &tenant.Service{Store: tenantStore, Auditor: auditStore, Logger: log},
+		Invites:       &tenant.InviteService{Invites: inviteStore, Auditor: auditStore, Logger: log},
+		Branches:      &branch.Service{Store: branchStore, Quota: branchStore, Auditor: auditStore, Logger: log},
+		CrashPolicies: crashPolicyStore,
+		Auditor:       auditStore,
+		Mail:          mailer,
+		AcceptURL:     "https://console.example/accept",
+		Logger:        log,
 	})
 	if err != nil {
 		t.Fatalf("console api: %v", err)
@@ -228,6 +236,34 @@ func TestConsoleSmokeAgainstRealAPI(t *testing.T) {
 	tenantID, _ := created["id"].(string)
 	if tenantID == "" {
 		t.Fatal("tenant id missing")
+	}
+
+	// 2b. Crash reporting policy is per tenant and changed by the console.
+	rr = s.do(t, request{role: "platform", method: "GET",
+		path: "/v1/platform/tenants/" + tenantID + "/crash-policy"})
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"allowed":true`) {
+		t.Fatalf("default crash policy: %d %s", rr.Code, rr.Body.String())
+	}
+	rr = s.do(t, request{role: "platform", method: "PUT",
+		path: "/v1/platform/tenants/" + tenantID + "/crash-policy",
+		body: map[string]any{"allowed": false}})
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"allowed":false`) {
+		t.Fatalf("disable crash policy: %d %s", rr.Code, rr.Body.String())
+	}
+	var storedAllowed bool
+	if err := s.db.QueryRow(`SELECT allowed FROM platform.crash_report_policies WHERE tenant_id = $1::uuid`, tenantID).Scan(&storedAllowed); err != nil || storedAllowed {
+		t.Fatalf("stored crash policy = %v %v, want false", storedAllowed, err)
+	}
+	rr = s.do(t, request{role: "platform", method: "PUT",
+		path: "/v1/platform/tenants/" + tenantID + "/crash-policy",
+		body: map[string]any{"allowed": true}})
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"allowed":true`) {
+		t.Fatalf("restore crash policy: %d %s", rr.Code, rr.Body.String())
+	}
+	rr = s.do(t, request{role: "tenant", tenant: tenantID, method: "GET",
+		path: "/v1/platform/tenants/" + tenantID + "/crash-policy"})
+	if rr.Code != http.StatusForbidden {
+		t.Fatalf("tenant crash policy read: %d %s", rr.Code, rr.Body.String())
 	}
 
 	// 3. Invite the Tenant Admin; the token only travels in the mail.

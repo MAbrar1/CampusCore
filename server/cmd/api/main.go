@@ -183,13 +183,19 @@ func buildConsoleAPI(log *slog.Logger) (http.Handler, error) {
 		return nil, err
 	}
 
+	crashPolicies, err := crashreport.NewPostgresPolicyStore(dbURL)
+	if err != nil {
+		return nil, err
+	}
 	srv, err := consoleapi.New(consoleapi.Config{
-		Tenants:   &tenant.Service{Store: tenantStore, Auditor: auditStore, Logger: log},
-		Invites:   &tenant.InviteService{Invites: inviteStore, Auditor: auditStore, Logger: log},
-		Branches:  &branch.Service{Store: branchStore, Quota: branchStore, Auditor: auditStore, Logger: log},
-		Mail:      buildMailer(log),
-		AcceptURL: acceptURL,
-		Logger:    log,
+		Tenants:       &tenant.Service{Store: tenantStore, Auditor: auditStore, Logger: log},
+		Invites:       &tenant.InviteService{Invites: inviteStore, Auditor: auditStore, Logger: log},
+		Branches:      &branch.Service{Store: branchStore, Quota: branchStore, Auditor: auditStore, Logger: log},
+		CrashPolicies: crashPolicies,
+		Auditor:       auditStore,
+		Mail:          buildMailer(log),
+		AcceptURL:     acceptURL,
+		Logger:        log,
 	})
 	if err != nil {
 		return nil, err
