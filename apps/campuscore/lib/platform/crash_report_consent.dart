@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 
@@ -193,10 +194,86 @@ class CrashReportConsentStore {
   }
 }
 
-/// Sends one redacted report. A later slice supplies the HTTP transport.
+/// Sends one redacted report.
 typedef CrashReportTransport = Future<void> Function(
   RedactedCrashReport report,
 );
+
+const String crashReportFormat = 'campuscore.crash-report';
+const int crashReportVersion = 1;
+const int maxCrashReportBytes = 16 * 1024;
+
+/// Sends one redacted report as JSON over HTTP POST.
+///
+/// The body has only the format, version, build id, error type and redacted
+/// stack trace. It has no user, tenant, device or actor fields. A bearer token,
+/// when supplied, stays in the Authorization header and is never logged. The
+/// response body is drained and dropped so server text cannot enter the log.
+class HttpCrashReportTransport {
+  HttpCrashReportTransport({
+    required Uri endpoint,
+    String Function()? token,
+    HttpClient? client,
+    this.timeout = const Duration(seconds: 10),
+  }) : _endpoint = endpoint,
+       _token = token,
+       _client = client ?? HttpClient();
+
+  final Uri _endpoint;
+  final String Function()? _token;
+  final HttpClient _client;
+  final Duration timeout;
+
+  Future<void> send(RedactedCrashReport report) async {
+    final body = jsonEncode(<String, Object?>{
+      'format': crashReportFormat,
+      'version': crashReportVersion,
+      ...report.toJson(),
+    });
+    if (utf8.encode(body).length > maxCrashReportBytes) {
+      throw const FormatException('crash report is too large');
+    }
+    final request = await _client.postUrl(_endpoint);
+    request.headers.contentType = ContentType.json;
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    final token = (_token?.call() ?? '').trim();
+    if (token.isNotEmpty) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    }
+    request.add(utf8.encode(body));
+    final response = await request.close().timeout(timeout);
+    await response.drain<void>();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw HttpException('crash report upload failed', uri: _endpoint);
+    }
+  }
+}
+
+/// Builds an HTTP crash transport from an explicit endpoint.
+///
+/// Returns null when the endpoint is blank or is not an absolute http(s) URL.
+/// Production deployments should use HTTPS. The caller keeps the token optional;
+/// the report body never contains it.
+CrashReportTransport? buildCrashReportTransport({
+  required String endpoint,
+  String Function()? token,
+  HttpClient? client,
+}) {
+  final trimmed = endpoint.trim();
+  if (trimmed.isEmpty) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null ||
+      uri.host.isEmpty ||
+      (uri.scheme != 'https' && uri.scheme != 'http')) {
+    return null;
+  }
+  final transport = HttpCrashReportTransport(
+    endpoint: uri,
+    token: token,
+    client: client,
+  );
+  return transport.send;
+}
 
 /// Records every crash locally and sends only when consent, school policy and
 /// a transport all allow it.

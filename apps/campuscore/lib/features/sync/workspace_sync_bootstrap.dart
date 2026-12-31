@@ -26,6 +26,7 @@ import '../customisation_studio/workspace_setup_readiness_outbox_store.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
+import '../../platform/about_info.dart';
 import '../../platform/crash_report_consent.dart';
 import '../../platform/crash_report_log.dart';
 import '../../platform/settings_profile_store.dart';
@@ -98,6 +99,7 @@ class WorkspaceServices {
     required this.settingsProfileStore,
     required this.crashReportConsentStore,
     required this.crashLog,
+    required this.crashReportService,
     this.actorId,
     this.roles = const <TenantRole>{},
     this.branchId = '',
@@ -160,6 +162,10 @@ class WorkspaceServices {
 
   /// Local diagnostic crash log in the workspace logs folder.
   final CrashLog crashLog;
+
+  /// Consent-gated crash service. Its transport is null unless
+  /// `CAMPUSCORE_CRASH_ENDPOINT` is set to an absolute http(s) URL.
+  final CrashReportService crashReportService;
 
   /// The signed-in user id this workspace opened for.
   final String? actorId;
@@ -334,6 +340,23 @@ class WorkspaceServices {
   FeeCounterPrinting? refreshPrinting() => _printing = _buildPrinting();
 }
 
+CrashReportService _buildCrashReportService({
+  required CrashReportConsentStore consentStore,
+  required CrashLog log,
+  required String endpoint,
+  required bool schoolPolicyAllows,
+  String? token,
+}) => CrashReportService(
+  consentStore: consentStore,
+  log: log,
+  buildId: '$campusCoreVersion+$campusCoreBuild',
+  schoolPolicyAllows: schoolPolicyAllows,
+  transport: buildCrashReportTransport(
+    endpoint: endpoint,
+    token: token == null ? null : () => token,
+  ),
+);
+
 Future<void> _refreshWorkspaceBrand(
   TenantBrandLoader loader,
   ValueNotifier<TenantBrandVersion?> notifier,
@@ -466,6 +489,11 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   final crashLog = CrashLog(
     File('${paths.logsDir.path}${Platform.pathSeparator}crash_log.jsonl'),
   );
+  const crashEndpoint = String.fromEnvironment('CAMPUSCORE_CRASH_ENDPOINT');
+  const crashPolicyAllows = bool.fromEnvironment(
+    'CAMPUSCORE_CRASH_REPORTS_ALLOWED',
+    defaultValue: true,
+  );
   final enrolmentStore = DeviceEnrolmentStore(
     execute: database.execute,
     select: database.select,
@@ -482,17 +510,24 @@ Future<WorkspaceServices> openWorkspaceServices() async {
   if (device == null) {
     // Nothing is invented for an unenrolled workspace: the setup screen imports
     // the console record, and that row is the only way to reach a tenant.
+    final unenrolledConsentStore = CrashReportConsentStore(
+      execute: database.execute,
+      select: database.select,
+      actorScope: actorId,
+      deviceScope: 'unenrolled',
+    );
     return WorkspaceServices(
       enrolment: enrolment,
       identity: tenantIdentity,
       settingsProfileStore: settingsProfileStore,
-      crashReportConsentStore: CrashReportConsentStore(
-        execute: database.execute,
-        select: database.select,
-        actorScope: actorId,
-        deviceScope: 'unenrolled',
-      ),
+      crashReportConsentStore: unenrolledConsentStore,
       crashLog: crashLog,
+      crashReportService: _buildCrashReportService(
+        consentStore: unenrolledConsentStore,
+        log: crashLog,
+        endpoint: crashEndpoint,
+        schoolPolicyAllows: crashPolicyAllows,
+      ),
       actorId: actorId,
       roles: roles,
       parentRepository: _buildParentRepository(database, apiBaseSetting),
@@ -508,6 +543,13 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     select: database.select,
     actorScope: actorId,
     deviceScope: device.deviceId,
+  );
+  final crashReportService = _buildCrashReportService(
+    consentStore: crashReportConsentStore,
+    log: crashLog,
+    endpoint: crashEndpoint,
+    schoolPolicyAllows: crashPolicyAllows,
+    token: deviceToken.trim().isEmpty ? null : deviceToken,
   );
   final context = OutboxWriteContext(
     tenantId: device.tenantId,
@@ -935,6 +977,7 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     settingsProfileStore: settingsProfileStore,
     crashReportConsentStore: crashReportConsentStore,
     crashLog: crashLog,
+    crashReportService: crashReportService,
     actorId: actorId,
     roles: roles,
     branchId: context.branchId,

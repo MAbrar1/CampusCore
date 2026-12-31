@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'app.dart';
 import 'features/fees/print/fee_counter_printing.dart';
 import 'features/sync/workspace_sync_bootstrap.dart';
-import 'platform/about_info.dart';
-import 'platform/crash_report_consent.dart';
 import 'platform/crash_report_handler.dart';
 import 'platform/crash_report_panel.dart';
 import 'platform/settings_profile_panel.dart';
@@ -34,17 +32,10 @@ Future<void> _start() async {
   }
   final opened = services;
 
-  // Record crashes in the local workspace log through the consent-gated
-  // service. No transport exists yet, so nothing leaves the device.
+  // Record crashes locally and, only when consent, policy and a configured
+  // endpoint all allow it, send the redacted report through the transport.
   if (opened != null) {
-    CrashReportHandler.install(
-      CrashReportService(
-        consentStore: opened.crashReportConsentStore,
-        log: opened.crashLog,
-        buildId: '$campusCoreVersion+$campusCoreBuild',
-        schoolPolicyAllows: true,
-      ),
-    );
+    CrashReportHandler.install(opened.crashReportService);
   }
 
   // Printing is rebuilt after the setup screen saves the school identity, so the
