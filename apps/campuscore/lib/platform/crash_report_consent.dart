@@ -249,6 +249,20 @@ class HttpCrashReportTransport {
   }
 }
 
+/// Parses an absolute http(s) endpoint URL, or returns null when it is blank or
+/// invalid. Production deployments should use HTTPS.
+Uri? parseCrashEndpoint(String endpoint) {
+  final trimmed = endpoint.trim();
+  if (trimmed.isEmpty) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null ||
+      uri.host.isEmpty ||
+      (uri.scheme != 'https' && uri.scheme != 'http')) {
+    return null;
+  }
+  return uri;
+}
+
 /// Builds an HTTP crash transport from an explicit endpoint.
 ///
 /// Returns null when the endpoint is blank or is not an absolute http(s) URL.
@@ -259,20 +273,55 @@ CrashReportTransport? buildCrashReportTransport({
   String Function()? token,
   HttpClient? client,
 }) {
-  final trimmed = endpoint.trim();
-  if (trimmed.isEmpty) return null;
-  final uri = Uri.tryParse(trimmed);
-  if (uri == null ||
-      uri.host.isEmpty ||
-      (uri.scheme != 'https' && uri.scheme != 'http')) {
-    return null;
-  }
+  final uri = parseCrashEndpoint(endpoint);
+  if (uri == null) return null;
   final transport = HttpCrashReportTransport(
     endpoint: uri,
     token: token,
     client: client,
   );
   return transport.send;
+}
+
+const int maxCrashPolicyBytes = 4096;
+
+/// Fetches the school policy for crash reporting.
+///
+/// Returns true or false when the server answers with a JSON `allowed` boolean.
+/// Returns null on any network, status or format problem, so the caller keeps
+/// its local build policy. The bearer token stays in the header and the response
+/// body is never logged.
+Future<bool?> fetchCrashReportPolicy({
+  required Uri endpoint,
+  String Function()? token,
+  HttpClient? client,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final ownClient = client == null;
+  final http = client ?? HttpClient();
+  try {
+    final request = await http.getUrl(endpoint).timeout(timeout);
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    final value = (token?.call() ?? '').trim();
+    if (value.isNotEmpty) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $value');
+    }
+    final response = await request.close().timeout(timeout);
+    final bytes = <int>[];
+    await for (final chunk in response.timeout(timeout)) {
+      if (bytes.length + chunk.length > maxCrashPolicyBytes) return null;
+      bytes.addAll(chunk);
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) return null;
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map<String, dynamic>) return null;
+    final allowed = decoded['allowed'];
+    return allowed is bool ? allowed : null;
+  } catch (_) {
+    return null;
+  } finally {
+    if (ownClient) http.close(force: true);
+  }
 }
 
 /// Records every crash locally and sends only when consent, school policy and
@@ -297,8 +346,15 @@ class CrashReportService {
   final CrashReportConsentStore _consentStore;
   final CrashLog _log;
   final String _buildId;
-  final bool _schoolPolicyAllows;
+  bool _schoolPolicyAllows;
   final CrashReportTransport? _transport;
+
+  /// True when the build and any fetched school policy allow sending.
+  bool get schoolPolicyAllows => _schoolPolicyAllows;
+
+  /// Updates the school policy at runtime. A fetched false value turns sending
+  /// off without a restart; true never overrides a build flag set to false.
+  set schoolPolicyAllows(bool value) => _schoolPolicyAllows = value;
 
   CrashLogEntry _entry(
     CrashLogKind kind,

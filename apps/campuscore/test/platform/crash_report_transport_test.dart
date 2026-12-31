@@ -195,6 +195,91 @@ void main() {
     expect(raw, isNot(contains('Ali')));
   });
 
+  test('policy fetch reads the school answer and sends bearer header', () async {
+    final (server, requestFuture) = await _serve(
+      200,
+      responseBody: '{"allowed":false}',
+    );
+    addTearDown(() => server.close(force: true));
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+
+    final allowed = await fetchCrashReportPolicy(
+      endpoint: Uri.parse(
+        'http://${server.address.address}:${server.port}/v1/crash-reports/policy',
+      ),
+      token: () => 'device-token-value',
+      client: client,
+    );
+
+    expect(allowed, isFalse);
+    final request = await requestFuture;
+    expect(request.method, 'GET');
+    expect(request.path, '/v1/crash-reports/policy');
+    expect(request.authorization, 'Bearer device-token-value');
+  });
+
+  test('policy fetch fails closed to null on bad answers', () async {
+    for (final (status, body) in <(int, String)>[
+      (500, '{"allowed":true}'),
+      (200, '{"allowed":"yes"}'),
+      (200, 'not json'),
+      (200, '{"allowed":true,"extra":"${'x' * 5000}"}'),
+    ]) {
+      final (server, requestFuture) = await _serve(status, responseBody: body);
+      final client = HttpClient();
+      final result = await fetchCrashReportPolicy(
+        endpoint: Uri.parse(
+          'http://${server.address.address}:${server.port}/v1/crash-reports/policy',
+        ),
+        client: client,
+      );
+      await requestFuture;
+      expect(result, isNull, reason: 'status=$status body=$body');
+      client.close(force: true);
+      await server.close(force: true);
+    }
+  });
+
+  test('school policy set false stops later sends without restart', () async {
+    final (server, requestFuture) = await _serve(204);
+    addTearDown(() => server.close(force: true));
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final dir = await Directory.systemTemp.createTemp('cc-transport-');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = CrashLog(
+      File('${dir.path}${Platform.pathSeparator}crash.jsonl'),
+    );
+    final meta = _FakeMeta();
+    final service = CrashReportService(
+      consentStore: _store(meta)..record(CrashConsentState.granted),
+      log: log,
+      buildId: '9.0.0+1',
+      schoolPolicyAllows: true,
+      transport: buildCrashReportTransport(
+        endpoint: 'http://${server.address.address}:${server.port}/crash',
+        client: client,
+      ),
+    );
+    expect(service.schoolPolicyAllows, isTrue);
+    service.schoolPolicyAllows = false;
+    expect(service.schoolPolicyAllows, isFalse);
+
+    await service.recordCrash(
+      const CrashEvent(errorType: 'StateError', stackTrace: 'frame:1:2'),
+    );
+
+    expect((await log.read()).map((e) => e.kind), <CrashLogKind>[
+      CrashLogKind.crash,
+    ]);
+    final gotRequest = await Future.any<bool>(<Future<bool>>[
+      requestFuture.then((_) => true),
+      Future<bool>.delayed(const Duration(milliseconds: 200), () => false),
+    ]);
+    expect(gotRequest, isFalse);
+  });
+
   test('consent and policy still gate HTTP sending', () async {
     final (server, requestFuture) = await _serve(204);
     addTearDown(() => server.close(force: true));

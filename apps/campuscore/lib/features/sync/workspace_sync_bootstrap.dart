@@ -357,6 +357,29 @@ CrashReportService _buildCrashReportService({
   ),
 );
 
+/// Fetches the school crash-report policy in the background. A false policy
+/// turns sending off without a restart. A network or format failure keeps the
+/// local build flag, and a build flag already false is never turned on.
+void _applyCrashPolicy(
+  CrashReportService service, {
+  required String endpoint,
+  required String token,
+  required bool localAllows,
+}) {
+  final uri = parseCrashEndpoint(endpoint);
+  final trimmedToken = token.trim();
+  if (!localAllows || uri == null || trimmedToken.isEmpty) return;
+  unawaited(() async {
+    final allowed = await fetchCrashReportPolicy(
+      endpoint: uri,
+      token: () => trimmedToken,
+    );
+    if (allowed != null) {
+      service.schoolPolicyAllows = localAllows && allowed;
+    }
+  }());
+}
+
 Future<void> _refreshWorkspaceBrand(
   TenantBrandLoader loader,
   ValueNotifier<TenantBrandVersion?> notifier,
@@ -490,6 +513,9 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     File('${paths.logsDir.path}${Platform.pathSeparator}crash_log.jsonl'),
   );
   const crashEndpoint = String.fromEnvironment('CAMPUSCORE_CRASH_ENDPOINT');
+  const crashPolicyEndpoint = String.fromEnvironment(
+    'CAMPUSCORE_CRASH_POLICY_ENDPOINT',
+  );
   const crashPolicyAllows = bool.fromEnvironment(
     'CAMPUSCORE_CRASH_REPORTS_ALLOWED',
     defaultValue: true,
@@ -550,6 +576,12 @@ Future<WorkspaceServices> openWorkspaceServices() async {
     endpoint: crashEndpoint,
     schoolPolicyAllows: crashPolicyAllows,
     token: deviceToken.trim().isEmpty ? null : deviceToken,
+  );
+  _applyCrashPolicy(
+    crashReportService,
+    endpoint: crashPolicyEndpoint,
+    token: deviceToken,
+    localAllows: crashPolicyAllows,
   );
   final context = OutboxWriteContext(
     tenantId: device.tenantId,
