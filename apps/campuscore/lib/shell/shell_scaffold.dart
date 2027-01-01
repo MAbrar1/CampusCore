@@ -260,6 +260,7 @@ class _Frame extends StatelessWidget {
                 context,
                 controller: appLock!,
                 canSetIdleTimeout: canManageIdleTimeout,
+                deviceOs: deviceOs ?? detectDeviceOs(),
               ),
             ),
           if (notificationPreferences != null)

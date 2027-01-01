@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_lock.dart';
+import 'os_support.dart';
+import 'unsupported_feature_notice.dart';
 
 const List<int> _idleMinuteOptions = <int>[1, 5, 10, 15, 30, 60];
 
@@ -14,10 +16,15 @@ class AppLockSettingsPanel extends StatefulWidget {
     super.key,
     required this.controller,
     this.canSetIdleTimeout = false,
+    this.deviceOs,
   });
 
   final AppLockController controller;
   final bool canSetIdleTimeout;
+
+  /// Device facts for the AP-11 biometric gate. PIN and recovery-code unlock
+  /// stay available when biometrics are refused. Null keeps direct use ungated.
+  final DeviceOs? deviceOs;
 
   @override
   State<AppLockSettingsPanel> createState() => _AppLockSettingsPanelState();
@@ -50,6 +57,14 @@ class _AppLockSettingsPanelState extends State<AppLockSettingsPanel> {
     _newPin.dispose();
     super.dispose();
   }
+
+  bool _biometricsAvailable() =>
+      widget.controller.biometricAvailable &&
+      platformFeatureLimit(
+        widget.deviceOs,
+        PlatformFeature.biometricAppLock,
+      ) ==
+          null;
 
   int _initialIdleMinutes() {
     final minutes = widget.controller.idleTimeout.inMinutes;
@@ -101,8 +116,7 @@ class _AppLockSettingsPanelState extends State<AppLockSettingsPanel> {
     try {
       await widget.controller.enableLock(
         pin: pin,
-        biometricEnabled:
-            _biometricChoice && widget.controller.biometricAvailable,
+        biometricEnabled: _biometricChoice && _biometricsAvailable(),
       );
       if (!mounted) return;
       _pin.clear();
@@ -239,7 +253,12 @@ class _AppLockSettingsPanelState extends State<AppLockSettingsPanel> {
       builder: (context, _) {
         final controller = widget.controller;
         final enabled = controller.enabled;
-        final biometricAvailable = controller.biometricAvailable;
+        final biometricLimit = platformFeatureLimit(
+          widget.deviceOs,
+          PlatformFeature.biometricAppLock,
+        );
+        final biometricAvailable =
+            controller.biometricAvailable && biometricLimit == null;
         return Column(
           key: const Key('app-lock-settings-panel'),
           mainAxisSize: MainAxisSize.min,
@@ -257,6 +276,20 @@ class _AppLockSettingsPanelState extends State<AppLockSettingsPanel> {
                   : 'Turn on the lock to ask for a PIN when the app opens or after the idle time.',
               style: theme.textTheme.bodySmall,
             ),
+            if (biometricLimit != null) ...[
+              const SizedBox(height: 8),
+              UnsupportedFeatureNotice(
+                key: const Key('app-lock-biometric-notice'),
+                title: platformFeatureTitle(PlatformFeature.biometricAppLock),
+                message: platformFeatureUnavailableMessage(
+                  PlatformFeature.biometricAppLock,
+                  biometricLimit,
+                ),
+                alternativeLabel: platformFeatureAlternative(
+                  PlatformFeature.biometricAppLock,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (!enabled) ...[
               TextField(
@@ -448,6 +481,7 @@ Future<void> showAppLockSettingsDialog(
   BuildContext context, {
   required AppLockController controller,
   required bool canSetIdleTimeout,
+  DeviceOs? deviceOs,
 }) {
   return showDialog<void>(
     context: context,
@@ -460,6 +494,7 @@ Future<void> showAppLockSettingsDialog(
           child: AppLockSettingsPanel(
             controller: controller,
             canSetIdleTimeout: canSetIdleTimeout,
+            deviceOs: deviceOs,
           ),
         ),
       ),

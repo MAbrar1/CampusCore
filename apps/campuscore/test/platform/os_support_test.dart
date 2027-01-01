@@ -139,10 +139,20 @@ void main() {
       const supportedNoHardware = DeviceOs(
         os: SupportedOs.android,
         version: OsVersion(7, 0),
+        hasBiometricHardware: false,
       );
       expect(
         policy.check(supportedNoHardware, PlatformFeature.biometricAppLock),
         FeatureLimit.hardwareMissing,
+      );
+
+      const unknownHardware = DeviceOs(
+        os: SupportedOs.android,
+        version: OsVersion(7, 0),
+      );
+      expect(
+        policy.check(unknownHardware, PlatformFeature.biometricAppLock),
+        isNull,
       );
 
       const supportedWithHardware = DeviceOs(
@@ -221,6 +231,130 @@ void main() {
         expect(taps, 1);
       },
     );
+
+    test('every feature and limit has a clear title, message and alternative', () {
+      for (final feature in PlatformFeature.values) {
+        expect(platformFeatureTitle(feature).trim(), isNotEmpty);
+        expect(platformFeatureAlternative(feature).trim(), isNotEmpty);
+        for (final limit in FeatureLimit.values) {
+          final message = platformFeatureUnavailableMessage(feature, limit);
+          expect(message.trim(), isNotEmpty);
+          expect(message, contains(featureLimitMessage(limit)));
+        }
+      }
+      expect(platformFeatureLimit(null, PlatformFeature.about), isNull);
+    });
+
+    test('the capability matrix covers every feature in CI', () {
+      const policy = OsSupportPolicy();
+      const features = PlatformFeature.values;
+      final supported = <DeviceOs>[
+        for (final os in SupportedOs.values)
+          DeviceOs(
+            os: os,
+            version: OsSupportPolicy.minimumVersions[os]!,
+            hasBiometricHardware: true,
+          ),
+      ];
+      for (final device in supported) {
+        for (final feature in features) {
+          expect(
+            policy.check(device, feature),
+            isNull,
+            reason: '${device.os} ${feature.name}',
+          );
+        }
+      }
+
+      final old = <DeviceOs>[
+        const DeviceOs(
+          os: SupportedOs.windows,
+          version: OsVersion(6, 3),
+          hasBiometricHardware: true,
+        ),
+        const DeviceOs(
+          os: SupportedOs.macOS,
+          version: OsVersion(11, 7),
+          hasBiometricHardware: true,
+        ),
+        const DeviceOs(
+          os: SupportedOs.android,
+          version: OsVersion(6, 0),
+          hasBiometricHardware: true,
+        ),
+        const DeviceOs(
+          os: SupportedOs.iOS,
+          version: OsVersion(14, 8),
+          hasBiometricHardware: true,
+        ),
+      ];
+      for (final device in old) {
+        for (final feature in features) {
+          expect(
+            policy.check(device, feature),
+            FeatureLimit.operatingSystemTooOld,
+            reason: '${device.os} ${feature.name}',
+          );
+        }
+      }
+
+      final thirtyTwoBit = <DeviceOs>[
+        for (final os in SupportedOs.values)
+          DeviceOs(
+            os: os,
+            version: OsSupportPolicy.minimumVersions[os]!,
+            is64Bit: false,
+            hasBiometricHardware: true,
+          ),
+      ];
+      for (final device in thirtyTwoBit) {
+        for (final feature in features) {
+          expect(
+            policy.check(device, feature),
+            FeatureLimit.unsupportedArchitecture,
+            reason: '${device.os} ${feature.name}',
+          );
+        }
+      }
+
+      for (final feature in features) {
+        expect(
+          policy.check(const DeviceOs(), feature),
+          FeatureLimit.unsupportedOperatingSystem,
+          reason: feature.name,
+        );
+      }
+
+      for (final os in SupportedOs.values) {
+        final noHardware = DeviceOs(
+          os: os,
+          version: OsSupportPolicy.minimumVersions[os]!,
+          hasBiometricHardware: false,
+        );
+        for (final feature in features) {
+          expect(
+            policy.check(noHardware, feature),
+            feature == PlatformFeature.biometricAppLock
+                ? FeatureLimit.hardwareMissing
+                : isNull,
+            reason: '${os.name} ${feature.name}',
+          );
+        }
+      }
+
+      const oldNoHardware = DeviceOs(
+        os: SupportedOs.windows,
+        version: OsVersion(6, 3),
+        hasBiometricHardware: false,
+      );
+      for (final feature in features) {
+        expect(
+          policy.check(oldNoHardware, feature),
+          FeatureLimit.operatingSystemTooOld,
+          reason: 'old OS wins over missing hardware: ${feature.name}',
+        );
+      }
+    });
 
     testWidgets('does not overflow on a narrow screen', (tester) async {
       tester.view.physicalSize = const Size(320, 640);

@@ -4,8 +4,10 @@ import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'os_support.dart';
 import 'settings_profile.dart';
 import 'settings_profile_store.dart';
+import 'unsupported_feature_notice.dart';
 
 const Size _touchTarget = Size(48, 48);
 
@@ -88,6 +90,7 @@ class SettingsProfilePanel extends StatefulWidget {
     this.writeFile,
     this.listDirectory,
     this.pickFile,
+    this.deviceOs,
   });
 
   final SettingsProfileStore? store;
@@ -97,6 +100,10 @@ class SettingsProfilePanel extends StatefulWidget {
   final SettingsProfileFileWriter? writeFile;
   final SettingsProfileDirectoryLister? listDirectory;
   final SettingsProfileNativePicker? pickFile;
+
+  /// Device facts for the AP-11 gate. Null keeps the panel ungated for direct
+  /// widget use and tests.
+  final DeviceOs? deviceOs;
 
   @override
   State<SettingsProfilePanel> createState() => _SettingsProfilePanelState();
@@ -407,6 +414,23 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
 
   @override
   Widget build(BuildContext context) {
+    final limit = platformFeatureLimit(
+      widget.deviceOs,
+      PlatformFeature.settingsProfile,
+    );
+    if (limit != null) {
+      return UnsupportedFeatureNotice(
+        key: const Key('settings-profile-notice'),
+        title: platformFeatureTitle(PlatformFeature.settingsProfile),
+        message: platformFeatureUnavailableMessage(
+          PlatformFeature.settingsProfile,
+          limit,
+        ),
+        alternativeLabel: platformFeatureAlternative(
+          PlatformFeature.settingsProfile,
+        ),
+      );
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final preview = _preview;

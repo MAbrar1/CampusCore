@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:campuscore_app/platform/app_lock.dart';
 import 'package:campuscore_app/platform/app_lock_screen.dart';
 import 'package:campuscore_app/platform/app_lock_settings_panel.dart';
+import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:campuscore_app/shell/session_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -471,6 +472,49 @@ void main() {
     });
   });
 
+  test('AP-11 supported OS lets the runtime biometric probe decide', () async {
+    final secure = MemorySecureKeyValueStore();
+    final biometrics = MemoryBiometricAuthenticator();
+    final controller = AppLockController(
+      storage: SecureTokenStorage(store: secure),
+      biometrics: biometrics,
+      pinDigest: PinDigestService(iterations: 1000),
+      timerFactory: _FakeTimerFactory().call,
+      deviceOs: const DeviceOs(
+        os: SupportedOs.windows,
+        version: OsVersion(10, 0),
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+
+    expect(controller.biometricAvailable, isTrue);
+  });
+
+  test('AP-11 limited OS disables biometric unlock but keeps PIN', () async {
+    final secure = MemorySecureKeyValueStore();
+    final biometrics = MemoryBiometricAuthenticator();
+    final controller = AppLockController(
+      storage: SecureTokenStorage(store: secure),
+      biometrics: biometrics,
+      pinDigest: PinDigestService(iterations: 1000),
+      timerFactory: _FakeTimerFactory().call,
+      deviceOs: const DeviceOs(
+        os: SupportedOs.windows,
+        version: OsVersion(6, 3),
+        hasBiometricHardware: true,
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.enableLock(pin: '1357');
+
+    expect(controller.biometricAvailable, isFalse);
+    expect(await controller.unlockWithBiometrics(), isFalse);
+    expect(biometrics.calls, 0);
+    expect(await controller.unlockWithPin('1357'), PinUnlockResult.unlocked);
+  });
+
   group('AP-07 app lock settings panel', () {
     late MemorySecureKeyValueStore secure;
     late MemoryBiometricAuthenticator biometrics;
@@ -479,6 +523,7 @@ void main() {
     Future<void> pumpPanel(
       WidgetTester tester, {
       bool canSetIdleTimeout = true,
+      DeviceOs? deviceOs,
     }) async {
       tester.view.physicalSize = const Size(1000, 2000);
       tester.view.devicePixelRatio = 1;
@@ -492,6 +537,7 @@ void main() {
               child: AppLockSettingsPanel(
                 controller: controller,
                 canSetIdleTimeout: canSetIdleTimeout,
+                deviceOs: deviceOs,
               ),
             ),
           ),
@@ -567,6 +613,52 @@ void main() {
       await pumpPanel(tester, canSetIdleTimeout: false);
       expect(find.byKey(const Key('app-lock-save-idle')), findsNothing);
       expect(find.byKey(const Key('app-lock-idle-readonly')), findsOneWidget);
+    });
+
+    testWidgets('limited OS keeps PIN unlock and explains biometric fallback', (
+      tester,
+    ) async {
+      await pumpPanel(
+        tester,
+        deviceOs: const DeviceOs(
+          os: SupportedOs.windows,
+          version: OsVersion(6, 3),
+          hasBiometricHardware: true,
+        ),
+      );
+
+      expect(
+        find.byKey(const Key('app-lock-biometric-notice')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('PIN and recovery-code unlock still work'),
+        findsOneWidget,
+      );
+      final toggle = tester.widget<SwitchListTile>(
+        find.byKey(const Key('app-lock-biometric-toggle')),
+      );
+      expect(toggle.onChanged, isNull);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('app-lock-biometric-availability')),
+            )
+            .data,
+        'No biometric unlock is available on this device.',
+      );
+
+      await tester.enterText(find.byKey(const Key('app-lock-set-pin')), '1357');
+      await tester.enterText(
+        find.byKey(const Key('app-lock-confirm-pin')),
+        '1357',
+      );
+      await tester.ensureVisible(find.byKey(const Key('app-lock-enable')));
+      await tester.tap(find.byKey(const Key('app-lock-enable')));
+      await tester.pumpAndSettle();
+      expect(controller.enabled, isTrue);
+      expect(controller.biometricEnabled, isFalse);
+      expect(await controller.unlockWithPin('1357'), PinUnlockResult.unlocked);
     });
   });
 }

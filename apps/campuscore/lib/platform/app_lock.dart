@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../shell/session_identity.dart';
+import 'os_support.dart';
 import 'secure_token_storage.dart';
 
 /// Result of one PIN unlock attempt.
@@ -180,12 +181,14 @@ class AppLockController extends ChangeNotifier {
     DateTime Function()? clock,
     Timer Function(Duration duration, void Function() callback)? timerFactory,
     WorkspaceSession? workspaceSession,
+    DeviceOs? deviceOs,
   })  : _storage = storage ?? SecureTokenStorage(),
         _biometrics = biometrics ?? LocalAuthBiometricAuthenticator(),
         _pinDigest = pinDigest ?? PinDigestService(),
         _clock = clock ?? DateTime.now,
         _timerFactory = timerFactory ?? _defaultPeriodicTimer,
-        _workspaceSession = workspaceSession;
+        _workspaceSession = workspaceSession,
+        _deviceOs = deviceOs;
 
   final SecureTokenStorage _storage;
   final BiometricAuthenticator _biometrics;
@@ -193,6 +196,14 @@ class AppLockController extends ChangeNotifier {
   final DateTime Function() _clock;
   final Timer Function(Duration duration, void Function() callback) _timerFactory;
   final WorkspaceSession? _workspaceSession;
+  final DeviceOs? _deviceOs;
+
+  /// AP-11: an old or unsupported OS never enables biometric unlock, even when
+  /// the OS reports a sensor. PIN and recovery-code unlock stay available.
+  Future<bool> _probeBiometrics() async =>
+      platformFeatureLimit(_deviceOs, PlatformFeature.biometricAppLock) ==
+          null &&
+      await _biometrics.isAvailable();
 
   static Timer _defaultPeriodicTimer(
     Duration duration,
@@ -255,7 +266,7 @@ class AppLockController extends ChangeNotifier {
       maxPinAttempts: _settings.maxPinAttempts,
       lockoutDuration: _settings.lockoutDuration,
     );
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     _token = await _storage.readAccessToken();
     _refreshToken = await _storage.readRefreshToken();
     _locked = _settings.enabled;
@@ -330,7 +341,7 @@ class AppLockController extends ChangeNotifier {
     _lockoutUntil = null;
     _error = null;
     _lastActivity = _clock().toUtc();
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     _scheduleAutoLock();
     notifyListeners();
   }
@@ -382,7 +393,7 @@ class AppLockController extends ChangeNotifier {
       lockoutDuration: _settings.lockoutDuration,
     );
     await _storage.writeLockSettings(jsonEncode(_settings.toJson()));
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     notifyListeners();
   }
 
@@ -514,7 +525,7 @@ class AppLockController extends ChangeNotifier {
       return false;
     }
     if (!_settings.biometricEnabled) return false;
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     if (!_biometricAvailable) return false;
     final ok = await _biometrics.authenticate('Unlock CampusCore');
     if (!ok) {

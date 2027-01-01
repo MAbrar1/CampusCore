@@ -458,6 +458,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
                 builder: (context, child) {
                   final content = CrashConsentStartupPrompt(
                     navigatorKey: _router.routerDelegate.navigatorKey,
+                    deviceOs: widget.deviceOs,
                     child: child ?? const SizedBox.shrink(),
                   );
                   final lock = widget.appLock;

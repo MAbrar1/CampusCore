@@ -28,6 +28,7 @@ import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
 import '../../platform/about/about_repository.dart';
 import '../../platform/about_info.dart';
+import '../../platform/os_support.dart';
 import '../../platform/crash_report_consent.dart';
 import '../../platform/crash_report_log.dart';
 import '../../platform/secure_token_storage.dart';
@@ -588,6 +589,14 @@ Future<WorkspaceServices> openWorkspaceServices({
     'CAMPUSCORE_CRASH_REPORTS_ALLOWED',
     defaultValue: true,
   );
+  // AP-11: an unsupported or too-old OS keeps the local diagnostic log only.
+  // No crash report and no policy fetch is sent from such a device.
+  final crashReportsAllowed =
+      platformFeatureLimit(
+        detectDeviceOs(),
+        PlatformFeature.crashReporting,
+      ) ==
+      null;
   final enrolmentStore = DeviceEnrolmentStore(
     execute: database.execute,
     select: database.select,
@@ -621,7 +630,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       crashReportService: _buildCrashReportService(
         consentStore: unenrolledConsentStore,
         log: crashLog,
-        endpoint: crashEndpoint,
+        endpoint: crashReportsAllowed ? crashEndpoint : '',
         schoolPolicyAllows: crashPolicyAllows,
       ),
       actorId: actorId,
@@ -645,16 +654,16 @@ Future<WorkspaceServices> openWorkspaceServices({
   final crashReportService = _buildCrashReportService(
     consentStore: crashReportConsentStore,
     log: crashLog,
-    endpoint: crashEndpoint,
+    endpoint: crashReportsAllowed ? crashEndpoint : '',
     schoolPolicyAllows: crashPolicyAllows,
     schoolPolicyReady: policyGate.future,
     token: liveSession.hasAccessToken ? () => liveSession.accessToken : null,
   );
   _applyCrashPolicy(
     crashReportService,
-    endpoint: crashPolicyEndpoint,
+    endpoint: crashReportsAllowed ? crashPolicyEndpoint : '',
     token: () => liveSession.accessToken,
-    localAllows: crashPolicyAllows,
+    localAllows: crashPolicyAllows && crashReportsAllowed,
     onDone: () {
       if (!policyGate.isCompleted) policyGate.complete();
     },

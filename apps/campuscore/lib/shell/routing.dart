@@ -85,6 +85,7 @@ import '../setup/device_enrolment.dart';
 import '../setup/tenant_identity_setup_screen.dart';
 import '../setup/tenant_identity_store.dart';
 import '../platform/about/about_repository.dart';
+import '../platform/about_info.dart';
 import '../platform/app_lock.dart';
 import '../platform/notification_preferences.dart';
 import '../platform/os_support.dart';
@@ -873,6 +874,7 @@ GoRouter campusCoreRouter({
                   CampusCorePaths.settings => BrandingScreen(
                     repository: brandingRepo,
                     actorId: (actorId ?? '').trim(),
+                    deviceOs: deviceOs ?? detectDeviceOs(),
                   ),
                   CampusCorePaths.fees => _FeeCounterRoute(
                     repository:

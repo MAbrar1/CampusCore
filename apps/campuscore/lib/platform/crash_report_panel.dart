@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'crash_report_consent.dart';
 import 'crash_report_log.dart';
+import 'os_support.dart';
+import 'unsupported_feature_notice.dart';
 
 const Size _touchTarget = Size(48, 48);
 
@@ -39,10 +41,15 @@ class CrashConsentStartupPrompt extends StatefulWidget {
     super.key,
     required this.navigatorKey,
     required this.child,
+    this.deviceOs,
   });
 
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
+
+  /// Device facts for the AP-11 gate. A limited device keeps the local log and
+  /// is not asked for upload consent.
+  final DeviceOs? deviceOs;
 
   @override
   State<CrashConsentStartupPrompt> createState() =>
@@ -64,6 +71,13 @@ class _CrashConsentStartupPromptState extends State<CrashConsentStartupPrompt> {
 
   void _maybePrompt(CrashReportConsentStore store) {
     if (!mounted) return;
+    if (platformFeatureLimit(
+          widget.deviceOs,
+          PlatformFeature.crashReporting,
+        ) !=
+        null) {
+      return;
+    }
     final navigator = widget.navigatorKey.currentState;
     if (navigator == null) return;
     CrashConsentState state;
@@ -179,6 +193,7 @@ class CrashReportPanel extends StatefulWidget {
     this.readLocalLog,
     this.readSentLog,
     this.clearLog,
+    this.deviceOs,
   });
 
   final CrashReportConsentStore? consentStore;
@@ -186,6 +201,10 @@ class CrashReportPanel extends StatefulWidget {
   final CrashLogReader? readLocalLog;
   final CrashLogReader? readSentLog;
   final Future<void> Function()? clearLog;
+
+  /// Device facts for the AP-11 gate. A limited device shows only the local
+  /// diagnostic log and no consent controls or sent log.
+  final DeviceOs? deviceOs;
 
   @override
   State<CrashReportPanel> createState() => _CrashReportPanelState();
@@ -394,6 +413,10 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
     final theme = Theme.of(context);
     final store = _consentStore;
     final state = _state;
+    final limit = platformFeatureLimit(
+      widget.deviceOs,
+      PlatformFeature.crashReporting,
+    );
     return Semantics(
       container: true,
       child: Card(
@@ -430,8 +453,22 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (store == null || state == null)
+              if (limit != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: UnsupportedFeatureNotice(
+                    key: const Key('crash-report-notice'),
+                    title: platformFeatureTitle(PlatformFeature.crashReporting),
+                    message: platformFeatureUnavailableMessage(
+                      PlatformFeature.crashReporting,
+                      limit,
+                    ),
+                    alternativeLabel: platformFeatureAlternative(
+                      PlatformFeature.crashReporting,
+                    ),
+                  ),
+                )
+              else if (store == null || state == null)
                 Semantics(
                   liveRegion: true,
                   child: Text(
@@ -518,23 +555,25 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                 emptyKey: 'crash-log-local-empty',
                 emptyText: l10n.crashNoLocal,
               ),
-              const SizedBox(height: 12),
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.crashSentLog,
-                  style: theme.textTheme.titleSmall,
+              if (limit == null) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.crashSentLog,
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              _logList(
-                theme,
-                l10n,
-                entries: _sent,
-                prefix: 'crash-log-sent',
-                emptyKey: 'crash-log-sent-empty',
-                emptyText: l10n.crashNoSent,
-              ),
+                const SizedBox(height: 4),
+                _logList(
+                  theme,
+                  l10n,
+                  entries: _sent,
+                  prefix: 'crash-log-sent',
+                  emptyKey: 'crash-log-sent-empty',
+                  emptyText: l10n.crashNoSent,
+                ),
+              ],
             ],
           ),
         ),

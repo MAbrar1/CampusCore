@@ -1,5 +1,6 @@
 import 'package:campuscore_app/features/branding/branding_repository.dart';
 import 'package:campuscore_app/features/branding/branding_screen.dart';
+import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_app/platform/settings_profile.dart';
 import 'package:campuscore_app/platform/settings_profile_panel.dart';
 import 'package:campuscore_app/platform/settings_profile_store.dart';
@@ -346,5 +347,38 @@ void main() {
         reason: key,
       );
     }
+  });
+
+  testWidgets('limited OS replaces the settings profile panel with a notice', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: BrandingScreen(
+            repository: UnavailableBrandingRepository(),
+            deviceOs: DeviceOs(
+              os: SupportedOs.windows,
+              version: OsVersion(6, 3),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('settings-profile-notice')), findsOneWidget);
+    expect(find.byKey(const Key('settings-profile-export')), findsNothing);
+    expect(
+      find.textContaining('Set preferences manually'),
+      findsOneWidget,
+    );
+    // The branding studio itself still works on the limited OS.
+    expect(find.byKey(const Key('brand-primary-color')), findsOneWidget);
   });
 }

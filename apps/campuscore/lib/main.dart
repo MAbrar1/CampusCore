@@ -7,6 +7,7 @@ import 'app.dart';
 import 'features/fees/print/fee_counter_printing.dart';
 import 'features/sync/workspace_sync_bootstrap.dart';
 import 'platform/about/about_repository.dart';
+import 'platform/about_info.dart';
 import 'platform/app_lock.dart';
 import 'platform/notification_delivery.dart';
 import 'platform/notification_preferences.dart';
@@ -59,6 +60,7 @@ Future<void> _start() async {
   final appLock = AppLockController(
     storage: tokenStorage,
     workspaceSession: workspaceSession,
+    deviceOs: detectDeviceOs(),
   );
   try {
     await appLock.initialize();
@@ -175,6 +177,7 @@ Future<void> _start() async {
           deviceEnrolment: opened?.enrolment,
           initialBlockError: opened?.blockError,
           appLock: appLock,
+          deviceOs: detectDeviceOs(),
           aboutInfoRepository:
               opened?.aboutRepository ?? AboutInfoRepository.offline(),
           notificationPreferences: notificationPreferences,

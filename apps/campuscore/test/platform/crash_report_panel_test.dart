@@ -3,6 +3,7 @@ import 'package:campuscore_app/features/branding/branding_screen.dart';
 import 'package:campuscore_app/platform/crash_report_consent.dart';
 import 'package:campuscore_app/platform/crash_report_log.dart';
 import 'package:campuscore_app/platform/crash_report_panel.dart';
+import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -278,6 +279,87 @@ void main() {
     expect(find.byKey(const Key('crash-consent-prompt')), findsOneWidget);
     expect(find.byKey(const Key('crash-log-local-empty')), findsOneWidget);
     expect(find.byKey(const Key('crash-log-sent-empty')), findsOneWidget);
+  });
+
+  testWidgets('limited OS keeps only the local log and hides consent controls', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+      ),
+    ];
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CrashReportPanel(
+              consentStore: store,
+              readLocalLog: () async => local,
+              readSentLog: () async => const <CrashLogEntry>[],
+              deviceOs: const DeviceOs(
+                os: SupportedOs.windows,
+                version: OsVersion(6, 3),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-report-notice')), findsOneWidget);
+    expect(
+      find.textContaining('Only the local diagnostic log is kept'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('crash-consent-allow')), findsNothing);
+    expect(find.byKey(const Key('crash-consent-deny')), findsNothing);
+    expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
+    expect(find.textContaining('Sent reports'), findsNothing);
+    expect(find.byKey(const Key('crash-log-local-0')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-sent-empty')), findsNothing);
+    expect(store.read(), CrashConsentState.undecided);
+  });
+
+  testWidgets('limited OS is not asked for upload consent at startup', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      CrashReportScope(
+        consentStore: store,
+        child: MaterialApp(
+          navigatorKey: navigatorKey,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CrashConsentStartupPrompt(
+            navigatorKey: navigatorKey,
+            deviceOs: const DeviceOs(
+              os: SupportedOs.windows,
+              version: OsVersion(6, 3),
+            ),
+            child: const Scaffold(body: Text('workspace')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-startup-consent-dialog')), findsNothing);
+    expect(find.text('workspace'), findsOneWidget);
+    expect(store.read(), CrashConsentState.undecided);
   });
 
   testWidgets('shows an honest state without a workspace store', (
