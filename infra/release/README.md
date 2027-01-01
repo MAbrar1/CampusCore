@@ -52,11 +52,16 @@ python3 infra/release/release_gate.py --check-env --platform macos  # fails with
 ```
 
 `tests/test_release_gate.py` is the pipeline dry run. It proves unsigned
-evidence and missing secrets are refused, signed MSIX is accepted, macOS needs
-signed + notarised + stapled evidence, and clean uninstall checks both data
-choices. Real install/uninstall runs on clean GitHub Windows and macOS runners
-in `.github/workflows/release.yml` and requires the secrets above. The normal
-CI job `release-gate` runs the dry run and refusal checks on every push.
+evidence and missing secrets are refused through both the helpers and the CLI,
+signed MSIX is accepted, macOS needs signed + notarised + stapled evidence,
+the macOS build script refuses to run without signing secrets, and the macOS
+uninstall script removes app, data, cache and preferences with `--remove-data`
+while keeping data by default and refusing unknown arguments. The uninstall
+script test uses temporary paths on Linux; it is not a real macOS install.
+Clean uninstall checks cover both data choices. Real install/uninstall runs on
+clean GitHub Windows and macOS runners in `.github/workflows/release.yml` and
+requires the secrets above. The normal CI job `release-gate` runs the dry run
+and refusal checks on every push.
 
 ## Performance report checker (AP-09)
 

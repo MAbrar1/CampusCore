@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -10,6 +14,8 @@ sys.path.insert(0, str(ROOT))
 
 import release_gate  # noqa: E402
 import uninstall_check  # noqa: E402
+
+BASH = shutil.which("bash")
 
 
 class ReleaseGateTest(unittest.TestCase):
@@ -74,6 +80,202 @@ class ReleaseGateTest(unittest.TestCase):
         self.assertTrue(any("stapled" in error for error in release_gate.verify_evidence("macos", signed)))
         complete = dict(signed, stapled=True)
         self.assertEqual(release_gate.verify_evidence("macos", complete), [])
+
+
+class ReleaseGateCliTest(unittest.TestCase):
+    def test_missing_signing_secrets_cli_refuses_both_platforms(self) -> None:
+        for platform_name in ("windows-msix", "macos"):
+            with self.subTest(platform=platform_name):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "release_gate.py"),
+                        "--check-env",
+                        "--platform",
+                        platform_name,
+                    ],
+                    env={},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("REFUSED: unsigned artefact", result.stderr)
+
+    def test_signed_and_unsigned_evidence_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            signed = root / "signed.json"
+            unsigned = root / "unsigned.json"
+            signed.write_text(
+                json.dumps(
+                    {
+                        "platform": "windows-msix",
+                        "artefact": "CampusCore.msix",
+                        "signature": "valid",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            unsigned.write_text(
+                json.dumps(
+                    {
+                        "platform": "windows-msix",
+                        "artefact": "CampusCore.msix",
+                        "signature": "unsigned",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            accepted = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "release_gate.py"),
+                    "--check-evidence",
+                    str(signed),
+                    "--platform",
+                    "windows-msix",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(accepted.returncode, 0, accepted.stderr)
+            self.assertIn("PASS signed artefact accepted", accepted.stdout)
+            refused = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "release_gate.py"),
+                    "--check-evidence",
+                    str(unsigned),
+                    "--platform",
+                    "windows-msix",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(refused.returncode, 2)
+            self.assertIn("REFUSED:", refused.stderr)
+
+
+class PipelineScriptTest(unittest.TestCase):
+    @unittest.skipUnless(BASH, "bash is required to run the release shell scripts")
+    def test_macos_build_script_refuses_unsigned_build_without_secrets(self) -> None:
+        result = subprocess.run(
+            [BASH, str(ROOT / "build_macos.sh")],
+            env={},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("REFUSED: unsigned artefact", result.stderr)
+
+    @unittest.skipUnless(BASH, "bash is required to run the uninstall shell script")
+    def test_macos_uninstall_script_removes_install_data_and_preferences(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            install = root / "CampusCore.app"
+            data = home / "Library" / "Application Support" / "CampusCore"
+            cache = home / "Library" / "Caches" / "CampusCore"
+            prefs = home / "Library" / "Preferences" / "app.campuscore.desktop.plist"
+            (install / "Contents").mkdir(parents=True)
+            (install / "Contents" / "Info.plist").write_text("app", encoding="utf-8")
+            data.mkdir(parents=True)
+            (data / "workspace.db").write_text("data", encoding="utf-8")
+            cache.mkdir(parents=True)
+            (cache / "cache.bin").write_text("cache", encoding="utf-8")
+            prefs.parent.mkdir(parents=True)
+            prefs.write_text("prefs", encoding="utf-8")
+            env = {
+                "HOME": str(home),
+                "CAMPUSCORE_APP_PATH": str(install),
+                "CAMPUSCORE_DATA_PATH": str(data),
+                "CAMPUSCORE_CACHE_PATH": str(cache),
+            }
+            result = subprocess.run(
+                [BASH, str(ROOT / "uninstall_macos.sh"), "--remove-data"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("local data removed", result.stdout)
+            self.assertFalse(install.exists())
+            self.assertFalse(data.exists())
+            self.assertFalse(cache.exists())
+            self.assertFalse(prefs.exists())
+            self.assertEqual(
+                uninstall_check.verify_clean_uninstall(
+                    install_paths=[install],
+                    data_path=data,
+                    data_choice="removed",
+                    extra_paths=[cache, prefs],
+                ),
+                [],
+            )
+
+    @unittest.skipUnless(BASH, "bash is required to run the uninstall shell script")
+    def test_macos_uninstall_script_keeps_data_by_default(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            install = root / "CampusCore.app"
+            data = home / "Library" / "Application Support" / "CampusCore"
+            cache = home / "Library" / "Caches" / "CampusCore"
+            install.mkdir(parents=True)
+            (install / "CampusCore").write_text("app", encoding="utf-8")
+            data.mkdir(parents=True)
+            (data / "workspace.db").write_text("data", encoding="utf-8")
+            cache.mkdir(parents=True)
+            (cache / "cache.bin").write_text("cache", encoding="utf-8")
+            env = {
+                "HOME": str(home),
+                "CAMPUSCORE_APP_PATH": str(install),
+                "CAMPUSCORE_DATA_PATH": str(data),
+                "CAMPUSCORE_CACHE_PATH": str(cache),
+            }
+            result = subprocess.run(
+                [BASH, str(ROOT / "uninstall_macos.sh")],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Local data was kept", result.stdout)
+            self.assertFalse(install.exists())
+            self.assertTrue((data / "workspace.db").is_file())
+            self.assertTrue((cache / "cache.bin").is_file())
+            self.assertEqual(
+                uninstall_check.verify_clean_uninstall(
+                    install_paths=[install],
+                    data_path=data,
+                    data_choice="keep",
+                ),
+                [],
+            )
+
+    @unittest.skipUnless(BASH, "bash is required to run the uninstall shell script")
+    def test_macos_uninstall_script_refuses_unknown_arguments(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            install = root / "CampusCore.app"
+            install.mkdir()
+            (install / "CampusCore").write_text("app", encoding="utf-8")
+            result = subprocess.run(
+                [BASH, str(ROOT / "uninstall_macos.sh"), "--bogus"],
+                env={"CAMPUSCORE_APP_PATH": str(install)},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("Unknown argument", result.stderr)
+            self.assertTrue(install.is_dir())
 
 
 class UninstallCheckTest(unittest.TestCase):
