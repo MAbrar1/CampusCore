@@ -19,6 +19,8 @@ import '../multi-branch/multi_branch_repository.dart';
 import '../multi-branch/workspace_multi_branch_outbox_store.dart';
 import '../hostel/hostel_repository.dart';
 import '../hostel/workspace_hostel_outbox_store.dart';
+import '../fees_accounts_and_cash/defaulter_repository.dart';
+import '../fees_accounts_and_cash/workspace_defaulter_outbox_store.dart';
 import '../go-live/go_live_repository.dart';
 import '../go-live/workspace_go_live_outbox_store.dart';
 import '../customisation_studio/setup_readiness_repository.dart';
@@ -139,6 +141,7 @@ class WorkspaceServices {
     this.lifecycleRepository,
     this.multiBranchRepository,
     this.hostelRepository,
+    this.defaulterRepository,
     this.goLiveRepository,
     this.setupReadinessRepository,
     this.importRepository,
@@ -294,6 +297,10 @@ class WorkspaceServices {
   /// The hostel and boarding routes with the pending outbox in `workspace_meta`
   /// (FAM-21).
   final HostelRepository? hostelRepository;
+
+  /// The C-09 fee follow-up (defaulter) routes with the pending outbox in
+  /// `workspace_meta`.
+  final DefaulterRepository? defaulterRepository;
 
   /// The go-live readiness and parallel-run routes with the pending outbox in
   /// `workspace_meta` (FAM-22).
@@ -770,6 +777,7 @@ Future<WorkspaceServices> openWorkspaceServices({
   LifecycleRepository? lifecycleRepository;
   MultiBranchRepository? multiBranchRepository;
   HostelRepository? hostelRepository;
+  DefaulterRepository? defaulterRepository;
   GoLiveRepository? goLiveRepository;
   SetupReadinessRepository? setupReadinessRepository;
   StudentImportRepository? importRepository;
@@ -1024,6 +1032,17 @@ Future<WorkspaceServices> openWorkspaceServices({
         select: database.select,
       ),
     );
+    defaulterRepository = DefaulterRepository(
+      source: HttpDefaulterDataSource(
+        baseUrl: Uri.parse(cashBase),
+        branchId: context.branchId,
+        token: () => liveSession.accessToken,
+      ),
+      outbox: WorkspaceDefaulterOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
     goLiveRepository = GoLiveRepository(
       source: HttpGoLiveDataSource(
         baseUrl: Uri.parse(cashBase),
@@ -1135,6 +1154,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     lifecycleRepository: lifecycleRepository,
     multiBranchRepository: multiBranchRepository,
     hostelRepository: hostelRepository,
+    defaulterRepository: defaulterRepository,
     goLiveRepository: goLiveRepository,
     setupReadinessRepository: setupReadinessRepository,
     importRepository: importRepository,

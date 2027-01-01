@@ -34,6 +34,7 @@ import (
 	"campuscore/server/internal/entitlement"
 	"campuscore/server/internal/exam"
 	"campuscore/server/internal/fees"
+	defaulterapi "campuscore/server/internal/fees_accounts_and_cash"
 	"campuscore/server/internal/gate"
 	"campuscore/server/internal/go-live"
 	"campuscore/server/internal/hostel"
@@ -443,6 +444,21 @@ func buildCashAPI(log *slog.Logger) (*fees.CashServer, error) {
 		return nil, err
 	}
 	return fees.NewCashServer(store, log)
+}
+
+// buildDefaulterAPI mounts the C-09 defaulter ageing, reminder ladder and
+// promise-to-pay routes. It shares no tables with the fee ledger writer; it
+// only reads open balances and appends its own events.
+func buildDefaulterAPI(log *slog.Logger) (*defaulterapi.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := defaulterapi.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return defaulterapi.NewServer(store, log)
 }
 
 // buildGateKeyring reads the paired AEAD and Ed25519 keys used to verify gate
@@ -1255,6 +1271,13 @@ func run(log *slog.Logger) error {
 	} else if cashAPI != nil {
 		cashAPI.Mount(mux)
 		log.Info("cash day routes mounted")
+	}
+
+	if defaulterAPI, err := buildDefaulterAPI(log); err != nil {
+		log.Error("defaulter routes not mounted", "error", err)
+	} else if defaulterAPI != nil {
+		defaulterAPI.Mount(mux)
+		log.Info("defaulter routes mounted")
 	}
 
 	if brandAPI, err := buildBrandAPI(log); err != nil {

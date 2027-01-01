@@ -163,6 +163,7 @@ Future<void> _start([List<String> args = const <String>[]]) async {
           lifecycleRepository: opened?.lifecycleRepository,
           multiBranchRepository: opened?.multiBranchRepository,
           hostelRepository: opened?.hostelRepository,
+          defaulterRepository: opened?.defaulterRepository,
           goLiveRepository: opened?.goLiveRepository,
           setupReadinessRepository: opened?.setupReadinessRepository,
           importRepository: opened?.importRepository,

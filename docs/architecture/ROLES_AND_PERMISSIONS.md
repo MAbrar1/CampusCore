@@ -48,6 +48,8 @@
 | `fees.voucher.generate` | Build and save the monthly vouchers for a period | accountant |
 | `fees.reversal.post` | Post a compensating reversal with a reason and, above the limit, a second approver | accountant |
 | `fees.void.request` | Request a receipt void with a reason; a second person decides it | fee_cashier, accountant |
+| `fees.defaulter.read` | Read the defaulter ageing and family-level follow-up view | branch_manager, principal, accountant, fee_cashier, auditor |
+| `fees.defaulter.manage` | Record a reminder, call task or meeting and track a promise-to-pay; the ladder cannot skip a stage and wording must be dignity-safe | principal, accountant, fee_cashier |
 | `ledger.post` | Post a balanced double-entry journal | accountant |
 | `ledger.read` | Read one journal and an account balance | accountant, principal, auditor |
 

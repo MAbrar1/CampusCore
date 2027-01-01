@@ -6899,6 +6899,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get crashPolicyRetry;
+
+  /// No description provided for @navDefaulters.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee follow-up'**
+  String get navDefaulters;
+
+  /// No description provided for @defaulterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee follow-up'**
+  String get defaulterTitle;
+
+  /// No description provided for @defaulterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ageing, polite reminders, call tasks and promises to pay'**
+  String get defaulterSubtitle;
+
+  /// No description provided for @defaulterReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access. A user with fee follow-up permission can send reminders and record promises.'**
+  String get defaulterReadOnly;
+
+  /// No description provided for @defaulterOfflineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last loaded list. This device is offline.'**
+  String get defaulterOfflineBanner;
+
+  /// No description provided for @defaulterQueuedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes waiting to sync: {count}.'**
+  String defaulterQueuedBanner(int count);
+
+  /// No description provided for @defaulterFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync waiting changes'**
+  String get defaulterFlush;
+
+  /// No description provided for @defaulterFlushDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting changes synced.'**
+  String get defaulterFlushDone;
+
+  /// No description provided for @defaulterRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get defaulterRefresh;
+
+  /// No description provided for @defaulterQueuedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will sync when the connection returns.'**
+  String get defaulterQueuedNotice;
+
+  /// No description provided for @defaulterSavedStage.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} recorded.'**
+  String defaulterSavedStage(String stage);
+
+  /// No description provided for @defaulterSavedPromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise to pay saved.'**
+  String get defaulterSavedPromise;
+
+  /// No description provided for @defaulterSavedDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise marked {decision}.'**
+  String defaulterSavedDecision(String decision);
+
+  /// No description provided for @defaulterErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load fee follow-up'**
+  String get defaulterErrorTitle;
+
+  /// No description provided for @defaulterErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot reach the server.'**
+  String get defaulterErrorOffline;
+
+  /// No description provided for @defaulterErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to open fee follow-up.'**
+  String get defaulterErrorPermission;
+
+  /// No description provided for @defaulterErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The record was not found in this branch.'**
+  String get defaulterErrorNotFound;
+
+  /// No description provided for @defaulterErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This change conflicts with the current record. Refresh and try again.'**
+  String get defaulterErrorConflict;
+
+  /// No description provided for @defaulterErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get defaulterErrorGeneric;
+
+  /// No description provided for @defaulterEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No outstanding fee balances'**
+  String get defaulterEmptyTitle;
+
+  /// No description provided for @defaulterEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no overdue balances in this branch.'**
+  String get defaulterEmptyBody;
+
+  /// No description provided for @defaulterFamilyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get defaulterFamilyFallback;
+
+  /// No description provided for @defaulterTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total outstanding'**
+  String get defaulterTotalLabel;
+
+  /// No description provided for @defaulterOldestDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest open charge: {date}'**
+  String defaulterOldestDue(String date);
+
+  /// No description provided for @defaulterDaysOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days overdue'**
+  String defaulterDaysOverdue(int days);
+
+  /// No description provided for @defaulterBucketCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today or later'**
+  String get defaulterBucketCurrent;
+
+  /// No description provided for @defaulterBucket1to7.
+  ///
+  /// In en, this message translates to:
+  /// **'1-7 days'**
+  String get defaulterBucket1to7;
+
+  /// No description provided for @defaulterBucket8to30.
+  ///
+  /// In en, this message translates to:
+  /// **'8-30 days'**
+  String get defaulterBucket8to30;
+
+  /// No description provided for @defaulterBucket31to60.
+  ///
+  /// In en, this message translates to:
+  /// **'31-60 days'**
+  String get defaulterBucket31to60;
+
+  /// No description provided for @defaulterBucket61plus.
+  ///
+  /// In en, this message translates to:
+  /// **'61+ days'**
+  String get defaulterBucket61plus;
+
+  /// No description provided for @defaulterStageReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get defaulterStageReminder;
+
+  /// No description provided for @defaulterStageCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get defaulterStageCall;
+
+  /// No description provided for @defaulterStageMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get defaulterStageMeeting;
+
+  /// No description provided for @defaulterStageNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No action due'**
+  String get defaulterStageNone;
+
+  /// No description provided for @defaulterCurrentStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Last stage: {stage}'**
+  String defaulterCurrentStage(String stage);
+
+  /// No description provided for @defaulterNextStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step: {stage}'**
+  String defaulterNextStage(String stage);
+
+  /// No description provided for @defaulterActionReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reminder'**
+  String get defaulterActionReminder;
+
+  /// No description provided for @defaulterActionCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Create call task'**
+  String get defaulterActionCall;
+
+  /// No description provided for @defaulterActionMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule meeting'**
+  String get defaulterActionMeeting;
+
+  /// No description provided for @defaulterRecordStageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record {stage}'**
+  String defaulterRecordStageTitle(String stage);
+
+  /// No description provided for @defaulterStageMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message (dignity-safe wording)'**
+  String get defaulterStageMessageLabel;
+
+  /// No description provided for @defaulterStageToneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not use shaming or threatening words. The server refuses them.'**
+  String get defaulterStageToneHint;
+
+  /// No description provided for @defaulterStageMessageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a message.'**
+  String get defaulterStageMessageRequired;
+
+  /// No description provided for @defaulterDefaultMessageReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam-o-Alaikum. This is a polite reminder that a school fee balance is outstanding. If it is already paid, please ignore this message. Thank you.'**
+  String get defaulterDefaultMessageReminder;
+
+  /// No description provided for @defaulterDefaultMessageCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam-o-Alaikum. We would like a short phone call to agree on a comfortable payment plan for the school fee balance. Please tell us a suitable time. Thank you.'**
+  String get defaulterDefaultMessageCall;
+
+  /// No description provided for @defaulterDefaultMessageMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam-o-Alaikum. We would appreciate a brief meeting at your convenience to review the school fee balance and agree on a payment plan for your family. Thank you.'**
+  String get defaulterDefaultMessageMeeting;
+
+  /// No description provided for @defaulterPromiseOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise open'**
+  String get defaulterPromiseOpen;
+
+  /// No description provided for @defaulterPromiseKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise kept'**
+  String get defaulterPromiseKept;
+
+  /// No description provided for @defaulterPromiseBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise broken'**
+  String get defaulterPromiseBroken;
+
+  /// No description provided for @defaulterPromiseCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise cancelled'**
+  String get defaulterPromiseCancelled;
+
+  /// No description provided for @defaulterPromiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise {amount} due {date}'**
+  String defaulterPromiseLabel(String amount, String date);
+
+  /// No description provided for @defaulterCreatePromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise to pay'**
+  String get defaulterCreatePromise;
+
+  /// No description provided for @defaulterPromiseAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise amount'**
+  String get defaulterPromiseAmountLabel;
+
+  /// No description provided for @defaulterPromiseDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promised date (YYYY-MM-DD)'**
+  String get defaulterPromiseDateLabel;
+
+  /// No description provided for @defaulterPromiseNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get defaulterPromiseNoteLabel;
+
+  /// No description provided for @defaulterPromiseInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive amount with up to two decimals.'**
+  String get defaulterPromiseInvalidAmount;
+
+  /// No description provided for @defaulterPromiseInvalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the date as YYYY-MM-DD.'**
+  String get defaulterPromiseInvalidDate;
+
+  /// No description provided for @defaulterPromiseNoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a short reason.'**
+  String get defaulterPromiseNoteRequired;
+
+  /// No description provided for @defaulterMarkKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark kept'**
+  String get defaulterMarkKept;
+
+  /// No description provided for @defaulterMarkBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark broken'**
+  String get defaulterMarkBroken;
+
+  /// No description provided for @defaulterCancelPromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel promise'**
+  String get defaulterCancelPromise;
+
+  /// No description provided for @defaulterDecisionNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason or note'**
+  String get defaulterDecisionNoteLabel;
+
+  /// No description provided for @defaulterDecisionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark promise {decision}'**
+  String defaulterDecisionTitle(String decision);
+
+  /// No description provided for @defaulterCallTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call and meeting tasks'**
+  String get defaulterCallTasksTitle;
+
+  /// No description provided for @defaulterCallTaskItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} task for {student}'**
+  String defaulterCallTaskItem(String stage, String student);
+
+  /// No description provided for @defaulterSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Families: {families} · Open tasks: {tasks}'**
+  String defaulterSummary(int families, int tasks);
+
+  /// No description provided for @defaulterOpenPromiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open promise'**
+  String get defaulterOpenPromiseLabel;
+
+  /// No description provided for @defaulterNoNextStage.
+  ///
+  /// In en, this message translates to:
+  /// **'No next step due'**
+  String get defaulterNoNextStage;
 }
 
 class _AppLocalizationsDelegate

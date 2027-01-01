@@ -23,6 +23,7 @@ import 'features/private_finance/private_finance_repository.dart';
 import 'features/lifecycle/lifecycle_repository.dart';
 import 'features/multi-branch/multi_branch_repository.dart';
 import 'features/hostel/hostel_repository.dart';
+import 'features/fees_accounts_and_cash/defaulter_repository.dart';
 import 'features/go-live/go_live_repository.dart';
 import 'features/customisation_studio/setup_readiness_repository.dart';
 import 'features/admissions/admissions_repository.dart';
@@ -104,6 +105,7 @@ class CampusCoreApp extends StatefulWidget {
     this.lifecycleRepository,
     this.multiBranchRepository,
     this.hostelRepository,
+    this.defaulterRepository,
     this.goLiveRepository,
     this.setupReadinessRepository,
     this.admissionsQuoteCache,
@@ -241,6 +243,10 @@ class CampusCoreApp extends StatefulWidget {
 
   /// The hostel and boarding routes (FAM-21).
   final HostelRepository? hostelRepository;
+
+  /// The C-09 fee follow-up (defaulter) routes with the pending outbox in
+  /// `workspace_meta`.
+  final DefaulterRepository? defaulterRepository;
 
   /// The go-live readiness and parallel-run routes (FAM-22).
   final GoLiveRepository? goLiveRepository;
@@ -411,6 +417,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     lifecycleRepository: widget.lifecycleRepository,
     multiBranchRepository: widget.multiBranchRepository,
     hostelRepository: widget.hostelRepository,
+    defaulterRepository: widget.defaulterRepository,
     goLiveRepository: widget.goLiveRepository,
     setupReadinessRepository: widget.setupReadinessRepository,
     importRepository: widget.importRepository,

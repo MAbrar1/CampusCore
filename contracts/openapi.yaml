@@ -371,6 +371,111 @@ paths:
         '400': { description: Missing or invalid branchId }
         '403': { description: 'Tenant, branch or permission denied' }
         '503': { description: Void requests are not configured on this server }
+  /v1/fees/defaulters:
+    get:
+      summary: Family-wise fee ageing and follow-up view
+      description: >-
+        Groups overdue students by family and currency with ageing buckets, the next
+        allowed reminder-ladder stage, any open promise-to-pay and open call/meeting
+        tasks. Ageing uses the oldest open charge posted_at because the ledger has no
+        due-date column. Permission fees.defaulter.read.
+      parameters:
+        - { in: query, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: asOf, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Family ageing view
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterOverview' }
+        '400': { description: Missing branchId or invalid asOf }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '503': { description: Defaulter routes are not configured on this server }
+  /v1/fees/defaulters/stages:
+    post:
+      summary: Record the next reminder-ladder stage for a student
+      description: >-
+        Stages advance reminder, call and meeting without skipping or repeating. The
+        message is checked for dignity-safe wording; a call or meeting stage opens a
+        call task for the family. Replaying the same operationId with the same body
+        returns the first event with replayed=true. Permission fees.defaulter.manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaulterStageInput' }
+      responses:
+        '201':
+          description: Stage event recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterStageResult' }
+        '200':
+          description: Replayed stage event
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterStageResult' }
+        '400': { description: 'invalid_request, invalid_branch, invalid_date or unsafe_tone' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '409': { description: 'stage_skipped, stage_already_recorded, no_overdue_dues or operation_conflict' }
+        '503': { description: Defaulter routes are not configured on this server }
+  /v1/fees/defaulters/promises:
+    post:
+      summary: Record a promise to pay for an overdue student
+      description: >-
+        Amounts are exact integer minor units above zero and not above the student's
+        overdue balance, in the balance currency. Only one promise can be open per
+        student; promisedOn cannot be in the past. Replays return the first result.
+        Permission fees.defaulter.manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaulterPromiseInput' }
+      responses:
+        '201':
+          description: Promise recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterPromiseResult' }
+        '200':
+          description: Replayed promise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterPromiseResult' }
+        '400': { description: 'invalid_request, invalid_amount, invalid_date or unsafe_tone' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '409': { description: 'no_overdue_dues, promise_already_open or operation_conflict' }
+        '503': { description: Defaulter routes are not configured on this server }
+  /v1/fees/defaulters/promises/{promiseId}/decisions:
+    post:
+      summary: Decide an open promise to pay as kept, broken or cancelled
+      description: >-
+        A broken promise needs a note. The first decision is final; replaying the same
+        operationId and decision returns the stored result. Permission
+        fees.defaulter.manage.
+      parameters:
+        - { in: path, name: promiseId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaulterPromiseDecisionInput' }
+      responses:
+        '200':
+          description: Promise decided
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterPromiseResult' }
+        '400': { description: 'invalid_request, invalid_branch or unsafe_tone' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '404': { description: Promise not found in this branch }
+        '409': { description: 'promise_already_decided or operation_conflict' }
+        '503': { description: Defaulter routes are not configured on this server }
   /v1/ledger/journals:
     post:
       summary: Post one balanced double-entry journal
@@ -12804,3 +12909,122 @@ components:
       properties:
         request: { $ref: '#/components/schemas/OwnerDrawRequest' }
         draw: { $ref: '#/components/schemas/OwnerDraw' }
+    DefaulterPromise:
+      type: object
+      required: [promiseId, studentId, amountMinor, currency, promisedOn, state]
+      additionalProperties: false
+      properties:
+        promiseId: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        familyId: { type: string }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string }
+        promisedOn: { type: string, format: date }
+        state: { type: string, enum: [open, kept, broken, cancelled] }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+    DefaulterStudent:
+      type: object
+      required: [studentId, studentName, amountMinor, daysOverdue, ageingBucket]
+      additionalProperties: false
+      properties:
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        classLabel: { type: string }
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        daysOverdue: { type: integer, minimum: 0 }
+        ageingBucket: { type: string, enum: [current, 1_7, 8_30, 31_60, 61_plus] }
+        currentStage: { type: string, enum: [reminder, call, meeting] }
+        nextStage: { type: string, enum: [reminder, call, meeting] }
+        openPromise: { $ref: '#/components/schemas/DefaulterPromise' }
+    DefaulterCallTask:
+      type: object
+      required: [taskId, studentId, stage, status, createdAt]
+      additionalProperties: false
+      properties:
+        taskId: { type: string }
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        stage: { type: string, enum: [call, meeting] }
+        status: { type: string, enum: [open, done] }
+        createdAt: { type: string, format: date-time }
+    DefaulterFamily:
+      type: object
+      required: [familyId, currency, totalOutstandingMinor, maxDaysOverdue, ageingBucket, students, callTasks]
+      additionalProperties: false
+      properties:
+        familyId: { type: string }
+        guardianName: { type: string }
+        currency: { type: string }
+        totalOutstandingMinor: { type: integer, format: int64, minimum: 0 }
+        oldestDueOn: { type: string, format: date }
+        maxDaysOverdue: { type: integer, minimum: 0 }
+        ageingBucket: { type: string, enum: [current, 1_7, 8_30, 31_60, 61_plus] }
+        students: { type: array, items: { $ref: '#/components/schemas/DefaulterStudent' } }
+        callTasks: { type: array, items: { $ref: '#/components/schemas/DefaulterCallTask' } }
+    DefaulterOverview:
+      type: object
+      required: [asOf, generatedAt, families]
+      additionalProperties: false
+      properties:
+        asOf: { type: string, format: date }
+        generatedAt: { type: string, format: date-time }
+        families: { type: array, items: { $ref: '#/components/schemas/DefaulterFamily' } }
+    DefaulterStageEvent:
+      type: object
+      required: [id, studentId, stage, message, operationId, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        familyId: { type: string }
+        stage: { type: string, enum: [reminder, call, meeting] }
+        message: { type: string, maxLength: 500 }
+        operationId: { type: string, maxLength: 200 }
+        createdAt: { type: string, format: date-time }
+    DefaulterStageInput:
+      type: object
+      required: [branchId, operationId, studentId, stage]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        studentId: { type: string, format: uuid }
+        stage: { type: string, enum: [reminder, call, meeting] }
+        message: { type: string, maxLength: 500 }
+    DefaulterStageResult:
+      type: object
+      required: [event, replayed]
+      additionalProperties: false
+      properties:
+        event: { $ref: '#/components/schemas/DefaulterStageEvent' }
+        replayed: { type: boolean }
+    DefaulterPromiseInput:
+      type: object
+      required: [branchId, operationId, studentId, amountMinor, currency, promisedOn]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        studentId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string }
+        promisedOn: { type: string, format: date }
+        note: { type: string, maxLength: 240 }
+    DefaulterPromiseDecisionInput:
+      type: object
+      required: [branchId, operationId, decision]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        decision: { type: string, enum: [kept, broken, cancelled] }
+        note: { type: string, maxLength: 240 }
+    DefaulterPromiseResult:
+      type: object
+      required: [promise, replayed]
+      additionalProperties: false
+      properties:
+        promise: { $ref: '#/components/schemas/DefaulterPromise' }
+        replayed: { type: boolean }

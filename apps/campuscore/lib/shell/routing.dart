@@ -26,6 +26,8 @@ import '../features/fees/print/fee_counter_printing.dart';
 import '../features/fees/quick/void_models.dart';
 import '../features/fees/quick/void_repository.dart';
 import '../features/fees/reversal/reversal_history.dart';
+import '../features/fees_accounts_and_cash/defaulter_repository.dart';
+import '../features/fees_accounts_and_cash/defaulter_screen.dart';
 import '../features/gate/gate_repository.dart';
 import '../features/gate/gate_scan_screen.dart';
 import '../features/import/import_repository.dart';
@@ -125,6 +127,7 @@ abstract final class CampusCorePaths {
   static String student360(String studentId) => '$students/$studentId';
   static const fees = '/fees';
   static const cash = '/cash';
+  static const defaulters = '/defaulters';
   static const attendance = '/attendance';
   static const gate = '/gate';
   static const teacher = '/teacher';
@@ -164,6 +167,7 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.studentImport: ShellPermission.studentsWrite,
   CampusCorePaths.fees: ShellPermission.feesRead,
   CampusCorePaths.cash: ShellPermission.feesRead,
+  CampusCorePaths.defaulters: ShellPermission.defaulterRead,
   CampusCorePaths.attendance: ShellPermission.attendanceRead,
   CampusCorePaths.gate: ShellPermission.gateScan,
   CampusCorePaths.teacher: ShellPermission.marksRead,
@@ -361,6 +365,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.account_balance_wallet,
   ),
   ShellDestination(
+    path: CampusCorePaths.defaulters,
+    label: (l10n) => l10n.navDefaulters,
+    icon: Icons.campaign_outlined,
+    selectedIcon: Icons.campaign,
+  ),
+  ShellDestination(
     path: CampusCorePaths.attendance,
     label: (l10n) => l10n.navAttendance,
     icon: Icons.fact_check_outlined,
@@ -457,6 +467,7 @@ GoRouter campusCoreRouter({
   LifecycleRepository? lifecycleRepository,
   MultiBranchRepository? multiBranchRepository,
   HostelRepository? hostelRepository,
+  DefaulterRepository? defaulterRepository,
   GoLiveRepository? goLiveRepository,
   SetupReadinessRepository? setupReadinessRepository,
   StudentImportRepository? importRepository,
@@ -556,6 +567,9 @@ GoRouter campusCoreRouter({
   final hostelRepo =
       hostelRepository ??
       HostelRepository(source: const UnavailableHostelDataSource());
+  final defaulterRepo =
+      defaulterRepository ??
+      DefaulterRepository(source: const UnavailableDefaulterDataSource());
   final goLiveRepo =
       goLiveRepository ??
       GoLiveRepository(source: const UnavailableGoLiveDataSource());
@@ -648,6 +662,12 @@ GoRouter campusCoreRouter({
                     // screen never compares permission strings itself.
                     permissions: CashPermissions.fromCodes(
                       permissions.map((permission) => permission.code),
+                    ),
+                  ),
+                  CampusCorePaths.defaulters => DefaulterScreen(
+                    repository: defaulterRepo,
+                    canManage: permissions.allows(
+                      ShellPermission.defaulterManage,
                     ),
                   ),
                   CampusCorePaths.students => StudentDirectoryScreen(

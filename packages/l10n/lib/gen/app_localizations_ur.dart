@@ -3820,4 +3820,245 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get crashPolicyRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get navDefaulters => 'فیس فالو اپ';
+
+  @override
+  String get defaulterTitle => 'فیس فالو اپ';
+
+  @override
+  String get defaulterSubtitle =>
+      'عمر رسیدگی، شائستہ یاد دہانی، کال ٹاسک اور ادائیگی کے وعدے';
+
+  @override
+  String get defaulterReadOnly =>
+      'صرف پڑھنے کی اجازت۔ فیس فالو اپ کی اجازت والا صارف یاد دہانی بھیج سکتا ہے اور وعدے درج کر سکتا ہے۔';
+
+  @override
+  String get defaulterOfflineBanner =>
+      'آخری لوڈ کردہ فہرست دکھائی جا رہی ہے۔ یہ ڈیوائس آف لائن ہے۔';
+
+  @override
+  String defaulterQueuedBanner(int count) {
+    return 'سنک ہونے والی تبدیلیاں: $count۔';
+  }
+
+  @override
+  String get defaulterFlush => 'انتظار میں تبدیلیاں سنک کریں';
+
+  @override
+  String get defaulterFlushDone => 'انتظار میں تبدیلیاں سنک ہو گئیں۔';
+
+  @override
+  String get defaulterRefresh => 'تازہ کریں';
+
+  @override
+  String get defaulterQueuedNotice =>
+      'اس ڈیوائس پر محفوظ ہو گیا۔ کنکشن واپس آنے پر سنک ہو گا۔';
+
+  @override
+  String defaulterSavedStage(String stage) {
+    return '$stage درج ہو گیا۔';
+  }
+
+  @override
+  String get defaulterSavedPromise => 'ادائیگی کا وعدہ محفوظ ہو گیا۔';
+
+  @override
+  String defaulterSavedDecision(String decision) {
+    return 'وعدہ $decision کے طور پر درج ہو گیا۔';
+  }
+
+  @override
+  String get defaulterErrorTitle => 'فیس فالو اپ لوڈ نہیں ہو سکا';
+
+  @override
+  String get defaulterErrorOffline => 'یہ ڈیوائس سرور تک نہیں پہنچ سکتی۔';
+
+  @override
+  String get defaulterErrorPermission =>
+      'آپ کو فیس فالو اپ کھولنے کی اجازت نہیں ہے۔';
+
+  @override
+  String get defaulterErrorNotFound => 'یہ ریکارڈ اس برانچ میں نہیں ملا۔';
+
+  @override
+  String get defaulterErrorConflict =>
+      'یہ تبدیلی موجودہ ریکارڈ سے متصادم ہے۔ تازہ کریں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get defaulterErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get defaulterEmptyTitle => 'فیس کا کوئی بقایا نہیں';
+
+  @override
+  String get defaulterEmptyBody =>
+      'اس برانچ میں کوئی واجب الادا بقایا نہیں ہے۔';
+
+  @override
+  String get defaulterFamilyFallback => 'خاندان';
+
+  @override
+  String get defaulterTotalLabel => 'کل بقایا';
+
+  @override
+  String defaulterOldestDue(String date) {
+    return 'سب سے پرانا کھلا چارج: $date';
+  }
+
+  @override
+  String defaulterDaysOverdue(int days) {
+    return '$days دن تاخیر';
+  }
+
+  @override
+  String get defaulterBucketCurrent => 'آج یا بعد میں واجب';
+
+  @override
+  String get defaulterBucket1to7 => '1-7 دن';
+
+  @override
+  String get defaulterBucket8to30 => '8-30 دن';
+
+  @override
+  String get defaulterBucket31to60 => '31-60 دن';
+
+  @override
+  String get defaulterBucket61plus => '61+ دن';
+
+  @override
+  String get defaulterStageReminder => 'یاد دہانی';
+
+  @override
+  String get defaulterStageCall => 'کال';
+
+  @override
+  String get defaulterStageMeeting => 'ملاقات';
+
+  @override
+  String get defaulterStageNone => 'کوئی کارروائی واجب نہیں';
+
+  @override
+  String defaulterCurrentStage(String stage) {
+    return 'آخری مرحلہ: $stage';
+  }
+
+  @override
+  String defaulterNextStage(String stage) {
+    return 'اگلا قدم: $stage';
+  }
+
+  @override
+  String get defaulterActionReminder => 'یاد دہانی بھیجیں';
+
+  @override
+  String get defaulterActionCall => 'کال ٹاسک بنائیں';
+
+  @override
+  String get defaulterActionMeeting => 'ملاقات طے کریں';
+
+  @override
+  String defaulterRecordStageTitle(String stage) {
+    return '$stage درج کریں';
+  }
+
+  @override
+  String get defaulterStageMessageLabel => 'پیغام (باوقار الفاظ)';
+
+  @override
+  String get defaulterStageToneHint =>
+      'شرمندہ کرنے یا دھمکی کے الفاظ استعمال نہ کریں۔ سرور انہیں مسترد کرتا ہے۔';
+
+  @override
+  String get defaulterStageMessageRequired => 'پیغام درج کریں۔';
+
+  @override
+  String get defaulterDefaultMessageReminder =>
+      'السلام علیکم۔ یہ اسکول فیس کے بقایا کی شائستہ یاد دہانی ہے۔ اگر ادائیگی ہو چکی ہے تو اس پیغام کو نظر انداز کریں۔ شکریہ۔';
+
+  @override
+  String get defaulterDefaultMessageCall =>
+      'السلام علیکم۔ اسکول فیس کے بقایا کے لیے آسانی سے ادائیگی کے منصوبے پر بات کرنے کے لیے ہم مختصر فون کال کرنا چاہیں گے۔ براہ کرم مناسب وقت بتائیں۔ شکریہ۔';
+
+  @override
+  String get defaulterDefaultMessageMeeting =>
+      'السلام علیکم۔ اسکول فیس کے بقایا کا جائزہ لینے اور آپ کے خاندان کے لیے ادائیگی کا منصوبہ طے کرنے کے لیے ہم آپ کی سہولت کے مطابق مختصر ملاقات چاہیں گے۔ شکریہ۔';
+
+  @override
+  String get defaulterPromiseOpen => 'وعدہ کھلا';
+
+  @override
+  String get defaulterPromiseKept => 'وعدہ پورا ہوا';
+
+  @override
+  String get defaulterPromiseBroken => 'وعدہ ٹوٹا';
+
+  @override
+  String get defaulterPromiseCancelled => 'وعدہ منسوخ';
+
+  @override
+  String defaulterPromiseLabel(String amount, String date) {
+    return 'وعدہ $amount بمطابق $date';
+  }
+
+  @override
+  String get defaulterCreatePromise => 'ادائیگی کا وعدہ';
+
+  @override
+  String get defaulterPromiseAmountLabel => 'وعدے کی رقم';
+
+  @override
+  String get defaulterPromiseDateLabel => 'وعدے کی تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get defaulterPromiseNoteLabel => 'نوٹ (اختیاری)';
+
+  @override
+  String get defaulterPromiseInvalidAmount =>
+      'دو اعشاریوں تک مثبت رقم درج کریں۔';
+
+  @override
+  String get defaulterPromiseInvalidDate =>
+      'تاریخ YYYY-MM-DD کی صورت میں درج کریں۔';
+
+  @override
+  String get defaulterPromiseNoteRequired => 'مختصر وجہ درج کریں۔';
+
+  @override
+  String get defaulterMarkKept => 'پورا ہوا درج کریں';
+
+  @override
+  String get defaulterMarkBroken => 'ٹوٹا درج کریں';
+
+  @override
+  String get defaulterCancelPromise => 'وعدہ منسوخ کریں';
+
+  @override
+  String get defaulterDecisionNoteLabel => 'وجہ یا نوٹ';
+
+  @override
+  String defaulterDecisionTitle(String decision) {
+    return 'وعدہ $decision درج کریں';
+  }
+
+  @override
+  String get defaulterCallTasksTitle => 'کال اور ملاقات کے ٹاسک';
+
+  @override
+  String defaulterCallTaskItem(String stage, String student) {
+    return '$student کے لیے $stage ٹاسک';
+  }
+
+  @override
+  String defaulterSummary(int families, int tasks) {
+    return 'خاندان: $families · کھلے ٹاسک: $tasks';
+  }
+
+  @override
+  String get defaulterOpenPromiseLabel => 'کھلا وعدہ';
+
+  @override
+  String get defaulterNoNextStage => 'اگلا کوئی قدم واجب نہیں';
 }

@@ -3851,4 +3851,245 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crashPolicyRetry => 'Retry';
+
+  @override
+  String get navDefaulters => 'Fee follow-up';
+
+  @override
+  String get defaulterTitle => 'Fee follow-up';
+
+  @override
+  String get defaulterSubtitle =>
+      'Ageing, polite reminders, call tasks and promises to pay';
+
+  @override
+  String get defaulterReadOnly =>
+      'Read-only access. A user with fee follow-up permission can send reminders and record promises.';
+
+  @override
+  String get defaulterOfflineBanner =>
+      'Showing the last loaded list. This device is offline.';
+
+  @override
+  String defaulterQueuedBanner(int count) {
+    return 'Changes waiting to sync: $count.';
+  }
+
+  @override
+  String get defaulterFlush => 'Sync waiting changes';
+
+  @override
+  String get defaulterFlushDone => 'Waiting changes synced.';
+
+  @override
+  String get defaulterRefresh => 'Refresh';
+
+  @override
+  String get defaulterQueuedNotice =>
+      'Saved on this device. It will sync when the connection returns.';
+
+  @override
+  String defaulterSavedStage(String stage) {
+    return '$stage recorded.';
+  }
+
+  @override
+  String get defaulterSavedPromise => 'Promise to pay saved.';
+
+  @override
+  String defaulterSavedDecision(String decision) {
+    return 'Promise marked $decision.';
+  }
+
+  @override
+  String get defaulterErrorTitle => 'Unable to load fee follow-up';
+
+  @override
+  String get defaulterErrorOffline => 'This device cannot reach the server.';
+
+  @override
+  String get defaulterErrorPermission =>
+      'You do not have permission to open fee follow-up.';
+
+  @override
+  String get defaulterErrorNotFound =>
+      'The record was not found in this branch.';
+
+  @override
+  String get defaulterErrorConflict =>
+      'This change conflicts with the current record. Refresh and try again.';
+
+  @override
+  String get defaulterErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get defaulterEmptyTitle => 'No outstanding fee balances';
+
+  @override
+  String get defaulterEmptyBody =>
+      'There are no overdue balances in this branch.';
+
+  @override
+  String get defaulterFamilyFallback => 'Family';
+
+  @override
+  String get defaulterTotalLabel => 'Total outstanding';
+
+  @override
+  String defaulterOldestDue(String date) {
+    return 'Oldest open charge: $date';
+  }
+
+  @override
+  String defaulterDaysOverdue(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get defaulterBucketCurrent => 'Due today or later';
+
+  @override
+  String get defaulterBucket1to7 => '1-7 days';
+
+  @override
+  String get defaulterBucket8to30 => '8-30 days';
+
+  @override
+  String get defaulterBucket31to60 => '31-60 days';
+
+  @override
+  String get defaulterBucket61plus => '61+ days';
+
+  @override
+  String get defaulterStageReminder => 'Reminder';
+
+  @override
+  String get defaulterStageCall => 'Call';
+
+  @override
+  String get defaulterStageMeeting => 'Meeting';
+
+  @override
+  String get defaulterStageNone => 'No action due';
+
+  @override
+  String defaulterCurrentStage(String stage) {
+    return 'Last stage: $stage';
+  }
+
+  @override
+  String defaulterNextStage(String stage) {
+    return 'Next step: $stage';
+  }
+
+  @override
+  String get defaulterActionReminder => 'Send reminder';
+
+  @override
+  String get defaulterActionCall => 'Create call task';
+
+  @override
+  String get defaulterActionMeeting => 'Schedule meeting';
+
+  @override
+  String defaulterRecordStageTitle(String stage) {
+    return 'Record $stage';
+  }
+
+  @override
+  String get defaulterStageMessageLabel => 'Message (dignity-safe wording)';
+
+  @override
+  String get defaulterStageToneHint =>
+      'Do not use shaming or threatening words. The server refuses them.';
+
+  @override
+  String get defaulterStageMessageRequired => 'Enter a message.';
+
+  @override
+  String get defaulterDefaultMessageReminder =>
+      'Assalam-o-Alaikum. This is a polite reminder that a school fee balance is outstanding. If it is already paid, please ignore this message. Thank you.';
+
+  @override
+  String get defaulterDefaultMessageCall =>
+      'Assalam-o-Alaikum. We would like a short phone call to agree on a comfortable payment plan for the school fee balance. Please tell us a suitable time. Thank you.';
+
+  @override
+  String get defaulterDefaultMessageMeeting =>
+      'Assalam-o-Alaikum. We would appreciate a brief meeting at your convenience to review the school fee balance and agree on a payment plan for your family. Thank you.';
+
+  @override
+  String get defaulterPromiseOpen => 'Promise open';
+
+  @override
+  String get defaulterPromiseKept => 'Promise kept';
+
+  @override
+  String get defaulterPromiseBroken => 'Promise broken';
+
+  @override
+  String get defaulterPromiseCancelled => 'Promise cancelled';
+
+  @override
+  String defaulterPromiseLabel(String amount, String date) {
+    return 'Promise $amount due $date';
+  }
+
+  @override
+  String get defaulterCreatePromise => 'Promise to pay';
+
+  @override
+  String get defaulterPromiseAmountLabel => 'Promise amount';
+
+  @override
+  String get defaulterPromiseDateLabel => 'Promised date (YYYY-MM-DD)';
+
+  @override
+  String get defaulterPromiseNoteLabel => 'Note (optional)';
+
+  @override
+  String get defaulterPromiseInvalidAmount =>
+      'Enter a positive amount with up to two decimals.';
+
+  @override
+  String get defaulterPromiseInvalidDate => 'Enter the date as YYYY-MM-DD.';
+
+  @override
+  String get defaulterPromiseNoteRequired => 'Enter a short reason.';
+
+  @override
+  String get defaulterMarkKept => 'Mark kept';
+
+  @override
+  String get defaulterMarkBroken => 'Mark broken';
+
+  @override
+  String get defaulterCancelPromise => 'Cancel promise';
+
+  @override
+  String get defaulterDecisionNoteLabel => 'Reason or note';
+
+  @override
+  String defaulterDecisionTitle(String decision) {
+    return 'Mark promise $decision';
+  }
+
+  @override
+  String get defaulterCallTasksTitle => 'Call and meeting tasks';
+
+  @override
+  String defaulterCallTaskItem(String stage, String student) {
+    return '$stage task for $student';
+  }
+
+  @override
+  String defaulterSummary(int families, int tasks) {
+    return 'Families: $families · Open tasks: $tasks';
+  }
+
+  @override
+  String get defaulterOpenPromiseLabel => 'Open promise';
+
+  @override
+  String get defaulterNoNextStage => 'No next step due';
 }

@@ -94,7 +94,12 @@ enum ShellPermission {
   // Owner private finance (FAM-24). The private vault itself has no permission
   // and is readable only by its owner; the route is shown to the tenant admin.
   ownerDrawRead('owner_draw.read'),
-  ownerDrawPost('owner_draw.post');
+  ownerDrawPost('owner_draw.post'),
+
+  // C-09 fee follow-up (defaulters). Read shows the ageing and history;
+  // manage adds reminder ladder, call/meeting tasks and promises to pay.
+  defaulterRead('fees.defaulter.read'),
+  defaulterManage('fees.defaulter.manage');
 
   const ShellPermission(this.code);
 
@@ -273,6 +278,14 @@ enum ShellPermission {
     ShellPermission.aiManage: {TenantRole.tenantAdmin, TenantRole.principal},
     ShellPermission.ownerDrawRead: {TenantRole.tenantAdmin},
     ShellPermission.ownerDrawPost: {TenantRole.tenantAdmin, TenantRole.accountant},
+    ShellPermission.defaulterRead: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
+      TenantRole.feeCashier, TenantRole.auditor, TenantRole.branchManager,
+    },
+    ShellPermission.defaulterManage: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
+      TenantRole.feeCashier,
+    },
     ShellPermission.lifecycleRead: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
       TenantRole.vicePrincipal, TenantRole.registrar, TenantRole.accountant,
