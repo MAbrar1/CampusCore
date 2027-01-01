@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:campuscore_domain/campuscore_domain.dart';
+import 'package:flutter/foundation.dart';
 
 /// The signed-in user's identity as carried by the session bearer token.
 ///
@@ -54,5 +55,47 @@ class SessionIdentity {
     } catch (_) {
       return const SessionIdentity();
     }
+  }
+}
+
+/// The live in-memory session for the open workspace.
+///
+/// The bearer token and parsed identity stay in memory while the workspace is
+/// open. Request closures read [accessToken] at call time, so [revoke] stops
+/// their next request immediately instead of waiting for an app restart.
+class WorkspaceSession extends ChangeNotifier {
+  WorkspaceSession({String accessToken = ''}) {
+    _setToken(accessToken);
+  }
+
+  String _accessToken = '';
+  SessionIdentity _identity = const SessionIdentity();
+  bool _revoked = false;
+
+  String get accessToken => _accessToken;
+  bool get hasAccessToken => _accessToken.isNotEmpty;
+  SessionIdentity get identity => _identity;
+  bool get revoked => _revoked;
+  Set<TenantRole> get roles => _identity.tenantRoles;
+  String get subject => _identity.subject;
+
+  void _setToken(String token) {
+    _accessToken = token.trim();
+    _identity = SessionIdentity.fromToken(_accessToken);
+  }
+
+  /// Replaces the live token, for example after sign-in or enrollment.
+  void updateAccessToken(String token) {
+    _setToken(token);
+    _revoked = false;
+    notifyListeners();
+  }
+
+  /// Erases the live token, identity and roles after a remote device revoke.
+  void revoke() {
+    _accessToken = '';
+    _identity = const SessionIdentity();
+    _revoked = true;
+    notifyListeners();
   }
 }

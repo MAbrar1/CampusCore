@@ -13,6 +13,7 @@ import '../platform/os_support.dart';
 import '../platform/permission_rationale.dart';
 import '../platform/settings_profile_panel.dart';
 import '../platform/settings_profile_shortcuts.dart';
+import '../platform/unsupported_feature_notice.dart';
 import 'sync_status.dart';
 
 /// Shortcut actions with a real destination in the shell. Actions that have no
@@ -266,13 +267,58 @@ class _Frame extends StatelessWidget {
               key: const Key('cc-notification-preferences'),
               tooltip: 'Notification preferences',
               icon: const Icon(Icons.notifications_outlined),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => NotificationPreferenceCentreDialog(
-                  controller: notificationPreferences!,
-                  permissionController: permissionRationale,
-                ),
-              ),
+              onPressed: () {
+                final limited = const OsSupportPolicy().check(
+                  deviceOs ?? detectDeviceOs(),
+                  PlatformFeature.notificationPreferences,
+                );
+                if (limited != null) {
+                  final urdu =
+                      Localizations.localeOf(context).languageCode == 'ur';
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      key: const Key('cc-notification-notice-dialog'),
+                      title: Text(
+                        urdu
+                            ? 'اطلاعات کی ترجیحات'
+                            : 'Notification preferences',
+                      ),
+                      content: SingleChildScrollView(
+                        child: UnsupportedFeatureNotice(
+                          title: urdu
+                              ? 'اس ڈیوائس پر اطلاعات کی ترجیحات دستیاب نہیں'
+                              : 'Notification preferences are not available on this device',
+                          message: urdu
+                              ? 'یہ آپریٹنگ سسٹم اس فیچر کو سپورٹ نہیں کرتا۔ الرٹس ایپ کے اندر دکھائی دیتے رہیں گے۔'
+                              : 'This operating system does not support this feature. Alerts still show inside CampusCore.',
+                          alternativeLabel: urdu
+                              ? 'ایپ کے اندر الرٹس دیکھتے رہیں'
+                              : 'Keep reading alerts inside the app',
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          key: const Key('cc-notification-notice-close'),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(urdu ? 'بند کریں' : 'Close'),
+                        ),
+                      ],
+                    ),
+                  );
+                  return;
+                }
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => NotificationPreferenceCentreDialog(
+                    controller: notificationPreferences!,
+                    permissionController: permissionRationale,
+                  ),
+                );
+              },
             ),
           const _SyncChip(),
           _AboutButton(

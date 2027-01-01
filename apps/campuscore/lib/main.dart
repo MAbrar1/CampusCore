@@ -17,6 +17,7 @@ import 'platform/crash_report_panel.dart';
 import 'platform/settings_profile_panel.dart';
 import 'platform/settings_profile_store.dart';
 import 'shell/routing.dart';
+import 'shell/session_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,9 +50,16 @@ Future<void> _start() async {
     }
   }
 
+  // The live workspace session holds the in-memory token and parsed identity.
+  // The app lock clears it with the secure store on a remote revoke.
+  final workspaceSession = WorkspaceSession(accessToken: accessToken ?? '');
+
   // AP-07: OS secure storage lock. It is created before the workspace opens so
   // a server device revoke can wipe tokens and PIN material immediately.
-  final appLock = AppLockController(storage: tokenStorage);
+  final appLock = AppLockController(
+    storage: tokenStorage,
+    workspaceSession: workspaceSession,
+  );
   try {
     await appLock.initialize();
   } catch (_) {
@@ -65,6 +73,7 @@ Future<void> _start() async {
   try {
     services = await openWorkspaceServices(
       accessToken: accessToken,
+      session: workspaceSession,
       onRemoteRevoke: appLock.wipeForRemoteRevoke,
     );
   } catch (_) {

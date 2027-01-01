@@ -280,6 +280,7 @@ class DeviceEnrolmentService {
     DeviceRevocationTransport? revocationTransport,
     Future<void> Function()? onRemoteRevoke,
     String? bearerToken,
+    String Function()? tokenProvider,
     String? apiBase,
     this.count = 1000,
   })  : _store = store,
@@ -290,6 +291,7 @@ class DeviceEnrolmentService {
             revocationTransport ?? HttpDeviceRevocationTransport(),
         _onRemoteRevoke = onRemoteRevoke,
         _bearerToken = bearerToken,
+        _tokenProvider = tokenProvider,
         _apiBase = apiBase;
 
   final DeviceEnrolmentStore _store;
@@ -299,9 +301,20 @@ class DeviceEnrolmentService {
   final DeviceRevocationTransport _revocationTransport;
   final Future<void> Function()? _onRemoteRevoke;
   final String? _bearerToken;
+  final String Function()? _tokenProvider;
   final String? _apiBase;
   final int count;
   bool _revokeNotified = false;
+
+  /// Reads the live bearer token. A remote revoke empties the provider at once.
+  String? get _activeBearerToken {
+    final provider = _tokenProvider;
+    if (provider != null) {
+      final live = provider().trim();
+      return live.isEmpty ? null : live;
+    }
+    return _bearerToken;
+  }
 
   DeviceIdentity? get identity => _store.read();
 
@@ -334,7 +347,7 @@ class DeviceEnrolmentService {
         baseUri: Uri.parse(base),
         tenantId: stored.tenantId,
         deviceId: stored.deviceId,
-        bearerToken: _bearerToken,
+        bearerToken: _activeBearerToken,
       );
       return false;
     } on ReceiptBlockException catch (error) {
@@ -354,7 +367,9 @@ class DeviceEnrolmentService {
     try {
       await callback();
     } catch (_) {
-      // A failed wipe must not crash a background revoke check.
+      // A failed wipe must not crash a background revoke check. Allow a later
+      // check to retry the wipe instead of leaving the session active.
+      _revokeNotified = false;
     }
   }
 
@@ -401,7 +416,7 @@ class DeviceEnrolmentService {
         tenantId: stored.tenantId,
         deviceId: stored.deviceId,
         branchId: stored.branchId,
-        bearerToken: _bearerToken,
+        bearerToken: _activeBearerToken,
         count: count,
       );
       return DeviceEnrolmentResult(identity: stored, block: block);

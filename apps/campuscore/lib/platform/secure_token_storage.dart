@@ -102,10 +102,23 @@ class SecureTokenStorage {
   Future<void> deleteLockSettings() => _store.delete(lockSettingsKey);
 
   /// Removes session tokens, the PIN verifier and app-lock settings.
+  ///
+  /// Every key is attempted even when one delete fails, then the first error
+  /// is rethrown so the caller knows the OS store was not fully wiped.
   Future<void> wipe() async {
-    await deleteAccessToken();
-    await deleteRefreshToken();
-    await deletePinDigest();
-    await deleteLockSettings();
+    final errors = <Object>[];
+    Future<void> attempt(Future<void> Function() action) async {
+      try {
+        await action();
+      } catch (error) {
+        errors.add(error);
+      }
+    }
+
+    await attempt(deleteAccessToken);
+    await attempt(deleteRefreshToken);
+    await attempt(deletePinDigest);
+    await attempt(deleteLockSettings);
+    if (errors.isNotEmpty) throw errors.first;
   }
 }

@@ -1,11 +1,40 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:campuscore_app/platform/app_lock.dart';
 import 'package:campuscore_app/platform/app_lock_screen.dart';
 import 'package:campuscore_app/platform/app_lock_settings_panel.dart';
 import 'package:campuscore_app/platform/secure_token_storage.dart';
+import 'package:campuscore_app/shell/session_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+String _sessionToken({required String subject, required List<String> roles}) {
+  String part(Map<String, Object?> value) =>
+      base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+  return '${part({'alg': 'none'})}.${part({'sub': subject, 'roles': roles})}.sig';
+}
+
+class _DeleteFailingStore implements SecureKeyValueStore {
+  _DeleteFailingStore({required this.failKey});
+
+  final Map<String, String> values = <String, String>{};
+  final String failKey;
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    if (key == failKey) throw StateError('secure store delete failed');
+    values.remove(key);
+  }
+}
 
 class _FakeTimerFactory {
   final List<void Function()> callbacks = <void Function()>[];
@@ -61,6 +90,24 @@ void main() {
       expect(await storage.readRefreshToken(), isNull);
       expect(await storage.readPinDigest(), isNull);
       expect(secure.values, isEmpty);
+    });
+
+    test('wipe still removes the other keys when one delete fails', () async {
+      final store = _DeleteFailingStore(
+        failKey: SecureTokenStorage.accessTokenKey,
+      );
+      final storage = SecureTokenStorage(store: store);
+      await storage.writeAccessToken('access');
+      await storage.writeRefreshToken('refresh');
+      await storage.writePinDigest('digest');
+      await storage.writeLockSettings('settings');
+
+      await expectLater(storage.wipe(), throwsStateError);
+
+      expect(store.values.containsKey(SecureTokenStorage.accessTokenKey), isTrue);
+      expect(store.values.containsKey(SecureTokenStorage.refreshTokenKey), isFalse);
+      expect(store.values.containsKey(SecureTokenStorage.pinDigestKey), isFalse);
+      expect(store.values.containsKey(SecureTokenStorage.lockSettingsKey), isFalse);
     });
 
     test('PIN digest is salted and verifies only the same PIN', () async {
@@ -235,7 +282,72 @@ void main() {
       expect(await controller.readAccessToken(), isNull);
       expect(controller.enabled, isFalse);
       expect(controller.locked, isFalse);
+      expect(controller.revoked, isTrue);
       expect(secure.values, isEmpty);
+    });
+
+    test('remote revoke clears the live token and workspace session at once', () async {
+      final token = _sessionToken(
+        subject: 'user-1',
+        roles: const <String>['tenant_admin'],
+      );
+      final session = WorkspaceSession(accessToken: token);
+      final lock = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        clock: () => now,
+        timerFactory: timers.call,
+        workspaceSession: session,
+      );
+      addTearDown(lock.dispose);
+      await lock.initialize();
+      await lock.saveTokens(accessToken: token, refreshToken: 'refresh-live');
+      expect(lock.hasAccessToken, isTrue);
+      expect(session.hasAccessToken, isTrue);
+      expect(session.subject, 'user-1');
+      expect(session.roles, hasLength(1));
+
+      await lock.wipeForRemoteRevoke();
+
+      expect(lock.hasAccessToken, isFalse);
+      expect(await lock.readAccessToken(), isNull);
+      expect(session.accessToken, isEmpty);
+      expect(session.hasAccessToken, isFalse);
+      expect(session.subject, isEmpty);
+      expect(session.roles, isEmpty);
+      expect(session.revoked, isTrue);
+      expect(lock.revoked, isTrue);
+    });
+
+    test('remote revoke clears live memory even when secure store wipe fails', () async {
+      final store = _DeleteFailingStore(
+        failKey: SecureTokenStorage.accessTokenKey,
+      );
+      final token = _sessionToken(
+        subject: 'user-1',
+        roles: const <String>['tenant_admin'],
+      );
+      final session = WorkspaceSession(accessToken: token);
+      final lock = AppLockController(
+        storage: SecureTokenStorage(store: store),
+        biometrics: biometrics,
+        pinDigest: PinDigestService(iterations: 1000),
+        clock: () => now,
+        timerFactory: timers.call,
+        workspaceSession: session,
+      );
+      addTearDown(lock.dispose);
+      await lock.initialize();
+      await lock.saveTokens(accessToken: token);
+
+      await expectLater(lock.wipeForRemoteRevoke(), throwsStateError);
+
+      expect(lock.hasAccessToken, isFalse);
+      expect(await lock.readAccessToken(), isNull);
+      expect(session.hasAccessToken, isFalse);
+      expect(session.revoked, isTrue);
+      expect(session.roles, isEmpty);
     });
 
     test('tokens are kept in secure storage across restart', () async {
@@ -295,6 +407,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
       expect(find.text('Secret dashboard'), findsNothing);
+    });
+
+    testWidgets('shows the revoked screen instead of the workspace after remote wipe', (tester) async {
+      final secure = MemorySecureKeyValueStore();
+      final controller = AppLockController(
+        storage: SecureTokenStorage(store: secure),
+        biometrics: MemoryBiometricAuthenticator(),
+        pinDigest: PinDigestService(iterations: 1000),
+      );
+      await controller.initialize();
+      addTearDown(controller.dispose);
+      await controller.saveTokens(accessToken: 'live-token');
+      await controller.wipeForRemoteRevoke();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppLockGate(
+            controller: controller,
+            child: const Scaffold(body: Text('Secret workspace')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-revoked')), findsOneWidget);
+      expect(find.text('Secret workspace'), findsNothing);
     });
 
     testWidgets('biometric button unlocks and wrong PIN shows the back-off', (tester) async {

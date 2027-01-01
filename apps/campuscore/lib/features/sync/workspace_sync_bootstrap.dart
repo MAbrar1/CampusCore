@@ -97,6 +97,7 @@ import 'sync_centre_models.dart';
 /// device is enrolled. Enrolment is the one write that makes the rest possible.
 class WorkspaceServices {
   WorkspaceServices({
+    required this.session,
     required this.enrolment,
     required this.identity,
     required this.settingsProfileStore,
@@ -151,6 +152,9 @@ class WorkspaceServices {
     required FeeCounterPrinting? Function() buildPrinting,
   }) : _buildPrinting = buildPrinting,
        _printing = buildPrinting();
+
+  /// Live token and identity for this workspace. Cleared on a remote revoke.
+  final WorkspaceSession session;
 
   /// Enrols this workspace and asks the server for signed receipt numbers.
   final DeviceEnrolmentService enrolment;
@@ -352,7 +356,7 @@ CrashReportService _buildCrashReportService({
   required CrashLog log,
   required String endpoint,
   required bool schoolPolicyAllows,
-  String? token,
+  String Function()? token,
   Future<void>? schoolPolicyReady,
 }) => CrashReportService(
   consentStore: consentStore,
@@ -360,10 +364,7 @@ CrashReportService _buildCrashReportService({
   buildId: '$campusCoreVersion+$campusCoreBuild',
   schoolPolicyAllows: schoolPolicyAllows,
   schoolPolicyReady: schoolPolicyReady,
-  transport: buildCrashReportTransport(
-    endpoint: endpoint,
-    token: token == null ? null : () => token,
-  ),
+  transport: buildCrashReportTransport(endpoint: endpoint, token: token),
 );
 
 /// Fetches the school crash-report policy in the background and always calls
@@ -374,22 +375,18 @@ CrashReportService _buildCrashReportService({
 void _applyCrashPolicy(
   CrashReportService service, {
   required String endpoint,
-  required String token,
+  required String Function() token,
   required bool localAllows,
   required void Function() onDone,
 }) {
   final uri = parseCrashEndpoint(endpoint);
-  final trimmedToken = token.trim();
-  if (!localAllows || uri == null || trimmedToken.isEmpty) {
+  if (!localAllows || uri == null || token().trim().isEmpty) {
     onDone();
     return;
   }
   unawaited(() async {
     try {
-      final allowed = await fetchCrashReportPolicy(
-        endpoint: uri,
-        token: () => trimmedToken,
-      );
+      final allowed = await fetchCrashReportPolicy(endpoint: uri, token: token);
       if (allowed != null) {
         service.schoolPolicyAllows = localAllows && allowed;
       }
@@ -413,7 +410,7 @@ Future<void> _refreshWorkspaceBrand(
 
 AboutInfoRepository _buildAboutRepository({
   required String baseUrl,
-  required String token,
+  required String Function() token,
   required String tenantId,
   required List<Map<String, Object?>> Function(
     String sql, [
@@ -425,14 +422,11 @@ AboutInfoRepository _buildAboutRepository({
   if (base == null ||
       base.scheme.isEmpty ||
       base.host.isEmpty ||
-      token.trim().isEmpty) {
+      token().trim().isEmpty) {
     return AboutInfoRepository.offline(healthSource: health);
   }
   return AboutInfoRepository(
-    trialSource: HttpTrialStatusSource(
-      baseUrl: base,
-      token: () => token,
-    ),
+    trialSource: HttpTrialStatusSource(baseUrl: base, token: token),
     updateSource: HttpUpdateStatusSource(
       baseUrl: base,
       tenantId: tenantId,
@@ -481,7 +475,7 @@ ParentRepository _buildParentRepository(
 Future<void> _pullStudents({
   required WorkspaceDatabase database,
   required Uri apiBase,
-  required String token,
+  required String Function() token,
   required String tenantId,
   required String branchId,
   required String deviceId,
@@ -503,7 +497,7 @@ Future<void> _pullStudents({
           if (cursor != null) 'since': cursor.since,
           if (cursor != null) 'afterId': cursor.id,
         },
-        bearerToken: token,
+        bearerToken: token(),
       );
       final parsed = StudentProjectionPage.fromJson(json);
       await applier.applyPage(
@@ -539,6 +533,7 @@ Future<void> _pullStudents({
 /// The caller shows the honest error state; it never opens without a key.
 Future<WorkspaceServices> openWorkspaceServices({
   String? accessToken,
+  WorkspaceSession? session,
   Future<void> Function()? onRemoteRevoke,
 }) async {
   const root = String.fromEnvironment('CAMPUSCORE_WORKSPACE_ROOT');
@@ -546,17 +541,20 @@ Future<WorkspaceServices> openWorkspaceServices({
   const branchSetting = String.fromEnvironment('CAMPUSCORE_BRANCH_ID');
   const apiBaseSetting = String.fromEnvironment('CAMPUSCORE_API_BASE');
   const configuredToken = String.fromEnvironment('CAMPUSCORE_DEVICE_TOKEN');
-  final deviceToken = (accessToken ?? '').trim().isEmpty
-      ? configuredToken
-      : accessToken!.trim();
-  final session = SessionIdentity.fromToken(deviceToken);
+  final liveSession = session ??
+      WorkspaceSession(
+        accessToken: (accessToken ?? '').trim().isEmpty
+            ? configuredToken
+            : accessToken!.trim(),
+      );
+  final identity = liveSession.identity;
   final actorId = actorSetting.trim().isEmpty
-      ? session.subject
+      ? identity.subject
       : actorSetting.trim();
   if (root.trim().isEmpty || actorId.isEmpty) {
     throw const WorkspaceNotOpenException();
   }
-  final roles = session.tenantRoles;
+  final roles = identity.tenantRoles;
 
   final paths = WorkspacePaths(Directory(root));
   await paths.ensureLayout();
@@ -598,7 +596,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     store: enrolmentStore,
     execute: database.execute,
     select: database.select,
-    bearerToken: deviceToken,
+    tokenProvider: () => liveSession.accessToken,
     apiBase: apiBaseSetting,
     onRemoteRevoke: onRemoteRevoke,
   );
@@ -614,6 +612,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       deviceScope: 'unenrolled',
     );
     return WorkspaceServices(
+      session: liveSession,
       enrolment: enrolment,
       identity: tenantIdentity,
       settingsProfileStore: settingsProfileStore,
@@ -649,12 +648,12 @@ Future<WorkspaceServices> openWorkspaceServices({
     endpoint: crashEndpoint,
     schoolPolicyAllows: crashPolicyAllows,
     schoolPolicyReady: policyGate.future,
-    token: deviceToken.trim().isEmpty ? null : deviceToken,
+    token: liveSession.hasAccessToken ? () => liveSession.accessToken : null,
   );
   _applyCrashPolicy(
     crashReportService,
     endpoint: crashPolicyEndpoint,
-    token: deviceToken,
+    token: () => liveSession.accessToken,
     localAllows: crashPolicyAllows,
     onDone: () {
       if (!policyGate.isCompleted) policyGate.complete();
@@ -709,7 +708,7 @@ Future<WorkspaceServices> openWorkspaceServices({
   // Pull student identity rows for the fee counter. This runs after the window
   // is open, so an offline start never waits on the network; the counter keeps
   // the rows it already has, and a later search sees newly pulled names.
-  if (!lowDataMode && deviceToken.trim().isNotEmpty) {
+  if (!lowDataMode && liveSession.hasAccessToken) {
     final apiBase = Uri.parse(
       apiBaseSetting.trim().isEmpty ? device.apiBase : apiBaseSetting.trim(),
     );
@@ -717,7 +716,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       _pullStudents(
         database: database,
         apiBase: apiBase,
-        token: deviceToken,
+        token: () => liveSession.accessToken,
         tenantId: device.tenantId,
         branchId: context.branchId,
         deviceId: device.deviceId,
@@ -769,16 +768,16 @@ Future<WorkspaceServices> openWorkspaceServices({
   GateRepository? gateRepository;
   TeacherRepository? teacherRepository;
   FeeVoidRepository? feeVoidRepository;
-  if (deviceToken.trim().isNotEmpty && cashBase.trim().isNotEmpty) {
+  if (liveSession.hasAccessToken && cashBase.trim().isNotEmpty) {
     feeVoidRepository = HttpFeeVoidRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     final repository = HttpCashRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     cashRepository = repository;
     cashCloseQueue = CashCloseQueue(
@@ -798,12 +797,12 @@ Future<WorkspaceServices> openWorkspaceServices({
     studentRepository = HttpStudentRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     final admissionsRepo = HttpAdmissionsRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     admissionsRepository = admissionsRepo;
     admissionsQueue = AdmissionsQueue(
@@ -822,7 +821,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpAcademicsDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceAcademicsOutboxStore(
         execute: database.execute,
@@ -833,7 +832,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpTimetableDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceTimetableOutboxStore(
         execute: database.execute,
@@ -844,7 +843,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpExamDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceExamOutboxStore(
         execute: database.execute,
@@ -855,7 +854,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpQuranDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceQuranOutboxStore(
         execute: database.execute,
@@ -866,7 +865,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpStaffDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceStaffOutboxStore(
         execute: database.execute,
@@ -877,7 +876,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpWorkloadDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceWorkloadOutboxStore(
         execute: database.execute,
@@ -888,7 +887,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpPayrollDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspacePayrollOutboxStore(
         execute: database.execute,
@@ -899,7 +898,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpTransportDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceTransportOutboxStore(
         execute: database.execute,
@@ -910,7 +909,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpStoresDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceStoresOutboxStore(
         execute: database.execute,
@@ -921,7 +920,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpLibraryDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceLibraryOutboxStore(
         execute: database.execute,
@@ -932,7 +931,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpSafetyDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceSafetyOutboxStore(
         execute: database.execute,
@@ -943,7 +942,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpConsentDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceConsentOutboxStore(
         execute: database.execute,
@@ -954,7 +953,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpPrincipalDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspacePrincipalOutboxStore(
         execute: database.execute,
@@ -965,20 +964,20 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpPublicDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
     );
     aiRepository = AiRepository(
       source: HttpAiDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
     );
     privateFinanceRepository = PrivateFinanceRepository(
       source: HttpPrivateFinanceDataSource(
         baseUrl: Uri.parse(cashBase),
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       localStore: FilePrivateVaultLocalStore(defaultPrivateVaultFile()),
       secureStorage: OsPrivateVaultSecureStorage(),
@@ -988,7 +987,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpLifecycleDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceLifecycleOutboxStore(
         execute: database.execute,
@@ -998,7 +997,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     multiBranchRepository = MultiBranchRepository(
       source: HttpMultiBranchDataSource(
         baseUrl: Uri.parse(cashBase),
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceMultiBranchOutboxStore(
         execute: database.execute,
@@ -1009,7 +1008,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpHostelDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceHostelOutboxStore(
         execute: database.execute,
@@ -1020,7 +1019,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpGoLiveDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceGoLiveOutboxStore(
         execute: database.execute,
@@ -1031,7 +1030,7 @@ Future<WorkspaceServices> openWorkspaceServices({
       source: HttpSetupReadinessDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceSetupReadinessOutboxStore(
         execute: database.execute,
@@ -1041,23 +1040,23 @@ Future<WorkspaceServices> openWorkspaceServices({
     importRepository = HttpStudentImportRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     attendanceRepository = HttpAttendanceRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     gateRepository = HttpGateRepository(
       baseUrl: Uri.parse(cashBase),
       branchId: context.branchId,
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     teacherRepository = TeacherRepository(
       source: HttpTeacherDataSource(
         baseUrl: Uri.parse(cashBase),
         branchId: context.branchId,
-        token: () => deviceToken,
+        token: () => liveSession.accessToken,
       ),
       outbox: WorkspaceTeacherOutboxStore(
         execute: database.execute,
@@ -1066,7 +1065,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     );
     final remoteBrand = HttpBrandingRepository(
       baseUrl: Uri.parse(cashBase),
-      token: () => deviceToken,
+      token: () => liveSession.accessToken,
     );
     brandingRepository = WorkspaceBrandingRepository(
       inner: remoteBrand,
@@ -1083,6 +1082,7 @@ Future<WorkspaceServices> openWorkspaceServices({
   }
 
   return WorkspaceServices(
+    session: liveSession,
     enrolment: enrolment,
     identity: tenantIdentity,
     settingsProfileStore: settingsProfileStore,
@@ -1138,7 +1138,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     blockError: blockError,
     aboutRepository: _buildAboutRepository(
       baseUrl: cashBase,
-      token: deviceToken,
+      token: () => liveSession.accessToken,
       tenantId: device.tenantId,
       select: database.select,
     ),

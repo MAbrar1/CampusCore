@@ -6,6 +6,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../shell/session_identity.dart';
 import 'secure_token_storage.dart';
 
 /// Result of one PIN unlock attempt.
@@ -178,17 +179,20 @@ class AppLockController extends ChangeNotifier {
     PinDigestService? pinDigest,
     DateTime Function()? clock,
     Timer Function(Duration duration, void Function() callback)? timerFactory,
+    WorkspaceSession? workspaceSession,
   })  : _storage = storage ?? SecureTokenStorage(),
         _biometrics = biometrics ?? LocalAuthBiometricAuthenticator(),
         _pinDigest = pinDigest ?? PinDigestService(),
         _clock = clock ?? DateTime.now,
-        _timerFactory = timerFactory ?? _defaultPeriodicTimer;
+        _timerFactory = timerFactory ?? _defaultPeriodicTimer,
+        _workspaceSession = workspaceSession;
 
   final SecureTokenStorage _storage;
   final BiometricAuthenticator _biometrics;
   final PinDigestService _pinDigest;
   final DateTime Function() _clock;
   final Timer Function(Duration duration, void Function() callback) _timerFactory;
+  final WorkspaceSession? _workspaceSession;
 
   static Timer _defaultPeriodicTimer(
     Duration duration,
@@ -207,9 +211,11 @@ class AppLockController extends ChangeNotifier {
   String? _error;
   String? _token;
   String? _refreshToken;
+  bool _revoked = false;
 
   bool get initialized => _initialized;
   bool get locked => _locked;
+  bool get revoked => _revoked;
   bool get enabled => _settings.enabled;
   bool get biometricEnabled => _settings.biometricEnabled;
   bool get biometricAvailable => _biometricAvailable;
@@ -271,6 +277,8 @@ class AppLockController extends ChangeNotifier {
     }
     await _storage.writeAccessToken(access);
     _token = access;
+    _revoked = false;
+    _workspaceSession?.updateAccessToken(access);
     if (refreshToken != null) {
       final refresh = refreshToken.trim();
       if (refresh.isEmpty) {
@@ -285,14 +293,16 @@ class AppLockController extends ChangeNotifier {
   }
 
   Future<void> clearTokens() async {
-    await _storage.deleteAccessToken();
-    await _storage.deleteRefreshToken();
     _token = null;
     _refreshToken = null;
+    _workspaceSession?.revoke();
+    await _storage.deleteAccessToken();
+    await _storage.deleteRefreshToken();
     notifyListeners();
   }
 
   Future<String?> readAccessToken() async {
+    if (_revoked) return null;
     _token ??= await _storage.readAccessToken();
     return _token;
   }
@@ -526,19 +536,24 @@ class AppLockController extends ChangeNotifier {
   }
 
   /// Applies a remote device revoke: local tokens and PIN material are erased.
+  ///
+  /// The live token and workspace session are cleared before the OS store wipe,
+  /// so request closures stop using the revoked session even if the store fails.
   Future<void> wipeForRemoteRevoke() async {
     _timer?.cancel();
     _timer = null;
-    await _storage.wipe();
     _token = null;
     _refreshToken = null;
+    _workspaceSession?.revoke();
     _settings = const AppLockSettings();
     _locked = false;
+    _revoked = true;
     _failedAttempts = 0;
     _lockoutUntil = null;
     _error = null;
     _lastActivity = null;
     notifyListeners();
+    await _storage.wipe();
   }
 
   void _scheduleAutoLock() {

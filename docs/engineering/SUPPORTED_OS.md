@@ -1,6 +1,6 @@
 # Supported operating systems and graceful degradation (AP-11)
 
-Status (2026-12-31): policy floors, capability gate, and the About/system information entry in the app shell are wired. The header info button checks `PlatformFeature.about`; on a limited device it shows `UnsupportedFeatureNotice` instead of the dialog. About shows optional build channel, trial state, update status, support and privacy values and copies a safe system summary. **AP-11 stays `todo`** because the other runtime features (deep links, notification preferences and app lock) are not wired into the shell. **AP-04 stays `todo`** because trial state, update status and workspace health are not yet sourced from runtime services and no real window review was done. This document and `apps/campuscore/lib/platform/*.dart` must stay in sync.
+Status (2027-01-01): policy floors, capability gate, the OS-gated About dialog, the AP-07 app lock and the AP-10 notification preference centre are wired into the app. The About dialog runs `PlatformFeature.about` and shows `UnsupportedFeatureNotice` on a limited device. About shows live trial state, update status, workspace health and support/privacy values, and copies a safe system summary. **AP-11 stays `todo`** because the gate is applied to About and notification preferences only; settings profile, crash reporting, deep links and app lock still need their own gate checks and a CI matrix. **AP-04/AP-07/AP-10 are `done`** on local test evidence; real window, device and screen-reader checks remain unverified. This document and `apps/campuscore/lib/platform/*.dart` must stay in sync.
 
 These floors are **toolchain floors, not a product-approved commitment**. The product spec confirms Windows 10/11 x64 first. The other floors are the minimums of the pinned Flutter 3.50 toolchain. Product must confirm or raise them before release; the code and tests must change together if a floor changes.
 
@@ -43,7 +43,7 @@ Each runtime feature has one alternative when the gate refuses it. The UI uses `
 | Settings profile import and export | AP-06 | Supported OS | Export and import non-secret preferences, shortcuts and layouts | No crash; keep current settings | Set preferences manually |
 | Opt-in crash reporting | AP-05 | Supported OS; crash reporting can stay off | Ask once for consent; send only after consent; keep a visible sent log and a local log | Local log only; nothing sent | Open the local diagnostic log |
 | Deep links and file associations | AP-03 | Supported OS | Open the linked receipt, student or verification screen when the parser and route exist | No crash; explain that links are not available | Open the screen manually, or pick the backup file in the app |
-| Notification preferences and permission rationale | AP-10 | Supported OS | Show a plain reason before asking for a permission; save each person's alert choices | No crash; show alerts inside the app only | Read notices in the in-app list |
+| Notification preferences and permission rationale | AP-10 | Supported OS | Show a plain reason before asking for a permission; save each person's alert choices | No crash; the shell shows `UnsupportedFeatureNotice` instead of the preference dialog; alerts still show inside the app | Read notices in the in-app list |
 | Biometric app lock and secure token storage | AP-07 | Supported OS plus biometric hardware | Biometric unlock with automatic lock; tokens only in OS secure storage | No crash; PIN and recovery-code unlock still apply | Use PIN or recovery code |
 
 The current About dialog shows version, build, channel (`Not set` by default, override with `CAMPUSCORE_CHANNEL`), device, workspace sync status, trial state (`Not available` unless supplied by the caller), update status (`Not checked` unless supplied), support link and privacy policy (selectable when set from caller values or `CAMPUSCORE_SUPPORT_URL` / `CAMPUSCORE_PRIVACY_URL`), and buttons for the open-source licence page and **Copy system summary**. The copied summary contains only those display values and no tokens, identifiers or personal data; a confirmation or failure message is announced as a live region. Action buttons have at least a 48 px target.
@@ -57,12 +57,12 @@ Release and hardware controls do not use the runtime gate:
 
 ## Current limits and next step
 
-- The gate is wired only into the shell header info entry for About. Settings profile, crash reporting, deep links, notification preferences and app lock still need their own slices.
+- The gate is wired into the About dialog and the notification preference entry. Settings profile, crash reporting, deep links and app lock still need their own gate checks and degradation paths.
 - `detectDeviceOs()` reads the platform, numeric version and 64-bit ABI. It does not probe biometric hardware. Unparseable version strings become 0.0.0 and show the too-old notice. No detector run on real target hardware has happened.
 - No Android, iOS or macOS runner exists. Native checks and permissions need a separate approved slice.
-- The About dialog and notice use inline English and Urdu strings; no l10n ARB entries exist yet. Support and privacy URLs are copied as text; there is no URL launcher dependency yet.
-- `AP-04` remains `todo` until trial state, update status and workspace health are wired from runtime services, a URL open action exists, and a real window review is done. The copy-summary, optional fields and 48 px action tests pass locally.
-- `AP-11` remains `todo` until every runtime feature uses the gate and the notice is verified in a real window.
+- The About dialog and notice use inline English and Urdu strings; no l10n ARB entries exist yet. Support and privacy URLs are copied as text; the default link launcher is injectable.
+- `AP-04`, `AP-07` and `AP-10` are `done` on local test evidence. Real window, device, OS biometric prompt and screen-reader checks are still not run.
+- `AP-11` remains `todo` until every runtime feature uses the gate, the gate matrix is covered in CI, and the notice is verified in a real window.
 
 ## Verification
 

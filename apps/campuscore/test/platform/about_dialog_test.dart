@@ -271,5 +271,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('notification-preferences-dialog')), findsOneWidget);
     });
+
+    testWidgets('limited OS shows a notice for notification preferences', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final prefs = NotificationPreferenceController(
+        store: MemorySecureKeyValueStore(),
+      );
+      addTearDown(prefs.dispose);
+      await prefs.load();
+      await tester.pumpWidget(
+        CampusCoreApp(
+          roles: const <TenantRole>{TenantRole.tenantAdmin},
+          initialLocation: '/home',
+          notificationPreferences: prefs,
+          deviceOs: const DeviceOs(
+            os: SupportedOs.windows,
+            version: OsVersion(6, 3),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('cc-notification-preferences')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('cc-notification-notice-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('unsupported_feature_notice')), findsOneWidget);
+      expect(find.byKey(const Key('notification-preferences-dialog')), findsNothing);
+      expect(find.text('Keep reading alerts inside the app'), findsOneWidget);
+    });
   });
 }
