@@ -1,8 +1,10 @@
 # CampusCore app
 
-The Flutter client for CampusCore v9. It runs on Windows and Linux desktop and
+The Flutter client for CampusCore v9. It targets Windows and macOS desktop and
 contains the role-aware shell, offline workspace, sync, fee counter, student,
 attendance, teacher, parent, gate, ID Studio, branding and admissions features.
+Linux desktop is not a supported client; the Linux Edge Node is a separate
+headless service. Android and iOS runners are not present yet.
 
 ## Development
 

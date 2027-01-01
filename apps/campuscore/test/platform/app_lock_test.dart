@@ -7,6 +7,7 @@ import 'package:campuscore_app/platform/app_lock_settings_panel.dart';
 import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:campuscore_app/shell/session_identity.dart';
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -532,6 +533,8 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: AppLockSettingsPanel(

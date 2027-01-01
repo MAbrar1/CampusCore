@@ -3609,4 +3609,80 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get settingsProfileErrorUnsupportedVersion =>
       'ترتیبات پروفائل کا ورژن معاون نہیں ہے۔';
+
+  @override
+  String get osLimitUnsupportedOs => 'یہ آپریٹنگ سسٹم معاون نہیں ہے۔';
+
+  @override
+  String get osLimitUnsupportedArch => 'اس ایپ کے لیے 64 بٹ ڈیوائس درکار ہے۔';
+
+  @override
+  String get osLimitTooOld => 'یہ آپریٹنگ سسٹم ورژن بہت پرانا ہے۔';
+
+  @override
+  String get osLimitHardwareMissing =>
+      'اس ڈیوائس میں معاون بائیومیٹرک ہارڈویئر نہیں ہے۔';
+
+  @override
+  String get osAboutTitle => 'اس ڈیوائس پر تعارف محدود ہے';
+
+  @override
+  String get osSettingsProfileTitle => 'ترتیبات پروفائل دستیاب نہیں';
+
+  @override
+  String get osCrashReportingTitle => 'اس ڈیوائس پر کریش رپورٹنگ محدود ہے';
+
+  @override
+  String get osDeepLinksTitle => 'لنکس دستیاب نہیں';
+
+  @override
+  String get osNotificationPreferencesTitle => 'اطلاعات کی ترجیحات دستیاب نہیں';
+
+  @override
+  String get osBiometricAppLockTitle => 'بائیومیٹرک ان لاک دستیاب نہیں';
+
+  @override
+  String get osAboutBody =>
+      'مدد یا حیثیت کے صفحے کا استعمال کریں، یا سپورٹ سے رابطہ کریں۔';
+
+  @override
+  String get osSettingsProfileBody =>
+      'برآمد اور درآمد بند ہیں۔ اس سیشن میں تھیم اور زبان اب بھی کام کرتے ہیں۔';
+
+  @override
+  String get osCrashReportingBody =>
+      'کریش رپورٹس نہیں بھیجی جاتیں۔ صرف مقامی تشخیصی لاگ رکھا جاتا ہے۔';
+
+  @override
+  String get osDeepLinksBody =>
+      'اس ڈیوائس پر کیمپس کور لنکس نہیں کھل سکتے۔ اسکرین کو دستی طور پر کھولیں۔';
+
+  @override
+  String get osNotificationPreferencesBody =>
+      'الرٹس اب بھی ایپ کی فہرست میں دکھائی دیتے ہیں۔';
+
+  @override
+  String get osBiometricAppLockBody =>
+      'PIN اور ریکوری کوڈ سے ان لاک اب بھی کام کرتا ہے۔';
+
+  @override
+  String get osAboutAlternative =>
+      'مدد یا حیثیت کے صفحے کا استعمال کریں، یا سپورٹ سے رابطہ کریں۔';
+
+  @override
+  String get osSettingsProfileAlternative =>
+      'ترجیحات دستی طور پر مقرر کریں۔ تھیم اور زبان اس سیشن میں اب بھی کام کرتے ہیں۔';
+
+  @override
+  String get osCrashReportingAlternative => 'نیچے مقامی تشخیصی لاگ کھولیں۔';
+
+  @override
+  String get osDeepLinksAlternative => 'اسکرین کو دستی طور پر کھولیں۔';
+
+  @override
+  String get osNotificationPreferencesAlternative =>
+      'ایپ کے اندر اطلاعات پڑھتے رہیں۔';
+
+  @override
+  String get osBiometricAppLockAlternative => 'PIN یا ریکوری کوڈ استعمال کریں۔';
 }

@@ -381,4 +381,35 @@ void main() {
     // The branding studio itself still works on the limited OS.
     expect(find.byKey(const Key('brand-primary-color')), findsOneWidget);
   });
+
+  testWidgets('limited OS notice is shown in Urdu', (tester) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('ur'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: BrandingScreen(
+            repository: UnavailableBrandingRepository(),
+            deviceOs: DeviceOs(
+              os: SupportedOs.windows,
+              version: OsVersion(6, 3),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('settings-profile-notice')), findsOneWidget);
+    expect(find.text('ترتیبات پروفائل دستیاب نہیں'), findsOneWidget);
+    expect(
+      find.textContaining('ترجیحات دستی طور پر مقرر کریں'),
+      findsOneWidget,
+    );
+    expect(find.text('Settings profile is not available'), findsNothing);
+  });
 }

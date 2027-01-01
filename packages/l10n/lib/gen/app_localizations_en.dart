@@ -3632,4 +3632,82 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsProfileErrorUnsupportedVersion =>
       'The settings profile version is not supported.';
+
+  @override
+  String get osLimitUnsupportedOs => 'This operating system is not supported.';
+
+  @override
+  String get osLimitUnsupportedArch => 'This app needs a 64-bit device.';
+
+  @override
+  String get osLimitTooOld => 'This operating system version is too old.';
+
+  @override
+  String get osLimitHardwareMissing =>
+      'This device has no supported biometric hardware.';
+
+  @override
+  String get osAboutTitle => 'About is limited on this device';
+
+  @override
+  String get osSettingsProfileTitle => 'Settings profile is not available';
+
+  @override
+  String get osCrashReportingTitle =>
+      'Crash reporting is limited on this device';
+
+  @override
+  String get osDeepLinksTitle => 'Deep links are not available';
+
+  @override
+  String get osNotificationPreferencesTitle =>
+      'Notification preferences are not available';
+
+  @override
+  String get osBiometricAppLockTitle => 'Biometric unlock is not available';
+
+  @override
+  String get osAboutBody => 'Use the help or status page, or contact support.';
+
+  @override
+  String get osSettingsProfileBody =>
+      'Export and import are off. Theme and language still work in this session.';
+
+  @override
+  String get osCrashReportingBody =>
+      'Crash reports are not sent. Only the local diagnostic log is kept.';
+
+  @override
+  String get osDeepLinksBody =>
+      'CampusCore links cannot open on this device. Open the screen manually.';
+
+  @override
+  String get osNotificationPreferencesBody =>
+      'Alerts still show in the in-app list.';
+
+  @override
+  String get osBiometricAppLockBody =>
+      'PIN and recovery-code unlock still work.';
+
+  @override
+  String get osAboutAlternative =>
+      'Use the help or status page, or contact support.';
+
+  @override
+  String get osSettingsProfileAlternative =>
+      'Set preferences manually. Theme and language still work in this session.';
+
+  @override
+  String get osCrashReportingAlternative =>
+      'Open the local diagnostic log below.';
+
+  @override
+  String get osDeepLinksAlternative => 'Open the screen manually.';
+
+  @override
+  String get osNotificationPreferencesAlternative =>
+      'Read notices in the in-app list.';
+
+  @override
+  String get osBiometricAppLockAlternative => 'Use PIN or recovery code.';
 }

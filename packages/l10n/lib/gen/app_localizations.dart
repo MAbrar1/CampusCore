@@ -6530,6 +6530,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The settings profile version is not supported.'**
   String get settingsProfileErrorUnsupportedVersion;
+
+  /// No description provided for @osLimitUnsupportedOs.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system is not supported.'**
+  String get osLimitUnsupportedOs;
+
+  /// No description provided for @osLimitUnsupportedArch.
+  ///
+  /// In en, this message translates to:
+  /// **'This app needs a 64-bit device.'**
+  String get osLimitUnsupportedArch;
+
+  /// No description provided for @osLimitTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system version is too old.'**
+  String get osLimitTooOld;
+
+  /// No description provided for @osLimitHardwareMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no supported biometric hardware.'**
+  String get osLimitHardwareMissing;
+
+  /// No description provided for @osAboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About is limited on this device'**
+  String get osAboutTitle;
+
+  /// No description provided for @osSettingsProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings profile is not available'**
+  String get osSettingsProfileTitle;
+
+  /// No description provided for @osCrashReportingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting is limited on this device'**
+  String get osCrashReportingTitle;
+
+  /// No description provided for @osDeepLinksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep links are not available'**
+  String get osDeepLinksTitle;
+
+  /// No description provided for @osNotificationPreferencesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences are not available'**
+  String get osNotificationPreferencesTitle;
+
+  /// No description provided for @osBiometricAppLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric unlock is not available'**
+  String get osBiometricAppLockTitle;
+
+  /// No description provided for @osAboutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the help or status page, or contact support.'**
+  String get osAboutBody;
+
+  /// No description provided for @osSettingsProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Export and import are off. Theme and language still work in this session.'**
+  String get osSettingsProfileBody;
+
+  /// No description provided for @osCrashReportingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports are not sent. Only the local diagnostic log is kept.'**
+  String get osCrashReportingBody;
+
+  /// No description provided for @osDeepLinksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore links cannot open on this device. Open the screen manually.'**
+  String get osDeepLinksBody;
+
+  /// No description provided for @osNotificationPreferencesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts still show in the in-app list.'**
+  String get osNotificationPreferencesBody;
+
+  /// No description provided for @osBiometricAppLockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN and recovery-code unlock still work.'**
+  String get osBiometricAppLockBody;
+
+  /// No description provided for @osAboutAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the help or status page, or contact support.'**
+  String get osAboutAlternative;
+
+  /// No description provided for @osSettingsProfileAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Set preferences manually. Theme and language still work in this session.'**
+  String get osSettingsProfileAlternative;
+
+  /// No description provided for @osCrashReportingAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the local diagnostic log below.'**
+  String get osCrashReportingAlternative;
+
+  /// No description provided for @osDeepLinksAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the screen manually.'**
+  String get osDeepLinksAlternative;
+
+  /// No description provided for @osNotificationPreferencesAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Read notices in the in-app list.'**
+  String get osNotificationPreferencesAlternative;
+
+  /// No description provided for @osBiometricAppLockAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Use PIN or recovery code.'**
+  String get osBiometricAppLockAlternative;
 }
 
 class _AppLocalizationsDelegate

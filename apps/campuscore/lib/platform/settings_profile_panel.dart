@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'os_support.dart';
+import 'os_support_text.dart';
 import 'settings_profile.dart';
 import 'settings_profile_store.dart';
 import 'unsupported_feature_notice.dart';
@@ -414,6 +415,7 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final limit = platformFeatureLimit(
       widget.deviceOs,
       PlatformFeature.settingsProfile,
@@ -421,17 +423,18 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
     if (limit != null) {
       return UnsupportedFeatureNotice(
         key: const Key('settings-profile-notice'),
-        title: platformFeatureTitle(PlatformFeature.settingsProfile),
-        message: platformFeatureUnavailableMessage(
+        title: localizedFeatureTitle(l10n, PlatformFeature.settingsProfile),
+        message: localizedFeatureUnavailableMessage(
+          l10n,
           PlatformFeature.settingsProfile,
           limit,
         ),
-        alternativeLabel: platformFeatureAlternative(
+        alternativeLabel: localizedFeatureAlternative(
+          l10n,
           PlatformFeature.settingsProfile,
         ),
       );
     }
-    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final preview = _preview;
     return Semantics(

@@ -1,7 +1,9 @@
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_lock.dart';
 import 'os_support.dart';
+import 'os_support_text.dart';
 import 'unsupported_feature_notice.dart';
 
 const List<int> _idleMinuteOptions = <int>[1, 5, 10, 15, 30, 60];
@@ -251,6 +253,7 @@ class _AppLockSettingsPanelState extends State<AppLockSettingsPanel> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
+        final l10n = AppLocalizations.of(context);
         final controller = widget.controller;
         final enabled = controller.enabled;
         final biometricLimit = platformFeatureLimit(
@@ -280,12 +283,17 @@ class _AppLockSettingsPanelState extends State<AppLockSettingsPanel> {
               const SizedBox(height: 8),
               UnsupportedFeatureNotice(
                 key: const Key('app-lock-biometric-notice'),
-                title: platformFeatureTitle(PlatformFeature.biometricAppLock),
-                message: platformFeatureUnavailableMessage(
+                title: localizedFeatureTitle(
+                  l10n,
+                  PlatformFeature.biometricAppLock,
+                ),
+                message: localizedFeatureUnavailableMessage(
+                  l10n,
                   PlatformFeature.biometricAppLock,
                   biometricLimit,
                 ),
-                alternativeLabel: platformFeatureAlternative(
+                alternativeLabel: localizedFeatureAlternative(
+                  l10n,
                   PlatformFeature.biometricAppLock,
                 ),
               ),

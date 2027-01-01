@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'crash_report_consent.dart';
 import 'crash_report_log.dart';
 import 'os_support.dart';
+import 'os_support_text.dart';
 import 'unsupported_feature_notice.dart';
 
 const Size _touchTarget = Size(48, 48);
@@ -458,12 +459,17 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                   padding: const EdgeInsets.only(top: 4, bottom: 8),
                   child: UnsupportedFeatureNotice(
                     key: const Key('crash-report-notice'),
-                    title: platformFeatureTitle(PlatformFeature.crashReporting),
-                    message: platformFeatureUnavailableMessage(
+                    title: localizedFeatureTitle(
+                      l10n,
+                      PlatformFeature.crashReporting,
+                    ),
+                    message: localizedFeatureUnavailableMessage(
+                      l10n,
                       PlatformFeature.crashReporting,
                       limit,
                     ),
-                    alternativeLabel: platformFeatureAlternative(
+                    alternativeLabel: localizedFeatureAlternative(
+                      l10n,
                       PlatformFeature.crashReporting,
                     ),
                   ),
