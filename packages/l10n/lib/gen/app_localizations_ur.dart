@@ -3732,4 +3732,92 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get osDeepLinksInvalidMessage =>
       'یہ لنک درست نہیں ہے یا اس کی مدت ختم ہو چکی ہے۔ اسکرین کو دستی طور پر کھولیں۔';
+
+  @override
+  String get crashExportLog => 'لاگ ایکسپورٹ کریں';
+
+  @override
+  String crashExportSaved(String path) {
+    return 'صاف شدہ لاگ $path پر محفوظ کر دیا گیا۔';
+  }
+
+  @override
+  String get crashExportError => 'کریش لاگ ایکسپورٹ نہیں ہو سکا۔';
+
+  @override
+  String crashDurationLabel(int ms) {
+    return 'وقت: $ms ملی سیکنڈ';
+  }
+
+  @override
+  String get crashPolicyTitle => 'کریش پالیسی';
+
+  @override
+  String get crashPolicyCardTitle => 'کریش رپورٹنگ پالیسی';
+
+  @override
+  String get crashPolicyBody =>
+      'کیمپس کور کو اس اسکول سے ذاتی معلومات ہٹا کر کریش رپورٹس وصول کرنے کی اجازت دیں۔ رپورٹس میں صرف بلڈ، خرابی کی قسم اور صاف شدہ اسٹیک متن ہوتا ہے۔ کوئی ذاتی، اسکولی یا مالی معلومات نہیں بھیجی جاتیں۔';
+
+  @override
+  String get crashPolicyAllowTitle => 'کریش اپ لوڈز کی اجازت دیں';
+
+  @override
+  String get crashPolicyAllowed => 'اس اسکول کے لیے کریش رپورٹنگ کی اجازت ہے۔';
+
+  @override
+  String get crashPolicyOff => 'اس اسکول کے لیے کریش رپورٹنگ بند ہے۔';
+
+  @override
+  String get crashPolicyReadOnly =>
+      'صرف پڑھنے کی اجازت۔ کریش پالیسی کے انتظام کی اجازت والا پلیٹ فارم آپریٹر اسے بدل سکتا ہے۔';
+
+  @override
+  String get crashPolicyImmediateNote =>
+      'اپ لوڈ راستہ تبدیلی فوراً لاگو کرتا ہے۔ کلائنٹ اگلی بار شروع ہونے پر پالیسی پڑھتے ہیں۔';
+
+  @override
+  String get crashPolicySave => 'پالیسی محفوظ کریں';
+
+  @override
+  String get crashPolicySavedAllowed =>
+      'اس اسکول کے لیے کریش رپورٹنگ کی اجازت دی گئی۔';
+
+  @override
+  String get crashPolicySavedOff =>
+      'اس اسکول کے لیے کریش رپورٹنگ بند کر دی گئی۔';
+
+  @override
+  String get crashPolicyDeniedTitle => 'رسائی سے انکار';
+
+  @override
+  String get crashPolicyPermissionRequired => 'کریش پالیسی کی اجازت درکار ہے۔';
+
+  @override
+  String get crashPolicyRecheck => 'رسائی دوبارہ چیک کریں';
+
+  @override
+  String get crashPolicyOfflineTitle => 'کنسول API آف لائن ہے';
+
+  @override
+  String get crashPolicyOfflineBody =>
+      'کنکشن چیک کر کے دوبارہ کوشش کریں۔ پالیسی کی کوئی تبدیلی محفوظ نہیں ہوئی۔';
+
+  @override
+  String get crashPolicyApiUnreachable => 'کنسول API تک رسائی نہیں ہو رہی۔';
+
+  @override
+  String get crashPolicyLoadErrorTitle => 'کریش رپورٹنگ پالیسی لوڈ نہیں ہو سکی';
+
+  @override
+  String get crashPolicySomethingWrong => 'کچھ غلط ہو گیا۔';
+
+  @override
+  String get crashPolicyLoadError => 'کریش رپورٹنگ پالیسی لوڈ کرنے میں ناکامی۔';
+
+  @override
+  String get crashPolicySaveError => 'کریش رپورٹنگ پالیسی محفوظ نہیں ہو سکی۔';
+
+  @override
+  String get crashPolicyRetry => 'دوبارہ کوشش کریں';
 }

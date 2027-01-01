@@ -3758,4 +3758,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get osDeepLinksInvalidMessage =>
       'This link is not valid or has expired. Open the screen manually.';
+
+  @override
+  String get crashExportLog => 'Export log';
+
+  @override
+  String crashExportSaved(String path) {
+    return 'Exported redacted log to $path.';
+  }
+
+  @override
+  String get crashExportError => 'Could not export the crash log.';
+
+  @override
+  String crashDurationLabel(int ms) {
+    return 'Took $ms ms';
+  }
+
+  @override
+  String get crashPolicyTitle => 'Crash policy';
+
+  @override
+  String get crashPolicyCardTitle => 'Crash reporting policy';
+
+  @override
+  String get crashPolicyBody =>
+      'Allow CampusCore to accept redacted crash reports from this school. Reports contain only the build, error type and redacted stack text. No personal, school or financial data is sent.';
+
+  @override
+  String get crashPolicyAllowTitle => 'Allow crash uploads';
+
+  @override
+  String get crashPolicyAllowed =>
+      'Crash reporting is allowed for this school.';
+
+  @override
+  String get crashPolicyOff => 'Crash reporting is off for this school.';
+
+  @override
+  String get crashPolicyReadOnly =>
+      'Read-only access. A platform operator with crash-policy manage permission can change this.';
+
+  @override
+  String get crashPolicyImmediateNote =>
+      'The upload route applies a change immediately. Clients read the policy at their next start.';
+
+  @override
+  String get crashPolicySave => 'Save policy';
+
+  @override
+  String get crashPolicySavedAllowed =>
+      'Crash reporting allowed for this school.';
+
+  @override
+  String get crashPolicySavedOff =>
+      'Crash reporting turned off for this school.';
+
+  @override
+  String get crashPolicyDeniedTitle => 'Access denied';
+
+  @override
+  String get crashPolicyPermissionRequired =>
+      'Crash-policy permission is required.';
+
+  @override
+  String get crashPolicyRecheck => 'Recheck access';
+
+  @override
+  String get crashPolicyOfflineTitle => 'Console API offline';
+
+  @override
+  String get crashPolicyOfflineBody =>
+      'Check the connection and try again. No policy change was saved.';
+
+  @override
+  String get crashPolicyApiUnreachable => 'The console API is unreachable.';
+
+  @override
+  String get crashPolicyLoadErrorTitle =>
+      'Unable to load the crash-reporting policy';
+
+  @override
+  String get crashPolicySomethingWrong => 'Something went wrong.';
+
+  @override
+  String get crashPolicyLoadError =>
+      'Failed to load the crash-reporting policy.';
+
+  @override
+  String get crashPolicySaveError =>
+      'Could not save the crash-reporting policy.';
+
+  @override
+  String get crashPolicyRetry => 'Retry';
 }

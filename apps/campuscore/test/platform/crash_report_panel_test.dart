@@ -45,6 +45,7 @@ Future<void> _pumpPanel(
   CrashLogReader? local,
   CrashLogReader? sent,
   Future<void> Function()? clearLog,
+  CrashLogExporter? exportLog,
 }) async {
   tester.view.physicalSize = const Size(1000, 2600);
   tester.view.devicePixelRatio = 1.0;
@@ -60,6 +61,7 @@ Future<void> _pumpPanel(
             readLocalLog: local,
             readSentLog: sent,
             clearLog: clearLog,
+            exportLog: exportLog,
           ),
         ),
       ),
@@ -156,6 +158,97 @@ void main() {
     expect(find.textContaining('sent · build 9.0.0+1'), findsOneWidget);
     expect(find.textContaining('Reason: transport_failed'), findsOneWidget);
     expect(find.textContaining('Type: StateError'), findsNWidgets(3));
+  });
+
+  testWidgets('exports redacted JSONL, shows the path and render timing', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+        stackTrace: 'at login (C:\\Users\\Ali\\login.dart:1:2) alice@example.com',
+        durationMs: 12,
+      ),
+    ];
+    String? exported;
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => local,
+      sent: () async => const <CrashLogEntry>[],
+      exportLog: (contents, suggestedName) async {
+        exported = contents;
+        expect(suggestedName, 'campuscore-crash-log.jsonl');
+        return '/tmp/campuscore-crash-log.jsonl';
+      },
+    );
+
+    expect(find.textContaining('Took 12 ms'), findsOneWidget);
+    final export = find.byKey(const Key('crash-log-export'));
+    await tester.ensureVisible(export);
+    await tester.pumpAndSettle();
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+
+    expect(exported, isNotNull);
+    expect(exported, contains('[redacted-home]'));
+    expect(exported, contains('[redacted-email]'));
+    expect(exported, isNot(contains('Ali')));
+    expect(exported, isNot(contains('alice@example.com')));
+    expect(exported, contains('"durationMs":12'));
+    expect(find.byKey(const Key('crash-log-export-notice')), findsOneWidget);
+    expect(
+      find.textContaining('/tmp/campuscore-crash-log.jsonl'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('export cancel shows no notice and export failure is safe', (
+    tester,
+  ) async {
+    final store = _store(_FakeMeta());
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+        stackTrace: 'at login',
+      ),
+    ];
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => local,
+      sent: () async => const <CrashLogEntry>[],
+      exportLog: (_, _) async => null,
+    );
+    final export = find.byKey(const Key('crash-log-export'));
+    await tester.ensureVisible(export);
+    await tester.pumpAndSettle();
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crash-log-export-notice')), findsNothing);
+    expect(find.textContaining('Could not export'), findsNothing);
+
+    await _pumpPanel(
+      tester,
+      store: _store(_FakeMeta()),
+      local: () async => local,
+      sent: () async => const <CrashLogEntry>[],
+      exportLog: (_, _) async => throw StateError('disk full /secret'),
+    );
+    final retryExport = find.byKey(const Key('crash-log-export'));
+    await tester.ensureVisible(retryExport);
+    await tester.pumpAndSettle();
+    await tester.tap(retryExport);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not export the crash log.'), findsOneWidget);
+    expect(find.textContaining('disk full'), findsNothing);
+    expect(find.textContaining('/secret'), findsNothing);
   });
 
   testWidgets('refresh reloads the local log', (tester) async {
@@ -407,6 +500,7 @@ void main() {
       'crash-consent-deny',
       'crash-log-refresh',
       'crash-log-clear',
+      'crash-log-export',
     ]) {
       expect(
         tester.getSize(find.byKey(Key(key))).height,

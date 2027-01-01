@@ -363,12 +363,14 @@ class CrashReportService {
     CrashLogKind kind,
     RedactedCrashReport report, {
     String? reason,
+    int? durationMs,
   }) => CrashLogEntry(
     kind: kind,
     buildId: report.buildId,
     errorType: report.errorType,
     stackTrace: report.stackTrace,
     reason: reason,
+    durationMs: durationMs,
   );
 
   Future<void> recordCrash(CrashEvent event) async {
@@ -388,12 +390,26 @@ class CrashReportService {
       return;
     }
     if (consent != CrashConsentState.granted) return;
+    final stopwatch = Stopwatch()..start();
     try {
       await transport(report);
-      await _log.append(_entry(CrashLogKind.sent, report));
-    } catch (_) {
+      stopwatch.stop();
       await _log.append(
-        _entry(CrashLogKind.sendFailed, report, reason: 'transport_failed'),
+        _entry(
+          CrashLogKind.sent,
+          report,
+          durationMs: stopwatch.elapsedMilliseconds,
+        ),
+      );
+    } catch (_) {
+      stopwatch.stop();
+      await _log.append(
+        _entry(
+          CrashLogKind.sendFailed,
+          report,
+          reason: 'transport_failed',
+          durationMs: stopwatch.elapsedMilliseconds,
+        ),
       );
     }
   }

@@ -1,3 +1,4 @@
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_super_admin/features/branches/branch_repository.dart';
 import 'package:campuscore_super_admin/features/crash_policy/crash_policy_repository.dart';
 import 'package:campuscore_super_admin/features/devices/device_repository.dart';
@@ -211,6 +212,8 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: TenantDetailScreen(
           tenant: _tenant,
           invites: _FakeInvites(),

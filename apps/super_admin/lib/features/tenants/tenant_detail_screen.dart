@@ -52,7 +52,8 @@ class TenantDetailScreen extends StatelessWidget {
       const Tab(text: 'Devices'),
       const Tab(text: 'Support'),
       if (cost != null) Tab(text: AppLocalizations.of(context).costTitle),
-      if (crashPolicies != null) const Tab(text: 'Crash policy'),
+      if (crashPolicies != null)
+        Tab(text: AppLocalizations.of(context).crashPolicyTitle),
     ];
     return DefaultTabController(
       length: tabs.length,

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:campuscore_app/features/public/public_models.dart';
 import 'package:campuscore_app/features/public/public_repository.dart';
 import 'package:campuscore_app/features/public/public_screen.dart';
@@ -232,6 +235,52 @@ void main() {
         await repo.verifyCredential(tenantId: 't', branchId: 'b', token: 'bad'),
         isFalse,
       );
+    });
+
+    test('HTTP certificate verification calls the anonymous scoped route', () async {
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
+      final paths = <String>[];
+      final authHeaders = <String?>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        paths.add(request.uri.path);
+        authHeaders.add(
+          request.headers.value(HttpHeaders.authorizationHeader),
+        );
+        final valid =
+            request.uri.path == '/v1/website/tenant-a/branch-a/verify/tok-1';
+        request.response.statusCode = 200;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode(<String, Object?>{
+            'valid': valid,
+            'status': valid ? 'valid' : 'invalid',
+          }),
+        );
+        await request.response.close();
+      });
+      final source = HttpPublicDataSource(
+        baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+        branchId: 'branch-a',
+        token: () => 'device-secret-token',
+      );
+
+      expect(
+        await source.verifyCredential('tenant-a', 'branch-a', 'tok-1'),
+        isTrue,
+      );
+      expect(
+        await source.verifyCredential('tenant-b', 'branch-b', 'tok-1'),
+        isFalse,
+      );
+      expect(paths, <String>[
+        '/v1/website/tenant-a/branch-a/verify/tok-1',
+        '/v1/website/tenant-b/branch-b/verify/tok-1',
+      ]);
+      expect(authHeaders, everyElement(isNull));
     });
 
     test('rule conflicts are classified for review', () async {

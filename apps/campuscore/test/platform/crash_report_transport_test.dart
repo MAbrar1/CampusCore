@@ -252,6 +252,7 @@ void main() {
       CrashLogKind.sendFailed,
     ]);
     expect(entries.last.reason, 'transport_failed');
+    expect(entries.last.durationMs, isNotNull);
     final raw = await log.file.readAsString();
     expect(raw, isNot(contains('SocketException')));
     release.complete();

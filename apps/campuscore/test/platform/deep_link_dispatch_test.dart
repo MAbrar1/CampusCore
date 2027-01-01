@@ -114,6 +114,17 @@ void main() {
     expect(publicScreen.verifyToken, 'tok-link-2');
   });
 
+  testWidgets('certificate link is denied without public.read', (tester) async {
+    await _pumpApp(
+      tester,
+      roles: const <TenantRole>{},
+      initialDeepLink:
+          'campuscore://verify/certificate/t/b/CERT-1?token=tok-link-2',
+    );
+    expect(find.byType(CampusCoreDeniedScreen), findsOneWidget);
+    expect(find.byType(PublicScreen), findsNothing);
+  });
+
   testWidgets('link to a forbidden screen still shows the permission guard', (
     tester,
   ) async {
@@ -173,19 +184,12 @@ void main() {
   testWidgets('native runner channel delivers links to the same dispatcher', (
     tester,
   ) async {
-    await _pumpApp(
-      tester,
-      roles: const <TenantRole>{TenantRole.tenantAdmin},
-    );
+    await _pumpApp(tester, roles: const <TenantRole>{TenantRole.tenantAdmin});
     final message = const StandardMethodCodec().encodeMethodCall(
       const MethodCall('open', 'campuscore://unknown/secret-token'),
     );
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          'app.campuscore/deep_links',
-          message,
-          (_) {},
-        );
+        .handlePlatformMessage('app.campuscore/deep_links', message, (_) {});
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cc-deep-link-notice-dialog')), findsOneWidget);

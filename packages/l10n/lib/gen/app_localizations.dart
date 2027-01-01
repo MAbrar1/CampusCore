@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -6740,6 +6743,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This link is not valid or has expired. Open the screen manually.'**
   String get osDeepLinksInvalidMessage;
+
+  /// No description provided for @crashExportLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export log'**
+  String get crashExportLog;
+
+  /// No description provided for @crashExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported redacted log to {path}.'**
+  String crashExportSaved(String path);
+
+  /// No description provided for @crashExportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the crash log.'**
+  String get crashExportError;
+
+  /// No description provided for @crashDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Took {ms} ms'**
+  String crashDurationLabel(int ms);
+
+  /// No description provided for @crashPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash policy'**
+  String get crashPolicyTitle;
+
+  /// No description provided for @crashPolicyCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting policy'**
+  String get crashPolicyCardTitle;
+
+  /// No description provided for @crashPolicyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow CampusCore to accept redacted crash reports from this school. Reports contain only the build, error type and redacted stack text. No personal, school or financial data is sent.'**
+  String get crashPolicyBody;
+
+  /// No description provided for @crashPolicyAllowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow crash uploads'**
+  String get crashPolicyAllowTitle;
+
+  /// No description provided for @crashPolicyAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting is allowed for this school.'**
+  String get crashPolicyAllowed;
+
+  /// No description provided for @crashPolicyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting is off for this school.'**
+  String get crashPolicyOff;
+
+  /// No description provided for @crashPolicyReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access. A platform operator with crash-policy manage permission can change this.'**
+  String get crashPolicyReadOnly;
+
+  /// No description provided for @crashPolicyImmediateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload route applies a change immediately. Clients read the policy at their next start.'**
+  String get crashPolicyImmediateNote;
+
+  /// No description provided for @crashPolicySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save policy'**
+  String get crashPolicySave;
+
+  /// No description provided for @crashPolicySavedAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting allowed for this school.'**
+  String get crashPolicySavedAllowed;
+
+  /// No description provided for @crashPolicySavedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting turned off for this school.'**
+  String get crashPolicySavedOff;
+
+  /// No description provided for @crashPolicyDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied'**
+  String get crashPolicyDeniedTitle;
+
+  /// No description provided for @crashPolicyPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash-policy permission is required.'**
+  String get crashPolicyPermissionRequired;
+
+  /// No description provided for @crashPolicyRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck access'**
+  String get crashPolicyRecheck;
+
+  /// No description provided for @crashPolicyOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Console API offline'**
+  String get crashPolicyOfflineTitle;
+
+  /// No description provided for @crashPolicyOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the connection and try again. No policy change was saved.'**
+  String get crashPolicyOfflineBody;
+
+  /// No description provided for @crashPolicyApiUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The console API is unreachable.'**
+  String get crashPolicyApiUnreachable;
+
+  /// No description provided for @crashPolicyLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load the crash-reporting policy'**
+  String get crashPolicyLoadErrorTitle;
+
+  /// No description provided for @crashPolicySomethingWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get crashPolicySomethingWrong;
+
+  /// No description provided for @crashPolicyLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load the crash-reporting policy.'**
+  String get crashPolicyLoadError;
+
+  /// No description provided for @crashPolicySaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the crash-reporting policy.'**
+  String get crashPolicySaveError;
+
+  /// No description provided for @crashPolicyRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get crashPolicyRetry;
 }
 
 class _AppLocalizationsDelegate
