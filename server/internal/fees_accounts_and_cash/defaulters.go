@@ -910,40 +910,45 @@ func validDecision(value string) bool {
 
 func promiseViewFor(events []PromiseEvent, promiseID string) PromiseView {
 	var out PromiseView
-	found := false
-	for _, ev := range events {
+	var base *PromiseEvent
+	var terminal *PromiseEvent
+	for i := range events {
+		ev := events[i]
 		if ev.PromiseID != promiseID {
 			continue
 		}
-		if !found || ev.Kind == PromiseKindCreated {
-			out = PromiseView{
-				PromiseID:   ev.PromiseID,
-				StudentID:   ev.StudentID,
-				FamilyID:    ev.FamilyID,
-				AmountMinor: ev.AmountMinor,
-				Currency:    normalizeCurrency(ev.Currency),
-				PromisedOn:  ev.PromisedOn.UTC().Format("2006-01-02"),
-				State:       PromiseOpen,
-			}
-			if !ev.CreatedAt.IsZero() {
-				out.CreatedAt = ev.CreatedAt.UTC().Format(time.RFC3339)
-			}
-			found = true
-			if ev.Kind != PromiseKindCreated {
-				out.State = ev.Kind
-				out.Note = ev.Note
-				if !ev.CreatedAt.IsZero() {
-					out.DecidedAt = ev.CreatedAt.UTC().Format(time.RFC3339)
-				}
+		if ev.Kind == PromiseKindCreated {
+			if base == nil {
+				copyEv := ev
+				base = &copyEv
 			}
 			continue
 		}
-		if ev.Kind != PromiseKindCreated {
-			out.State = ev.Kind
-			out.Note = ev.Note
-			if !ev.CreatedAt.IsZero() {
-				out.DecidedAt = ev.CreatedAt.UTC().Format(time.RFC3339)
-			}
+		if terminal == nil || !ev.CreatedAt.Before(terminal.CreatedAt) {
+			copyEv := ev
+			terminal = &copyEv
+		}
+	}
+	if base == nil {
+		return out
+	}
+	out = PromiseView{
+		PromiseID:   base.PromiseID,
+		StudentID:   base.StudentID,
+		FamilyID:    base.FamilyID,
+		AmountMinor: base.AmountMinor,
+		Currency:    normalizeCurrency(base.Currency),
+		PromisedOn:  base.PromisedOn.UTC().Format("2006-01-02"),
+		State:       PromiseOpen,
+	}
+	if !base.CreatedAt.IsZero() {
+		out.CreatedAt = base.CreatedAt.UTC().Format(time.RFC3339)
+	}
+	if terminal != nil {
+		out.State = terminal.Kind
+		out.Note = terminal.Note
+		if !terminal.CreatedAt.IsZero() {
+			out.DecidedAt = terminal.CreatedAt.UTC().Format(time.RFC3339)
 		}
 	}
 	return out

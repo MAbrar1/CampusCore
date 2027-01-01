@@ -352,6 +352,27 @@ func TestPromiseLifecycleAndReplay(t *testing.T) {
 	}
 }
 
+func TestPromiseViewIsOrderIndependent(t *testing.T) {
+	created := PromiseEvent{
+		ID: "00000000-0000-0000-0000-0000000000b1", PromiseID: "promise-1", StudentID: "student-1",
+		FamilyID: "guardian-1", Kind: PromiseKindCreated, AmountMinor: 60000, Currency: "PKR",
+		PromisedOn: time.Date(2027, 5, 20, 0, 0, 0, 0, time.UTC), CreatedAt: fixtureNow(),
+	}
+	kept := PromiseEvent{
+		ID: "00000000-0000-0000-0000-0000000000a1", PromiseID: "promise-1", StudentID: "student-1",
+		FamilyID: "guardian-1", Kind: PromiseKept, AmountMinor: 60000, Currency: "PKR",
+		PromisedOn: time.Date(2027, 5, 20, 0, 0, 0, 0, time.UTC), Note: "Paid", CreatedAt: fixtureNow(),
+	}
+	// Equal timestamps and an earlier decision id still show the closed state.
+	view := promiseViewFor([]PromiseEvent{kept, created}, "promise-1")
+	if view.State != PromiseKept || view.Note != "Paid" || view.DecidedAt == "" || view.CreatedAt == "" {
+		t.Fatalf("out-of-order promise view = %+v", view)
+	}
+	if view := promiseViewFor([]PromiseEvent{created, kept}, "missing"); view.PromiseID != "" {
+		t.Fatalf("unknown promise view = %+v", view)
+	}
+}
+
 func TestPromiseNotAllowedForCurrentBalance(t *testing.T) {
 	svc, _ := newTestService(t)
 	_, _, err := svc.CreatePromise(context.Background(), testTenant, testBranch, "cashier-1", PromiseInput{
