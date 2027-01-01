@@ -1392,6 +1392,8 @@ void main() {
         );
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: CampusCoreAboutDialog(
                 deviceOs: const DeviceOs(

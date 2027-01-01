@@ -1275,5 +1275,18 @@
   "osCrashReportingAlternative": "Open the local diagnostic log below.",
   "osDeepLinksAlternative": "Open the screen manually.",
   "osNotificationPreferencesAlternative": "Read notices in the in-app list.",
-  "osBiometricAppLockAlternative": "Use PIN or recovery code."
+  "osBiometricAppLockAlternative": "Use PIN or recovery code.",
+  "osAboutDialogTitle": "About CampusCore",
+  "osAboutNoticeHeading": "About is not available on this device",
+  "osAboutNoticeUnsupportedOs": "This platform is not a supported CampusCore client. Use a supported Windows, Android, iOS or macOS device.",
+  "osAboutNoticeUnsupportedArch": "CampusCore needs a 64-bit device. This device reports a 32-bit platform.",
+  "osAboutNoticeTooOld": "This operating system is older than the supported version. Update the operating system to use About and system information.",
+  "osAboutNoticeHardwareMissing": "This device does not have the hardware this feature needs.",
+  "osAboutNoticeAlternative": "Contact your school administrator for help with this device.",
+  "osNotificationDialogTitle": "Notification preferences",
+  "osNotificationNoticeHeading": "Notification preferences are not available on this device",
+  "osNotificationNoticeMessage": "This operating system does not support this feature. Alerts still show inside CampusCore.",
+  "osNotificationNoticeAlternative": "Keep reading alerts inside the app",
+  "osDeepLinkDialogTitle": "CampusCore link",
+  "osDeepLinksInvalidMessage": "This link is not valid or has expired. Open the screen manually."
 }

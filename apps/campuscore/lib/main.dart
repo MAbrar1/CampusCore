@@ -15,14 +15,15 @@ import 'platform/permission_rationale.dart';
 import 'platform/secure_token_storage.dart';
 import 'platform/crash_report_handler.dart';
 import 'platform/crash_report_panel.dart';
+import 'platform/deep_link.dart';
 import 'platform/settings_profile_panel.dart';
 import 'platform/settings_profile_store.dart';
 import 'shell/routing.dart';
 import 'shell/session_identity.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await _start();
+  await _start(args);
 }
 
 /// Opens the workspace and runs the app over it.
@@ -30,7 +31,7 @@ Future<void> main() async {
 /// Called again after the setup screen enrols the device: enrolment writes the
 /// `device_identity` row, and only then can the app build its tenant, branch and
 /// device repositories and ask the server for signed receipt numbers.
-Future<void> _start() async {
+Future<void> _start([List<String> args = const <String>[]]) async {
   // AP-07: tokens live in the OS secure store, never in a plain app file. A
   // build-time token (first import) is copied there once and then read back.
   final tokenStorage = SecureTokenStorage();
@@ -177,6 +178,7 @@ Future<void> _start() async {
           deviceEnrolment: opened?.enrolment,
           initialBlockError: opened?.blockError,
           appLock: appLock,
+          initialDeepLink: firstCampusCoreDeepLink(args),
           deviceOs: detectDeviceOs(),
           aboutInfoRepository:
               opened?.aboutRepository ?? AboutInfoRepository.offline(),

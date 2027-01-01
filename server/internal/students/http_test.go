@@ -167,6 +167,46 @@ func TestStudentRoutesCreateReadReviewAndConflict(t *testing.T) {
 	}
 }
 
+func TestStudentRoutesIsolateOtherTenant(t *testing.T) {
+	store := NewMemoryStore()
+	tenantA := studentPrincipal("registrar-1", ActionRead, ActionWrite)
+	tenantB := &httpx.Principal{
+		Subject: "registrar-2", TenantID: "tenant-2", Branches: []string{testBranch},
+		Permissions: []string{ActionRead, ActionWrite},
+	}
+
+	code, created := sendStudent(t, studentHandler(t, tenantA, store), http.MethodPost, "/v1/students", `{
+		"branchId":"branch-1","admissionNumber":"adm-tenant-a","legalName":"Tenant A Learner",
+		"callName":"Tenant A","academicYear":"2026-2027","classLabel":"Grade 5",
+		"sectionLabel":"A","rollNumber":"12"
+	}`)
+	if code != http.StatusCreated {
+		t.Fatalf("create status %d: %v", code, created)
+	}
+	studentID, _ := created["id"].(string)
+	if studentID == "" {
+		t.Fatalf("create returned no student id: %v", created)
+	}
+
+	code, got := sendStudent(t, studentHandler(t, tenantB, store), http.MethodGet,
+		"/v1/students/"+studentID+"?branchId="+testBranch, "")
+	if code != http.StatusNotFound || got["code"] != "not_found" {
+		t.Fatalf("other tenant get status %d: %v", code, got)
+	}
+	if got["legalName"] == "Tenant A Learner" {
+		t.Fatalf("other tenant response leaked the student: %v", got)
+	}
+
+	code, list := sendStudent(t, studentHandler(t, tenantB, store), http.MethodGet,
+		"/v1/students?branchId="+testBranch, "")
+	if code != http.StatusOK {
+		t.Fatalf("other tenant list status %d: %v", code, list)
+	}
+	if items, ok := list["items"].([]any); !ok || len(items) != 0 {
+		t.Fatalf("other tenant list leaked students: %v", list)
+	}
+}
+
 func TestStudentRoutesRefuseMissingPermissionAndPlatformToken(t *testing.T) {
 	store := NewMemoryStore()
 	noPerm := studentPrincipal("nobody")

@@ -1116,5 +1116,18 @@
   "osCrashReportingAlternative": "نیچے مقامی تشخیصی لاگ کھولیں۔",
   "osDeepLinksAlternative": "اسکرین کو دستی طور پر کھولیں۔",
   "osNotificationPreferencesAlternative": "ایپ کے اندر اطلاعات پڑھتے رہیں۔",
-  "osBiometricAppLockAlternative": "PIN یا ریکوری کوڈ استعمال کریں۔"
+  "osBiometricAppLockAlternative": "PIN یا ریکوری کوڈ استعمال کریں۔",
+  "osAboutDialogTitle": "CampusCore کے بارے میں",
+  "osAboutNoticeHeading": "اس ڈیوائس پر تعارف دستیاب نہیں",
+  "osAboutNoticeUnsupportedOs": "یہ پلیٹ فارم CampusCore کے لیے سپورٹڈ نہیں ہے۔ Windows، Android، iOS یا macOS کی سپورٹڈ ڈیوائس استعمال کریں۔",
+  "osAboutNoticeUnsupportedArch": "CampusCore کے لیے 64-bit ڈیوائس درکار ہے۔ یہ ڈیوائس 32-bit پلیٹ فارم بتاتی ہے۔",
+  "osAboutNoticeTooOld": "یہ آپریٹنگ سسٹم سپورٹڈ ورژن سے پرانا ہے۔ تعارف اور سسٹم معلومات کے لیے آپریٹنگ سسٹم اپ ڈیٹ کریں۔",
+  "osAboutNoticeHardwareMissing": "اس ڈیوائس میں اس فیچر کے لیے درکار ہارڈویئر نہیں ہے۔",
+  "osAboutNoticeAlternative": "اس ڈیوائس کے لیے اپنے اسکول کے ایڈمنسٹریٹر سے رابطہ کریں۔",
+  "osNotificationDialogTitle": "اطلاعات کی ترجیحات",
+  "osNotificationNoticeHeading": "اس ڈیوائس پر اطلاعات کی ترجیحات دستیاب نہیں",
+  "osNotificationNoticeMessage": "یہ آپریٹنگ سسٹم اس فیچر کو سپورٹ نہیں کرتا۔ الرٹس ایپ کے اندر دکھائی دیتے رہیں گے۔",
+  "osNotificationNoticeAlternative": "ایپ کے اندر الرٹس دیکھتے رہیں",
+  "osDeepLinkDialogTitle": "کیمپس کور لنک",
+  "osDeepLinksInvalidMessage": "یہ لنک درست نہیں ہے یا اس کی مدت ختم ہو چکی ہے۔ اسکرین کو دستی طور پر کھولیں۔"
 }

@@ -3710,4 +3710,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get osBiometricAppLockAlternative => 'Use PIN or recovery code.';
+
+  @override
+  String get osAboutDialogTitle => 'About CampusCore';
+
+  @override
+  String get osAboutNoticeHeading => 'About is not available on this device';
+
+  @override
+  String get osAboutNoticeUnsupportedOs =>
+      'This platform is not a supported CampusCore client. Use a supported Windows, Android, iOS or macOS device.';
+
+  @override
+  String get osAboutNoticeUnsupportedArch =>
+      'CampusCore needs a 64-bit device. This device reports a 32-bit platform.';
+
+  @override
+  String get osAboutNoticeTooOld =>
+      'This operating system is older than the supported version. Update the operating system to use About and system information.';
+
+  @override
+  String get osAboutNoticeHardwareMissing =>
+      'This device does not have the hardware this feature needs.';
+
+  @override
+  String get osAboutNoticeAlternative =>
+      'Contact your school administrator for help with this device.';
+
+  @override
+  String get osNotificationDialogTitle => 'Notification preferences';
+
+  @override
+  String get osNotificationNoticeHeading =>
+      'Notification preferences are not available on this device';
+
+  @override
+  String get osNotificationNoticeMessage =>
+      'This operating system does not support this feature. Alerts still show inside CampusCore.';
+
+  @override
+  String get osNotificationNoticeAlternative =>
+      'Keep reading alerts inside the app';
+
+  @override
+  String get osDeepLinkDialogTitle => 'CampusCore link';
+
+  @override
+  String get osDeepLinksInvalidMessage =>
+      'This link is not valid or has expired. Open the screen manually.';
 }

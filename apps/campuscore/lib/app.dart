@@ -2,6 +2,7 @@ import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodCall;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -47,6 +48,7 @@ import 'platform/about/about_repository.dart';
 import 'platform/app_lock.dart';
 import 'platform/app_lock_screen.dart';
 import 'platform/crash_report_panel.dart';
+import 'platform/deep_link_dispatch.dart';
 import 'platform/notification_delivery.dart';
 import 'platform/notification_preferences.dart';
 import 'platform/os_support.dart';
@@ -125,6 +127,7 @@ class CampusCoreApp extends StatefulWidget {
     this.notificationPreferences,
     this.notificationDelivery,
     this.permissionRationale,
+    this.initialDeepLink,
     this.deviceOs,
   });
 
@@ -309,6 +312,9 @@ class CampusCoreApp extends StatefulWidget {
   /// AP-10 permission rationale. Null uses a graceful in-memory gateway.
   final PermissionRationaleController? permissionRationale;
 
+  /// A first CampusCore link from the OS command line or runner.
+  final String? initialDeepLink;
+
   /// Device facts for the OS support gate in tests; production detects them.
   final DeviceOs? deviceOs;
 
@@ -342,6 +348,32 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     _permissionRationale =
         widget.permissionRationale ??
         PermissionRationaleController(gateway: MemoryPermissionGateway());
+    campusCoreDeepLinkChannel.setMethodCallHandler(_handleDeepLinkCall);
+    final initialDeepLink = widget.initialDeepLink;
+    if (initialDeepLink != null) _scheduleDeepLink(initialDeepLink);
+  }
+
+  Future<void> _handleDeepLinkCall(MethodCall call) async {
+    if (call.method != 'open') return;
+    final arguments = call.arguments;
+    if (arguments is String) _scheduleDeepLink(arguments);
+  }
+
+  void _scheduleDeepLink(String raw) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (context == null) return;
+      await openCampusCoreDeepLink(
+        context,
+        raw,
+        deviceOs: widget.deviceOs,
+        router: _router,
+      );
+    });
+    // A native link can arrive while the app is idle. Ask for one frame so
+    // the post-frame callback runs even when nothing else changed.
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   late final GoRouter _router = campusCoreRouter(
@@ -408,6 +440,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
 
   @override
   void dispose() {
+    campusCoreDeepLinkChannel.setMethodCallHandler(null);
     _router.dispose();
     if (widget.syncStatus == null) _sync.dispose();
     if (widget.tenantBrand == null) _localBrand.dispose();

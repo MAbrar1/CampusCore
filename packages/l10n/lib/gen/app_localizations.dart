@@ -6662,6 +6662,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use PIN or recovery code.'**
   String get osBiometricAppLockAlternative;
+
+  /// No description provided for @osAboutDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About CampusCore'**
+  String get osAboutDialogTitle;
+
+  /// No description provided for @osAboutNoticeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'About is not available on this device'**
+  String get osAboutNoticeHeading;
+
+  /// No description provided for @osAboutNoticeUnsupportedOs.
+  ///
+  /// In en, this message translates to:
+  /// **'This platform is not a supported CampusCore client. Use a supported Windows, Android, iOS or macOS device.'**
+  String get osAboutNoticeUnsupportedOs;
+
+  /// No description provided for @osAboutNoticeUnsupportedArch.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore needs a 64-bit device. This device reports a 32-bit platform.'**
+  String get osAboutNoticeUnsupportedArch;
+
+  /// No description provided for @osAboutNoticeTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system is older than the supported version. Update the operating system to use About and system information.'**
+  String get osAboutNoticeTooOld;
+
+  /// No description provided for @osAboutNoticeHardwareMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not have the hardware this feature needs.'**
+  String get osAboutNoticeHardwareMissing;
+
+  /// No description provided for @osAboutNoticeAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your school administrator for help with this device.'**
+  String get osAboutNoticeAlternative;
+
+  /// No description provided for @osNotificationDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences'**
+  String get osNotificationDialogTitle;
+
+  /// No description provided for @osNotificationNoticeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences are not available on this device'**
+  String get osNotificationNoticeHeading;
+
+  /// No description provided for @osNotificationNoticeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system does not support this feature. Alerts still show inside CampusCore.'**
+  String get osNotificationNoticeMessage;
+
+  /// No description provided for @osNotificationNoticeAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep reading alerts inside the app'**
+  String get osNotificationNoticeAlternative;
+
+  /// No description provided for @osDeepLinkDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore link'**
+  String get osDeepLinkDialogTitle;
+
+  /// No description provided for @osDeepLinksInvalidMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is not valid or has expired. Open the screen manually.'**
+  String get osDeepLinksInvalidMessage;
 }
 
 class _AppLocalizationsDelegate

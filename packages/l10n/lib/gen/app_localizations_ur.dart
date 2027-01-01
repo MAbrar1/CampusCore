@@ -3685,4 +3685,51 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get osBiometricAppLockAlternative => 'PIN یا ریکوری کوڈ استعمال کریں۔';
+
+  @override
+  String get osAboutDialogTitle => 'CampusCore کے بارے میں';
+
+  @override
+  String get osAboutNoticeHeading => 'اس ڈیوائس پر تعارف دستیاب نہیں';
+
+  @override
+  String get osAboutNoticeUnsupportedOs =>
+      'یہ پلیٹ فارم CampusCore کے لیے سپورٹڈ نہیں ہے۔ Windows، Android، iOS یا macOS کی سپورٹڈ ڈیوائس استعمال کریں۔';
+
+  @override
+  String get osAboutNoticeUnsupportedArch =>
+      'CampusCore کے لیے 64-bit ڈیوائس درکار ہے۔ یہ ڈیوائس 32-bit پلیٹ فارم بتاتی ہے۔';
+
+  @override
+  String get osAboutNoticeTooOld =>
+      'یہ آپریٹنگ سسٹم سپورٹڈ ورژن سے پرانا ہے۔ تعارف اور سسٹم معلومات کے لیے آپریٹنگ سسٹم اپ ڈیٹ کریں۔';
+
+  @override
+  String get osAboutNoticeHardwareMissing =>
+      'اس ڈیوائس میں اس فیچر کے لیے درکار ہارڈویئر نہیں ہے۔';
+
+  @override
+  String get osAboutNoticeAlternative =>
+      'اس ڈیوائس کے لیے اپنے اسکول کے ایڈمنسٹریٹر سے رابطہ کریں۔';
+
+  @override
+  String get osNotificationDialogTitle => 'اطلاعات کی ترجیحات';
+
+  @override
+  String get osNotificationNoticeHeading =>
+      'اس ڈیوائس پر اطلاعات کی ترجیحات دستیاب نہیں';
+
+  @override
+  String get osNotificationNoticeMessage =>
+      'یہ آپریٹنگ سسٹم اس فیچر کو سپورٹ نہیں کرتا۔ الرٹس ایپ کے اندر دکھائی دیتے رہیں گے۔';
+
+  @override
+  String get osNotificationNoticeAlternative => 'ایپ کے اندر الرٹس دیکھتے رہیں';
+
+  @override
+  String get osDeepLinkDialogTitle => 'کیمپس کور لنک';
+
+  @override
+  String get osDeepLinksInvalidMessage =>
+      'یہ لنک درست نہیں ہے یا اس کی مدت ختم ہو چکی ہے۔ اسکرین کو دستی طور پر کھولیں۔';
 }

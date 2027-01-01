@@ -274,28 +274,18 @@ class _Frame extends StatelessWidget {
                   PlatformFeature.notificationPreferences,
                 );
                 if (limited != null) {
-                  final urdu =
-                      Localizations.localeOf(context).languageCode == 'ur';
+                  final l10n = AppLocalizations.of(context);
                   showDialog<void>(
                     context: context,
                     builder: (_) => AlertDialog(
                       key: const Key('cc-notification-notice-dialog'),
-                      title: Text(
-                        urdu
-                            ? 'اطلاعات کی ترجیحات'
-                            : 'Notification preferences',
-                      ),
+                      title: Text(l10n.osNotificationDialogTitle),
                       content: SingleChildScrollView(
                         child: UnsupportedFeatureNotice(
-                          title: urdu
-                              ? 'اس ڈیوائس پر اطلاعات کی ترجیحات دستیاب نہیں'
-                              : 'Notification preferences are not available on this device',
-                          message: urdu
-                              ? 'یہ آپریٹنگ سسٹم اس فیچر کو سپورٹ نہیں کرتا۔ الرٹس ایپ کے اندر دکھائی دیتے رہیں گے۔'
-                              : 'This operating system does not support this feature. Alerts still show inside CampusCore.',
-                          alternativeLabel: urdu
-                              ? 'ایپ کے اندر الرٹس دیکھتے رہیں'
-                              : 'Keep reading alerts inside the app',
+                          title: l10n.osNotificationNoticeHeading,
+                          message: l10n.osNotificationNoticeMessage,
+                          alternativeLabel:
+                              l10n.osNotificationNoticeAlternative,
                         ),
                       ),
                       actions: [
@@ -305,7 +295,7 @@ class _Frame extends StatelessWidget {
                             minimumSize: const Size(48, 48),
                           ),
                           onPressed: () => Navigator.of(context).pop(),
-                          child: Text(urdu ? 'بند کریں' : 'Close'),
+                          child: Text(l10n.actionClose),
                         ),
                       ],
                     ),

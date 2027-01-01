@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "syntheticOnly": true,
+  "realDataAllowed": false,
+  "syntheticDataset": {
+    "id": "demo-school-v1",
+    "schoolName": "Demo Public School",
+    "branchName": "Demo Campus",
+    "studentName": "Demo Student One",
+    "admissionNumber": "DEMO-0001",
+    "guardianName": "Demo Guardian One",
+    "contact": "demo.guardian@example.invalid",
+    "receiptReference": "DEMO-RC-0001",
+    "note": "No real student, guardian, staff, school or payment data is allowed in any screenshot or preview-video frame."
+  },
+  "screenshots": [
+    {
+      "id": "shot-01-home-en",
+      "title": "Home dashboard in English",
+      "screen": "Home dashboard",
+      "locale": "en",
+      "orientation": "landscape",
+      "fixtureId": "demo-school-v1",
+      "data": "synthetic",
+      "checks": [
+        "Demo school and Demo user labels are visible",
+        "No real student or guardian data appears"
+      ]
+    },
+    {
+      "id": "shot-02-home-ur",
+      "title": "Home dashboard in Urdu",
+      "screen": "Home dashboard",
+      "locale": "ur",
+      "orientation": "landscape",
+      "fixtureId": "demo-school-v1",
+      "data": "synthetic",
+      "checks": [
+        "Urdu layout and right-to-left text are readable",
+        "Demo school and Demo user labels are visible"
+      ]
+    },
+    {
+      "id": "shot-03-student-en",
+      "title": "Student record in English",
+      "screen": "Student 360",
+      "locale": "en",
+      "orientation": "landscape",
+      "fixtureId": "demo-school-v1",
+      "data": "synthetic",
+      "checks": [
+        "Student name is Demo Student One",
+        "Admission number is DEMO-0001"
+      ]
+    },
+    {
+      "id": "shot-04-student-ur",
+      "title": "Student record in Urdu",
+      "screen": "Student 360",
+      "locale": "ur",
+      "orientation": "landscape",
+      "fixtureId": "demo-school-v1",
+      "data": "synthetic",
+      "checks": [
+        "Urdu layout and right-to-left text are readable",
+        "Student name is Demo Student One"
+      ]
+    },
+    {
+      "id": "shot-05-receipt-en",
+      "title": "Fee receipt preview in English",
+      "screen": "Fee counter receipt preview",
+      "locale": "en",
+      "orientation": "portrait",
+      "fixtureId": "demo-school-v1",
+      "data": "synthetic",
+      "checks": [
+        "Receipt reference is DEMO-RC-0001",
+        "No real guardian contact or payment data appears"
+      ]
+    },
+    {
+      "id": "shot-06-receipt-ur",
+      "title": "Fee receipt preview in Urdu",
+      "screen": "Fee counter receipt preview",
+      "locale": "ur",
+      "orientation": "portrait",
+      "fixtureId": "demo-school-v1",
+      "data": "synthetic",
+      "checks": [
+        "Urdu receipt text is readable",
+        "Receipt reference is DEMO-RC-0001"
+      ]
+    }
+  ],
+  "previewVideo": {
+    "maxDurationSeconds": 30,
+    "shots": [
+      {
+        "id": "video-01-open",
+        "order": 1,
+        "durationSeconds": 5,
+        "screen": "Home dashboard",
+        "locale": "en",
+        "fixtureId": "demo-school-v1",
+        "data": "synthetic",
+        "captionEn": "One workspace for daily school office work.",
+        "captionUr": "روزمرہ دفتری کاموں کے لیے ایک ورک اسپیس۔"
+      },
+      {
+        "id": "video-02-student",
+        "order": 2,
+        "durationSeconds": 5,
+        "screen": "Student 360",
+        "locale": "en",
+        "fixtureId": "demo-school-v1",
+        "data": "synthetic",
+        "captionEn": "Open a student record with the right role.",
+        "captionUr": "درست کردار کے ساتھ طالب علم کا ریکارڈ کھولیں۔"
+      },
+      {
+        "id": "video-03-fee",
+        "order": 3,
+        "durationSeconds": 5,
+        "screen": "Fee counter receipt preview",
+        "locale": "ur",
+        "fixtureId": "demo-school-v1",
+        "data": "synthetic",
+        "captionEn": "Collect a fee and preview the receipt.",
+        "captionUr": "فیس وصول کریں اور رسید کا پیش منظر دیکھیں۔"
+      },
+      {
+        "id": "video-04-attendance",
+        "order": 4,
+        "durationSeconds": 5,
+        "screen": "Attendance register",
+        "locale": "en",
+        "fixtureId": "demo-school-v1",
+        "data": "synthetic",
+        "captionEn": "Mark attendance for a demo class.",
+        "captionUr": "ڈیمو کلاس کی حاضری لگائیں۔"
+      },
+      {
+        "id": "video-05-verify",
+        "order": 5,
+        "durationSeconds": 4,
+        "screen": "Public report-card verification",
+        "locale": "ur",
+        "fixtureId": "demo-school-v1",
+        "data": "synthetic",
+        "captionEn": "Verify a report card without showing personal data.",
+        "captionUr": "ذاتی معلومات دکھائے بغیر رپورٹ کارڈ کی تصدیق کریں۔"
+      }
+    ]
+  }
+}

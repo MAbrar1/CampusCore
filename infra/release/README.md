@@ -74,6 +74,25 @@ invalid or over-budget metric, and `2` when the file cannot be read or is not
 valid JSON. It reads one local file only. The budgets are **ASSUMED** provisional
 limits; `AP-09` stays `in_progress` until target-hardware runs are measured.
 
+## Store listing readiness pack (AP-08)
+
+`store_listing/` holds English and Urdu listing text, privacy-label inputs
+derived from `privacy_data_map.json`, a checked synthetic-only screenshot and
+preview-video shot list (`shot_list.json` and `screenshot_shot_list.md`), a
+bilingual release-note template and an Apple/Google review checklist. Validate it with:
+
+```bash
+python3 infra/release/store_listing/validate_store_listing.py infra/release/store_listing
+python3 infra/release/store_listing/validate_store_listing.py --privacy-summary infra/release/store_listing
+```
+
+The normal CI `release-gate` job runs the validator and
+`tests/test_store_listing.py`. The validator checks synthetic-only shot data,
+shot-list coverage in the markdown and the 30-second video limit. The pack is a
+readiness input only: real screenshots, preview video, store-console entry, live
+policy/support URLs and real Apple and Google review results are still open, so
+`AP-08` stays `todo`.
+
 ## Open qualification items
 
 * Real clean-VM install/uninstall for every supported OS release (the pipeline

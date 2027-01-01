@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "scope": "CampusCore store privacy-label inputs",
+  "reviewNote": "Inputs come from the CampusCore workspace data categories. Confirm retention, school contracts and store-console wording with the school privacy owner before submission. This file contains no personal data.",
+  "categories": [
+    {
+      "id": "student_family_records",
+      "name": "Student and family records",
+      "dataTypes": ["student name", "date of birth", "guardian name", "guardian contact", "class and section", "roll number"],
+      "purpose": "Provide school records and family communication",
+      "collected": true,
+      "optional": false,
+      "linkedToUser": true,
+      "usedForTracking": false,
+      "sharedWithThirdParties": false,
+      "encryptedInTransit": true,
+      "deletionPath": "School administrator or school data-retention request",
+      "appleInputs": {
+        "categories": ["Contact Info", "User Content"],
+        "purposes": ["App Functionality"]
+      },
+      "googleInputs": {
+        "categories": ["Personal info", "App activity"],
+        "purposes": ["App functionality"]
+      }
+    },
+    {
+      "id": "attendance_location",
+      "name": "Attendance and transport location",
+      "dataTypes": ["attendance status", "gate scan time", "transport stop or branch position when the feature is used"],
+      "purpose": "Record attendance, gate scans and transport trips",
+      "collected": true,
+      "optional": true,
+      "linkedToUser": true,
+      "usedForTracking": false,
+      "sharedWithThirdParties": false,
+      "encryptedInTransit": true,
+      "deletionPath": "School administrator or school data-retention request",
+      "appleInputs": {
+        "categories": ["Location", "User Content"],
+        "purposes": ["App Functionality"]
+      },
+      "googleInputs": {
+        "categories": ["Location", "App activity"],
+        "purposes": ["App functionality"]
+      }
+    },
+    {
+      "id": "fee_records",
+      "name": "Fee and receipt records",
+      "dataTypes": ["fee line items", "receipt numbers", "payment status", "reversal records"],
+      "purpose": "Record school fees, receipts and corrections",
+      "collected": true,
+      "optional": false,
+      "linkedToUser": true,
+      "usedForTracking": false,
+      "sharedWithThirdParties": false,
+      "encryptedInTransit": true,
+      "deletionPath": "School administrator or school data-retention request",
+      "appleInputs": {
+        "categories": ["Financial Info", "User Content"],
+        "purposes": ["App Functionality"]
+      },
+      "googleInputs": {
+        "categories": ["Financial info", "App activity"],
+        "purposes": ["App functionality"]
+      }
+    },
+    {
+      "id": "photos_evidence",
+      "name": "Photos and evidence",
+      "dataTypes": ["student photo when chosen", "receipt image", "expense evidence image"],
+      "purpose": "Attach evidence to a record or expense",
+      "collected": true,
+      "optional": true,
+      "linkedToUser": true,
+      "usedForTracking": false,
+      "sharedWithThirdParties": false,
+      "encryptedInTransit": true,
+      "deletionPath": "School administrator or school data-retention request",
+      "appleInputs": {
+        "categories": ["Photos or Videos", "User Content"],
+        "purposes": ["App Functionality"]
+      },
+      "googleInputs": {
+        "categories": ["Photos and videos"],
+        "purposes": ["App functionality"]
+      }
+    },
+    {
+      "id": "device_workspace_ids",
+      "name": "Device and workspace identifiers",
+      "dataTypes": ["device identity", "workspace tenant and branch identifiers"],
+      "purpose": "Enrol a device, separate school workspaces and block revoked devices",
+      "collected": true,
+      "optional": false,
+      "linkedToUser": true,
+      "usedForTracking": false,
+      "sharedWithThirdParties": false,
+      "encryptedInTransit": true,
+      "deletionPath": "Device removal by a school administrator",
+      "appleInputs": {
+        "categories": ["Identifiers"],
+        "purposes": ["App Functionality"]
+      },
+      "googleInputs": {
+        "categories": ["Device or other IDs"],
+        "purposes": ["App functionality"]
+      }
+    },
+    {
+      "id": "diagnostics_crash_logs",
+      "name": "Diagnostics and crash logs",
+      "dataTypes": ["redacted crash report", "app version", "platform facts", "local diagnostic log"],
+      "purpose": "Find and fix app faults; reports leave the device only with consent",
+      "collected": true,
+      "optional": true,
+      "linkedToUser": false,
+      "usedForTracking": false,
+      "sharedWithThirdParties": false,
+      "encryptedInTransit": true,
+      "deletionPath": "Local log can be cleared in the app; school administrator handles retention requests",
+      "appleInputs": {
+        "categories": ["Diagnostics"],
+        "purposes": ["App Functionality"]
+      },
+      "googleInputs": {
+        "categories": ["App info and performance"],
+        "purposes": ["App functionality"]
+      }
+    }
+  ]
+}

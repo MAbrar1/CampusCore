@@ -47,6 +47,19 @@ String localizedFeatureUnavailableMessage(
     '${localizedFeatureLimitMessage(l10n, limit)} '
     '${localizedFeatureBody(l10n, feature)}';
 
+/// Detailed limit message used by the About gate dialog.
+String localizedAboutNoticeMessage(
+  AppLocalizations l10n,
+  FeatureLimit limit,
+) => switch (limit) {
+  FeatureLimit.unsupportedOperatingSystem =>
+    l10n.osAboutNoticeUnsupportedOs,
+  FeatureLimit.unsupportedArchitecture =>
+    l10n.osAboutNoticeUnsupportedArch,
+  FeatureLimit.operatingSystemTooOld => l10n.osAboutNoticeTooOld,
+  FeatureLimit.hardwareMissing => l10n.osAboutNoticeHardwareMissing,
+};
+
 String localizedFeatureAlternative(
   AppLocalizations l10n,
   PlatformFeature feature,

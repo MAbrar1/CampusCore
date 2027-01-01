@@ -1,6 +1,6 @@
 # Supported operating systems and graceful degradation (AP-11)
 
-Status (2027-01-01): policy floors, capability gate and the `UnsupportedFeatureNotice` fallback are wired into every runtime feature: About, settings profile, crash reporting, deep links, notification preferences and biometric app lock. A limited device keeps the local crash log, keeps PIN app lock, and shows a plain message plus an alternative instead of the refused part. The capability matrix and every feature/limit fallback are covered by `test/platform/os_support_test.dart`, which runs in the Flutter CI job. Deep-link parsing is implemented for student, receipt, report-card verification and certificate verification links, with safe refusal for unknown or malformed links. All gate notices in settings profile, crash reporting and app lock now use the l10n ARB keys in English and Urdu; the About and notification-preference notices still use inline bilingual strings. **AP-11 stays `todo`** until the notice is checked in a real window/device and those remaining inline strings move to l10n. **AP-03 stays `todo`** because the parser and routes exist but OS link registration and live link dispatch are not wired yet. **AP-04/AP-07/AP-10 are `done`** on local test evidence; real window, device and screen-reader checks remain unverified. This document and `apps/campuscore/lib/platform/*.dart` must stay in sync.
+Status (2027-01-01): policy floors, capability gate and the `UnsupportedFeatureNotice` fallback are wired into every runtime feature: About, settings profile, crash reporting, deep links, notification preferences and biometric app lock. A limited device keeps the local crash log, keeps PIN app lock, and shows a plain message plus an alternative instead of the refused part. The capability matrix and every feature/limit fallback are covered by `test/platform/os_support_test.dart`, which runs in the Flutter CI job. Deep-link parsing, in-app dispatch and desktop OS registration are wired for student, receipt, report-card verification and certificate verification links; unknown or malformed links show a localized safe notice. All gate notices, including About and notification preferences, use the l10n ARB keys in English and Urdu. **AP-11 stays `todo`** until the notice is checked in a real window and on real devices. **AP-03 stays `todo`** until a real Windows/macOS build launches a link and the macOS Swift handler is compiled and run; mobile OS registration also stays open. **AP-04/AP-07/AP-10 are `done`** on local test evidence; real window, device and screen-reader checks remain unverified. This document and `apps/campuscore/lib/platform/*.dart` must stay in sync.
 
 These floors are **toolchain floors, not a product-approved commitment**. The product spec confirms Windows 10/11 x64 first. The other floors are the minimums of the pinned Flutter 3.50 toolchain. Product must confirm or raise them before release; the code and tests must change together if a floor changes.
 
@@ -52,16 +52,16 @@ Release and hardware controls do not use the runtime gate:
 
 - **AP-01 signed installers:** build and signing pipeline control.
 - **AP-02 clean uninstall:** installer and data-keep policy control.
-- **AP-08 store listing and review readiness:** release evidence and checklists.
+- **AP-08 store listing and review readiness:** readiness pack in `infra/release/store_listing/` with English and Urdu listing text, privacy-label inputs from the data map, synthetic-only screenshot and preview-video shot list, release-note template and Apple/Google review checklist. Real captures, store-console entry and real store review remain open.
 - **AP-09 performance budgets:** measured on a 2 GB Android profile and an older school PC; no threshold is met or claimed yet.
 
 ## Current limits and next step
 
 - The gate is wired into the About dialog, notification preference entry, settings-profile panel, crash-report panel and startup consent prompt, biometric app-lock controls and deep-link parser. Crash reporting on a limited OS keeps the local diagnostic log and sends nothing; the workspace also drops the crash transport and policy fetch on that device. Biometric refusal keeps PIN and recovery-code unlock. Deep-link parsing returns a safe notice on a limited OS.
-- Deep-link OS registration and live link dispatch are not wired yet (no Android, iOS or macOS runner; no Windows protocol registration). The parser only returns a checked route or a safe notice; the router still runs role, permission and tenant checks before opening a route.
+- Deep-link parsing, in-app dispatch and desktop OS registration are wired. `openCampusCoreDeepLink` opens valid links through the router, so role and permission guards still apply, and tenant checks stay in the workspace repositories and server. Unknown or malformed links show a localized safe notice without echoing the input. The Windows MSIX manifest registers the `campuscore` protocol and Windows passes the link to `main` as a process argument. The macOS `Info.plist` registers the scheme and `AppDelegate.swift` forwards open URLs over the `app.campuscore/deep_links` method channel. These desktop paths have not run on a real Windows or macOS build; the Swift handler has not been compiled. Android and iOS runners are absent, so mobile OS registration and live dispatch stay unverified.
 - `detectDeviceOs()` reads the platform, numeric version and 64-bit ABI. It does not probe biometric hardware. Unparseable version strings become 0.0.0 and show the too-old notice. No detector run on real target hardware has happened.
 - Windows and macOS runners exist (`apps/campuscore/windows/`, `apps/campuscore/macos/`). Android and iOS runners are not present; native checks and permissions need a separate approved slice.
-- Gate notices in settings profile, crash reporting and app lock use l10n ARB keys in English and Urdu. The About dialog and notification-preference notice still use inline English and Urdu strings. Support and privacy URLs are copied as text; the default link launcher is injectable.
+- All AP-11 gate notices, including About and notification preferences, now use l10n ARB keys in English and Urdu. A real-window and real-device check of the notice layout and RTL text is still open. Support and privacy URLs are copied as text; the default link launcher is injectable.
 - `AP-04`, `AP-07` and `AP-10` are `done` on local test evidence. Real window, device, OS biometric prompt and screen-reader checks are still not run.
 - `AP-11` remains `todo` until the notice is verified in a real window and on real devices. The per-feature gate wiring and CI matrix test are in place.
 
@@ -70,7 +70,7 @@ Release and hardware controls do not use the runtime gate:
 ```bash
 cd apps/campuscore
 flutter analyze lib/platform lib/shell test/shell_test.dart
-flutter test test/platform/os_support_test.dart test/platform/deep_link_test.dart
+flutter test test/platform/os_support_test.dart test/platform/deep_link_test.dart test/platform/deep_link_dispatch_test.dart test/platform/about_dialog_test.dart
 flutter test test/platform/settings_profile_panel_test.dart test/platform/crash_report_panel_test.dart test/platform/app_lock_test.dart
 flutter test test/shell_test.dart
 ```

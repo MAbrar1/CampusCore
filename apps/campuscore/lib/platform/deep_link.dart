@@ -1,5 +1,22 @@
 import 'os_support.dart';
 
+/// Returns the first command-line argument that starts the CampusCore scheme.
+///
+/// Windows starts a new process for a registered URI and passes that URI as an
+/// argument. Other flags are ignored, and quoted values are unquoted.
+String? firstCampusCoreDeepLink(Iterable<String> args) {
+  for (final raw in args) {
+    var value = raw.trim();
+    if (value.length >= 2 &&
+        ((value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'")))) {
+      value = value.substring(1, value.length - 1).trim();
+    }
+    if (value.toLowerCase().startsWith('campuscore:')) return value;
+  }
+  return null;
+}
+
 /// Screens that a safe CampusCore deep link may open.
 enum DeepLinkTarget {
   student,
