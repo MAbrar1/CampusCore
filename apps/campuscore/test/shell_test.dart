@@ -120,6 +120,13 @@ class _EmptyPublicSource implements PublicDataSource {
     String kind,
     Map<String, Object?> payload,
   ) async => const <String, Object?>{};
+
+  @override
+  Future<bool> verifyCredential(
+    String tenantId,
+    String branchId,
+    String token,
+  ) async => false;
 }
 
 class _EmptyLifecycleSource implements LifecycleDataSource {

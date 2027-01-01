@@ -9,7 +9,16 @@ typedef ExternalLinkLauncher = Future<void> Function(Uri uri);
 typedef ClipboardWriter = Future<void> Function(String text);
 
 /// Opens an external support or privacy link with the host operating system.
+/// Only http and https links are accepted, so a malformed or local-file URI is
+/// refused before a host launcher runs.
 Future<void> launchExternalUri(Uri uri) async {
+  if (uri.scheme != 'https' && uri.scheme != 'http') {
+    throw ArgumentError.value(
+      uri.scheme,
+      'uri',
+      'only http and https links can open',
+    );
+  }
   final String executable;
   final List<String> arguments;
   switch (Platform.operatingSystem) {

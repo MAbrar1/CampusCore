@@ -233,7 +233,7 @@ class HttpCrashReportTransport {
     if (utf8.encode(body).length > maxCrashReportBytes) {
       throw const FormatException('crash report is too large');
     }
-    final request = await _client.postUrl(_endpoint);
+    final request = await _client.postUrl(_endpoint).timeout(timeout);
     request.headers.contentType = ContentType.json;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     final token = (_token?.call() ?? '').trim();
@@ -242,7 +242,7 @@ class HttpCrashReportTransport {
     }
     request.add(utf8.encode(body));
     final response = await request.close().timeout(timeout);
-    await response.drain<void>();
+    await response.drain<void>().timeout(timeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException('crash report upload failed', uri: _endpoint);
     }

@@ -170,6 +170,10 @@ class SettingsProfileController extends ChangeNotifier {
     } on SettingsProfileException catch (error) {
       _profile = const SettingsProfile();
       _loadError = error.message;
+    } catch (_) {
+      // A missing table or failed read must not stop app startup.
+      _profile = const SettingsProfile();
+      _loadError = 'The saved settings could not be read.';
     }
   }
 

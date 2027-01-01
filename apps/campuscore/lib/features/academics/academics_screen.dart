@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -246,6 +248,7 @@ class AcademicsScreen extends StatefulWidget {
     this.forceUrdu,
     this.printService,
     this.tenant,
+    this.initialVerificationToken = '',
   });
 
   final AcademicsRepository repository;
@@ -253,6 +256,10 @@ class AcademicsScreen extends StatefulWidget {
   final bool? forceUrdu;
   final ReceiptPrintService? printService;
   final TenantIdentity? tenant;
+
+  /// Verification token from a deep link. When set, the Reports tab opens and
+  /// the token is verified without requiring the report card list to load.
+  final String initialVerificationToken;
 
   @override
   State<AcademicsScreen> createState() => _AcademicsScreenState();
@@ -292,6 +299,11 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
   @override
   void initState() {
     super.initState();
+    final token = widget.initialVerificationToken.trim();
+    if (token.isNotEmpty) {
+      _tab = 2;
+      unawaited(_verifyToken(token));
+    }
     _load();
   }
 
@@ -625,13 +637,17 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
     }
   }
 
-  Future<void> _verify(ReportCard card) async {
+  Future<void> _verify(ReportCard card) => _verifyToken(card.verificationToken);
+
+  Future<void> _verifyToken(String token) async {
+    final value = token.trim();
+    if (value.isEmpty) return;
     setState(() {
       _verification = null;
       _verifyError = null;
     });
     try {
-      final result = await widget.repository.verifyReportCard(card.verificationToken);
+      final result = await widget.repository.verifyReportCard(value);
       if (!mounted) return;
       setState(() => _verification = result);
     } on AcademicsRepositoryException catch (error) {
@@ -1062,6 +1078,27 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+        if (_verification != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _t(
+                context,
+                'Verified: ${_verification!.studentName}, ${_verification!.grade}, ${formatX100(_verification!.percentageX100)}%',
+                'تصدیق شدہ: ${_verification!.studentName}، ${_verification!.grade}، ${formatX100(_verification!.percentageX100)}%',
+              ),
+              key: const Key('academics-verification-result'),
+            ),
+          ),
+        if (_verifyError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _verifyError!,
+              key: const Key('academics-verification-error'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         if (widget.canWrite)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -1197,27 +1234,6 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
                           ),
                       ],
                     ),
-                    if (_verification != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          _t(
-                            context,
-                            'Verified: ${_verification!.studentName}, ${_verification!.grade}, ${formatX100(_verification!.percentageX100)}%',
-                            'تصدیق شدہ: ${_verification!.studentName}، ${_verification!.grade}، ${formatX100(_verification!.percentageX100)}%',
-                          ),
-                          key: const Key('academics-verification-result'),
-                        ),
-                      ),
-                    if (_verifyError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          _verifyError!,
-                          key: const Key('academics-verification-error'),
-                          style: TextStyle(color: Theme.of(context).colorScheme.error),
-                        ),
-                      ),
                   ],
                 ),
               ),

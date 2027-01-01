@@ -30,6 +30,8 @@ void main() {
       expect(digit.alt, isTrue);
 
       expect(parseSettingsShortcutChord('Ctrl+Space'), isNotNull);
+      expect(parseSettingsShortcutChord('S'), isNull);
+      expect(parseSettingsShortcutChord('Enter'), isNull);
       expect(parseSettingsShortcutChord('Ctrl+Nope'), isNull);
       expect(parseSettingsShortcutChord('Nope+K'), isNull);
       expect(parseSettingsShortcutChord(''), isNull);

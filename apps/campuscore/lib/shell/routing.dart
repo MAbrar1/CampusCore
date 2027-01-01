@@ -674,6 +674,8 @@ GoRouter campusCoreRouter({
                     canWrite: permissions.allows(ShellPermission.marksWrite),
                     printService: feePrinting?.value?.service,
                     tenant: tenantIdentity?.read(),
+                    initialVerificationToken:
+                        state.uri.queryParameters['verify'] ?? '',
                   ),
                   CampusCorePaths.timetable => TimetableScreen(
                     repository: timetableRepo,
@@ -784,6 +786,10 @@ GoRouter campusCoreRouter({
                   CampusCorePaths.public => PublicScreen(
                     repository: publicRepo,
                     canWrite: permissions.allows(ShellPermission.publicWrite),
+                    verifyTenant: state.uri.queryParameters['tenant'] ?? '',
+                    verifyBranch: state.uri.queryParameters['branch'] ?? '',
+                    verifySerial: state.uri.queryParameters['serial'] ?? '',
+                    verifyToken: state.uri.queryParameters['token'] ?? '',
                   ),
                   CampusCorePaths.ai => AiScreen(
                     repository: aiRepo,
@@ -884,6 +890,8 @@ GoRouter campusCoreRouter({
                     printing: feePrinting,
                     voidRepository: feeVoidRepository,
                     voidApprover: voidApprover,
+                    initialReceiptKey:
+                        state.uri.queryParameters['receipt'] ?? '',
                   ),
                   _ => _ModulePlaceholder(path: path),
                 },
@@ -917,6 +925,7 @@ class _FeeCounterRoute extends StatelessWidget {
     this.history,
     this.printing,
     this.voidRepository,
+    this.initialReceiptKey = '',
   });
 
   final FeeCounterRepository repository;
@@ -924,6 +933,7 @@ class _FeeCounterRoute extends StatelessWidget {
   final ValueListenable<FeeCounterPrinting?>? printing;
   final FeeVoidRepository? voidRepository;
   final VoidApproverIdentity voidApprover;
+  final String initialReceiptKey;
 
   @override
   Widget build(BuildContext context) {
@@ -934,6 +944,7 @@ class _FeeCounterRoute extends StatelessWidget {
         reversalHistory: history,
         voidRepository: voidRepository,
         voidApprover: voidApprover,
+        initialReceiptKey: initialReceiptKey,
       );
     }
     return ValueListenableBuilder<FeeCounterPrinting?>(
@@ -944,6 +955,7 @@ class _FeeCounterRoute extends StatelessWidget {
         reversalHistory: history,
         voidRepository: voidRepository,
         voidApprover: voidApprover,
+        initialReceiptKey: initialReceiptKey,
       ),
     );
   }

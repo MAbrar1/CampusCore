@@ -71,6 +71,21 @@ AboutInfoRepository _repository(
 }
 
 void main() {
+  test('external links only allow http and https', () async {
+    await expectLater(
+      launchExternalUri(Uri.parse('file:///etc/passwd')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      launchExternalUri(Uri.parse('mailto:help@example.test')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      launchExternalUri(Uri.parse('javascript:alert(1)')),
+      throwsArgumentError,
+    );
+  });
+
   group('AP-04 About models and repository', () {
     test('loads real trial state, update status and workspace health', () async {
       final trial = _FakeTrialSource(_trial());

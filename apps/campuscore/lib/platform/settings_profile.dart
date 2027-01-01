@@ -142,6 +142,16 @@ void validateSettingsProfile(SettingsProfile profile) {
         'shortcut "$action" has an unsupported key chord',
       );
     }
+    // A global shortcut without a modifier must be a function key. A bare
+    // letter, digit or navigation key would capture typing in text fields.
+    final parts = chord.split('+');
+    if (parts.length == 1 &&
+        !RegExp(r'^[Ff]([1-9]|1[0-2])$').hasMatch(chord)) {
+      throw SettingsProfileException(
+        'invalid_value',
+        'shortcut "$action" needs a modifier or an F1-F12 key',
+      );
+    }
   });
 
   _validateSection(profile.layouts, 'layouts', (key, value) {

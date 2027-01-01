@@ -240,6 +240,7 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
       _state = store.read();
       _error = null;
     } catch (_) {
+      _state = null;
       if (!mounted) return;
       _error = AppLocalizations.of(context).crashReadChoiceError;
     }

@@ -28,6 +28,10 @@ abstract interface class PublicDataSource {
 
   /// Runs one website command. The HTTP source maps [kind] to its API path.
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload);
+
+  /// Checks an opaque credential token on the anonymous public route. Returns
+  /// only valid or invalid; no personal data is returned.
+  Future<bool> verifyCredential(String tenantId, String branchId, String token);
 }
 
 const Map<String, String> _commandPaths = <String, String>{
@@ -56,6 +60,9 @@ class UnavailablePublicDataSource implements PublicDataSource {
 
   @override
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) async => _unavailable();
+
+  @override
+  Future<bool> verifyCredential(String tenantId, String branchId, String token) async => _unavailable();
 }
 
 class HttpPublicDataSource implements PublicDataSource {
@@ -150,7 +157,16 @@ class HttpPublicDataSource implements PublicDataSource {
         },
       _ => throw PublicRepositoryException('bad_command', 'The website change type ($kind) is unknown.'),
     };
-    return _send('POST', _pathFor(kind, payload), body);
+    return _send('POST', _pathFor(kind, payload), payload: body);
+  }
+
+  @override
+  Future<bool> verifyCredential(String tenantId, String branchId, String token) async {
+    final path =
+        '/v1/website/${Uri.encodeComponent(tenantId)}/'
+        '${Uri.encodeComponent(branchId)}/verify/${Uri.encodeComponent(token)}';
+    final body = await _send('GET', path, withAuth: false);
+    return body['valid'] == true;
   }
 
   String _pathFor(String kind, Map<String, Object?> payload) {
@@ -167,11 +183,21 @@ class HttpPublicDataSource implements PublicDataSource {
     return path;
   }
 
-  Future<Map<String, Object?>> _send(String method, String path, [Map<String, Object?>? payload]) async {
+  Future<Map<String, Object?>> _send(
+    String method,
+    String path, {
+    Map<String, Object?>? payload,
+    bool withAuth = true,
+  }) async {
     try {
       final request = await _client.openUrl(method, baseUrl.resolve(path));
       request.headers.contentType = ContentType.json;
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${_token()}');
+      if (withAuth) {
+        final token = _token().trim();
+        if (token.isNotEmpty) {
+          request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+        }
+      }
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (payload != null) request.write(jsonEncode(payload));
       final response = await request.close().timeout(timeout);
@@ -215,6 +241,20 @@ class PublicRepository {
 
   PublicOverview? _cached;
   bool servedFromCache = false;
+
+  /// Checks one certificate token on the server. Returns false for a blank
+  /// tenant, branch or token without making a request. Online-only.
+  Future<bool> verifyCredential({
+    required String tenantId,
+    required String branchId,
+    required String token,
+  }) async {
+    final tenant = tenantId.trim();
+    final branch = branchId.trim();
+    final value = token.trim();
+    if (tenant.isEmpty || branch.isEmpty || value.isEmpty) return false;
+    return source.verifyCredential(tenant, branch, value);
+  }
 
   Future<PublicOverview> loadOverview() async {
     try {

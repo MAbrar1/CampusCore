@@ -51,6 +51,9 @@ class _FakeFeeRepository implements FeeCounterRepository {
           .toList();
 
   @override
+  Future<Receipt?> findReceipt(String idempotencyKey) async => null;
+
+  @override
   Future<Receipt> collect(CollectRequest request) async {
     collects.add(request);
     final allocation = allocateFees(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'public_models.dart';
@@ -11,11 +13,27 @@ import 'public_repository.dart';
 /// verification credentials. Publishing is online-only: an offline screen shows
 /// the saved snapshot marked as not live and never pretends a publish happened.
 class PublicScreen extends StatefulWidget {
-  const PublicScreen({super.key, required this.repository, this.canWrite = true, this.forceUrdu});
+  const PublicScreen({
+    super.key,
+    required this.repository,
+    this.canWrite = true,
+    this.forceUrdu,
+    this.verifyTenant = '',
+    this.verifyBranch = '',
+    this.verifySerial = '',
+    this.verifyToken = '',
+  });
 
   final PublicRepository repository;
   final bool canWrite;
   final bool? forceUrdu;
+
+  /// Certificate link values from a deep link. When [verifyToken] is set, the
+  /// screen checks the token and shows only a minimal valid or invalid status.
+  final String verifyTenant;
+  final String verifyBranch;
+  final String verifySerial;
+  final String verifyToken;
 
   @override
   State<PublicScreen> createState() => _PublicScreenState();
@@ -29,6 +47,9 @@ class _PublicScreenState extends State<PublicScreen> {
   String? _actionError;
   bool _conflict = false;
   bool _cached = false;
+  bool _verifyBusy = false;
+  bool? _verifyValid;
+  String? _verifyError;
   PublicOverview _overview = const PublicOverview();
 
   final Map<String, String> _ops = <String, String>{};
@@ -55,6 +76,43 @@ class _PublicScreenState extends State<PublicScreen> {
       for (final name in _fieldNames) name: TextEditingController(text: defaults[name] ?? ''),
     };
     _load();
+    if (widget.verifyToken.trim().isNotEmpty) {
+      unawaited(_verifyLinkedCertificate());
+    }
+  }
+
+  Future<void> _verifyLinkedCertificate() async {
+    setState(() {
+      _verifyBusy = true;
+      _verifyValid = null;
+      _verifyError = null;
+    });
+    try {
+      final valid = await widget.repository.verifyCredential(
+        tenantId: widget.verifyTenant,
+        branchId: widget.verifyBranch,
+        token: widget.verifyToken,
+      );
+      if (!mounted) return;
+      setState(() {
+        _verifyValid = valid;
+        _verifyBusy = false;
+      });
+    } on PublicRepositoryException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _verifyBusy = false;
+        _verifyError = error.isOffline
+            ? _t(context, 'This device is offline. Certificate verification needs a connection.', 'یہ ڈیوائس آف لائن ہے۔ سند کی تصدیق کے لیے کنکشن درکار ہے۔')
+            : _t(context, 'The certificate could not be verified. Try again.', 'سند کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _verifyBusy = false;
+        _verifyError = _t(context, 'The certificate could not be verified. Try again.', 'سند کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
+      });
+    }
   }
 
   @override
@@ -620,6 +678,58 @@ class _PublicScreenState extends State<PublicScreen> {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
+          if (widget.verifyToken.trim().isNotEmpty)
+            Container(
+              key: const Key('public-verification-result'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _verifyValid == false
+                    ? Theme.of(context).colorScheme.errorContainer
+                    : Theme.of(context).colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    widget.verifySerial.trim().isEmpty
+                        ? _t(context, 'Certificate verification', 'سند کی تصدیق')
+                        : _t(context, 'Certificate ${widget.verifySerial.trim()}', 'سند ${widget.verifySerial.trim()}'),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  if (_verifyBusy)
+                    Text(
+                      _t(context, 'Checking the certificate…', 'سند چیک ہو رہی ہے…'),
+                      key: const Key('public-verification-busy'),
+                    )
+                  else if (_verifyValid == true)
+                    Text(
+                      _t(context, 'Valid certificate', 'درست سند'),
+                      key: const Key('public-verification-valid'),
+                    )
+                  else if (_verifyValid == false)
+                    Text(
+                      _t(context, 'Invalid or expired certificate', 'غلط یا میعاد ختم شدہ سند'),
+                      key: const Key('public-verification-invalid'),
+                    )
+                  else if (_verifyError != null) ...<Widget>[
+                    Text(
+                      _verifyError!,
+                      key: const Key('public-verification-error'),
+                    ),
+                    const SizedBox(height: 4),
+                    OutlinedButton(
+                      key: const Key('public-verification-retry'),
+                      onPressed: _verifyLinkedCertificate,
+                      child: Text(_t(context, 'Retry', 'دوبارہ کوشش')),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           if (_cached && !_loading && _error == null)
             _banner(
               'public-cached',

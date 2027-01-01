@@ -91,7 +91,9 @@ LogicalKeyboardKey? _shortcutKey(String token) {
 
 /// Parses a profile chord such as `Ctrl+Shift+S` or `F2` into a Flutter
 /// activator. Returns null when a key or modifier is not one the app binds, so
-/// an unknown chord is ignored instead of throwing at startup.
+/// an unknown chord is ignored instead of throwing at startup. A chord without
+/// a modifier must be an F1-F12 key, so typing in a text field is never
+/// captured by a global shortcut.
 ShortcutActivator? parseSettingsShortcutChord(String chord) {
   final parts = chord
       .split('+')
@@ -124,6 +126,9 @@ ShortcutActivator? parseSettingsShortcutChord(String chord) {
   }
   final key = _shortcutKey(parts.last);
   if (key == null) return null;
+  if (!control && !shift && !alt && !meta && !_functions.contains(key)) {
+    return null;
+  }
   return SingleActivator(
     key,
     control: control,

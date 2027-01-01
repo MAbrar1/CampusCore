@@ -1,6 +1,6 @@
 # Settings profile import and export (AP-06, slice S4)
 
-Status (2026-12-31): the platform format, file helpers, workspace store, preview flow, Settings panel, native file picker with in-app fallback and theme/locale application exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`) and receives the workspace-backed store when a workspace is open. **AP-06 stays `todo`** because shortcut, layout and low-data preferences are stored but not applied to the running app yet.
+Status (2027-01-01): the platform format, file helpers, workspace store, preview flow, Settings panel, native file picker with in-app fallback and application of theme, locale, sidebar width, table rows, shortcuts and low-data startup behavior exist. The panel is reachable inside the Settings route (`BrandingScreen` at `/settings`) and receives the workspace-backed store when a workspace is open. **AP-06 stays `todo`** only for the universal definition-of-done evidence still missing (real-window/restart/native-dialog/screen-reader checks and executed permission-denied evidence); the earlier unapplied-preference gap is closed.
 
 ## Format (version 1)
 
@@ -35,7 +35,7 @@ The format is an allowlist, not a copy of app storage. Any other key is refused 
 | `preferences` | `themeMode` | `system`, `light`, `dark` |
 | `preferences` | `locale` | `en`, `ur` |
 | `preferences` | `lowDataMode` | `true`, `false` |
-| `shortcuts` | `search`, `syncNow`, `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance` | Key chord 1-40 characters matching `^[A-Za-z0-9]+(?:[+-][A-Za-z0-9]+)*$`, for example `Ctrl+Shift+S` or `F1` |
+| `shortcuts` | `search`, `syncNow`, `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance` | Key chord 1-40 characters matching `^[A-Za-z0-9]+(?:[+-][A-Za-z0-9]+)*$`, for example `Ctrl+Shift+S` or `F1`. A chord without a modifier must be `F1`-`F12`; a bare letter, digit or navigation key is refused so typing in a field is never captured. |
 | `layouts` | `sidebarWidth` | Integer 200-400 |
 | `layouts` | `tableRows` | Integer 10-100 |
 
@@ -80,7 +80,7 @@ The **Browse** button first calls the platform file dialog through `file_selecto
 
 - **Theme and locale** apply at once through `MaterialApp.router`.
 - **Sidebar width** (`layouts.sidebarWidth`, 200-400) changes the desktop sidebar and drawer width at once; the 900-1023 px icon rail keeps its compact width.
-- **Shortcuts** (`shortcuts`) bind in the shell with `CallbackShortcuts`. Supported key tokens are letters, digits, `F1`-`F12`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Delete`, arrow keys, `Home`, `End`, `PageUp` and `PageDown`; modifiers are `Ctrl`/`Control`, `Shift`, `Alt`/`Option` and `Meta`/`Cmd`/`Command`/`Super`. Bound actions with real destinations are `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance`, `search` and `syncNow`. An unknown token or duplicate chord is ignored, and the first action in that fixed order wins a shared chord.
+- **Shortcuts** (`shortcuts`) bind in the shell with `CallbackShortcuts`. Supported key tokens are letters, digits, `F1`-`F12`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Delete`, arrow keys, `Home`, `End`, `PageUp` and `PageDown`; modifiers are `Ctrl`/`Control`, `Shift`, `Alt`/`Option` and `Meta`/`Cmd`/`Command`/`Super`. A chord without a modifier must be an `F1`-`F12` key; bare letters, digits and named keys are ignored by the parser and refused by profile validation so a global shortcut never captures typing in a text field. Bound actions with real destinations are `openAbout`, `openSettings`, `newAdmission`, `collectFee`, `markAttendance`, `search` and `syncNow`. An unknown token or duplicate chord is ignored, and the first action in that fixed order wins a shared chord.
 - **Low-data mode** (`preferences.lowDataMode`) is read when the workspace opens. When true, startup background student pulls and the background brand refresh are skipped. A change takes effect for those pulls on the next start.
 - **Table rows** (`layouts.tableRows`, 10-100) limits the rows shown in the Copilot answer table at once; when rows are hidden, the existing "Showing the first rows only." note appears. A confirmed import changes the limit without a restart.
 - **`commandPalette`** was removed from the allowed shortcut actions because no command-palette screen exists. A profile that still names it is rejected as `not_allowed`.
@@ -93,8 +93,51 @@ The **Browse** button first calls the platform file dialog through `file_selecto
 - `layouts.tableRows` applies to the Copilot answer table; other screens with lists do not use it yet. A profile with `commandPalette` in `shortcuts` is now refused.
 - Panel, picker and error strings use English and Urdu ARB entries (`app_en.arb` / `app_ur.arb`) with right-to-left layout; action buttons have at least a 48 px minimum target, errors and notices use live regions, and section titles are marked as headers.
 - No CI, real window review, native dialog run on a desktop target or real screen-reader pass was done locally.
+- A storage read failure (`workspace_meta` missing or throwing) now falls back to an empty profile with a safe `loadError` instead of failing app startup.
 - Tests cover codec, allowlist rejection (including secret and school-data keys), limits, preview diffs, file round-trip, store read/save, preview without write, confirm import, Settings panel reachability, export, preview/confirm, cancel, invalid file errors, no-change preview, session fallback, workspace-store scope save through `workspace_meta`, controller preference mapping and corrupt data, app theme/locale apply at startup and after confirm, fresh-workspace export and preview baseline, native picker result, cancel and fallback, in-app picker browse/up/select, picker listing error, and Urdu right-to-left layout with 44 px minimum action height.
 - Stop before verifying a real window and restart flow and a real device screen-reader pass. `AP-06` stays `todo` for those universal definition-of-done checks; the earlier shortcut, table-row, l10n and accessibility gaps are closed.
+
+## AP-06 universal definition of done review (2027-01-01)
+
+Catalogue row: `AP-06`, offline tier T1. Local evidence is labelled **VERIFIED (executed locally)**, **STATIC (read, not run)** or **N/A** with a reason. `AP-06` stays `todo` in `FEATURE_CATALOGUE.csv`.
+
+| DoD item | Label | Evidence and remaining gap |
+|---|---|---|
+| 1. Catalogue ID and module acceptance pack scenarios | VERIFIED (local) | AP-06 is covered by the settings-profile codec, store, panel, picker, controller and shell-shortcut tests. The AP module acceptance pack has no settings-profile-only scenario; its nearest scenario #4 (old-OS notice) is covered locally by the limited-OS notice test in `settings_profile_panel_test.dart`. Scenarios #1/#2/#3/#5 belong to installer, uninstall, 2 GB cold start and crash reporting. |
+| 2. Server permission allowed/denied, tenant and branch | N/A (local-only) / STATIC | AP-06 has no server route, server table or branch data. The profile is stored only in the local workspace `workspace_meta`; the `/settings` route is guarded by `settingsWrite`. No server permission or tenant/branch test applies. |
+| 3. Offline tier and idempotent replay (T1) | VERIFIED (local) | The profile is read and saved with no network. `settings_profile_test.dart` covers store read/save/preview without write/confirm import and the new repeated-save and confirmed-import idempotency test (same stored value, no-change preview); a read failure keeps defaults with a safe error. Not run: a real desktop restart with the encrypted workspace for low-data startup behavior. |
+| 4. Sensitive classes use append-only or review-item conflict handling | N/A (reason) | The strict allowlist excludes passwords, tokens, keys and school or student data; the remaining theme/locale/layout/shortcut preferences are non-sensitive local values where last-write-wins is acceptable. No review-item conflict class exists. |
+| 5. Audit event for state changes | N/A (reason) | Importing or applying a profile changes only reversible device-local preferences, creates no server or shared record and carries no school identity. No audit rule is defined for this local preference; no audit event is written. |
+| 6. Loading, empty, error, offline and permission-denied states | PARTIAL (local) | The panel has busy/disabled, empty/no-change, error and preview/cancel states; picker listing errors and corrupted profile errors are tested. Offline is N/A because profile files and storage are local. Permission-denied relies on the `/settings` route guard (`settingsWrite`), which is STATIC in this slice; no dedicated panel denied state exists. Real-window states are not run. |
+| 7. English and Urdu strings, RTL, no hard-coded school identity | VERIFIED (local UI) / NOT RUN real window | Panel, picker and error strings are ARB entries with an Urdu RTL test; the allowlist and tests refuse school/student keys, and the panel shows no hard-coded school identity. Not run: real-window RTL/layout review. |
+| 8. Accessibility (targets, focus, contrast, screen-reader labels) | PARTIAL (local) | Action targets are at least 44/48 px, notices use live regions and section titles are headers, covered by widget tests. Missing: real screen-reader pass, real focus-visible, 4.5:1 contrast and 200% text-scaling review. |
+| 9. No PII beyond the minimum in logs, analytics or notifications | VERIFIED (local) | The allowlist rejects secret, password, token, tenant, school and student keys on export and import; validation errors name only allowed keys and never echo imported values; preview displays only allowlisted profile values; no analytics or notification payload includes profile data. |
+| 10. Migration forward-only, reversible path, tested empty and populated | N/A (DB migration) / VERIFIED (format version) | No database migration or server table is added; the JSON lives under existing `workspace_meta` key `settings.profile` and is versioned (`version: 1`). Tests reject wrong, missing and non-string versions; there is no version-0 data and no version-2 yet. |
+| 11. Overlay controls listed (ten universal plus module row) | VERIFIED (docs) | Table below lists each control and the AP module row; gaps are marked. |
+| 12. Documentation and catalogue status updated in the same change | VERIFIED (docs) / catalogue unchanged | This document, `PROGRESS.md` and `VERIFICATION.md` are updated. The catalogue row stays `todo` because the missing evidence below is not yet executed. |
+
+### Overlay mapping (ten universal controls and AP module row)
+
+| Control | Applies? | Evidence and gap |
+|---|---|---|
+| 1. Tenant and branch boundary | N/A | No tenant or branch record is created or changed; the profile is inside the local workspace database and the allowlist rejects tenant/school identifiers. |
+| 2. Role and entitlement | Partial | `/settings` requires `settingsWrite` (STATIC route map); limited OS hides export/import behind the `UnsupportedFeatureNotice` gate with a local test. No executed `/settings` permission-denied test was added in this slice. |
+| 3. Offline and sync | Applies (T1) | Local-only store, no network or outbox; offline read/save and idempotent repeated save/import are tested locally. No server sync exists to conflict. |
+| 4. Audit and traceability | N/A (reason) | Device-local, reversible preference change with no shared record or school data; no audit rule or audit event. |
+| 5. Privacy and consent | Applies | Strict allowlist and non-echoing errors keep secrets, PII and school data out of exported/imported files; tests cover secret and school/student keys. |
+| 6. Responsive and accessible UI | Partial | English/Urdu ARB, RTL widget test, 48 px targets, live regions and headers are local-tested. Missing real-window 200% scaling/focus/contrast review and real screen-reader pass. |
+| 7. Data correctness | Applies | Theme/locale are typed mappings; sidebar width 200-400 and table rows 10-100 are range-checked integers; no money or date arithmetic. |
+| 8. Resilience | Applies | File size is checked before reading (64 KiB), codec limits entries/bytes, malformed/unknown/version data is refused, native picker has an in-app folder fallback and corrupt or failing storage falls back to defaults without stopping startup. |
+| 9. Observability | N/A (reason) | A local preference import has safe local error text and no telemetry, logs or metrics; no operational metric is defined for this non-critical local flow. |
+| 10. Verification | Applies | Codec, preview, file round-trip, store, panel, picker, shortcut safety, controller/startup and idempotent save/import tests run locally; real desktop/restart/window/screen-reader checks are not run. |
+| AP — App Craft and Distribution | Partial (module-wide) | AP-06 contributes portable, versioned settings and localized accessible controls. Signed installers/store builds, update channels with rollback, clean uninstall, onboarding, About/licence and crash reporting belong to AP-01/AP-02/AP-04/AP-05/AP-08 and remain open; they are not AP-06 evidence. |
+
+### Exact evidence still missing for AP-06
+
+1. Real Windows/macOS desktop run of the native `file_selector` dialog, export, preview/confirm import and cancel on real files, plus a restart of the app with the encrypted workspace to verify low-data startup behavior (local tests use fake file/store callbacks).
+2. Real-window visual review of English and Urdu RTL layout, focus visibility, 4.5:1 contrast and 200% text scaling on Windows/macOS, and a real device screen-reader pass.
+3. Executed permission-denied test for the `/settings` route (the `settingsWrite` guard is STATIC evidence here; no panel-level denied state exists).
+4. Module-level AP distribution evidence (signed installers, store builds, update channels/rollback, clean uninstall) stays with AP-01/AP-02/AP-08 and is not covered by AP-06.
 
 ## Verification
 

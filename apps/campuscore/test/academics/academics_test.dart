@@ -608,6 +608,25 @@ void main() {
     expect(source.verifyCalls, 1);
   });
 
+  testWidgets('deep-link verification opens reports and shows one result for many cards', (tester) async {
+    final source = FakeAcademicsSource();
+    source.cards.addAll(<ReportCard>[
+      _card('card-1', token: 'token-1'),
+      _card('card-2', token: 'token-deep'),
+    ]);
+    await tester.pumpWidget(_host(AcademicsScreen(
+      repository: AcademicsRepository(source: source),
+      initialVerificationToken: 'token-deep',
+    )));
+    await tester.pumpAndSettle();
+
+    expect(source.verifyCalls, 1);
+    expect(find.byKey(const Key('academics-report-card-1')), findsOneWidget);
+    expect(find.byKey(const Key('academics-report-card-2')), findsOneWidget);
+    expect(find.byKey(const Key('academics-verification-result')), findsOneWidget);
+    expect(find.textContaining('Verified:'), findsOneWidget);
+  });
+
   testWidgets('diary screen shows load warning, reminders and records a read receipt', (tester) async {
     final source = FakeAcademicsSource();
     source.diary = [

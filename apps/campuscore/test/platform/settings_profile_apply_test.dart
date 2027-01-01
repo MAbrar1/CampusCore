@@ -89,6 +89,24 @@ void main() {
       expect(controller.loadError, isNotNull);
     });
 
+    test('a storage failure keeps defaults and records a safe error', () {
+      List<Map<String, Object?>> failSelect(
+        String sql, [
+        List<Object?> parameters = const <Object?>[],
+      ]) => throw StateError('local read failed');
+      final controller = SettingsProfileController(
+        store: SettingsProfileStore(
+          execute: _FakeMeta().execute,
+          select: failSelect,
+        ),
+      );
+
+      expect(controller.profile, const SettingsProfile());
+      expect(controller.themeMode, isNull);
+      expect(controller.locale, isNull);
+      expect(controller.loadError, isNotNull);
+    });
+
     test('apply notifies listeners only when the profile changes', () {
       final meta = _FakeMeta();
       final controller = SettingsProfileController(store: _store(meta));
