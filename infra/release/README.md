@@ -79,7 +79,8 @@ limits; `AP-09` stays `in_progress` until target-hardware runs are measured.
 `store_listing/` holds English and Urdu listing text, privacy-label inputs
 derived from `privacy_data_map.json`, a checked synthetic-only screenshot and
 preview-video shot list (`shot_list.json` and `screenshot_shot_list.md`), a
-bilingual release-note template and an Apple/Google review checklist. Validate it with:
+bilingual release-note template, an Apple/Google review checklist and a
+per-tenant white-label listing builder. Validate it with:
 
 ```bash
 python3 infra/release/store_listing/validate_store_listing.py infra/release/store_listing
@@ -92,6 +93,12 @@ shot-list coverage in the markdown and the 30-second video limit. The pack is a
 readiness input only: real screenshots, preview video, store-console entry, live
 policy/support URLs and real Apple and Google review results are still open, so
 `AP-08` stays `todo`.
+
+`build_tenant_listing.py` builds a per-tenant white-label EN/UR listing from an
+active `TenantBrandVersion` brand record and an owner approval record. It
+checks tenant ID match, owner approval, review notes, brand name and assets,
+base text limits and placeholder markers; `tests/test_tenant_listing.py` runs
+in the same release-gate dry run. The output is a review input only.
 
 ## Open qualification items
 
