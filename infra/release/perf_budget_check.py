@@ -9,6 +9,7 @@ future CI slice use the same numbers.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import math
 import sys
@@ -46,6 +47,25 @@ def check_report(report: Any) -> tuple[list[str], list[str]]:
 
     if report.get("schemaVersion") != SCHEMA_VERSION:
         fails.append(f"schemaVersion must be {SCHEMA_VERSION}")
+
+    for field, max_length in (("device", 200), ("method", 300)):
+        value = report.get(field)
+        if not isinstance(value, str) or not value.strip():
+            fails.append(f"{field} must be a non-empty string")
+        elif len(value.strip()) > max_length:
+            fails.append(f"{field} is longer than {max_length} characters")
+        elif any(marker in value for marker in ("{{", "}}", "TODO", "TBD")):
+            fails.append(f"{field} contains a placeholder marker")
+    measured_at = report.get("measuredAt")
+    valid_time = False
+    if isinstance(measured_at, str) and measured_at.strip():
+        try:
+            parsed = dt.datetime.fromisoformat(measured_at.strip().replace("Z", "+00:00"))
+            valid_time = parsed.tzinfo is not None
+        except ValueError:
+            valid_time = False
+    if not valid_time:
+        fails.append("measuredAt must be an ISO-8601 time with timezone")
 
     profile = report.get("profile")
     if not isinstance(profile, str) or profile not in BUDGETS:

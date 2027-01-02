@@ -3530,6 +3530,10 @@ class AppLocalizationsUr extends AppLocalizations {
       'ترتیبات پروفائل فائل پڑھی نہیں جا سکی۔';
 
   @override
+  String get settingsProfileStoredReadError =>
+      'محفوظ شدہ سیٹنگز پڑھی نہیں جا سکیں۔ طے شدہ اقدار استعمال ہو رہی ہیں۔';
+
+  @override
   String get settingsProfileSaveError =>
       'درآمد شدہ ترتیبات پروفائل محفوظ نہیں ہو سکا۔';
 
@@ -4061,4 +4065,145 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get defaulterNoNextStage => 'اگلا کوئی قدم واجب نہیں';
+
+  @override
+  String get navWorkspace => 'ڈیسک ٹاپ ورک اسپیس';
+
+  @override
+  String get workspaceTitle => 'ڈیسک ٹاپ ورک اسپیس';
+
+  @override
+  String get workspaceSubtitle =>
+      'ورک اسپیس کو محفوظ طریقے سے منتقل کریں، اسٹوریج بجٹ دیکھیں اور پہلی ہم آہنگی کی پیش رفت دیکھیں۔';
+
+  @override
+  String get workspaceReadOnlyNote =>
+      'آپ یہ اسکرین دیکھ سکتے ہیں۔ ورک اسپیس بدلنے یا فائلیں ہٹانے کے لیے ٹیننٹ ایڈمن کردار درکار ہے۔';
+
+  @override
+  String get workspaceLoadErrorTitle => 'ورک اسپیس کی تفصیل لوڈ نہیں ہوئی';
+
+  @override
+  String get workspaceLoadErrorBody =>
+      'مقامی ورک اسپیس پڑھا نہیں جا سکا۔ آپ کا محفوظ کام اس ڈیوائس پر محفوظ ہے۔';
+
+  @override
+  String get workspaceRelocationTitle => 'ورک اسپیس کی منتقلی';
+
+  @override
+  String get workspaceRelocationBody =>
+      'فولڈر کاپی ہوتا ہے، جانچا جاتا ہے اور پوائنٹر سے بدلا جاتا ہے۔ پرانی کاپی ری اسٹارٹ کے بعد آپ کے ہٹانے تک رہتی ہے۔';
+
+  @override
+  String get workspaceCurrentPath => 'موجودہ راستہ';
+
+  @override
+  String get workspaceTargetLabel => 'نیا فولڈر';
+
+  @override
+  String get workspaceTargetHint => 'نئے یا خالی فولڈر کا مکمل راستہ';
+
+  @override
+  String get workspaceRelocateAction => 'ورک اسپیس منتقل کریں';
+
+  @override
+  String get workspaceTargetRequired => 'نیا فولڈر درج کریں۔';
+
+  @override
+  String get workspaceRelocationSuccess =>
+      'ورک اسپیس منتقل ہو گئی۔ نیا فولڈر کھولنے کے لیے ایپ دوبارہ شروع کریں۔';
+
+  @override
+  String workspacePendingCopy(String path) {
+    return 'پرانی کاپی: $path';
+  }
+
+  @override
+  String get workspaceFinalizeOldCopy => 'پرانی کاپی ہٹائیں';
+
+  @override
+  String get workspaceRestartTitle => 'ایپ دوبارہ شروع کریں';
+
+  @override
+  String get workspaceRestartBody =>
+      'ورک اسپیس کا راستہ بدل گیا ہے۔ نیا فولڈر استعمال کرنے کے لیے ایپ دوبارہ شروع کریں۔';
+
+  @override
+  String get workspaceRestartAction => 'ابھی دوبارہ شروع کریں';
+
+  @override
+  String workspaceActionFailed(String code) {
+    return 'کارروائی ناکام: $code';
+  }
+
+  @override
+  String get workspaceStorageTitle => 'اسٹوریج بجٹ';
+
+  @override
+  String get workspaceStorageBody =>
+      'پرانے میڈیا پہلے ہٹائے جاتے ہیں۔ غیر ہم آہنگ یا قطار میں موجود منسلکات اور دیگر فولڈر کبھی نہیں ہٹائے جاتے۔';
+
+  @override
+  String workspaceStorageSummary(String used, String budget) {
+    return '$used استعمال، $budget میں سے';
+  }
+
+  @override
+  String workspaceStorageProtected(String protected, String reclaimable) {
+    return 'محفوظ: $protected · ہٹانے کے قابل: $reclaimable';
+  }
+
+  @override
+  String workspaceStorageShortfall(String amount) {
+    return '$amount کم ہے۔ محفوظ یا حالیہ فائلیں نہیں ہٹائی گئیں۔';
+  }
+
+  @override
+  String get workspacePrefetchOrder => 'پیشگی لوڈ کی ترتیب';
+
+  @override
+  String get workspaceEnforceStorageAction => 'سرد میڈیا ابھی ہٹائیں';
+
+  @override
+  String get workspacePriorityToday => 'آج';
+
+  @override
+  String get workspacePriorityFees => 'فیس';
+
+  @override
+  String get workspacePriorityPeople => 'افراد';
+
+  @override
+  String get workspacePriorityHistory => 'تاریخ';
+
+  @override
+  String get workspaceFirstSyncTitle => 'پہلی ہم آہنگی';
+
+  @override
+  String get workspaceFirstSyncBody =>
+      'آج کی کلاسیں، فیس اور افراد پہلے آتے ہیں۔ تاریخ بعد میں آتی ہے۔';
+
+  @override
+  String get workspaceFirstSyncEmpty =>
+      'اس ڈیوائس پر ابھی کوئی پہلی ہم آہنگی محفوظ نہیں ہے۔';
+
+  @override
+  String get workspaceFirstSyncComplete => 'پہلی ہم آہنگی مکمل';
+
+  @override
+  String get workspaceFirstSyncInProgress => 'پہلی ہم آہنگی جاری';
+
+  @override
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  ) {
+    return 'کرسر $cursor · لاگو $applied · چھوڑے $skipped';
+  }
+
+  @override
+  String workspaceFirstSyncSize(String size) {
+    return 'حجم کا اندازہ: $size';
+  }
 }

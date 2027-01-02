@@ -48,7 +48,7 @@ var (
 		pattern *regexp.Regexp
 		replace string
 	}{
-		{regexp.MustCompile(`(?i)[A-Za-z]:\\Users\\[^\\/:*?"<>|\r\n]+`), redactedHome},
+		{regexp.MustCompile(`(?i)[A-Za-z]:[\\/]+Users[\\/]+[^\\/:*?"<>|\r\n]+`), redactedHome},
 		{regexp.MustCompile(`/(?:home|Users)/[^/\s]+`), redactedHome},
 		{regexp.MustCompile(`(?i)(Bearer|Token|ApiKey|Secret|Password)\s*[:=]?\s*[A-Za-z0-9._~+/=-]+`), redactedSecret},
 		{regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`), redactedSecret},

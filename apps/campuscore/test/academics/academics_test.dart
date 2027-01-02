@@ -69,6 +69,7 @@ ReportCard _card(String id, {String template = 'en', String token = 'token-1'}) 
 
 class FakeAcademicsSource implements AcademicsDataSource {
   bool offline = false;
+  bool failReports = false;
   bool closeLoad = false;
   bool failDiary = false;
   int gradingCalls = 0;
@@ -186,8 +187,17 @@ class FakeAcademicsSource implements AcademicsDataSource {
       _guard(() => List<DiaryReminder>.from(reminders));
 
   @override
-  Future<List<ReportCard>> listReportCards({String? classLabel, String? term}) =>
-      _guard(() => List<ReportCard>.from(cards));
+  Future<List<ReportCard>> listReportCards({String? classLabel, String? term}) {
+    if (failReports) {
+      return Future<List<ReportCard>>.error(
+        const AcademicsRepositoryException(
+          'offline',
+          'This device cannot reach the server.',
+        ),
+      );
+    }
+    return _guard(() => List<ReportCard>.from(cards));
+  }
 
   @override
   Future<List<ReportCard>> generateReportCards(ReportCardBatchInput input) {
@@ -625,6 +635,43 @@ void main() {
     expect(find.byKey(const Key('academics-report-card-2')), findsOneWidget);
     expect(find.byKey(const Key('academics-verification-result')), findsOneWidget);
     expect(find.textContaining('Verified:'), findsOneWidget);
+  });
+
+  testWidgets('deep-link verification stays visible when the report list fails', (tester) async {
+    final source = FakeAcademicsSource()..failReports = true;
+    source.cards.add(_card('card-1', token: 'token-deep'));
+    await tester.pumpWidget(_host(AcademicsScreen(
+      repository: AcademicsRepository(source: source),
+      initialVerificationToken: 'token-deep',
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('academics-load-error')), findsOneWidget);
+    expect(find.byKey(const Key('academics-verification-result')), findsOneWidget);
+    expect(find.textContaining('Verified:'), findsOneWidget);
+  });
+
+  testWidgets('changing deep-link verification token re-verifies', (tester) async {
+    final source = FakeAcademicsSource();
+    source.cards.addAll(<ReportCard>[
+      _card('card-1', token: 'token-1'),
+      _card('card-2', token: 'token-2'),
+    ]);
+    final repository = AcademicsRepository(source: source);
+    await tester.pumpWidget(_host(AcademicsScreen(
+      repository: repository,
+      initialVerificationToken: 'token-1',
+    )));
+    await tester.pumpAndSettle();
+    expect(source.verifyCalls, 1);
+
+    await tester.pumpWidget(_host(AcademicsScreen(
+      repository: repository,
+      initialVerificationToken: 'token-2',
+    )));
+    await tester.pumpAndSettle();
+    expect(source.verifyCalls, 2);
+    expect(find.byKey(const Key('academics-verification-result')), findsOneWidget);
   });
 
   testWidgets('diary screen shows load warning, reminders and records a read receipt', (tester) async {

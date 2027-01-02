@@ -87,6 +87,26 @@ void main() {
     expect(raw, contains('"durationMs":42'));
   });
 
+  test('sent log includes rotated and current sent entries after rotation', () async {
+    final dir = await Directory.systemTemp.createTemp('cc-crash-log-');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = await _tempLog(dir);
+    await File('${log.file.path}.1').writeAsString(
+      '${jsonEncode(const CrashLogEntry(kind: CrashLogKind.sent, buildId: '9.0.0+0', reason: 'old').toJson())}\n'
+      '${jsonEncode(const CrashLogEntry(kind: CrashLogKind.crash, buildId: '9.0.0+0').toJson())}\n',
+    );
+    await log.append(
+      const CrashLogEntry(kind: CrashLogKind.sent, buildId: '9.0.0+1', reason: 'new'),
+    );
+    await log.append(
+      const CrashLogEntry(kind: CrashLogKind.sendFailed, buildId: '9.0.0+1'),
+    );
+
+    final sent = await log.readSent();
+    expect(sent.map((entry) => entry.reason), <String>['old', 'new']);
+    expect(sent.map((entry) => entry.buildId), <String>['9.0.0+0', '9.0.0+1']);
+  });
+
   test('clear removes the current and rotated log files', () async {
     final dir = await Directory.systemTemp.createTemp('cc-crash-log-');
     addTearDown(() => dir.delete(recursive: true));

@@ -71,6 +71,8 @@ import '../features/safety/safety_repository.dart';
 import '../features/safety/safety_screen.dart';
 import '../features/workload/workload_repository.dart';
 import '../features/workload/workload_screen.dart';
+import '../features/desktop_workspace/desktop_workspace_repository.dart';
+import '../features/desktop_workspace/desktop_workspace_screen.dart';
 import '../features/sync/late_entries_screen.dart';
 import '../features/students/student_360_screen.dart';
 import '../features/students/student_directory_screen.dart';
@@ -134,6 +136,7 @@ abstract final class CampusCorePaths {
   static const parent = '/parent';
   static const sync = '/sync';
   static const lateEntries = '/late-entries';
+  static const workspace = '/workspace';
   static const settings = '/settings';
 }
 
@@ -174,6 +177,7 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.parent: ShellPermission.parentRead,
   CampusCorePaths.sync: ShellPermission.syncRead,
   CampusCorePaths.lateEntries: ShellPermission.syncRead,
+  CampusCorePaths.workspace: ShellPermission.syncRead,
   CampusCorePaths.settings: ShellPermission.settingsWrite,
 };
 
@@ -407,6 +411,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.history,
   ),
   ShellDestination(
+    path: CampusCorePaths.workspace,
+    label: (l10n) => l10n.navWorkspace,
+    icon: Icons.folder_outlined,
+    selectedIcon: Icons.folder,
+  ),
+  ShellDestination(
     path: CampusCorePaths.settings,
     label: (l10n) => l10n.navSettings,
     icon: Icons.settings_outlined,
@@ -437,6 +447,7 @@ GoRouter campusCoreRouter({
   String initialLocation = CampusCorePaths.setup,
   SyncCentreRepository? syncRepository,
   LateEntriesRepository? lateEntriesRepository,
+  DesktopWorkspaceRepository? desktopWorkspaceRepository,
   FeeCounterRepository? feeRepository,
   FeeVoidRepository? feeVoidRepository,
   String? actorId,
@@ -653,6 +664,14 @@ GoRouter campusCoreRouter({
                     repository:
                         lateEntriesRepository ??
                         const UnavailableLateEntriesRepository(),
+                  ),
+                  CampusCorePaths.workspace => DesktopWorkspaceScreen(
+                    repository:
+                        desktopWorkspaceRepository ??
+                        const UnavailableDesktopWorkspaceRepository(),
+                    canWrite: permissions.allows(
+                      ShellPermission.settingsWrite,
+                    ),
                   ),
                   CampusCorePaths.cash => CashCloseScreen(
                     repository: cashRepo,

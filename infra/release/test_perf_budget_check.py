@@ -23,6 +23,7 @@ def make_report(profile: str = "android_2gb") -> dict:
         "profile": profile,
         "device": "synthetic test device",
         "measuredAt": "2026-12-30T10:00:00Z",
+        "method": "synthetic test method",
         "metrics": {
             name: limit for name, (limit, _unit) in BUDGETS[profile].items()
         },
@@ -89,6 +90,26 @@ class CheckReportTests(unittest.TestCase):
                 self.assertTrue(
                     any("INVALID cold_start_ms" in line for line in fails)
                 )
+
+    def test_report_metadata_is_required_and_validated(self):
+        for field in ("device", "method"):
+            with self.subTest(field=field):
+                report = make_report()
+                del report[field]
+                _passes, fails = check_report(report)
+                self.assertTrue(any(field in line for line in fails))
+        for value in (None, "", "   ", 7, "TODO device"):
+            with self.subTest(device=value):
+                report = make_report()
+                report["device"] = value
+                _passes, fails = check_report(report)
+                self.assertTrue(any("device" in line for line in fails))
+        for value in (None, "", "2026-12-30", "2026-12-30T10:00:00"):
+            with self.subTest(measuredAt=value):
+                report = make_report()
+                report["measuredAt"] = value
+                _passes, fails = check_report(report)
+                self.assertTrue(any("measuredAt" in line for line in fails))
 
     def test_wrong_schema_fails(self):
         report = make_report()

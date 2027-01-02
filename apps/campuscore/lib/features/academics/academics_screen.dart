@@ -280,6 +280,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
   AcademicsOutbox _pending = AcademicsOutbox();
   Verification? _verification;
   String? _verifyError;
+  int _verifyRequest = 0;
 
   String _preset = 'punjab';
   String _scale = 'percentage';
@@ -305,6 +306,20 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       unawaited(_verifyToken(token));
     }
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant AcademicsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final token = widget.initialVerificationToken.trim();
+    if (token == oldWidget.initialVerificationToken.trim()) return;
+    _verifyRequest++;
+    _verification = null;
+    _verifyError = null;
+    if (token.isNotEmpty) {
+      _tab = 2;
+      unawaited(_verifyToken(token));
+    }
   }
 
   @override
@@ -642,21 +657,52 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
   Future<void> _verifyToken(String token) async {
     final value = token.trim();
     if (value.isEmpty) return;
+    final request = ++_verifyRequest;
     setState(() {
       _verification = null;
       _verifyError = null;
     });
     try {
       final result = await widget.repository.verifyReportCard(value);
-      if (!mounted) return;
+      if (!mounted || request != _verifyRequest) return;
       setState(() => _verification = result);
     } on AcademicsRepositoryException catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _verifyRequest) return;
       setState(() => _verifyError = error.message);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _verifyRequest) return;
       setState(() => _verifyError = _t(context, 'The report card could not be verified.', 'رپورٹ کارڈ کی تصدیق نہیں ہو سکی۔'));
     }
+  }
+
+  Widget? _verificationStatus(BuildContext context) {
+    if (_verification == null && _verifyError == null) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_verification != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _t(
+                context,
+                'Verified: ${_verification!.studentName}, ${_verification!.grade}, ${formatX100(_verification!.percentageX100)}%',
+                'تصدیق شدہ: ${_verification!.studentName}، ${_verification!.grade}، ${formatX100(_verification!.percentageX100)}%',
+              ),
+              key: const Key('academics-verification-result'),
+            ),
+          ),
+        if (_verifyError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _verifyError!,
+              key: const Key('academics-verification-error'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -688,24 +734,35 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       body: _loading
           ? Center(child: CircularProgressIndicator(key: const Key('academics-loading')))
           : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.cloud_off_outlined, size: 40, color: theme.colorScheme.error),
-                        const SizedBox(height: 12),
-                        Text(_error!, key: const Key('academics-load-error'), textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          key: const Key('academics-retry'),
-                          onPressed: _load,
-                          child: Text(_t(context, 'Try again', 'دوبارہ کوشش کریں')),
+              ? Column(
+                  children: [
+                    if (_verificationStatus(context) != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: _verificationStatus(context),
+                      ),
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.cloud_off_outlined, size: 40, color: theme.colorScheme.error),
+                              const SizedBox(height: 12),
+                              Text(_error!, key: const Key('academics-load-error'), textAlign: TextAlign.center),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                key: const Key('academics-retry'),
+                                onPressed: _load,
+                                child: Text(_t(context, 'Try again', 'دوبارہ کوشش کریں')),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 )
               : Column(
                   children: [
@@ -1078,27 +1135,7 @@ class _AcademicsScreenState extends State<AcademicsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-        if (_verification != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _t(
-                context,
-                'Verified: ${_verification!.studentName}, ${_verification!.grade}, ${formatX100(_verification!.percentageX100)}%',
-                'تصدیق شدہ: ${_verification!.studentName}، ${_verification!.grade}، ${formatX100(_verification!.percentageX100)}%',
-              ),
-              key: const Key('academics-verification-result'),
-            ),
-          ),
-        if (_verifyError != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _verifyError!,
-              key: const Key('academics-verification-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
+        if (_verificationStatus(context) != null) _verificationStatus(context)!,
         if (widget.canWrite)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

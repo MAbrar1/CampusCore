@@ -316,7 +316,10 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
 
   Future<void> _refresh() async {
     _readConsent();
+    final consentError = _error;
     await _loadLogs(markLoading: true);
+    if (!mounted || consentError == null) return;
+    setState(() => _error = consentError);
   }
 
   bool get _canClear => widget.clearLog != null || _log != null;

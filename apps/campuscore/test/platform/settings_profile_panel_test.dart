@@ -137,6 +137,33 @@ void main() {
     expect(find.byKey(const Key('settings-profile-error')), findsNothing);
   });
 
+  testWidgets('unreadable stored settings fall back to defaults with an error', (
+    tester,
+  ) async {
+    const path = '/tmp/profile.json';
+    final files = _FakeFiles();
+    final store = SettingsProfileStore(
+      execute: (String sql, [List<Object?> parameters = const <Object?>[]]) {},
+      select: (String sql, [List<Object?> parameters = const <Object?>[]]) =>
+          throw StateError('meta read failed'),
+    );
+    await _pumpPanel(
+      tester,
+      store: store,
+      initialProfile: _initial,
+      path: path,
+      files: files,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('settings-profile-error')), findsOneWidget);
+    expect(find.textContaining('Defaults are used'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('settings-profile-export')));
+    await tester.pumpAndSettle();
+    expect(decodeSettingsProfile(files.contents[path]!), _initial);
+  });
+
   testWidgets('preview shows changes and confirm saves to the store', (
     tester,
   ) async {

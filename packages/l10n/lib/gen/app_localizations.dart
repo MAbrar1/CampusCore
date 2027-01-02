@@ -6390,6 +6390,12 @@ abstract class AppLocalizations {
   /// **'Could not read the settings profile file.'**
   String get settingsProfileReadError;
 
+  /// No description provided for @settingsProfileStoredReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved settings. Defaults are used.'**
+  String get settingsProfileStoredReadError;
+
   /// No description provided for @settingsProfileSaveError.
   ///
   /// In en, this message translates to:
@@ -7307,6 +7313,238 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No next step due'**
   String get defaulterNoNextStage;
+
+  /// No description provided for @navWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop workspace'**
+  String get navWorkspace;
+
+  /// No description provided for @workspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop workspace'**
+  String get workspaceTitle;
+
+  /// No description provided for @workspaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the workspace safely, check the storage budget and see first-sync progress.'**
+  String get workspaceSubtitle;
+
+  /// No description provided for @workspaceReadOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view this screen. Changing the workspace or removing files needs the Tenant Admin role.'**
+  String get workspaceReadOnlyNote;
+
+  /// No description provided for @workspaceLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The workspace details did not load'**
+  String get workspaceLoadErrorTitle;
+
+  /// No description provided for @workspaceLoadErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The local workspace could not be read. Your saved work is still safe on this device.'**
+  String get workspaceLoadErrorBody;
+
+  /// No description provided for @workspaceRelocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace relocation'**
+  String get workspaceRelocationTitle;
+
+  /// No description provided for @workspaceRelocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder is copied, checked and switched with a pointer. The old copy stays until you remove it after a restart.'**
+  String get workspaceRelocationBody;
+
+  /// No description provided for @workspaceCurrentPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Current path'**
+  String get workspaceCurrentPath;
+
+  /// No description provided for @workspaceTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get workspaceTargetLabel;
+
+  /// No description provided for @workspaceTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Full path of a new or empty folder'**
+  String get workspaceTargetHint;
+
+  /// No description provided for @workspaceRelocateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move workspace'**
+  String get workspaceRelocateAction;
+
+  /// No description provided for @workspaceTargetRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a target folder.'**
+  String get workspaceTargetRequired;
+
+  /// No description provided for @workspaceRelocationSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The workspace moved. Restart the app to open the new folder.'**
+  String get workspaceRelocationSuccess;
+
+  /// No description provided for @workspacePendingCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Old copy: {path}'**
+  String workspacePendingCopy(String path);
+
+  /// No description provided for @workspaceFinalizeOldCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove old copy'**
+  String get workspaceFinalizeOldCopy;
+
+  /// No description provided for @workspaceRestartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app'**
+  String get workspaceRestartTitle;
+
+  /// No description provided for @workspaceRestartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The workspace path changed. Restart the app to use the new folder.'**
+  String get workspaceRestartBody;
+
+  /// No description provided for @workspaceRestartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart now'**
+  String get workspaceRestartAction;
+
+  /// No description provided for @workspaceActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Action failed: {code}'**
+  String workspaceActionFailed(String code);
+
+  /// No description provided for @workspaceStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage budget'**
+  String get workspaceStorageTitle;
+
+  /// No description provided for @workspaceStorageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Old media is removed first. Unsynced or queued attachments and non-media folders are never removed.'**
+  String get workspaceStorageBody;
+
+  /// No description provided for @workspaceStorageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used of {budget}'**
+  String workspaceStorageSummary(String used, String budget);
+
+  /// No description provided for @workspaceStorageProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected: {protected} · Reclaimable: {reclaimable}'**
+  String workspaceStorageProtected(String protected, String reclaimable);
+
+  /// No description provided for @workspaceStorageShortfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by {amount}. Protected or recent files were not removed.'**
+  String workspaceStorageShortfall(String amount);
+
+  /// No description provided for @workspacePrefetchOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefetch order'**
+  String get workspacePrefetchOrder;
+
+  /// No description provided for @workspaceEnforceStorageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cold media now'**
+  String get workspaceEnforceStorageAction;
+
+  /// No description provided for @workspacePriorityToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get workspacePriorityToday;
+
+  /// No description provided for @workspacePriorityFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get workspacePriorityFees;
+
+  /// No description provided for @workspacePriorityPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get workspacePriorityPeople;
+
+  /// No description provided for @workspacePriorityHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get workspacePriorityHistory;
+
+  /// No description provided for @workspaceFirstSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync'**
+  String get workspaceFirstSyncTitle;
+
+  /// No description provided for @workspaceFirstSyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s classes, fees and people come first. History comes later.'**
+  String get workspaceFirstSyncBody;
+
+  /// No description provided for @workspaceFirstSyncEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No first sync is saved on this device yet.'**
+  String get workspaceFirstSyncEmpty;
+
+  /// No description provided for @workspaceFirstSyncComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync complete'**
+  String get workspaceFirstSyncComplete;
+
+  /// No description provided for @workspaceFirstSyncInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync in progress'**
+  String get workspaceFirstSyncInProgress;
+
+  /// No description provided for @workspaceFirstSyncCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor {cursor} · Applied {applied} · Skipped {skipped}'**
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  );
+
+  /// No description provided for @workspaceFirstSyncSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size estimate: {size}'**
+  String workspaceFirstSyncSize(String size);
 }
 
 class _AppLocalizationsDelegate

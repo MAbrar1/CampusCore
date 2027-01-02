@@ -30,6 +30,7 @@ import (
 	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/credential"
 	setupstudio "campuscore/server/internal/customisation_studio"
+	"campuscore/server/internal/desktop_workspace"
 	"campuscore/server/internal/device"
 	"campuscore/server/internal/entitlement"
 	"campuscore/server/internal/exam"
@@ -444,6 +445,19 @@ func buildCashAPI(log *slog.Logger) (*fees.CashServer, error) {
 		return nil, err
 	}
 	return fees.NewCashServer(store, log)
+}
+
+// buildDesktopWorkspaceAPI mounts the DW-04 prioritized first-sync route.
+func buildDesktopWorkspaceAPI(log *slog.Logger) (*desktopworkspace.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := desktopworkspace.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return desktopworkspace.NewServer(store, log)
 }
 
 // buildDefaulterAPI mounts the C-09 defaulter ageing, reminder ladder and
@@ -1278,6 +1292,13 @@ func run(log *slog.Logger) error {
 	} else if defaulterAPI != nil {
 		defaulterAPI.Mount(mux)
 		log.Info("defaulter routes mounted")
+	}
+
+	if desktopAPI, err := buildDesktopWorkspaceAPI(log); err != nil {
+		log.Error("desktop workspace route not mounted", "error", err)
+	} else if desktopAPI != nil {
+		desktopAPI.Mount(mux)
+		log.Info("desktop workspace route mounted")
 	}
 
 	if brandAPI, err := buildBrandAPI(log); err != nil {

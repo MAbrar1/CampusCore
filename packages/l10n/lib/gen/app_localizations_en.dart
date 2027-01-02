@@ -3552,6 +3552,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not read the settings profile file.';
 
   @override
+  String get settingsProfileStoredReadError =>
+      'Could not read the saved settings. Defaults are used.';
+
+  @override
   String get settingsProfileSaveError =>
       'Could not save the imported settings profile.';
 
@@ -4092,4 +4096,145 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get defaulterNoNextStage => 'No next step due';
+
+  @override
+  String get navWorkspace => 'Desktop workspace';
+
+  @override
+  String get workspaceTitle => 'Desktop workspace';
+
+  @override
+  String get workspaceSubtitle =>
+      'Move the workspace safely, check the storage budget and see first-sync progress.';
+
+  @override
+  String get workspaceReadOnlyNote =>
+      'You can view this screen. Changing the workspace or removing files needs the Tenant Admin role.';
+
+  @override
+  String get workspaceLoadErrorTitle => 'The workspace details did not load';
+
+  @override
+  String get workspaceLoadErrorBody =>
+      'The local workspace could not be read. Your saved work is still safe on this device.';
+
+  @override
+  String get workspaceRelocationTitle => 'Workspace relocation';
+
+  @override
+  String get workspaceRelocationBody =>
+      'The folder is copied, checked and switched with a pointer. The old copy stays until you remove it after a restart.';
+
+  @override
+  String get workspaceCurrentPath => 'Current path';
+
+  @override
+  String get workspaceTargetLabel => 'New folder';
+
+  @override
+  String get workspaceTargetHint => 'Full path of a new or empty folder';
+
+  @override
+  String get workspaceRelocateAction => 'Move workspace';
+
+  @override
+  String get workspaceTargetRequired => 'Enter a target folder.';
+
+  @override
+  String get workspaceRelocationSuccess =>
+      'The workspace moved. Restart the app to open the new folder.';
+
+  @override
+  String workspacePendingCopy(String path) {
+    return 'Old copy: $path';
+  }
+
+  @override
+  String get workspaceFinalizeOldCopy => 'Remove old copy';
+
+  @override
+  String get workspaceRestartTitle => 'Restart the app';
+
+  @override
+  String get workspaceRestartBody =>
+      'The workspace path changed. Restart the app to use the new folder.';
+
+  @override
+  String get workspaceRestartAction => 'Restart now';
+
+  @override
+  String workspaceActionFailed(String code) {
+    return 'Action failed: $code';
+  }
+
+  @override
+  String get workspaceStorageTitle => 'Storage budget';
+
+  @override
+  String get workspaceStorageBody =>
+      'Old media is removed first. Unsynced or queued attachments and non-media folders are never removed.';
+
+  @override
+  String workspaceStorageSummary(String used, String budget) {
+    return '$used used of $budget';
+  }
+
+  @override
+  String workspaceStorageProtected(String protected, String reclaimable) {
+    return 'Protected: $protected · Reclaimable: $reclaimable';
+  }
+
+  @override
+  String workspaceStorageShortfall(String amount) {
+    return 'Short by $amount. Protected or recent files were not removed.';
+  }
+
+  @override
+  String get workspacePrefetchOrder => 'Prefetch order';
+
+  @override
+  String get workspaceEnforceStorageAction => 'Remove cold media now';
+
+  @override
+  String get workspacePriorityToday => 'Today';
+
+  @override
+  String get workspacePriorityFees => 'Fees';
+
+  @override
+  String get workspacePriorityPeople => 'People';
+
+  @override
+  String get workspacePriorityHistory => 'History';
+
+  @override
+  String get workspaceFirstSyncTitle => 'First sync';
+
+  @override
+  String get workspaceFirstSyncBody =>
+      'Today\'s classes, fees and people come first. History comes later.';
+
+  @override
+  String get workspaceFirstSyncEmpty =>
+      'No first sync is saved on this device yet.';
+
+  @override
+  String get workspaceFirstSyncComplete => 'First sync complete';
+
+  @override
+  String get workspaceFirstSyncInProgress => 'First sync in progress';
+
+  @override
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  ) {
+    return 'Cursor $cursor · Applied $applied · Skipped $skipped';
+  }
+
+  @override
+  String workspaceFirstSyncSize(String size) {
+    return 'Size estimate: $size';
+  }
 }

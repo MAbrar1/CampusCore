@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "app": "CampusCore",
+  "entries": [
+    {
+      "version": "9.0.0",
+      "date": "2027-01-02",
+      "status": "planned",
+      "summaryEn": "First public release for schools, with offline counters, fee records, attendance and reports.",
+      "summaryUr": "اسکولوں کے لیے پہلی عوامی ریلیز، جس میں آف لائن کاؤنٹر، فیس ریکارڈ، حاضری اور رپورٹس شامل ہیں۔"
+    }
+  ]
+}

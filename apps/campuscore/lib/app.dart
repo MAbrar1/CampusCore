@@ -43,6 +43,7 @@ import 'features/workload/workload_repository.dart';
 import 'features/students/student_repository.dart';
 import 'features/teacher/teacher_repository.dart';
 import 'features/timetable/timetable_repository.dart';
+import 'features/desktop_workspace/desktop_workspace_repository.dart';
 import 'features/sync/late_entries_screen.dart';
 import 'features/sync/sync_centre_models.dart';
 import 'platform/about/about_repository.dart';
@@ -76,6 +77,7 @@ class CampusCoreApp extends StatefulWidget {
     this.syncStatus,
     this.syncCentreRepository,
     this.lateEntriesRepository,
+    this.desktopWorkspaceRepository,
     this.feeCounterRepository,
     this.feeVoidRepository,
     this.actorId,
@@ -152,6 +154,10 @@ class CampusCoreApp extends StatefulWidget {
   /// Late-entry evidence read from the local outbox. When null the route shows
   /// its error state rather than an empty list.
   final LateEntriesRepository? lateEntriesRepository;
+
+  /// DW-04/DW-05/DW-14 desktop workspace repository. Null shows the honest
+  /// not-open state on the workspace route.
+  final DesktopWorkspaceRepository? desktopWorkspaceRepository;
 
   /// The offline fee counter over the local fee reads and outbox. When null the
   /// Fees route shows its error state, never an invented student list.
@@ -387,6 +393,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     initialLocation: widget.initialLocation,
     syncRepository: widget.syncCentreRepository,
     lateEntriesRepository: widget.lateEntriesRepository,
+    desktopWorkspaceRepository: widget.desktopWorkspaceRepository,
     feeRepository: widget.feeCounterRepository,
     feeVoidRepository: widget.feeVoidRepository,
     actorId: widget.actorId,

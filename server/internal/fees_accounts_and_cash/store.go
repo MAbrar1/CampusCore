@@ -138,6 +138,19 @@ func (m *MemoryStore) AppendPromiseEvent(_ context.Context, tenantID, branchID s
 		if hasCreated {
 			return PromiseEvent{}, false, ErrOperationConflict
 		}
+		open := map[string]string{}
+		for _, existing := range st.promises {
+			if existing.Kind == PromiseKindCreated {
+				open[existing.PromiseID] = existing.StudentID
+			} else {
+				delete(open, existing.PromiseID)
+			}
+		}
+		for _, studentID := range open {
+			if studentID == ev.StudentID {
+				return PromiseEvent{}, false, ErrPromiseOpen
+			}
+		}
 	} else {
 		if !hasCreated {
 			return PromiseEvent{}, false, ErrPromiseNotFound
@@ -424,8 +437,14 @@ func (s *PostgresStore) AppendStageEvent(ctx context.Context, tenantID, branchID
 	if err != nil {
 		if sqlStateOf(err) == "23505" {
 			existing, found, findErr := s.readStageByOperation(ctx, tx, tenant, ev.OperationID)
-			if findErr == nil && found && sameStageEvent(existing, ev) {
-				return existing, false, nil
+			if findErr != nil {
+				return StageEvent{}, false, findErr
+			}
+			if found {
+				if sameStageEvent(existing, ev) {
+					return existing, false, nil
+				}
+				return StageEvent{}, false, ErrOperationConflict
 			}
 			return StageEvent{}, false, ErrStageAlready
 		}
@@ -523,6 +542,13 @@ func (s *PostgresStore) AppendPromiseEvent(ctx context.Context, tenantID, branch
 		return PromiseEvent{}, false, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if ev.Kind == PromiseKindCreated {
+		if _, err := tx.ExecContext(ctx,
+			`SELECT pg_advisory_xact_lock(hashtext('fees.defaulter.student:' || $1 || ':' || $2 || ':' || $3))`,
+			tenant, branch, ev.StudentID); err != nil {
+			return PromiseEvent{}, false, mapDefaulterSQLError(err)
+		}
+	}
 	if _, err := tx.ExecContext(ctx,
 		`SELECT pg_advisory_xact_lock(hashtext('fees.defaulter.promise:' || $1 || ':' || $2 || ':' || $3))`,
 		tenant, branch, ev.PromiseID); err != nil {
@@ -538,6 +564,27 @@ func (s *PostgresStore) AppendPromiseEvent(ctx context.Context, tenantID, branch
 			return existing, false, nil
 		}
 		return PromiseEvent{}, false, ErrOperationConflict
+	}
+	if ev.Kind == PromiseKindCreated {
+		var hasOpen bool
+		if err := tx.QueryRowContext(ctx, `
+			SELECT EXISTS (
+			  SELECT 1
+			  FROM school.defaulter_promise_events c
+			  WHERE c.tenant_id = $1::uuid AND c.branch_id = $2::uuid
+			    AND c.student_id = $3::uuid AND c.kind = $4
+			    AND c.promise_id <> $5::uuid
+			    AND NOT EXISTS (
+			      SELECT 1 FROM school.defaulter_promise_events d
+			      WHERE d.tenant_id = c.tenant_id AND d.branch_id = c.branch_id
+			        AND d.promise_id = c.promise_id AND d.kind <> $4
+			    )
+			)`, tenant, branch, ev.StudentID, PromiseKindCreated, ev.PromiseID).Scan(&hasOpen); err != nil {
+			return PromiseEvent{}, false, mapDefaulterSQLError(err)
+		}
+		if hasOpen {
+			return PromiseEvent{}, false, ErrPromiseOpen
+		}
 	}
 
 	var id string

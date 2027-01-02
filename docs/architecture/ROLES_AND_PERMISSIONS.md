@@ -254,6 +254,14 @@ The T-19 readiness meter uses the tenant settings permissions. Reading the meter
 | `settings.read` | Read tenant branding, the T-19 guided setup readiness meter and its saved configuration | tenant_admin through `*`; branch_manager |
 | `settings.write` | Publish or roll back tenant branding, mark setup steps done, skipped or open again, and save the numbering patterns, late-fee rule and receipt header | tenant_admin through `*` |
 
+## Desktop workspace permissions
+
+The DW-04 first-sync route (`GET /v1/desktop-workspace/first-sync`) is branch-scoped. It needs `sync.read`, a branch inside the token branch list, and a published tenant entitlement snapshot whose permissions include `sync.read` and whose features include `desktop_workspace: true`. Reading the plan and changes writes no state and no audit event. Relocating a workspace and removing cold media are local desktop actions guarded by `settings.write` in the app shell.
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `sync.read` | Read the prioritized first-sync plan and accepted changes for one branch inside the token scope | tenant_admin through `*`; principal, branch_manager, vice_principal, accountant, auditor, front_desk |
+
 ## Rules
 
 1. A role can only be granted by someone who holds every permission in it.

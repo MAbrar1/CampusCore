@@ -127,6 +127,34 @@ class TenantListingTest(unittest.TestCase):
         errors = builder.validate_tenant_inputs(BASE, brand(), no_notes)
         self.assertTrue(any("reviewNotes is empty" in error for error in errors))
 
+    def test_logo_url_host_and_approval_lengths_are_bounded(self) -> None:
+        for bad_url in (
+            "https://",
+            "https://user:pass@assets.example.invalid/logo.png",
+            "https://?x",
+        ):
+            bad = brand()
+            bad["logoUrl"] = bad_url
+            errors = builder.validate_tenant_inputs(BASE, bad, approval())
+            self.assertTrue(
+                any("logoUrl must be a non-empty https URL" in error for error in errors),
+                bad_url,
+            )
+
+        long_approver = approval()
+        long_approver["approvedBy"] = "A" * 121
+        errors = builder.validate_tenant_inputs(BASE, brand(), long_approver)
+        self.assertTrue(
+            any("approvedBy must be at most 120 characters" in error for error in errors)
+        )
+
+        long_notes = approval()
+        long_notes["reviewNotes"] = "Synthetic review notes. " * 100
+        errors = builder.validate_tenant_inputs(BASE, brand(), long_notes)
+        self.assertTrue(
+            any("reviewNotes must be at most 2000 characters" in error for error in errors)
+        )
+
     def test_cli_writes_output_and_refuses_invalid_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

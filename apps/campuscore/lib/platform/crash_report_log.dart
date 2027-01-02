@@ -156,12 +156,15 @@ class CrashLog {
       });
 
   /// Visible record of reports that were actually sent to the transport.
-  Future<List<CrashLogEntry>> readSent() async {
-    final entries = await read();
+  /// Includes the rotated and current logs, oldest first.
+  Future<List<CrashLogEntry>> readSent() => _serialized(() async {
+    final entries = <CrashLogEntry>[];
+    if (await _rotated.exists()) entries.addAll(await _readEntries(_rotated));
+    entries.addAll(await _readEntries(file));
     return entries
         .where((entry) => entry.kind == CrashLogKind.sent)
         .toList(growable: false);
-  }
+  });
 
   /// Deletes the current log and its rotated file.
   Future<void> clear() => _serialized(() async {

@@ -539,53 +539,27 @@ func BuildOverview(dues []StudentDue, stages []StageEvent, promises []PromiseEve
 	return view
 }
 
-// promiseStateByStudent returns the newest open promise per student.
+// promiseStateByStudent returns the open promise per student. Each promise view
+// is derived with promiseViewFor so equal timestamps and event order cannot
+// change the result.
 func promiseStateByStudent(events []PromiseEvent) map[string]*PromiseView {
-	ordered := append([]PromiseEvent(nil), events...)
-	sort.SliceStable(ordered, func(i, j int) bool {
-		if !ordered[i].CreatedAt.Equal(ordered[j].CreatedAt) {
-			return ordered[i].CreatedAt.Before(ordered[j].CreatedAt)
-		}
-		return ordered[i].ID < ordered[j].ID
-	})
-	states := map[string]*PromiseView{}
-	createdAt := map[string]string{}
-	for _, ev := range ordered {
-		view, ok := states[ev.PromiseID]
-		if !ok {
-			view = &PromiseView{
-				PromiseID:   ev.PromiseID,
-				StudentID:   ev.StudentID,
-				FamilyID:    ev.FamilyID,
-				AmountMinor: ev.AmountMinor,
-				Currency:    ev.Currency,
-				PromisedOn:  ev.PromisedOn.UTC().Format("2006-01-02"),
-				State:       PromiseOpen,
-			}
-			if !ev.CreatedAt.IsZero() {
-				createdAt[ev.PromiseID] = ev.CreatedAt.UTC().Format(time.RFC3339)
-				view.CreatedAt = createdAt[ev.PromiseID]
-			}
-			states[ev.PromiseID] = view
-		}
-		if ev.Kind != PromiseKindCreated {
-			view.State = ev.Kind
-			view.Note = ev.Note
-			if !ev.CreatedAt.IsZero() {
-				view.DecidedAt = ev.CreatedAt.UTC().Format(time.RFC3339)
-			}
-			if view.CreatedAt == "" {
-				view.CreatedAt = createdAt[ev.PromiseID]
-			}
-		}
+	ids := map[string]bool{}
+	for _, ev := range events {
+		ids[ev.PromiseID] = true
 	}
+	ordered := make([]string, 0, len(ids))
+	for id := range ids {
+		ordered = append(ordered, id)
+	}
+	sort.Strings(ordered)
 	open := map[string]*PromiseView{}
-	for _, ev := range ordered {
-		view := states[ev.PromiseID]
-		if view == nil || view.State != PromiseOpen {
+	for _, id := range ordered {
+		view := promiseViewFor(events, id)
+		if view.PromiseID == "" || view.State != PromiseOpen {
 			continue
 		}
-		open[ev.StudentID] = view
+		copyView := view
+		open[view.StudentID] = &copyView
 	}
 	return open
 }
@@ -725,6 +699,7 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 		return PromiseView{}, false, fmt.Errorf("%w: operationId, studentId, currency and a positive amountMinor are required", ErrInvalid)
 	}
 	note := strings.TrimSpace(in.Note)
+	promisedOnRaw := strings.TrimSpace(in.PromisedOn)
 
 	promises, err := s.Store.ListPromiseEvents(ctx, tenant, branch)
 	if err != nil {
@@ -734,7 +709,7 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 		if ev.OperationID != opID {
 			continue
 		}
-		if ev.StudentID == studentID && normalizeCurrency(ev.Currency) == currency && ev.AmountMinor == in.AmountMinor {
+		if promiseCreateMatches(ev, studentID, currency, in.AmountMinor, promisedOnRaw, note) {
 			return promiseViewFor(promises, ev.PromiseID), true, nil
 		}
 		return PromiseView{}, false, ErrOperationConflict
@@ -765,7 +740,7 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 	if in.AmountMinor > due.AmountMinor {
 		return PromiseView{}, false, ErrPromiseAmount
 	}
-	promisedOn, err := time.Parse("2006-01-02", strings.TrimSpace(in.PromisedOn))
+	promisedOn, err := time.Parse("2006-01-02", promisedOnRaw)
 	if err != nil {
 		return PromiseView{}, false, fmt.Errorf("%w: promisedOn must be YYYY-MM-DD", ErrInvalid)
 	}
@@ -805,17 +780,18 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 	}
 	all := append(promises, saved)
 	if !created {
-		for _, existing := range promises {
-			if existing.OperationID == opID {
-				if existing.StudentID == ev.StudentID && normalizeCurrency(existing.Currency) == currency && existing.AmountMinor == ev.AmountMinor {
-					return promiseViewFor(all, saved.PromiseID), true, nil
-				}
-				return PromiseView{}, false, ErrOperationConflict
-			}
+		if promiseCreateMatches(saved, studentID, currency, in.AmountMinor, promisedOnRaw, note) {
+			return promiseViewFor(all, saved.PromiseID), true, nil
 		}
 		return PromiseView{}, false, ErrOperationConflict
 	}
 	return promiseViewFor(all, saved.PromiseID), false, nil
+}
+
+func promiseCreateMatches(ev PromiseEvent, studentID, currency string, amountMinor int64, promisedOn, note string) bool {
+	return ev.Kind == PromiseKindCreated && ev.StudentID == studentID &&
+		normalizeCurrency(ev.Currency) == currency && ev.AmountMinor == amountMinor &&
+		ev.PromisedOn.UTC().Format("2006-01-02") == promisedOn && ev.Note == note
 }
 
 // DecidePromise closes an open promise-to-pay as kept, broken or cancelled.
@@ -852,7 +828,7 @@ func (s *Service) DecidePromise(ctx context.Context, tenantID, branchID, actorID
 	for i := range promises {
 		ev := promises[i]
 		if ev.OperationID == opID {
-			if ev.PromiseID == id && ev.Kind == decision {
+			if ev.PromiseID == id && ev.Kind == decision && ev.Note == note {
 				return promiseViewFor(promises, id), true, nil
 			}
 			return PromiseView{}, false, ErrOperationConflict
@@ -894,12 +870,10 @@ func (s *Service) DecidePromise(ctx context.Context, tenantID, branchID, actorID
 	}
 	all := append(promises, saved)
 	if !created {
-		for _, existing := range promises {
-			if existing.OperationID == opID && existing.PromiseID == id && existing.Kind == decision {
-				return promiseViewFor(all, id), true, nil
-			}
+		if saved.OperationID == opID && saved.PromiseID == id && saved.Kind == decision && saved.Note == note {
+			return promiseViewFor(all, id), true, nil
 		}
-		return PromiseView{}, false, ErrPromiseDecided
+		return PromiseView{}, false, ErrOperationConflict
 	}
 	return promiseViewFor(all, id), false, nil
 }

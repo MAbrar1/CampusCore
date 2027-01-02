@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Validate the AP-08 store-listing readiness pack.
 
-This checks text limits, English/Urdu parity, privacy-label inputs derived
-from the data map, release-note placeholders and the Apple/Google review
-checklist. It contains no personal data and does not submit anything to a
-store.
+This checks text limits, English/Urdu parity, version history, privacy-label
+inputs derived from the data map, release-note placeholders and the
+Apple/Google review checklist. It contains no personal data and does not submit
+anything to a store.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
@@ -18,6 +19,7 @@ from typing import Any
 DEFAULT_ROOT = Path(__file__).resolve().parent
 REQUIRED_FILES = (
     "store_listing.json",
+    "version_history.json",
     "privacy_data_map.json",
     "shot_list.json",
     "screenshot_shot_list.md",
@@ -54,6 +56,7 @@ CHECKLIST_TERMS = (
 PLACEHOLDER_MARKERS = ("{{", "}}", "TODO", "TBD", "Lorem ipsum")
 URDU_SCRIPT = re.compile(r"[\u0600-\u06ff]")
 ENGLISH_LETTERS = re.compile(r"[A-Za-z]")
+SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
 
 def load_json(path: Path) -> Any:
@@ -172,6 +175,79 @@ def _validate_listing(root: Path, errors: list[str]) -> None:
         errors.append("store_listing.json: whiteLabel.supported must be true")
     elif not _nonempty_string(white_label.get("note")):
         errors.append("store_listing.json: whiteLabel.note is empty")
+
+
+def _validate_version_history(root: Path, errors: list[str]) -> None:
+    path = root / "version_history.json"
+    try:
+        data = load_json(path)
+    except (OSError, ValueError) as error:
+        errors.append(f"version_history.json: cannot read JSON: {error}")
+        return
+    if not isinstance(data, dict):
+        errors.append("version_history.json: top level must be an object")
+        return
+    if data.get("schemaVersion") != 1:
+        errors.append("version_history.json: schemaVersion must be 1")
+    if not _nonempty_string(data.get("app")):
+        errors.append("version_history.json: app is empty")
+    entries = data.get("entries")
+    if not isinstance(entries, list) or not entries:
+        errors.append("version_history.json: entries must be a non-empty list")
+        return
+    seen_versions: set[str] = set()
+    previous_date: str | None = None
+    for index, entry in enumerate(entries):
+        prefix = f"version_history.json: entries[{index}]"
+        if not isinstance(entry, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        version = entry.get("version")
+        if not _nonempty_string(version):
+            errors.append(f"{prefix} is missing version")
+        elif not SEMVER.fullmatch(version):
+            errors.append(f"{prefix} version must be a semantic version")
+        elif version in seen_versions:
+            errors.append(f"{prefix} repeats version {version!r}")
+        else:
+            seen_versions.add(version)
+        date = entry.get("date")
+        valid_date = False
+        if _nonempty_string(date):
+            try:
+                dt.date.fromisoformat(date)
+                valid_date = True
+            except ValueError:
+                pass
+        if not valid_date:
+            errors.append(f"{prefix} date must be an ISO date (YYYY-MM-DD)")
+        else:
+            if previous_date is not None and date > previous_date:
+                errors.append(
+                    "version_history.json: entries must be newest first by date"
+                )
+            previous_date = date
+        if entry.get("status") not in ("planned", "released"):
+            errors.append(f"{prefix} status must be planned or released")
+        for field in ("summaryEn", "summaryUr"):
+            summary = entry.get(field)
+            if not _nonempty_string(summary):
+                errors.append(f"{prefix} is missing {field}")
+                continue
+            for marker in PLACEHOLDER_MARKERS:
+                if marker in summary:
+                    errors.append(
+                        f"{prefix} {field} contains placeholder marker {marker!r}"
+                    )
+            if field == "summaryEn" and not ENGLISH_LETTERS.search(summary):
+                errors.append(f"{prefix} summaryEn has no English letters")
+            if field == "summaryUr" and not URDU_SCRIPT.search(summary):
+                errors.append(f"{prefix} summaryUr has no Urdu script")
+        if (
+            _nonempty_string(entry.get("summaryEn"))
+            and entry.get("summaryEn") == entry.get("summaryUr")
+        ):
+            errors.append(f"{prefix} summaryUr must not copy summaryEn")
 
 
 def _validate_privacy_map(root: Path, errors: list[str]) -> None:
@@ -469,6 +545,7 @@ def validate(root: Path) -> list[str]:
         if not (root / filename).is_file():
             errors.append(f"missing required file: {filename}")
     _validate_listing(root, errors)
+    _validate_version_history(root, errors)
     _validate_privacy_map(root, errors)
     _validate_shot_list(root, errors)
     _validate_release_template(root, errors)

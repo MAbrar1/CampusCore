@@ -50,6 +50,7 @@ class _PublicScreenState extends State<PublicScreen> {
   bool _verifyBusy = false;
   bool? _verifyValid;
   String? _verifyError;
+  int _verifyRequest = 0;
   PublicOverview _overview = const PublicOverview();
 
   final Map<String, String> _ops = <String, String>{};
@@ -82,6 +83,7 @@ class _PublicScreenState extends State<PublicScreen> {
   }
 
   Future<void> _verifyLinkedCertificate() async {
+    final request = ++_verifyRequest;
     setState(() {
       _verifyBusy = true;
       _verifyValid = null;
@@ -93,13 +95,13 @@ class _PublicScreenState extends State<PublicScreen> {
         branchId: widget.verifyBranch,
         token: widget.verifyToken,
       );
-      if (!mounted) return;
+      if (!mounted || request != _verifyRequest) return;
       setState(() {
         _verifyValid = valid;
         _verifyBusy = false;
       });
     } on PublicRepositoryException catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _verifyRequest) return;
       setState(() {
         _verifyBusy = false;
         _verifyError = error.isOffline
@@ -107,11 +109,29 @@ class _PublicScreenState extends State<PublicScreen> {
             : _t(context, 'The certificate could not be verified. Try again.', 'سند کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _verifyRequest) return;
       setState(() {
         _verifyBusy = false;
         _verifyError = _t(context, 'The certificate could not be verified. Try again.', 'سند کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔');
       });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PublicScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.verifyTenant == oldWidget.verifyTenant &&
+        widget.verifyBranch == oldWidget.verifyBranch &&
+        widget.verifyToken == oldWidget.verifyToken) {
+      return;
+    }
+    _verifyBusy = false;
+    _verifyValid = null;
+    _verifyError = null;
+    if (widget.verifyToken.trim().isNotEmpty) {
+      unawaited(_verifyLinkedCertificate());
+    } else {
+      _verifyRequest++;
     }
   }
 

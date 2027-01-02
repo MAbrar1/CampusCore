@@ -6,12 +6,13 @@ pack, not a store submission. Nothing here uploads to Apple or Google.
 ## Files
 
 - `store_listing.json` — English and Urdu title, short description and full description, plus the white-label note.
-- `build_tenant_listing.py` — builds one approved tenant's white-label EN/UR listing from the active `TenantBrandVersion` brand record and an owner approval record; validates tenant ID match, approval, review notes, brand assets, title limits and placeholders.
+- `version_history.json` — newest-first release history with semantic versions, dates, `planned` or `released` status and short English/Urdu parent-friendly summaries.
+- `build_tenant_listing.py` — builds one approved tenant's white-label EN/UR listing from the active `TenantBrandVersion` brand record and an owner approval record; validates tenant ID match, approval, review-note and approver length limits, brand assets (including an https logo URL with a host and no credentials), title limits and placeholders.
 - `privacy_data_map.json` — data-map categories with Apple and Google privacy-label inputs.
 - `shot_list.json` and `screenshot_shot_list.md` — checked screenshot and preview-video shot list with a synthetic-only demo dataset.
 - `release_notes_template.md` — bilingual parent-friendly release-note template.
 - `review_checklist.md` — Apple App Store and Google Play review checklist.
-- `validate_store_listing.py` — checks text limits, language parity, privacy-label inputs, synthetic shot-list coverage, template placeholders and checklist coverage.
+- `validate_store_listing.py` — checks text limits, language parity, version history, privacy-label inputs, synthetic shot-list coverage, template placeholders and checklist coverage.
 
 ## Commands
 
@@ -54,6 +55,7 @@ school privacy owner before entering them in a store console.
 - Use only the `demo-school-v1` synthetic dataset in screenshots and preview-video frames. Never add real school, student, guardian or payment data.
 - Tick a shot-list item only after a person checks the real capture from the reviewed build.
 - Confirm privacy-label inputs against the data map after every new data feature.
+- Keep `version_history.json` newest first. Use a semantic version, a valid `YYYY-MM-DD` date, `planned` or `released` status, and English and Urdu summaries with no placeholders. Change a planned entry to released after the real store release.
 - A per-tenant listing needs owner approval and its own review notes; `build_tenant_listing.py` refuses a missing or mismatched approval record.
 
 ## Still open for AP-08

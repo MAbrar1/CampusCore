@@ -194,6 +194,44 @@ paths:
         '403': { description: 'Device is unknown, revoked or outside the tenant (problem code device_not_active)' }
         '500': { description: 'The device status could not be read (problem code status_failed)' }
         '503': { description: 'The server cannot check devices (problem code store_missing)' }
+  /v1/desktop-workspace/first-sync:
+    get:
+      summary: Read one branch's prioritized first-sync page
+      description: >-
+        DW-04. Returns accepted changes for one branch ordered by priority:
+        today, fees, people, then history. Each priority keeps its own commit
+        cursor. The route is read-only and writes no state or audit event.
+        Tenant comes from the verified token; the branch must be in the token
+        branch list (or the token must be a tenant admin). Needs permission
+        `sync.read` and a published tenant entitlement snapshot with permission
+        `sync.read` and feature `desktop_workspace: true`. Row-level security on
+        school.sync_inbox enforces tenant and branch isolation.
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+        - name: priority
+          in: query
+          required: false
+          description: Priority bucket to read next.
+          schema: { type: string, enum: [today, fees, people, history], default: today }
+        - name: cursor
+          in: query
+          required: false
+          description: Commit index already applied inside this priority bucket.
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: One priority page and the complete bucket size estimate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesktopFirstSyncPage' }
+        '400': { description: 'Invalid branch, priority, cursor or limit' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch, permission, plan cap, feature or entitlement denied' }
+        '500': { description: 'The first-sync data could not be read' }
   /v1/fees/vouchers:
     post:
       summary: Generate and save monthly fee vouchers
@@ -8517,6 +8555,48 @@ components:
         entitlementVersion: { type: integer }
         revocationEpoch: { type: integer }
         keyId: { type: string }
+    DesktopFirstSyncBucket:
+      type: object
+      required: [priority, count, estimatedBytes]
+      additionalProperties: false
+      properties:
+        priority: { type: string, enum: [today, fees, people, history] }
+        count: { type: integer, minimum: 0 }
+        estimatedBytes: { type: integer, format: int64, minimum: 0 }
+    DesktopFirstSyncChange:
+      type: object
+      required: [operationId, branchId, entityType, entityId, operationType, revision, commitIndex, payload]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        entityType: { type: string }
+        entityId: { type: string }
+        operationType: { enum: [create, update, append, tombstone] }
+        revision: { type: integer, minimum: 0 }
+        commitIndex: { type: integer, minimum: 0 }
+        payload: { type: object, additionalProperties: true }
+    DesktopFirstSyncPage:
+      type: object
+      required: [branchId, priority, changes, nextCursor, hasMore, completed, buckets, estimatedBytes]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        priority: { type: string, enum: [today, fees, people, history] }
+        changes:
+          type: array
+          items: { $ref: '#/components/schemas/DesktopFirstSyncChange' }
+        nextCursor: { type: integer, format: int64, minimum: 0 }
+        hasMore: { type: boolean }
+        nextPriority:
+          type: string
+          enum: [today, fees, people, history]
+          description: Next bucket with changes when this bucket is finished.
+        completed: { type: boolean }
+        buckets:
+          type: array
+          items: { $ref: '#/components/schemas/DesktopFirstSyncBucket' }
+        estimatedBytes: { type: integer, format: int64, minimum: 0 }
     SyncPushRequest:
       type: object
       required: [tenantId, deviceId, operations]
