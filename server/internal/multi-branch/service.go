@@ -1072,7 +1072,7 @@ func (s *Service) SetDelegation(ctx context.Context, tenantID, actorID string, i
 	kind := "delegation_set"
 	hash := opHash(payload)
 	resultArea := area
-	_, err = s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
+	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
 		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
 		if err != nil {
 			return false, err
@@ -1102,12 +1102,6 @@ func (s *Service) SetDelegation(ctx context.Context, tenantID, actorID string, i
 	if err != nil {
 		return DelegationRow{}, err
 	}
-	// Read the current row back so a replay returns the latest state.
-	state, err := s.Store.Load(ctx, tenant)
-	if err != nil {
-		return DelegationRow{}, err
-	}
-	ensureState(&state)
 	index := findDelegation(state, resultArea)
 	if index < 0 {
 		return DelegationRow{}, ErrNotFound
@@ -1137,7 +1131,7 @@ func (s *Service) SetDelegationLock(ctx context.Context, tenantID, actorID, area
 	if err != nil {
 		return DelegationRow{}, err
 	}
-	_, err = s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
+	state, err := s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
 		index := findDelegation(*state, area)
 		if index < 0 {
 			return false, ErrNotFound
@@ -1164,11 +1158,6 @@ func (s *Service) SetDelegationLock(ctx context.Context, tenantID, actorID, area
 	if err != nil {
 		return DelegationRow{}, err
 	}
-	state, err := s.Store.Load(ctx, tenant)
-	if err != nil {
-		return DelegationRow{}, err
-	}
-	ensureState(&state)
 	index := findDelegation(state, area)
 	if index < 0 {
 		return DelegationRow{}, ErrNotFound

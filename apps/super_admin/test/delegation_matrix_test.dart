@@ -33,7 +33,6 @@ class _FakeMatrix implements DelegationMatrixRepository {
       area: area,
       mode: 'admin_only',
       locked: locked,
-      lockedBy: locked ? 'super-1' : '',
     );
     rows = <DelegationArea>[
       for (final row in rows) row.area == area ? updated : row,

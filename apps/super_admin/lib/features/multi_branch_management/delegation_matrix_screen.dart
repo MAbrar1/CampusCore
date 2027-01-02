@@ -209,26 +209,10 @@ class _DelegationMatrixScreenState extends State<DelegationMatrixScreen> {
       _ScreenStatus.loading => const Center(
         child: CircularProgressIndicator(key: Key('delegation-loading')),
       ),
-      _ScreenStatus.denied => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                _errorMessage ?? l10n.multiBranchErrorPermission,
-                key: const Key('delegation-denied'),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                key: const Key('delegation-retry'),
-                onPressed: _busy ? null : _load,
-                child: Text(l10n.multiBranchRetry),
-              ),
-            ],
-          ),
-        ),
+      _ScreenStatus.denied => _retry(
+        l10n,
+        key: 'delegation-denied',
+        message: _errorMessage ?? l10n.multiBranchErrorPermission,
       ),
       _ScreenStatus.offline => _retry(
         l10n,
@@ -317,17 +301,20 @@ class _DelegationMatrixScreenState extends State<DelegationMatrixScreen> {
     required String message,
   }) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(message, key: Key(key), textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            key: const Key('delegation-retry'),
-            onPressed: _busy ? null : _load,
-            child: Text(l10n.multiBranchRetry),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(message, key: Key(key), textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('delegation-retry'),
+              onPressed: _busy ? null : _load,
+              child: Text(l10n.multiBranchRetry),
+            ),
+          ],
+        ),
       ),
     );
   }

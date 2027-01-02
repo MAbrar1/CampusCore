@@ -36,19 +36,11 @@ class DelegationArea {
     required this.area,
     required this.mode,
     required this.locked,
-    this.lockedBy = '',
-    this.lockedAt = '',
-    this.updatedBy = '',
-    this.updatedAt = '',
   });
 
   final String area;
   final String mode;
   final bool locked;
-  final String lockedBy;
-  final String lockedAt;
-  final String updatedBy;
-  final String updatedAt;
 
   bool get isDelegable => mode == 'delegable';
 
@@ -57,10 +49,6 @@ class DelegationArea {
       area: '${raw['area'] ?? ''}',
       mode: '${raw['mode'] ?? 'admin_only'}',
       locked: raw['locked'] == true,
-      lockedBy: '${raw['lockedBy'] ?? ''}',
-      lockedAt: '${raw['lockedAt'] ?? ''}',
-      updatedBy: '${raw['updatedBy'] ?? ''}',
-      updatedAt: '${raw['updatedAt'] ?? ''}',
     );
   }
 }
