@@ -30,10 +30,12 @@ import (
 	"campuscore/server/internal/crashreport"
 	"campuscore/server/internal/credential"
 	setupstudio "campuscore/server/internal/customisation_studio"
+	"campuscore/server/internal/desktop_workspace"
 	"campuscore/server/internal/device"
 	"campuscore/server/internal/entitlement"
 	"campuscore/server/internal/exam"
 	"campuscore/server/internal/fees"
+	defaulterapi "campuscore/server/internal/fees_accounts_and_cash"
 	"campuscore/server/internal/gate"
 	"campuscore/server/internal/go-live"
 	"campuscore/server/internal/hostel"
@@ -46,6 +48,7 @@ import (
 	"campuscore/server/internal/mail"
 	"campuscore/server/internal/multi-branch"
 	"campuscore/server/internal/notify"
+	offlineplatform "campuscore/server/internal/offline_platform_layer"
 	"campuscore/server/internal/ownerdraw"
 	"campuscore/server/internal/parent"
 	"campuscore/server/internal/payroll"
@@ -445,6 +448,34 @@ func buildCashAPI(log *slog.Logger) (*fees.CashServer, error) {
 	return fees.NewCashServer(store, log)
 }
 
+// buildDesktopWorkspaceAPI mounts the DW-04 prioritized first-sync route.
+func buildDesktopWorkspaceAPI(log *slog.Logger) (*desktopworkspace.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := desktopworkspace.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return desktopworkspace.NewServer(store, log)
+}
+
+// buildDefaulterAPI mounts the C-09 defaulter ageing, reminder ladder and
+// promise-to-pay routes. It shares no tables with the fee ledger writer; it
+// only reads open balances and appends its own events.
+func buildDefaulterAPI(log *slog.Logger) (*defaulterapi.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := defaulterapi.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return defaulterapi.NewServer(store, log)
+}
+
 // buildGateKeyring reads the paired AEAD and Ed25519 keys used to verify gate
 // credentials. It returns nil when neither key is set, so the gate routes can
 // still mount and fail closed with 503.
@@ -817,6 +848,20 @@ func buildMultiBranchAPI(log *slog.Logger) (*multibranch.Server, error) {
 		return nil, err
 	}
 	return multibranch.NewServer(store, log)
+}
+
+// buildOfflinePlatformAPI mounts the OF-03 tier registry, OF-08 OCR
+// confirmations and OF-15 self-test report routes.
+func buildOfflinePlatformAPI(log *slog.Logger) (*offlineplatform.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := offlineplatform.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return offlineplatform.NewServer(store, log)
 }
 
 // buildHostelAPI mounts the hostel room, roll-call and pass routes (FAM-21).
@@ -1257,6 +1302,20 @@ func run(log *slog.Logger) error {
 		log.Info("cash day routes mounted")
 	}
 
+	if defaulterAPI, err := buildDefaulterAPI(log); err != nil {
+		log.Error("defaulter routes not mounted", "error", err)
+	} else if defaulterAPI != nil {
+		defaulterAPI.Mount(mux)
+		log.Info("defaulter routes mounted")
+	}
+
+	if desktopAPI, err := buildDesktopWorkspaceAPI(log); err != nil {
+		log.Error("desktop workspace route not mounted", "error", err)
+	} else if desktopAPI != nil {
+		desktopAPI.Mount(mux)
+		log.Info("desktop workspace route mounted")
+	}
+
 	if brandAPI, err := buildBrandAPI(log); err != nil {
 		log.Error("brand routes not mounted", "error", err)
 	} else if brandAPI != nil {
@@ -1471,6 +1530,13 @@ func run(log *slog.Logger) error {
 	} else if api != nil {
 		api.Mount(mux)
 		log.Info("go-live routes mounted")
+	}
+
+	if api, err := buildOfflinePlatformAPI(log); err != nil {
+		log.Error("offline platform routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("offline platform routes mounted")
 	}
 
 	if ledgerAPI, err := buildLedgerAPI(log); err != nil {

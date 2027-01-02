@@ -25,6 +25,13 @@
       <uap:VisualElements DisplayName="CampusCore" Description="CampusCore school operations desktop client"
         BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="campuscore">
+            <uap:DisplayName>CampusCore link</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>

@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:campuscore_l10n/campuscore_l10n.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'crash_report_consent.dart';
 import 'crash_report_log.dart';
+import 'os_support.dart';
+import 'os_support_text.dart';
+import 'unsupported_feature_notice.dart';
 
 const Size _touchTarget = Size(48, 48);
 
@@ -39,10 +45,15 @@ class CrashConsentStartupPrompt extends StatefulWidget {
     super.key,
     required this.navigatorKey,
     required this.child,
+    this.deviceOs,
   });
 
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
+
+  /// Device facts for the AP-11 gate. A limited device keeps the local log and
+  /// is not asked for upload consent.
+  final DeviceOs? deviceOs;
 
   @override
   State<CrashConsentStartupPrompt> createState() =>
@@ -64,6 +75,10 @@ class _CrashConsentStartupPromptState extends State<CrashConsentStartupPrompt> {
 
   void _maybePrompt(CrashReportConsentStore store) {
     if (!mounted) return;
+    if (platformFeatureLimit(widget.deviceOs, PlatformFeature.crashReporting) !=
+        null) {
+      return;
+    }
     final navigator = widget.navigatorKey.currentState;
     if (navigator == null) return;
     CrashConsentState state;
@@ -164,6 +179,25 @@ class _StartupConsentDialogState extends State<_StartupConsentDialog> {
 }
 
 typedef CrashLogReader = Future<List<CrashLogEntry>> Function();
+typedef CrashLogExporter = Future<String?> Function(
+  String contents,
+  String suggestedName,
+);
+
+Future<String?> _saveCrashLogExport(
+  String contents,
+  String suggestedName,
+) async {
+  final location = await getSaveLocation(
+    suggestedName: suggestedName,
+    acceptedTypeGroups: const <XTypeGroup>[
+      XTypeGroup(label: 'JSON Lines', extensions: <String>['jsonl', 'json']),
+    ],
+  );
+  if (location == null) return null;
+  await File(location.path).writeAsString(contents, flush: true);
+  return location.path;
+}
 
 /// Settings panel for AP-05: ask for crash-report consent and show the local
 /// and sent logs.
@@ -179,6 +213,8 @@ class CrashReportPanel extends StatefulWidget {
     this.readLocalLog,
     this.readSentLog,
     this.clearLog,
+    this.exportLog,
+    this.deviceOs,
   });
 
   final CrashReportConsentStore? consentStore;
@@ -186,6 +222,14 @@ class CrashReportPanel extends StatefulWidget {
   final CrashLogReader? readLocalLog;
   final CrashLogReader? readSentLog;
   final Future<void> Function()? clearLog;
+
+  /// Saves the redacted log export and returns the saved path, or null when
+  /// cancelled. Null uses the platform save dialog and a UTF-8 JSONL file.
+  final CrashLogExporter? exportLog;
+
+  /// Device facts for the AP-11 gate. A limited device shows only the local
+  /// diagnostic log and no consent controls or sent log.
+  final DeviceOs? deviceOs;
 
   @override
   State<CrashReportPanel> createState() => _CrashReportPanelState();
@@ -199,7 +243,9 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
   List<CrashLogEntry>? _local;
   List<CrashLogEntry>? _sent;
   String? _error;
+  String? _exportNotice;
   bool _loadingLogs = true;
+  bool _exporting = false;
 
   @override
   void didChangeDependencies() {
@@ -220,6 +266,7 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
       _state = store.read();
       _error = null;
     } catch (_) {
+      _state = null;
       if (!mounted) return;
       _error = AppLocalizations.of(context).crashReadChoiceError;
     }
@@ -256,6 +303,7 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
         _sent = sent;
         _loadingLogs = false;
         _error = null;
+        _exportNotice = null;
       });
     } catch (_) {
       if (!mounted) return;
@@ -268,10 +316,61 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
 
   Future<void> _refresh() async {
     _readConsent();
+    final consentError = _error;
     await _loadLogs(markLoading: true);
+    if (!mounted || consentError == null) return;
+    setState(() => _error = consentError);
   }
 
   bool get _canClear => widget.clearLog != null || _log != null;
+
+  bool get _canExport => (_local?.isNotEmpty ?? false) && !_loadingLogs;
+
+  String _redactedLine(CrashLogEntry entry) {
+    final map = Map<String, Object?>.from(entry.toJson());
+    final stack = map['stackTrace'];
+    if (stack is String) map['stackTrace'] = redactStackTrace(stack);
+    return '${jsonEncode(map)}\n';
+  }
+
+  Future<void> _exportLogs() async {
+    if (_loadingLogs || _exporting || !_canExport) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _exporting = true;
+      _error = null;
+      _exportNotice = null;
+    });
+    try {
+      final String contents;
+      final log = _log;
+      if (widget.readLocalLog == null && log != null) {
+        contents = await log.exportRedacted(redact: redactStackTrace);
+      } else {
+        contents = (await _readLocalEntries()).map(_redactedLine).join();
+      }
+      if (contents.trim().isEmpty) {
+        if (!mounted) return;
+        setState(() => _exporting = false);
+        return;
+      }
+      final exporter = widget.exportLog ?? _saveCrashLogExport;
+      final path = await exporter(contents, 'campuscore-crash-log.jsonl');
+      if (!mounted) return;
+      setState(() {
+        _exporting = false;
+        _exportNotice = path == null || path.trim().isEmpty
+            ? null
+            : l10n.crashExportSaved(path);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _exporting = false;
+        _error = l10n.crashExportError;
+      });
+    }
+  }
 
   Future<void> _clearLogs() async {
     if (_loadingLogs || !_canClear) return;
@@ -369,6 +468,11 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                     l10n.crashReasonLabel(entry.reason!),
                     style: theme.textTheme.bodySmall,
                   ),
+                if (entry.durationMs != null)
+                  Text(
+                    l10n.crashDurationLabel(entry.durationMs!),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 if (entry.stackTrace != null)
                   Text(
                     entry.stackTrace!,
@@ -394,6 +498,10 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
     final theme = Theme.of(context);
     final store = _consentStore;
     final state = _state;
+    final limit = platformFeatureLimit(
+      widget.deviceOs,
+      PlatformFeature.crashReporting,
+    );
     return Semantics(
       container: true,
       child: Card(
@@ -430,8 +538,27 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (store == null || state == null)
+              if (limit != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: UnsupportedFeatureNotice(
+                    key: const Key('crash-report-notice'),
+                    title: localizedFeatureTitle(
+                      l10n,
+                      PlatformFeature.crashReporting,
+                    ),
+                    message: localizedFeatureUnavailableMessage(
+                      l10n,
+                      PlatformFeature.crashReporting,
+                      limit,
+                    ),
+                    alternativeLabel: localizedFeatureAlternative(
+                      l10n,
+                      PlatformFeature.crashReporting,
+                    ),
+                  ),
+                )
+              else if (store == null || state == null)
                 Semantics(
                   liveRegion: true,
                   child: Text(
@@ -502,13 +629,38 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                   ),
                 ),
               const Divider(height: 24),
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.crashLocalLog,
-                  style: theme.textTheme.titleSmall,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.crashLocalLog,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('crash-log-export'),
+                    style: TextButton.styleFrom(minimumSize: _touchTarget),
+                    onPressed: _canExport && !_exporting ? _exportLogs : null,
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: Text(l10n.crashExportLog),
+                  ),
+                ],
               ),
+              if (_exportNotice != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _exportNotice!,
+                      key: const Key('crash-log-export-notice'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 4),
               _logList(
                 theme,
@@ -518,23 +670,25 @@ class _CrashReportPanelState extends State<CrashReportPanel> {
                 emptyKey: 'crash-log-local-empty',
                 emptyText: l10n.crashNoLocal,
               ),
-              const SizedBox(height: 12),
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.crashSentLog,
-                  style: theme.textTheme.titleSmall,
+              if (limit == null) ...[
+                const SizedBox(height: 12),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.crashSentLog,
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              _logList(
-                theme,
-                l10n,
-                entries: _sent,
-                prefix: 'crash-log-sent',
-                emptyKey: 'crash-log-sent-empty',
-                emptyText: l10n.crashNoSent,
-              ),
+                const SizedBox(height: 4),
+                _logList(
+                  theme,
+                  l10n,
+                  entries: _sent,
+                  prefix: 'crash-log-sent',
+                  emptyKey: 'crash-log-sent-empty',
+                  emptyText: l10n.crashNoSent,
+                ),
+              ],
             ],
           ),
         ),

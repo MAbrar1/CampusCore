@@ -18,6 +18,7 @@ class CrashLogEntry {
     this.errorType,
     this.stackTrace,
     this.reason,
+    this.durationMs,
   });
 
   final CrashLogKind kind;
@@ -26,12 +27,17 @@ class CrashLogEntry {
   final String? stackTrace;
   final String? reason;
 
+  /// Time spent on the upload attempt for `sent` and `sendFailed` entries.
+  /// Null for entries written before timing existed or for a crash record.
+  final int? durationMs;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': kind.name,
     'buildId': buildId,
     if (errorType != null) 'errorType': errorType,
     if (stackTrace != null) 'stackTrace': stackTrace,
     if (reason != null) 'reason': reason,
+    if (durationMs != null) 'durationMs': durationMs,
   };
 
   static CrashLogEntry? tryParse(String line) {
@@ -54,12 +60,17 @@ class CrashLogEntry {
         return value is String ? value : null;
       }
 
+      final rawDuration = decoded['durationMs'];
+      final duration = rawDuration is int && rawDuration >= 0
+          ? rawDuration
+          : null;
       return CrashLogEntry(
         kind: kind,
         buildId: buildId,
         errorType: optional('errorType'),
         stackTrace: optional('stackTrace'),
         reason: optional('reason'),
+        durationMs: duration,
       );
     } on FormatException {
       return null;
@@ -106,11 +117,18 @@ class CrashLog {
     await file.writeAsString(line, mode: FileMode.append, flush: true);
   });
 
-  Future<List<CrashLogEntry>> read() => _serialized(_readUnlocked);
+  Future<List<CrashLogEntry>> read() => _serialized(() => _readEntries(file));
 
-  Future<List<CrashLogEntry>> _readUnlocked() async {
-    if (!await file.exists()) return const <CrashLogEntry>[];
-    final raw = await file.readAsString();
+  Future<List<CrashLogEntry>> _readAllEntries() async {
+    final entries = <CrashLogEntry>[];
+    if (await _rotated.exists()) entries.addAll(await _readEntries(_rotated));
+    entries.addAll(await _readEntries(file));
+    return entries;
+  }
+
+  Future<List<CrashLogEntry>> _readEntries(File source) async {
+    if (!await source.exists()) return const <CrashLogEntry>[];
+    final raw = await source.readAsString();
     final entries = <CrashLogEntry>[];
     for (final line in raw.split('\n')) {
       final trimmed = line.trim();
@@ -121,13 +139,32 @@ class CrashLog {
     return entries;
   }
 
+  /// Builds a redacted JSON Lines export of the rotated and current logs.
+  /// The default keeps only the allowlisted entry fields; a caller can pass
+  /// [redact] to re-run stack redaction on each entry.
+  Future<String> exportRedacted({String Function(String)? redact}) =>
+      _serialized(() async {
+        final entries = await _readAllEntries();
+        final buffer = StringBuffer();
+        for (final entry in entries) {
+          final map = Map<String, Object?>.from(entry.toJson());
+          final stack = map['stackTrace'];
+          if (stack is String && redact != null) {
+            map['stackTrace'] = redact(stack);
+          }
+          buffer.write('${jsonEncode(map)}\n');
+        }
+        return buffer.toString();
+      });
+
   /// Visible record of reports that were actually sent to the transport.
-  Future<List<CrashLogEntry>> readSent() async {
-    final entries = await read();
+  /// Includes the rotated and current logs, oldest first.
+  Future<List<CrashLogEntry>> readSent() => _serialized(() async {
+    final entries = await _readAllEntries();
     return entries
         .where((entry) => entry.kind == CrashLogKind.sent)
         .toList(growable: false);
-  }
+  });
 
   /// Deletes the current log and its rotated file.
   Future<void> clear() => _serialized(() async {

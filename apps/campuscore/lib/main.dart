@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:flutter/widgets.dart';
 
@@ -5,19 +7,23 @@ import 'app.dart';
 import 'features/fees/print/fee_counter_printing.dart';
 import 'features/sync/workspace_sync_bootstrap.dart';
 import 'platform/about/about_repository.dart';
+import 'platform/about_info.dart';
 import 'platform/app_lock.dart';
+import 'platform/notification_delivery.dart';
 import 'platform/notification_preferences.dart';
 import 'platform/permission_rationale.dart';
 import 'platform/secure_token_storage.dart';
 import 'platform/crash_report_handler.dart';
 import 'platform/crash_report_panel.dart';
+import 'platform/deep_link.dart';
 import 'platform/settings_profile_panel.dart';
 import 'platform/settings_profile_store.dart';
 import 'shell/routing.dart';
+import 'shell/session_identity.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await _start();
+  await _start(args);
 }
 
 /// Opens the workspace and runs the app over it.
@@ -25,7 +31,7 @@ Future<void> main() async {
 /// Called again after the setup screen enrols the device: enrolment writes the
 /// `device_identity` row, and only then can the app build its tenant, branch and
 /// device repositories and ask the server for signed receipt numbers.
-Future<void> _start() async {
+Future<void> _start([List<String> args = const <String>[]]) async {
   // AP-07: tokens live in the OS secure store, never in a plain app file. A
   // build-time token (first import) is copied there once and then read back.
   final tokenStorage = SecureTokenStorage();
@@ -46,16 +52,43 @@ Future<void> _start() async {
     }
   }
 
+  // The live workspace session holds the in-memory token and parsed identity.
+  // The app lock clears it with the secure store on a remote revoke.
+  final workspaceSession = WorkspaceSession(accessToken: accessToken ?? '');
+
+  // AP-07: OS secure storage lock. It is created before the workspace opens so
+  // a server device revoke can wipe tokens and PIN material immediately.
+  final appLock = AppLockController(
+    storage: tokenStorage,
+    workspaceSession: workspaceSession,
+    deviceOs: detectDeviceOs(),
+  );
+  try {
+    await appLock.initialize();
+  } catch (_) {
+    // A broken OS biometric backend must not block the app; PIN fallback stays.
+  }
+
   // The workspace is the real source for the Sync centre, the fee counter and the
   // print queue. If it cannot be opened the screens show their error states; the
   // app never falls back to sample data.
   WorkspaceServices? services;
   try {
-    services = await openWorkspaceServices(accessToken: accessToken);
+    services = await openWorkspaceServices(
+      accessToken: accessToken,
+      session: workspaceSession,
+      onRemoteRevoke: appLock.wipeForRemoteRevoke,
+      onWorkspaceRelocated: () => _start(),
+    );
   } catch (_) {
     services = null;
   }
   final opened = services;
+  if (opened != null) {
+    // The server device-status check is best effort; an offline start keeps
+    // working and the next start tries again.
+    unawaited(opened.enrolment.checkRemoteRevoke());
+  }
 
   // Record crashes locally and, only when consent, policy and a configured
   // endpoint all allow it, send the redacted report through the transport.
@@ -63,14 +96,16 @@ Future<void> _start() async {
     CrashReportHandler.install(opened.crashReportService);
   }
 
-  // AP-07 and AP-10 controllers: OS secure storage lock and preference centre.
-  final appLock = AppLockController(storage: tokenStorage);
-  try {
-    await appLock.initialize();
-  } catch (_) {
-    // A broken OS biometric backend must not block the app; PIN fallback stays.
-  }
+  // AP-10: preferences are loaded before the first alert can be delivered.
   final notificationPreferences = NotificationPreferenceController();
+  try {
+    await notificationPreferences.load();
+  } catch (_) {
+    // Defaults are used when the secure store is unavailable.
+  }
+  final notificationDelivery = NotificationDeliveryService(
+    preferences: notificationPreferences,
+  );
   final permissionRationale = PermissionRationaleController();
 
   // Printing is rebuilt after the setup screen saves the school identity, so the
@@ -98,6 +133,7 @@ Future<void> _start() async {
               : defaultRouteForRoles(opened?.roles ?? const <TenantRole>{}),
           syncCentreRepository: opened?.syncCentre,
           lateEntriesRepository: opened?.lateEntries,
+          desktopWorkspaceRepository: opened?.desktopWorkspace,
           feeCounterRepository: opened?.feeCounter,
           feeVoidRepository: opened?.feeVoidRepository,
           actorId: opened?.actorId,
@@ -128,7 +164,10 @@ Future<void> _start() async {
           branchId: opened?.branchId ?? '',
           lifecycleRepository: opened?.lifecycleRepository,
           multiBranchRepository: opened?.multiBranchRepository,
+          offlinePlatformRepository: opened?.offlinePlatformRepository,
+          offlineSelfTest: opened?.offlineSelfTest,
           hostelRepository: opened?.hostelRepository,
+          defaulterRepository: opened?.defaulterRepository,
           goLiveRepository: opened?.goLiveRepository,
           setupReadinessRepository: opened?.setupReadinessRepository,
           importRepository: opened?.importRepository,
@@ -144,9 +183,12 @@ Future<void> _start() async {
           deviceEnrolment: opened?.enrolment,
           initialBlockError: opened?.blockError,
           appLock: appLock,
+          initialDeepLink: firstCampusCoreDeepLink(args),
+          deviceOs: detectDeviceOs(),
           aboutInfoRepository:
               opened?.aboutRepository ?? AboutInfoRepository.offline(),
           notificationPreferences: notificationPreferences,
+          notificationDelivery: notificationDelivery,
           permissionRationale: permissionRationale,
           onIdentitySaved: opened == null
               ? null

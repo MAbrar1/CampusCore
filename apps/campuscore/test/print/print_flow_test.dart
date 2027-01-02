@@ -342,6 +342,9 @@ class _FakeFeeRepository implements FeeCounterRepository {
   Future<List<StudentFees>> search(String query) async => <StudentFees>[_student];
 
   @override
+  Future<Receipt?> findReceipt(String idempotencyKey) async => null;
+
+  @override
   Future<Receipt> collect(CollectRequest request) async => Receipt(
         reference: 'RC-0000041',
         studentId: request.studentId,

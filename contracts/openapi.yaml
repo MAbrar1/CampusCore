@@ -161,6 +161,77 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ReceiptBlockPublicKey' }
         '503': { description: No signing key, or the signer has no public half }
+  /v1/sync/device-status:
+    get:
+      summary: Check whether an enrolled device is still active in its tenant
+      description: >-
+        A device calls this route when its workspace starts. The app compares the
+        problem code `device_not_active` and calls its remote-revoke wipe, which
+        removes access tokens, refresh tokens and PIN material from the operating
+        system secure store. A 200 response keeps the workspace open. An offline
+        or failed check does not wipe local data; the next start checks again.
+      parameters:
+        - name: tenantId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: deviceId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The device is enrolled, active and in the tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, active]
+                properties:
+                  status: { type: string, example: active }
+                  active: { type: boolean, example: true }
+        '400': { description: 'Missing tenantId or deviceId (problem code invalid_request)' }
+        '403': { description: 'Device is unknown, revoked or outside the tenant (problem code device_not_active)' }
+        '500': { description: 'The device status could not be read (problem code status_failed)' }
+        '503': { description: 'The server cannot check devices (problem code store_missing)' }
+  /v1/desktop-workspace/first-sync:
+    get:
+      summary: Read one branch's prioritized first-sync page
+      description: >-
+        DW-04. Returns accepted changes for one branch ordered by priority:
+        today, fees, people, then history. Each priority keeps its own commit
+        cursor. The route is read-only and writes no state or audit event.
+        Tenant comes from the verified token; the branch must be in the token
+        branch list (or the token must be a tenant admin). Needs permission
+        `sync.read` and a published tenant entitlement snapshot with permission
+        `sync.read` and feature `desktop_workspace: true`. Row-level security on
+        school.sync_inbox enforces tenant and branch isolation.
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+        - name: priority
+          in: query
+          required: false
+          description: Priority bucket to read next.
+          schema: { type: string, enum: [today, fees, people, history], default: today }
+        - name: cursor
+          in: query
+          required: false
+          description: Commit index already applied inside this priority bucket.
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: One priority page and the complete bucket size estimate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DesktopFirstSyncPage' }
+        '400': { description: 'Invalid branch, priority, cursor or limit' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch, permission, plan cap, feature or entitlement denied' }
+        '500': { description: 'The first-sync data could not be read' }
   /v1/fees/vouchers:
     post:
       summary: Generate and save monthly fee vouchers
@@ -338,6 +409,111 @@ paths:
         '400': { description: Missing or invalid branchId }
         '403': { description: 'Tenant, branch or permission denied' }
         '503': { description: Void requests are not configured on this server }
+  /v1/fees/defaulters:
+    get:
+      summary: Family-wise fee ageing and follow-up view
+      description: >-
+        Groups overdue students by family and currency with ageing buckets, the next
+        allowed reminder-ladder stage, any open promise-to-pay and open call/meeting
+        tasks. Ageing uses the oldest open charge posted_at because the ledger has no
+        due-date column. Permission fees.defaulter.read.
+      parameters:
+        - { in: query, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: asOf, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Family ageing view
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterOverview' }
+        '400': { description: Missing branchId or invalid asOf }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '503': { description: Defaulter routes are not configured on this server }
+  /v1/fees/defaulters/stages:
+    post:
+      summary: Record the next reminder-ladder stage for a student
+      description: >-
+        Stages advance reminder, call and meeting without skipping or repeating. The
+        message is checked for dignity-safe wording; a call or meeting stage opens a
+        call task for the family. Replaying the same operationId with the same body
+        returns the first event with replayed=true. Permission fees.defaulter.manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaulterStageInput' }
+      responses:
+        '201':
+          description: Stage event recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterStageResult' }
+        '200':
+          description: Replayed stage event
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterStageResult' }
+        '400': { description: 'invalid_request, invalid_branch, invalid_date or unsafe_tone' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '409': { description: 'stage_skipped, stage_already_recorded, no_overdue_dues or operation_conflict' }
+        '503': { description: Defaulter routes are not configured on this server }
+  /v1/fees/defaulters/promises:
+    post:
+      summary: Record a promise to pay for an overdue student
+      description: >-
+        Amounts are exact integer minor units above zero and not above the student's
+        overdue balance, in the balance currency. Only one promise can be open per
+        student; promisedOn cannot be in the past. Replays return the first result.
+        Permission fees.defaulter.manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaulterPromiseInput' }
+      responses:
+        '201':
+          description: Promise recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterPromiseResult' }
+        '200':
+          description: Replayed promise
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterPromiseResult' }
+        '400': { description: 'invalid_request, invalid_amount, invalid_date or unsafe_tone' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '409': { description: 'no_overdue_dues, promise_already_open or operation_conflict' }
+        '503': { description: Defaulter routes are not configured on this server }
+  /v1/fees/defaulters/promises/{promiseId}/decisions:
+    post:
+      summary: Decide an open promise to pay as kept, broken or cancelled
+      description: >-
+        A broken promise needs a note. The first decision is final; replaying the same
+        operationId and decision returns the stored result. Permission
+        fees.defaulter.manage.
+      parameters:
+        - { in: path, name: promiseId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaulterPromiseDecisionInput' }
+      responses:
+        '200':
+          description: Promise decided
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DefaulterPromiseResult' }
+        '400': { description: 'invalid_request, invalid_branch or unsafe_tone' }
+        '401': { description: Authentication required }
+        '403': { description: 'Tenant, branch or permission denied' }
+        '404': { description: Promise not found in this branch }
+        '409': { description: 'promise_already_decided or operation_conflict' }
+        '503': { description: Defaulter routes are not configured on this server }
   /v1/ledger/journals:
     post:
       summary: Post one balanced double-entry journal
@@ -408,6 +584,57 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Tenant session required }
         '404': { description: No trial is provisioned for this tenant }
+  /v1/platform/tenants/{tenantId}/delegation-matrix:
+    get:
+      summary: Read one tenant's Branch Manager delegation matrix
+      description: Platform operators with platform.multibranch.read only; tenant roles never receive this permission.
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Delegation matrix rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows]
+                properties:
+                  rows:
+                    type: array
+                    items: { $ref: '#/components/schemas/MultiBranchDelegationRow' }
+        '400': { description: invalid_scope }
+        '401': { description: unauthenticated }
+        '403': { description: platform operator permission required }
+  /v1/platform/tenants/{tenantId}/delegation-matrix/{area}/lock:
+    put:
+      summary: Lock or unlock one delegation matrix row with a reason
+      description: Super Admin can lock a row so the tenant cannot change it until the row is unlocked.
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: area
+          required: true
+          schema: { type: string, enum: [branding, staff, fees, admissions, academics, attendance, communication, transport, hostel, policies] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchDelegationLockInput' }
+      responses:
+        '200':
+          description: Updated delegation row
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchDelegationRow' }
+        '400': { description: invalid_request or invalid_scope }
+        '403': { description: platform operator permission required }
+        '409': { description: state_conflict }
   /v1/platform/tenants/{tenantId}/trial:
     get:
       summary: Read trial and current entitlement summary
@@ -5283,6 +5510,97 @@ paths:
         '403': { description: golive.approve permission required }
         '404': { description: not_found }
         '409': { description: 'variance_resolved, operation_conflict or state_conflict' }
+  /v1/offline/tiers:
+    get:
+      summary: Read the generated offline tier per feature with T1, T2 and T3 counts
+      responses:
+        '200':
+          description: Generated tier registry with one tier per catalogue feature
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineTierRegistry' }
+        '401': { description: unauthenticated }
+        '403': { description: offline.read permission required }
+  /v1/offline/ocr-confirmations:
+    get:
+      summary: List human-confirmed register and CNIC OCR fields for one branch
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Confirmed OCR records for the branch
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { $ref: '#/components/schemas/OfflineOCRConfirmation' } }
+        '400': { description: invalid_scope }
+        '401': { description: unauthenticated }
+        '403': { description: 'offline.read permission, branch scope and tenant entitlement required' }
+    post:
+      summary: Save human-confirmed register or CNIC OCR fields; idempotent by operationId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineOCRConfirmInput' }
+      responses:
+        '200':
+          description: Replayed confirmation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineOCRConfirmation' }
+        '201':
+          description: Confirmation saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineOCRConfirmation' }
+        '400': { description: 'invalid_request or a field is not human-confirmed' }
+        '403': { description: 'offline.write permission, branch scope, tenant entitlement and branch ownership required' }
+        '409': { description: operation_conflict }
+  /v1/offline/self-tests:
+    post:
+      summary: Record a self-test with all eight observed probes; the server computes healthy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineSelfTestInput' }
+      responses:
+        '200':
+          description: Replayed self-test report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineSelfTestReport' }
+        '201':
+          description: Self-test report saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineSelfTestReport' }
+        '400': { description: 'invalid_request, missing probe, unobserved probe or missing remediation' }
+        '403': { description: 'offline.write permission, branch scope, tenant entitlement and branch ownership required' }
+        '409': { description: operation_conflict }
+  /v1/offline/self-tests/latest:
+    get:
+      summary: Read the latest self-test report for one branch, if any
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Latest report, or null when the branch has none
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    oneOf:
+                      - { $ref: '#/components/schemas/OfflineSelfTestReport' }
+                      - { type: 'null' }
+        '400': { description: invalid_scope }
+        '401': { description: unauthenticated }
+        '403': { description: 'offline.read permission, branch scope and tenant entitlement required' }
   /v1/hostel:
     get:
       summary: Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement log
@@ -5654,6 +5972,23 @@ paths:
         '400': { description: invalid_request }
         '403': { description: multibranch.read permission required }
         '404': { description: not_found }
+  /v1/multi-branch/delegation-matrix:
+    post:
+      summary: Set one setting area in the Branch Manager delegation matrix
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchDelegationInput' }
+      responses:
+        '200':
+          description: Updated delegation row
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchDelegationRow' }
+        '400': { description: invalid_request }
+        '403': { description: 'multibranch.write permission and group scope required' }
+        '409': { description: delegation_locked, operation_conflict or state_conflict }
   /v1/lifecycle:
     get:
       summary: Read the lifecycle overview (people, graduation runs, certificates, alumni, donations, retention rules and purges)
@@ -8379,6 +8714,48 @@ components:
         entitlementVersion: { type: integer }
         revocationEpoch: { type: integer }
         keyId: { type: string }
+    DesktopFirstSyncBucket:
+      type: object
+      required: [priority, count, estimatedBytes]
+      additionalProperties: false
+      properties:
+        priority: { type: string, enum: [today, fees, people, history] }
+        count: { type: integer, minimum: 0 }
+        estimatedBytes: { type: integer, format: int64, minimum: 0 }
+    DesktopFirstSyncChange:
+      type: object
+      required: [operationId, branchId, entityType, entityId, operationType, revision, commitIndex, payload]
+      additionalProperties: false
+      properties:
+        operationId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        entityType: { type: string }
+        entityId: { type: string }
+        operationType: { enum: [create, update, append, tombstone] }
+        revision: { type: integer, minimum: 0 }
+        commitIndex: { type: integer, minimum: 0 }
+        payload: { type: object, additionalProperties: true }
+    DesktopFirstSyncPage:
+      type: object
+      required: [branchId, priority, changes, nextCursor, hasMore, completed, buckets, estimatedBytes]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        priority: { type: string, enum: [today, fees, people, history] }
+        changes:
+          type: array
+          items: { $ref: '#/components/schemas/DesktopFirstSyncChange' }
+        nextCursor: { type: integer, format: int64, minimum: 0 }
+        hasMore: { type: boolean }
+        nextPriority:
+          type: string
+          enum: [today, fees, people, history]
+          description: Next bucket with changes when this bucket is finished.
+        completed: { type: boolean }
+        buckets:
+          type: array
+          items: { $ref: '#/components/schemas/DesktopFirstSyncBucket' }
+        estimatedBytes: { type: integer, format: int64, minimum: 0 }
     SyncPushRequest:
       type: object
       required: [tenantId, deviceId, operations]
@@ -12081,9 +12458,34 @@ components:
               label: { type: string }
               amountMinor: { type: integer, format: int64 }
               locked: { type: boolean }
+    MultiBranchDelegationRow:
+      type: object
+      required: [area, mode, locked]
+      properties:
+        area: { type: string, enum: [branding, staff, fees, admissions, academics, attendance, communication, transport, hostel, policies] }
+        mode: { type: string, enum: [admin_only, delegable] }
+        locked: { type: boolean }
+        lockedBy: { type: string }
+        lockedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+    MultiBranchDelegationInput:
+      type: object
+      required: [operationId, area, mode]
+      properties:
+        operationId: { type: string }
+        area: { type: string, enum: [branding, staff, fees, admissions, academics, attendance, communication, transport, hostel, policies] }
+        mode: { type: string, enum: [admin_only, delegable] }
+        reason: { type: string }
+    MultiBranchDelegationLockInput:
+      type: object
+      required: [locked, reason]
+      properties:
+        locked: { type: boolean }
+        reason: { type: string }
     MultiBranchOverview:
       type: object
-      required: [generatedAt, settings, branches, liveTotals, league, brief, transfers, interBranch, consolidated, feeStructures, audit, empty]
+      required: [generatedAt, settings, branches, liveTotals, league, brief, transfers, interBranch, consolidated, feeStructures, delegationMatrix, audit, empty]
       properties:
         generatedAt: { type: string, format: date-time }
         settings: { type: object }
@@ -12095,8 +12497,81 @@ components:
         interBranch: { type: array, items: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' } }
         consolidated: { type: object }
         feeStructures: { type: array, items: { $ref: '#/components/schemas/MultiBranchFeeStructure' } }
+        delegationMatrix: { type: array, items: { $ref: '#/components/schemas/MultiBranchDelegationRow' } }
         audit: { type: array, items: { type: object } }
         empty: { type: boolean }
+    OfflineTierEntry:
+      type: object
+      required: [id, module, name, tier]
+      properties:
+        id: { type: string }
+        module: { type: string }
+        name: { type: string }
+        tier: { type: string, enum: [T1, T2, T3] }
+    OfflineTierRegistry:
+      type: object
+      required: [features, counts, total]
+      properties:
+        features: { type: array, items: { $ref: '#/components/schemas/OfflineTierEntry' } }
+        counts: { type: object, additionalProperties: { type: integer } }
+        total: { type: integer }
+    OfflineOCRField:
+      type: object
+      required: [key, value, confidence, confirmed]
+      properties:
+        key: { type: string }
+        value: { type: string }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        confirmed: { type: boolean }
+    OfflineOCRConfirmInput:
+      type: object
+      required: [operationId, branchId, documentKind, fields]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        documentKind: { type: string, enum: [register, cnic] }
+        fields: { type: array, items: { $ref: '#/components/schemas/OfflineOCRField' } }
+    OfflineOCRConfirmation:
+      type: object
+      required: [id, operationId, branchId, documentKind, fields, actorId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        documentKind: { type: string, enum: [register, cnic] }
+        fields: { type: array, items: { $ref: '#/components/schemas/OfflineOCRField' } }
+        actorId: { type: string }
+        createdAt: { type: string, format: date-time }
+    OfflineProbeCheck:
+      type: object
+      required: [name, status, detail, remediation, observed]
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [pass, warn, block] }
+        detail: { type: string }
+        remediation: { type: string }
+        observed: { type: boolean }
+    OfflineSelfTestInput:
+      type: object
+      required: [operationId, branchId, checks]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        deviceId: { type: string }
+        checks: { type: array, items: { $ref: '#/components/schemas/OfflineProbeCheck' } }
+    OfflineSelfTestReport:
+      type: object
+      required: [id, operationId, branchId, checks, summary, healthy, actorId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        deviceId: { type: string }
+        checks: { type: array, items: { $ref: '#/components/schemas/OfflineProbeCheck' } }
+        summary: { type: object, additionalProperties: { type: integer } }
+        healthy: { type: boolean }
+        actorId: { type: string }
+        createdAt: { type: string, format: date-time }
     GoLiveGate:
       type: object
       properties:
@@ -12771,3 +13246,122 @@ components:
       properties:
         request: { $ref: '#/components/schemas/OwnerDrawRequest' }
         draw: { $ref: '#/components/schemas/OwnerDraw' }
+    DefaulterPromise:
+      type: object
+      required: [promiseId, studentId, amountMinor, currency, promisedOn, state]
+      additionalProperties: false
+      properties:
+        promiseId: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        familyId: { type: string }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string }
+        promisedOn: { type: string, format: date }
+        state: { type: string, enum: [open, kept, broken, cancelled] }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+    DefaulterStudent:
+      type: object
+      required: [studentId, studentName, amountMinor, daysOverdue, ageingBucket]
+      additionalProperties: false
+      properties:
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        classLabel: { type: string }
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        daysOverdue: { type: integer, minimum: 0 }
+        ageingBucket: { type: string, enum: [current, 1_7, 8_30, 31_60, 61_plus] }
+        currentStage: { type: string, enum: [reminder, call, meeting] }
+        nextStage: { type: string, enum: [reminder, call, meeting] }
+        openPromise: { $ref: '#/components/schemas/DefaulterPromise' }
+    DefaulterCallTask:
+      type: object
+      required: [taskId, studentId, stage, status, createdAt]
+      additionalProperties: false
+      properties:
+        taskId: { type: string }
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        stage: { type: string, enum: [call, meeting] }
+        status: { type: string, enum: [open, done] }
+        createdAt: { type: string, format: date-time }
+    DefaulterFamily:
+      type: object
+      required: [familyId, currency, totalOutstandingMinor, maxDaysOverdue, ageingBucket, students, callTasks]
+      additionalProperties: false
+      properties:
+        familyId: { type: string }
+        guardianName: { type: string }
+        currency: { type: string }
+        totalOutstandingMinor: { type: integer, format: int64, minimum: 0 }
+        oldestDueOn: { type: string, format: date }
+        maxDaysOverdue: { type: integer, minimum: 0 }
+        ageingBucket: { type: string, enum: [current, 1_7, 8_30, 31_60, 61_plus] }
+        students: { type: array, items: { $ref: '#/components/schemas/DefaulterStudent' } }
+        callTasks: { type: array, items: { $ref: '#/components/schemas/DefaulterCallTask' } }
+    DefaulterOverview:
+      type: object
+      required: [asOf, generatedAt, families]
+      additionalProperties: false
+      properties:
+        asOf: { type: string, format: date }
+        generatedAt: { type: string, format: date-time }
+        families: { type: array, items: { $ref: '#/components/schemas/DefaulterFamily' } }
+    DefaulterStageEvent:
+      type: object
+      required: [id, studentId, stage, message, operationId, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        familyId: { type: string }
+        stage: { type: string, enum: [reminder, call, meeting] }
+        message: { type: string, maxLength: 500 }
+        operationId: { type: string, maxLength: 200 }
+        createdAt: { type: string, format: date-time }
+    DefaulterStageInput:
+      type: object
+      required: [branchId, operationId, studentId, stage]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        studentId: { type: string, format: uuid }
+        stage: { type: string, enum: [reminder, call, meeting] }
+        message: { type: string, maxLength: 500 }
+    DefaulterStageResult:
+      type: object
+      required: [event, replayed]
+      additionalProperties: false
+      properties:
+        event: { $ref: '#/components/schemas/DefaulterStageEvent' }
+        replayed: { type: boolean }
+    DefaulterPromiseInput:
+      type: object
+      required: [branchId, operationId, studentId, amountMinor, currency, promisedOn]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        studentId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string }
+        promisedOn: { type: string, format: date }
+        note: { type: string, maxLength: 240 }
+    DefaulterPromiseDecisionInput:
+      type: object
+      required: [branchId, operationId, decision]
+      additionalProperties: false
+      properties:
+        branchId: { type: string, format: uuid }
+        operationId: { type: string, maxLength: 200 }
+        decision: { type: string, enum: [kept, broken, cancelled] }
+        note: { type: string, maxLength: 240 }
+    DefaulterPromiseResult:
+      type: object
+      required: [promise, replayed]
+      additionalProperties: false
+      properties:
+        promise: { $ref: '#/components/schemas/DefaulterPromise' }
+        replayed: { type: boolean }

@@ -204,6 +204,61 @@ void main() {
     expect(raw, isNot(contains('Ali')));
   });
 
+  test('a slow server times out and logs sendFailed without hanging', () async {
+    final dir = await Directory.systemTemp.createTemp('cc-transport-');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = CrashLog(
+      File('${dir.path}${Platform.pathSeparator}crash.jsonl'),
+    );
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final release = Completer<void>();
+    server.listen((request) async {
+      await request.drain<void>();
+      await release.future;
+      try {
+        request.response.statusCode = 204;
+        await request.response.close();
+      } catch (_) {}
+    });
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final meta = _FakeMeta();
+    final service = CrashReportService(
+      consentStore: _store(meta)..record(CrashConsentState.granted),
+      log: log,
+      buildId: '9.0.0+1',
+      schoolPolicyAllows: true,
+      transport: HttpCrashReportTransport(
+        endpoint: Uri.parse(
+          'http://${server.address.address}:${server.port}/crash',
+        ),
+        client: client,
+        timeout: const Duration(milliseconds: 150),
+      ).send,
+    );
+
+    final started = DateTime.now();
+    await service.recordCrash(
+      const CrashEvent(errorType: 'StateError', stackTrace: 'frame:1:2'),
+    );
+    expect(
+      DateTime.now().difference(started),
+      lessThan(const Duration(seconds: 1)),
+    );
+    final entries = await log.read();
+    expect(entries.map((e) => e.kind), <CrashLogKind>[
+      CrashLogKind.crash,
+      CrashLogKind.sendFailed,
+    ]);
+    expect(entries.last.reason, 'transport_failed');
+    expect(entries.last.durationMs, isNotNull);
+    final raw = await log.file.readAsString();
+    expect(raw, isNot(contains('SocketException')));
+    release.complete();
+    await Future<void>.delayed(Duration.zero);
+  });
+
   test('policy fetch reads the school answer and sends bearer header', () async {
     final (server, requestFuture) = await _serve(
       200,

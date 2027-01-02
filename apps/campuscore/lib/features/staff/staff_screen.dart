@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/notification_delivery.dart';
+import '../../platform/notification_preferences.dart';
+
 import 'staff_models.dart';
 import 'staff_repository.dart';
 
@@ -637,6 +640,7 @@ class _StaffScreenState extends State<StaffScreen> {
   }
 
   Widget _alertsSection(BuildContext context) {
+    final delivery = NotificationDeliveryScope.maybeOf(context);
     return _section(_t(context, 'Contract expiry alerts', 'معاہدے کے اختتام کے الرٹس'), <Widget>[
       if (widget.canWrite)
         FilledButton(
@@ -646,10 +650,18 @@ class _StaffScreenState extends State<StaffScreen> {
               : () => _run(
                     () async {
                       final op = _opId('staff-alert');
-                      await widget.repository.runContractAlerts(StaffAlertDraft(
+                      final title = _t(context, 'Contract expiry alerts', 'معاہدے کے اختتام کے الرٹس');
+                      final alerts = await widget.repository.runContractAlerts(StaffAlertDraft(
                         operationId: op,
                         asOfDate: _ctl('alertDate').text.trim(),
                       ));
+                      if (alerts.isNotEmpty) {
+                        await delivery?.deliver(
+                          category: NotificationCategory.announcements,
+                          title: title,
+                          body: '${alerts.length} contract expiry alert(s) raised.',
+                        );
+                      }
                       _ops.remove('staff-alert');
                     },
                     'Contract expiry alerts checked.',

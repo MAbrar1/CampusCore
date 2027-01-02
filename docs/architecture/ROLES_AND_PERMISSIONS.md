@@ -48,6 +48,8 @@
 | `fees.voucher.generate` | Build and save the monthly vouchers for a period | accountant |
 | `fees.reversal.post` | Post a compensating reversal with a reason and, above the limit, a second approver | accountant |
 | `fees.void.request` | Request a receipt void with a reason; a second person decides it | fee_cashier, accountant |
+| `fees.defaulter.read` | Read the defaulter ageing and family-level follow-up view | branch_manager, principal, accountant, fee_cashier, auditor |
+| `fees.defaulter.manage` | Record a reminder, call task or meeting and track a promise-to-pay; the ladder cannot skip a stage and wording must be dignity-safe | principal, accountant, fee_cashier |
 | `ledger.post` | Post a balanced double-entry journal | accountant |
 | `ledger.read` | Read one journal and an account balance | accountant, principal, auditor |
 
@@ -221,6 +223,24 @@ Crash policy rows live in `platform.crash_report_policies`, where the tenant run
 
 Multi-branch routes need a group-scoped token: a token limited to a branch list is refused with `branch_scope`, unless it is a tenant admin (`*` permission) or carries the wildcard branch.
 
+### Branch Manager delegation matrix (MB-08)
+
+The matrix marks each setting area (`branding`, `staff`, `fees`, `admissions`, `academics`, `attendance`, `communication`, `transport`, `hostel`, `policies`) as Admin-only or delegable to Branch Managers. Every area starts Admin-only. The group owner reads it through `GET /v1/multi-branch`; changing a row uses `POST /v1/multi-branch/delegation-matrix` and needs `multibranch.write` plus group scope. Super Admin uses platform-only routes to read the matrix and lock or unlock a row; a locked row refuses tenant changes with `delegation_locked` until Super Admin unlocks it. Every change appends an audit event with actor, area and reason.
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `platform.multibranch.read` | Read one tenant's Branch Manager delegation matrix from the Super Admin console | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+| `platform.multibranch.manage` | Lock or unlock a delegation matrix row with a reason; the change appends a `delegation_locked` or `delegation_unlocked` audit event | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+
+## Offline platform permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `offline.read` | Read the offline tier registry and the latest self-test report, and list confirmed OCR records | tenant_admin through `*`; principal, branch_manager, auditor |
+| `offline.write` | Save human-confirmed register/CNIC OCR fields and self-test reports | tenant_admin through `*`; principal, branch_manager |
+
+Offline platform routes need a published plan snapshot with `offline_platform: true` and the plan permissions must allow the action; a missing snapshot, disabled feature or plan denial returns 403. Branch routes also check the token branch scope and that the branch belongs to the tenant.
+
 ## Hostel and boarding permissions
 
 | Permission | Meaning | Default holders |
@@ -251,6 +271,14 @@ The T-19 readiness meter uses the tenant settings permissions. Reading the meter
 |---|---|---|
 | `settings.read` | Read tenant branding, the T-19 guided setup readiness meter and its saved configuration | tenant_admin through `*`; branch_manager |
 | `settings.write` | Publish or roll back tenant branding, mark setup steps done, skipped or open again, and save the numbering patterns, late-fee rule and receipt header | tenant_admin through `*` |
+
+## Desktop workspace permissions
+
+The DW-04 first-sync route (`GET /v1/desktop-workspace/first-sync`) is branch-scoped. It needs `sync.read`, a branch inside the token branch list, and a published tenant entitlement snapshot whose permissions include `sync.read` and whose features include `desktop_workspace: true`. Reading the plan and changes writes no state and no audit event. Relocating a workspace and removing cold media are local desktop actions guarded by `settings.write` in the app shell.
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `sync.read` | Read the prioritized first-sync plan and accepted changes for one branch inside the token scope | tenant_admin through `*`; principal, branch_manager, vice_principal, accountant, auditor, front_desk |
 
 ## Rules
 

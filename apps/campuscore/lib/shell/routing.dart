@@ -26,6 +26,8 @@ import '../features/fees/print/fee_counter_printing.dart';
 import '../features/fees/quick/void_models.dart';
 import '../features/fees/quick/void_repository.dart';
 import '../features/fees/reversal/reversal_history.dart';
+import '../features/fees_accounts_and_cash/defaulter_repository.dart';
+import '../features/fees_accounts_and_cash/defaulter_screen.dart';
 import '../features/gate/gate_repository.dart';
 import '../features/gate/gate_scan_screen.dart';
 import '../features/import/import_repository.dart';
@@ -61,6 +63,9 @@ import '../features/private_finance/private_finance_screen.dart';
 import '../features/lifecycle/lifecycle_repository.dart';
 import '../features/lifecycle/lifecycle_screen.dart';
 import '../features/multi-branch/multi_branch_repository.dart';
+import '../features/offline_platform_layer/offline_platform_repository.dart';
+import '../features/offline_platform_layer/offline_platform_screen.dart';
+import '../features/offline_platform_layer/offline_self_test.dart';
 import '../features/multi-branch/multi_branch_screen.dart';
 import '../features/ai/ai_screen.dart';
 import '../features/public/public_repository.dart';
@@ -69,6 +74,8 @@ import '../features/safety/safety_repository.dart';
 import '../features/safety/safety_screen.dart';
 import '../features/workload/workload_repository.dart';
 import '../features/workload/workload_screen.dart';
+import '../features/desktop_workspace/desktop_workspace_repository.dart';
+import '../features/desktop_workspace/desktop_workspace_screen.dart';
 import '../features/sync/late_entries_screen.dart';
 import '../features/students/student_360_screen.dart';
 import '../features/students/student_directory_screen.dart';
@@ -85,6 +92,8 @@ import '../setup/device_enrolment.dart';
 import '../setup/tenant_identity_setup_screen.dart';
 import '../setup/tenant_identity_store.dart';
 import '../platform/about/about_repository.dart';
+import '../platform/about_info.dart';
+import '../platform/app_lock.dart';
 import '../platform/notification_preferences.dart';
 import '../platform/os_support.dart';
 import '../platform/permission_rationale.dart';
@@ -116,6 +125,7 @@ abstract final class CampusCorePaths {
   static const privateFinance = '/private-finance';
   static const lifecycle = '/lifecycle';
   static const multiBranch = '/multi-branch';
+  static const offlinePlatform = '/offline-platform';
   static const hostel = '/hostel';
   static const goLive = '/go-live';
   static const setupReadiness = '/setup-readiness';
@@ -123,12 +133,14 @@ abstract final class CampusCorePaths {
   static String student360(String studentId) => '$students/$studentId';
   static const fees = '/fees';
   static const cash = '/cash';
+  static const defaulters = '/defaulters';
   static const attendance = '/attendance';
   static const gate = '/gate';
   static const teacher = '/teacher';
   static const parent = '/parent';
   static const sync = '/sync';
   static const lateEntries = '/late-entries';
+  static const workspace = '/workspace';
   static const settings = '/settings';
 }
 
@@ -156,18 +168,21 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.privateFinance: ShellPermission.ownerDrawRead,
   CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
   CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
+  CampusCorePaths.offlinePlatform: ShellPermission.offlineRead,
   CampusCorePaths.hostel: ShellPermission.hostelRead,
   CampusCorePaths.goLive: ShellPermission.goliveRead,
   CampusCorePaths.setupReadiness: ShellPermission.settingsRead,
   CampusCorePaths.studentImport: ShellPermission.studentsWrite,
   CampusCorePaths.fees: ShellPermission.feesRead,
   CampusCorePaths.cash: ShellPermission.feesRead,
+  CampusCorePaths.defaulters: ShellPermission.defaulterRead,
   CampusCorePaths.attendance: ShellPermission.attendanceRead,
   CampusCorePaths.gate: ShellPermission.gateScan,
   CampusCorePaths.teacher: ShellPermission.marksRead,
   CampusCorePaths.parent: ShellPermission.parentRead,
   CampusCorePaths.sync: ShellPermission.syncRead,
   CampusCorePaths.lateEntries: ShellPermission.syncRead,
+  CampusCorePaths.workspace: ShellPermission.syncRead,
   CampusCorePaths.settings: ShellPermission.settingsWrite,
 };
 
@@ -329,6 +344,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.account_tree,
   ),
   ShellDestination(
+    path: CampusCorePaths.offlinePlatform,
+    label: (l10n) => l10n.navOfflinePlatform,
+    icon: Icons.devices_other_outlined,
+    selectedIcon: Icons.devices_other,
+  ),
+  ShellDestination(
     path: CampusCorePaths.hostel,
     label: (l10n) => l10n.navHostel,
     icon: Icons.hotel_outlined,
@@ -357,6 +378,12 @@ List<ShellDestination> _destinations() => [
     label: (l10n) => l10n.navCash,
     icon: Icons.account_balance_wallet_outlined,
     selectedIcon: Icons.account_balance_wallet,
+  ),
+  ShellDestination(
+    path: CampusCorePaths.defaulters,
+    label: (l10n) => l10n.navDefaulters,
+    icon: Icons.campaign_outlined,
+    selectedIcon: Icons.campaign,
   ),
   ShellDestination(
     path: CampusCorePaths.attendance,
@@ -395,6 +422,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.history,
   ),
   ShellDestination(
+    path: CampusCorePaths.workspace,
+    label: (l10n) => l10n.navWorkspace,
+    icon: Icons.folder_outlined,
+    selectedIcon: Icons.folder,
+  ),
+  ShellDestination(
     path: CampusCorePaths.settings,
     label: (l10n) => l10n.navSettings,
     icon: Icons.settings_outlined,
@@ -425,6 +458,7 @@ GoRouter campusCoreRouter({
   String initialLocation = CampusCorePaths.setup,
   SyncCentreRepository? syncRepository,
   LateEntriesRepository? lateEntriesRepository,
+  DesktopWorkspaceRepository? desktopWorkspaceRepository,
   FeeCounterRepository? feeRepository,
   FeeVoidRepository? feeVoidRepository,
   String? actorId,
@@ -454,7 +488,10 @@ GoRouter campusCoreRouter({
   AiRepository? aiRepository,
   LifecycleRepository? lifecycleRepository,
   MultiBranchRepository? multiBranchRepository,
+  OfflinePlatformRepository? offlinePlatformRepository,
+  OfflineSelfTest? offlineSelfTest,
   HostelRepository? hostelRepository,
+  DefaulterRepository? defaulterRepository,
   GoLiveRepository? goLiveRepository,
   SetupReadinessRepository? setupReadinessRepository,
   StudentImportRepository? importRepository,
@@ -475,6 +512,7 @@ GoRouter campusCoreRouter({
   NotificationPreferenceController? notificationPreferences,
   PermissionRationaleController? permissionRationale,
   DeviceOs? deviceOs,
+  AppLockController? appLock,
 }) {
   final permissions = permissionsForRoles(roles);
   final visible = _destinations()
@@ -550,9 +588,17 @@ GoRouter campusCoreRouter({
   final multiBranchRepo =
       multiBranchRepository ??
       MultiBranchRepository(source: const UnavailableMultiBranchDataSource());
+  final offlinePlatformRepo =
+      offlinePlatformRepository ??
+      OfflinePlatformRepository(
+        source: const UnavailableOfflinePlatformDataSource(),
+      );
   final hostelRepo =
       hostelRepository ??
       HostelRepository(source: const UnavailableHostelDataSource());
+  final defaulterRepo =
+      defaulterRepository ??
+      DefaulterRepository(source: const UnavailableDefaulterDataSource());
   final goLiveRepo =
       goLiveRepository ??
       GoLiveRepository(source: const UnavailableGoLiveDataSource());
@@ -606,6 +652,10 @@ GoRouter campusCoreRouter({
           notificationPreferences: notificationPreferences,
           permissionRationale: permissionRationale,
           deviceOs: deviceOs,
+          appLock: appLock,
+          canManageIdleTimeout: permissions.allows(
+            ShellPermission.settingsWrite,
+          ),
           selectedPath:
               state.uri.path.startsWith('${CampusCorePaths.students}/')
               ? CampusCorePaths.students
@@ -633,6 +683,14 @@ GoRouter campusCoreRouter({
                         lateEntriesRepository ??
                         const UnavailableLateEntriesRepository(),
                   ),
+                  CampusCorePaths.workspace => DesktopWorkspaceScreen(
+                    repository:
+                        desktopWorkspaceRepository ??
+                        const UnavailableDesktopWorkspaceRepository(),
+                    canWrite: permissions.allows(
+                      ShellPermission.settingsWrite,
+                    ),
+                  ),
                   CampusCorePaths.cash => CashCloseScreen(
                     repository: cashRepo,
                     queue: cashQueue,
@@ -641,6 +699,12 @@ GoRouter campusCoreRouter({
                     // screen never compares permission strings itself.
                     permissions: CashPermissions.fromCodes(
                       permissions.map((permission) => permission.code),
+                    ),
+                  ),
+                  CampusCorePaths.defaulters => DefaulterScreen(
+                    repository: defaulterRepo,
+                    canManage: permissions.allows(
+                      ShellPermission.defaulterManage,
                     ),
                   ),
                   CampusCorePaths.students => StudentDirectoryScreen(
@@ -667,6 +731,8 @@ GoRouter campusCoreRouter({
                     canWrite: permissions.allows(ShellPermission.marksWrite),
                     printService: feePrinting?.value?.service,
                     tenant: tenantIdentity?.read(),
+                    initialVerificationToken:
+                        state.uri.queryParameters['verify'] ?? '',
                   ),
                   CampusCorePaths.timetable => TimetableScreen(
                     repository: timetableRepo,
@@ -777,6 +843,10 @@ GoRouter campusCoreRouter({
                   CampusCorePaths.public => PublicScreen(
                     repository: publicRepo,
                     canWrite: permissions.allows(ShellPermission.publicWrite),
+                    verifyTenant: state.uri.queryParameters['tenant'] ?? '',
+                    verifyBranch: state.uri.queryParameters['branch'] ?? '',
+                    verifySerial: state.uri.queryParameters['serial'] ?? '',
+                    verifyToken: state.uri.queryParameters['token'] ?? '',
                   ),
                   CampusCorePaths.ai => AiScreen(
                     repository: aiRepo,
@@ -813,6 +883,13 @@ GoRouter campusCoreRouter({
                     canApprove: permissions.allows(
                       ShellPermission.multibranchApprove,
                     ),
+                  ),
+                  CampusCorePaths.offlinePlatform => OfflinePlatformScreen(
+                    repository: offlinePlatformRepo,
+                    selfTest: offlineSelfTest,
+                    branchId: branchId,
+                    canRead: permissions.allows(ShellPermission.offlineRead),
+                    canWrite: permissions.allows(ShellPermission.offlineWrite),
                   ),
                   CampusCorePaths.hostel => HostelScreen(
                     repository: hostelRepo,
@@ -867,6 +944,7 @@ GoRouter campusCoreRouter({
                   CampusCorePaths.settings => BrandingScreen(
                     repository: brandingRepo,
                     actorId: (actorId ?? '').trim(),
+                    deviceOs: deviceOs ?? detectDeviceOs(),
                   ),
                   CampusCorePaths.fees => _FeeCounterRoute(
                     repository:
@@ -876,6 +954,8 @@ GoRouter campusCoreRouter({
                     printing: feePrinting,
                     voidRepository: feeVoidRepository,
                     voidApprover: voidApprover,
+                    initialReceiptKey:
+                        state.uri.queryParameters['receipt'] ?? '',
                   ),
                   _ => _ModulePlaceholder(path: path),
                 },
@@ -909,6 +989,7 @@ class _FeeCounterRoute extends StatelessWidget {
     this.history,
     this.printing,
     this.voidRepository,
+    this.initialReceiptKey = '',
   });
 
   final FeeCounterRepository repository;
@@ -916,6 +997,7 @@ class _FeeCounterRoute extends StatelessWidget {
   final ValueListenable<FeeCounterPrinting?>? printing;
   final FeeVoidRepository? voidRepository;
   final VoidApproverIdentity voidApprover;
+  final String initialReceiptKey;
 
   @override
   Widget build(BuildContext context) {
@@ -926,6 +1008,7 @@ class _FeeCounterRoute extends StatelessWidget {
         reversalHistory: history,
         voidRepository: voidRepository,
         voidApprover: voidApprover,
+        initialReceiptKey: initialReceiptKey,
       );
     }
     return ValueListenableBuilder<FeeCounterPrinting?>(
@@ -936,6 +1019,7 @@ class _FeeCounterRoute extends StatelessWidget {
         reversalHistory: history,
         voidRepository: voidRepository,
         voidApprover: voidApprover,
+        initialReceiptKey: initialReceiptKey,
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:campuscore_app/platform/notification_preferences.dart';
 import 'package:campuscore_app/platform/permission_rationale.dart';
 import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:campuscore_domain/campuscore_domain.dart';
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,6 +71,21 @@ AboutInfoRepository _repository(
 }
 
 void main() {
+  test('external links only allow http and https', () async {
+    await expectLater(
+      launchExternalUri(Uri.parse('file:///etc/passwd')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      launchExternalUri(Uri.parse('mailto:help@example.test')),
+      throwsArgumentError,
+    );
+    await expectLater(
+      launchExternalUri(Uri.parse('javascript:alert(1)')),
+      throwsArgumentError,
+    );
+  });
+
   group('AP-04 About models and repository', () {
     test('loads real trial state, update status and workspace health', () async {
       final trial = _FakeTrialSource(_trial());
@@ -181,6 +197,8 @@ void main() {
       String? copied;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: CampusCoreAboutDialog(
               deviceOs: const DeviceOs(
@@ -270,6 +288,94 @@ void main() {
       await tester.tap(find.byKey(const Key('cc-notification-preferences')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('notification-preferences-dialog')), findsOneWidget);
+    });
+
+    testWidgets('limited OS shows a notice for notification preferences', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final prefs = NotificationPreferenceController(
+        store: MemorySecureKeyValueStore(),
+      );
+      addTearDown(prefs.dispose);
+      await prefs.load();
+      await tester.pumpWidget(
+        CampusCoreApp(
+          roles: const <TenantRole>{TenantRole.tenantAdmin},
+          initialLocation: '/home',
+          notificationPreferences: prefs,
+          deviceOs: const DeviceOs(
+            os: SupportedOs.windows,
+            version: OsVersion(6, 3),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('cc-notification-preferences')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('cc-notification-notice-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('unsupported_feature_notice')), findsOneWidget);
+      expect(find.byKey(const Key('notification-preferences-dialog')), findsNothing);
+      expect(find.text('Keep reading alerts inside the app'), findsOneWidget);
+    });
+
+    testWidgets('limited OS gate notices use Urdu strings', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final prefs = NotificationPreferenceController(
+        store: MemorySecureKeyValueStore(),
+      );
+      addTearDown(prefs.dispose);
+      await prefs.load();
+      await tester.pumpWidget(
+        CampusCoreApp(
+          roles: const <TenantRole>{TenantRole.tenantAdmin},
+          initialLocation: '/home',
+          localeOverride: const Locale('ur'),
+          notificationPreferences: prefs,
+          deviceOs: const DeviceOs(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('cc-info-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cc-about-notice-dialog')), findsOneWidget);
+      expect(find.text('اس ڈیوائس پر تعارف دستیاب نہیں'), findsOneWidget);
+      expect(
+        find.text(
+          'یہ پلیٹ فارم CampusCore کے لیے سپورٹڈ نہیں ہے۔ Windows، Android، iOS یا macOS کی سپورٹڈ ڈیوائس استعمال کریں۔',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('اس ڈیوائس کے لیے اپنے اسکول کے ایڈمنسٹریٹر سے رابطہ کریں۔'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('About is not available on this device'),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const Key('cc-about-close')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('cc-notification-preferences')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cc-notification-notice-dialog')), findsOneWidget);
+      expect(
+        find.text('اس ڈیوائس پر اطلاعات کی ترجیحات دستیاب نہیں'),
+        findsOneWidget,
+      );
+      expect(find.text('ایپ کے اندر الرٹس دیکھتے رہیں'), findsOneWidget);
+      expect(
+        find.text('Keep reading alerts inside the app'),
+        findsNothing,
+      );
     });
   });
 }

@@ -13,6 +13,8 @@ import '../invites/invite_repository.dart';
 import '../support/support_repository.dart';
 import '../support/support_screen.dart';
 import '../invites/invites_screen.dart';
+import '../multi_branch_management/delegation_matrix_repository.dart';
+import '../multi_branch_management/delegation_matrix_screen.dart';
 import '../trial/trial_repository.dart';
 import '../trial/trial_screen.dart';
 import 'tenant_repository.dart';
@@ -30,6 +32,7 @@ class TenantDetailScreen extends StatelessWidget {
     required this.support,
     this.cost,
     this.crashPolicies,
+    this.delegationMatrix,
     this.canManage = true,
   });
 
@@ -41,6 +44,7 @@ class TenantDetailScreen extends StatelessWidget {
   final SupportRepository support;
   final CostRepository? cost;
   final CrashPolicyRepository? crashPolicies;
+  final DelegationMatrixRepository? delegationMatrix;
   final bool canManage;
 
   @override
@@ -52,7 +56,10 @@ class TenantDetailScreen extends StatelessWidget {
       const Tab(text: 'Devices'),
       const Tab(text: 'Support'),
       if (cost != null) Tab(text: AppLocalizations.of(context).costTitle),
-      if (crashPolicies != null) const Tab(text: 'Crash policy'),
+      if (crashPolicies != null)
+        Tab(text: AppLocalizations.of(context).crashPolicyTitle),
+      if (delegationMatrix != null)
+        Tab(text: AppLocalizations.of(context).multiBranchDelegationTitle),
     ];
     return DefaultTabController(
       length: tabs.length,
@@ -101,6 +108,13 @@ class TenantDetailScreen extends StatelessWidget {
             if (crashPolicies != null)
               CrashPolicyScreen(
                 repository: crashPolicies!,
+                tenantId: tenant.id,
+                canManage: canManage,
+                embedded: true,
+              ),
+            if (delegationMatrix != null)
+              DelegationMatrixScreen(
+                repository: delegationMatrix!,
                 tenantId: tenant.id,
                 canManage: canManage,
                 embedded: true,

@@ -82,11 +82,13 @@ BEGIN
           'brand_activations', 'brand_versions', 'cash_expense_decisions',
           'copilot_action_events', 'copilot_audit', 'copilot_messages', 'copilot_operations',
           'cash_expense_photos', 'cash_expenses', 'cash_handover_receipts',
-          'cash_handovers', 'consent_records', 'fee_ledger_entries',
+          'cash_handovers', 'consent_records', 'defaulter_promise_events',
+          'defaulter_stage_events', 'fee_ledger_entries',
           'fee_voucher_lines', 'gate_collector_approvals', 'gate_events',
           'gate_pickups', 'gate_scans', 'import_undo_bundle_students',
           'journal_lines', 'journals',
-          'mark_revisions', 'notice_dispatches', 'owner_draw_operations', 'owner_draws',
+          'mark_revisions', 'notice_dispatches', 'offline_ocr_confirmations',
+          'offline_self_test_reports', 'owner_draw_operations', 'owner_draws',
           'parent_sessions', 'receipts', 'sync_inbox', 'tenant_audit_events'
         ) THEN 'INSERT,SELECT'
         ELSE 'INSERT,SELECT,UPDATE'

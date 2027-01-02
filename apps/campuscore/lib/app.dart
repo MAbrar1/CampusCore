@@ -2,6 +2,7 @@ import 'package:campuscore_domain/campuscore_domain.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodCall;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,7 +22,10 @@ import 'features/ai/ai_repository.dart';
 import 'features/private_finance/private_finance_repository.dart';
 import 'features/lifecycle/lifecycle_repository.dart';
 import 'features/multi-branch/multi_branch_repository.dart';
+import 'features/offline_platform_layer/offline_platform_repository.dart';
+import 'features/offline_platform_layer/offline_self_test.dart';
 import 'features/hostel/hostel_repository.dart';
+import 'features/fees_accounts_and_cash/defaulter_repository.dart';
 import 'features/go-live/go_live_repository.dart';
 import 'features/customisation_studio/setup_readiness_repository.dart';
 import 'features/admissions/admissions_repository.dart';
@@ -41,12 +45,15 @@ import 'features/workload/workload_repository.dart';
 import 'features/students/student_repository.dart';
 import 'features/teacher/teacher_repository.dart';
 import 'features/timetable/timetable_repository.dart';
+import 'features/desktop_workspace/desktop_workspace_repository.dart';
 import 'features/sync/late_entries_screen.dart';
 import 'features/sync/sync_centre_models.dart';
 import 'platform/about/about_repository.dart';
 import 'platform/app_lock.dart';
 import 'platform/app_lock_screen.dart';
 import 'platform/crash_report_panel.dart';
+import 'platform/deep_link_dispatch.dart';
+import 'platform/notification_delivery.dart';
 import 'platform/notification_preferences.dart';
 import 'platform/os_support.dart';
 import 'platform/permission_rationale.dart';
@@ -72,6 +79,7 @@ class CampusCoreApp extends StatefulWidget {
     this.syncStatus,
     this.syncCentreRepository,
     this.lateEntriesRepository,
+    this.desktopWorkspaceRepository,
     this.feeCounterRepository,
     this.feeVoidRepository,
     this.actorId,
@@ -100,7 +108,10 @@ class CampusCoreApp extends StatefulWidget {
     this.branchId = '',
     this.lifecycleRepository,
     this.multiBranchRepository,
+    this.offlinePlatformRepository,
+    this.offlineSelfTest,
     this.hostelRepository,
+    this.defaulterRepository,
     this.goLiveRepository,
     this.setupReadinessRepository,
     this.admissionsQuoteCache,
@@ -122,7 +133,9 @@ class CampusCoreApp extends StatefulWidget {
     this.aboutInfoRepository,
     this.aboutLinkLauncher,
     this.notificationPreferences,
+    this.notificationDelivery,
     this.permissionRationale,
+    this.initialDeepLink,
     this.deviceOs,
   });
 
@@ -145,6 +158,10 @@ class CampusCoreApp extends StatefulWidget {
   /// Late-entry evidence read from the local outbox. When null the route shows
   /// its error state rather than an empty list.
   final LateEntriesRepository? lateEntriesRepository;
+
+  /// DW-04/DW-05/DW-14 desktop workspace repository. Null shows the honest
+  /// not-open state on the workspace route.
+  final DesktopWorkspaceRepository? desktopWorkspaceRepository;
 
   /// The offline fee counter over the local fee reads and outbox. When null the
   /// Fees route shows its error state, never an invented student list.
@@ -234,8 +251,16 @@ class CampusCoreApp extends StatefulWidget {
   /// The multi-branch group routes (FAM-20).
   final MultiBranchRepository? multiBranchRepository;
 
+  /// The offline platform tier registry, OCR and self-test routes (SLC-004).
+  final OfflinePlatformRepository? offlinePlatformRepository;
+  final OfflineSelfTest? offlineSelfTest;
+
   /// The hostel and boarding routes (FAM-21).
   final HostelRepository? hostelRepository;
+
+  /// The C-09 fee follow-up (defaulter) routes with the pending outbox in
+  /// `workspace_meta`.
+  final DefaulterRepository? defaulterRepository;
 
   /// The go-live readiness and parallel-run routes (FAM-22).
   final GoLiveRepository? goLiveRepository;
@@ -301,8 +326,14 @@ class CampusCoreApp extends StatefulWidget {
   /// AP-10 notification preferences. Null uses an in-memory store.
   final NotificationPreferenceController? notificationPreferences;
 
+  /// AP-10 preference-aware alert delivery. Null uses the app preferences.
+  final NotificationDeliveryService? notificationDelivery;
+
   /// AP-10 permission rationale. Null uses a graceful in-memory gateway.
   final PermissionRationaleController? permissionRationale;
+
+  /// A first CampusCore link from the OS command line or runner.
+  final String? initialDeepLink;
 
   /// Device facts for the OS support gate in tests; production detects them.
   final DeviceOs? deviceOs;
@@ -314,8 +345,10 @@ class CampusCoreApp extends StatefulWidget {
 class _CampusCoreAppState extends State<CampusCoreApp> {
   late final AboutInfoRepository _aboutRepository;
   late final NotificationPreferenceController _notificationPreferences;
+  late final NotificationDeliveryService _notificationDelivery;
   late final PermissionRationaleController _permissionRationale;
   late final bool _ownsNotifications;
+  late final bool _ownsDelivery;
   late final bool _ownsPermissions;
 
   @override
@@ -327,10 +360,40 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     _notificationPreferences =
         widget.notificationPreferences ??
         NotificationPreferenceController(store: MemorySecureKeyValueStore());
+    _ownsDelivery = widget.notificationDelivery == null;
+    _notificationDelivery =
+        widget.notificationDelivery ??
+        NotificationDeliveryService(preferences: _notificationPreferences);
     _ownsPermissions = widget.permissionRationale == null;
     _permissionRationale =
         widget.permissionRationale ??
         PermissionRationaleController(gateway: MemoryPermissionGateway());
+    campusCoreDeepLinkChannel.setMethodCallHandler(_handleDeepLinkCall);
+    final initialDeepLink = widget.initialDeepLink;
+    if (initialDeepLink != null) _scheduleDeepLink(initialDeepLink);
+  }
+
+  Future<void> _handleDeepLinkCall(MethodCall call) async {
+    if (call.method != 'open') return;
+    final arguments = call.arguments;
+    if (arguments is String) _scheduleDeepLink(arguments);
+  }
+
+  void _scheduleDeepLink(String raw) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (context == null) return;
+      await openCampusCoreDeepLink(
+        context,
+        raw,
+        deviceOs: widget.deviceOs,
+        router: _router,
+      );
+    });
+    // A native link can arrive while the app is idle. Ask for one frame so
+    // the post-frame callback runs even when nothing else changed.
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   late final GoRouter _router = campusCoreRouter(
@@ -338,6 +401,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     initialLocation: widget.initialLocation,
     syncRepository: widget.syncCentreRepository,
     lateEntriesRepository: widget.lateEntriesRepository,
+    desktopWorkspaceRepository: widget.desktopWorkspaceRepository,
     feeRepository: widget.feeCounterRepository,
     feeVoidRepository: widget.feeVoidRepository,
     actorId: widget.actorId,
@@ -367,7 +431,10 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     branchId: widget.branchId,
     lifecycleRepository: widget.lifecycleRepository,
     multiBranchRepository: widget.multiBranchRepository,
+    offlinePlatformRepository: widget.offlinePlatformRepository,
+    offlineSelfTest: widget.offlineSelfTest,
     hostelRepository: widget.hostelRepository,
+    defaulterRepository: widget.defaulterRepository,
     goLiveRepository: widget.goLiveRepository,
     setupReadinessRepository: widget.setupReadinessRepository,
     importRepository: widget.importRepository,
@@ -387,6 +454,7 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     aboutLinkLauncher: widget.aboutLinkLauncher,
     notificationPreferences: _notificationPreferences,
     permissionRationale: _permissionRationale,
+    appLock: widget.appLock,
     deviceOs: widget.deviceOs,
   );
   late final ValueNotifier<SyncSnapshot> _sync =
@@ -396,10 +464,12 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
 
   @override
   void dispose() {
+    campusCoreDeepLinkChannel.setMethodCallHandler(null);
     _router.dispose();
     if (widget.syncStatus == null) _sync.dispose();
     if (widget.tenantBrand == null) _localBrand.dispose();
     if (_ownsNotifications) _notificationPreferences.dispose();
+    if (_ownsDelivery) _notificationDelivery.dispose();
     if (_ownsPermissions) _permissionRationale.dispose();
     super.dispose();
   }
@@ -419,44 +489,48 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
           final locale = preferences?.locale ?? widget.localeOverride;
           return TenantBrandScope(
             brand: brand,
-            child: MaterialApp.router(
-              onGenerateTitle: (context) =>
-                  AppLocalizations.of(context).appTitle,
-              debugShowCheckedModeBanner: false,
-              theme: CampusCoreTheme.light(
-                tenantScheme: tenantBrandColorScheme(
-                  lightBase.colorScheme,
-                  brand,
-                ),
-              ),
-              darkTheme: CampusCoreTheme.dark(
-                tenantScheme: tenantBrandColorScheme(
-                  darkBase.colorScheme,
-                  brand,
-                ),
-              ),
-              themeMode: themeMode,
-              locale: locale,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              routerConfig: _router,
-              builder: (context, child) {
-                final content = CrashConsentStartupPrompt(
-                  navigatorKey: _router.routerDelegate.navigatorKey,
-                  child: child ?? const SizedBox.shrink(),
-                );
-                final lock = widget.appLock;
-                final locked = lock == null
-                    ? content
-                    : AppLockGate(controller: lock, child: content);
-                return Theme(
-                  data: CampusCoreTheme.forLocale(
-                    Theme.of(context),
-                    Localizations.localeOf(context),
+            child: NotificationDeliveryScope(
+              service: _notificationDelivery,
+              child: MaterialApp.router(
+                onGenerateTitle: (context) =>
+                    AppLocalizations.of(context).appTitle,
+                debugShowCheckedModeBanner: false,
+                theme: CampusCoreTheme.light(
+                  tenantScheme: tenantBrandColorScheme(
+                    lightBase.colorScheme,
+                    brand,
                   ),
-                  child: locked,
-                );
-              },
+                ),
+                darkTheme: CampusCoreTheme.dark(
+                  tenantScheme: tenantBrandColorScheme(
+                    darkBase.colorScheme,
+                    brand,
+                  ),
+                ),
+                themeMode: themeMode,
+                locale: locale,
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                routerConfig: _router,
+                builder: (context, child) {
+                  final content = CrashConsentStartupPrompt(
+                    navigatorKey: _router.routerDelegate.navigatorKey,
+                    deviceOs: widget.deviceOs,
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                  final lock = widget.appLock;
+                  final locked = lock == null
+                      ? content
+                      : AppLockGate(controller: lock, child: content);
+                  return Theme(
+                    data: CampusCoreTheme.forLocale(
+                      Theme.of(context),
+                      Localizations.localeOf(context),
+                    ),
+                    child: locked,
+                  );
+                },
+              ),
             ),
           );
         },

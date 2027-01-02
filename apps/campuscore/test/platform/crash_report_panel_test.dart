@@ -3,6 +3,7 @@ import 'package:campuscore_app/features/branding/branding_screen.dart';
 import 'package:campuscore_app/platform/crash_report_consent.dart';
 import 'package:campuscore_app/platform/crash_report_log.dart';
 import 'package:campuscore_app/platform/crash_report_panel.dart';
+import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +45,7 @@ Future<void> _pumpPanel(
   CrashLogReader? local,
   CrashLogReader? sent,
   Future<void> Function()? clearLog,
+  CrashLogExporter? exportLog,
 }) async {
   tester.view.physicalSize = const Size(1000, 2600);
   tester.view.devicePixelRatio = 1.0;
@@ -59,6 +61,7 @@ Future<void> _pumpPanel(
             readLocalLog: local,
             readSentLog: sent,
             clearLog: clearLog,
+            exportLog: exportLog,
           ),
         ),
       ),
@@ -85,8 +88,15 @@ void main() {
     await tester.tap(find.byKey(const Key('crash-consent-allow')));
     await tester.pumpAndSettle();
 
-    expect(meta.executed, hasLength(1));
-    expect(meta.executed.single, contains('workspace_meta'));
+    expect(meta.executed, hasLength(2));
+    expect(meta.executed.first, contains('ON CONFLICT(key) DO UPDATE'));
+    expect(meta.executed.last, contains('ON CONFLICT(key) DO NOTHING'));
+    expect(
+      meta.rows.keys.where(
+        (key) => key.startsWith('crash_report.consent_history.'),
+      ),
+      hasLength(1),
+    );
     expect(store.read(), CrashConsentState.granted);
     expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
     expect(find.byKey(const Key('crash-consent-status')), findsOneWidget);
@@ -111,7 +121,13 @@ void main() {
     await tester.tap(find.byKey(const Key('crash-consent-allow')));
     await tester.pumpAndSettle();
     expect(store.read(), CrashConsentState.granted);
-    expect(meta.executed, hasLength(2));
+    expect(meta.executed, hasLength(4));
+    expect(
+      meta.rows.keys.where(
+        (key) => key.startsWith('crash_report.consent_history.'),
+      ),
+      hasLength(2),
+    );
   });
 
   testWidgets('shows the local and sent crash logs', (tester) async {
@@ -155,6 +171,97 @@ void main() {
     expect(find.textContaining('sent · build 9.0.0+1'), findsOneWidget);
     expect(find.textContaining('Reason: transport_failed'), findsOneWidget);
     expect(find.textContaining('Type: StateError'), findsNWidgets(3));
+  });
+
+  testWidgets('exports redacted JSONL, shows the path and render timing', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+        stackTrace: 'at login (C:\\Users\\Ali\\login.dart:1:2) alice@example.com',
+        durationMs: 12,
+      ),
+    ];
+    String? exported;
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => local,
+      sent: () async => const <CrashLogEntry>[],
+      exportLog: (contents, suggestedName) async {
+        exported = contents;
+        expect(suggestedName, 'campuscore-crash-log.jsonl');
+        return '/tmp/campuscore-crash-log.jsonl';
+      },
+    );
+
+    expect(find.textContaining('Took 12 ms'), findsOneWidget);
+    final export = find.byKey(const Key('crash-log-export'));
+    await tester.ensureVisible(export);
+    await tester.pumpAndSettle();
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+
+    expect(exported, isNotNull);
+    expect(exported, contains('[redacted-home]'));
+    expect(exported, contains('[redacted-email]'));
+    expect(exported, isNot(contains('Ali')));
+    expect(exported, isNot(contains('alice@example.com')));
+    expect(exported, contains('"durationMs":12'));
+    expect(find.byKey(const Key('crash-log-export-notice')), findsOneWidget);
+    expect(
+      find.textContaining('/tmp/campuscore-crash-log.jsonl'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('export cancel shows no notice and export failure is safe', (
+    tester,
+  ) async {
+    final store = _store(_FakeMeta());
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+        stackTrace: 'at login',
+      ),
+    ];
+    await _pumpPanel(
+      tester,
+      store: store,
+      local: () async => local,
+      sent: () async => const <CrashLogEntry>[],
+      exportLog: (_, _) async => null,
+    );
+    final export = find.byKey(const Key('crash-log-export'));
+    await tester.ensureVisible(export);
+    await tester.pumpAndSettle();
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('crash-log-export-notice')), findsNothing);
+    expect(find.textContaining('Could not export'), findsNothing);
+
+    await _pumpPanel(
+      tester,
+      store: _store(_FakeMeta()),
+      local: () async => local,
+      sent: () async => const <CrashLogEntry>[],
+      exportLog: (_, _) async => throw StateError('disk full /secret'),
+    );
+    final retryExport = find.byKey(const Key('crash-log-export'));
+    await tester.ensureVisible(retryExport);
+    await tester.pumpAndSettle();
+    await tester.tap(retryExport);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not export the crash log.'), findsOneWidget);
+    expect(find.textContaining('disk full'), findsNothing);
+    expect(find.textContaining('/secret'), findsNothing);
   });
 
   testWidgets('refresh reloads the local log', (tester) async {
@@ -280,6 +387,87 @@ void main() {
     expect(find.byKey(const Key('crash-log-sent-empty')), findsOneWidget);
   });
 
+  testWidgets('limited OS keeps only the local log and hides consent controls', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    const local = <CrashLogEntry>[
+      CrashLogEntry(
+        kind: CrashLogKind.crash,
+        buildId: '9.0.0+1',
+        errorType: 'StateError',
+      ),
+    ];
+    tester.view.physicalSize = const Size(1000, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CrashReportPanel(
+              consentStore: store,
+              readLocalLog: () async => local,
+              readSentLog: () async => const <CrashLogEntry>[],
+              deviceOs: const DeviceOs(
+                os: SupportedOs.windows,
+                version: OsVersion(6, 3),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-report-notice')), findsOneWidget);
+    expect(
+      find.textContaining('Only the local diagnostic log is kept'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('crash-consent-allow')), findsNothing);
+    expect(find.byKey(const Key('crash-consent-deny')), findsNothing);
+    expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
+    expect(find.textContaining('Sent reports'), findsNothing);
+    expect(find.byKey(const Key('crash-log-local-0')), findsOneWidget);
+    expect(find.byKey(const Key('crash-log-sent-empty')), findsNothing);
+    expect(store.read(), CrashConsentState.undecided);
+  });
+
+  testWidgets('limited OS is not asked for upload consent at startup', (
+    tester,
+  ) async {
+    final meta = _FakeMeta();
+    final store = _store(meta);
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      CrashReportScope(
+        consentStore: store,
+        child: MaterialApp(
+          navigatorKey: navigatorKey,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CrashConsentStartupPrompt(
+            navigatorKey: navigatorKey,
+            deviceOs: const DeviceOs(
+              os: SupportedOs.windows,
+              version: OsVersion(6, 3),
+            ),
+            child: const Scaffold(body: Text('workspace')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('crash-startup-consent-dialog')), findsNothing);
+    expect(find.text('workspace'), findsOneWidget);
+    expect(store.read(), CrashConsentState.undecided);
+  });
+
   testWidgets('shows an honest state without a workspace store', (
     tester,
   ) async {
@@ -325,6 +513,7 @@ void main() {
       'crash-consent-deny',
       'crash-log-refresh',
       'crash-log-clear',
+      'crash-log-export',
     ]) {
       expect(
         tester.getSize(find.byKey(Key(key))).height,

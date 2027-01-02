@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"unicode/utf8"
 )
 
 const (
@@ -35,7 +34,6 @@ const (
 
 var (
 	ErrInvalid  = errors.New("crashreport: invalid report")
-	ErrPolicy   = errors.New("crashreport: crash reporting is off for this school")
 	ErrNoStore  = errors.New("crashreport: store is not configured")
 	ErrTenant   = errors.New("crashreport: tenant is required")
 	allowedErrs = map[string]bool{
@@ -48,7 +46,7 @@ var (
 		pattern *regexp.Regexp
 		replace string
 	}{
-		{regexp.MustCompile(`(?i)[A-Za-z]:\\Users\\[^\\/:*?"<>|\r\n]+`), redactedHome},
+		{regexp.MustCompile(`(?i)[A-Za-z]:[\\/]+Users[\\/]+[^\\/:*?"<>|\r\n]+`), redactedHome},
 		{regexp.MustCompile(`/(?:home|Users)/[^/\s]+`), redactedHome},
 		{regexp.MustCompile(`(?i)(Bearer|Token|ApiKey|Secret|Password)\s*[:=]?\s*[A-Za-z0-9._~+/=-]+`), redactedSecret},
 		{regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`), redactedSecret},
@@ -254,6 +252,3 @@ func (s *FileStore) Append(receivedAt string, report Report) error {
 	}
 	return f.Sync()
 }
-
-// ValidUTF8 reports whether the report fields are valid text.
-func ValidUTF8(s string) bool { return utf8.ValidString(s) }

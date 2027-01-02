@@ -28,16 +28,7 @@ class SettingsProfileStore {
   final DateTime Function() _clock;
 
   /// Returns the stored profile, or an empty profile when none is saved.
-  SettingsProfile read() {
-    final rows = _select(
-      'SELECT value FROM workspace_meta WHERE key = ?',
-      <Object?>[key],
-    );
-    if (rows.isEmpty) return const SettingsProfile();
-    final raw = '${rows.first['value'] ?? ''}';
-    if (raw.trim().isEmpty) return const SettingsProfile();
-    return decodeSettingsProfile(raw);
-  }
+  SettingsProfile read() => readOr(const SettingsProfile());
 
   /// Returns the stored profile, or [fallback] when no profile is saved yet.
   /// Corrupted stored data still throws [SettingsProfileException].
@@ -170,6 +161,10 @@ class SettingsProfileController extends ChangeNotifier {
     } on SettingsProfileException catch (error) {
       _profile = const SettingsProfile();
       _loadError = error.message;
+    } catch (_) {
+      // A missing table or failed read must not stop app startup.
+      _profile = const SettingsProfile();
+      _loadError = 'The saved settings could not be read.';
     }
   }
 

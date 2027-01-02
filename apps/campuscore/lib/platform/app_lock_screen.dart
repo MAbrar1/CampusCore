@@ -53,6 +53,7 @@ class _AppLockGateState extends State<AppLockGate>
       listenable: widget.controller,
       builder: (context, _) {
         final controller = widget.controller;
+        if (controller.revoked) return const _RevokedScreen();
         if (!controller.initialized || !controller.locked) {
           return Listener(
             behavior: HitTestBehavior.translucent,
@@ -70,6 +71,54 @@ class _AppLockGateState extends State<AppLockGate>
         }
         return AppLockScreen(controller: controller);
       },
+    );
+  }
+}
+
+/// Shown after a remote revoke until the app starts again with a new session.
+class _RevokedScreen extends StatelessWidget {
+  const _RevokedScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const Key('app-lock-revoked'),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.block_outlined,
+                      size: 40,
+                      color: theme.colorScheme.error,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'This device was revoked',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Local tokens and the workspace session were cleared. Ask the school to enrol this device again, then restart the app.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

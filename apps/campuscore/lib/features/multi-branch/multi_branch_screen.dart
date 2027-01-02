@@ -403,6 +403,7 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
                         ),
                       ),
                     _dashboardSection(),
+                    _delegationSection(),
                     _transfersSection(),
                     _ledgerSection(),
                     _feesSection(),
@@ -542,6 +543,114 @@ class _MultiBranchScreenState extends State<MultiBranchScreen> {
           if (_actionError == null) _ops.remove('mb-branch-save');
         });
       }),
+    ]);
+  }
+
+  String _areaLabel(String area) {
+    return switch (area) {
+      'branding' => _l10n.multiBranchAreaBranding,
+      'staff' => _l10n.multiBranchAreaStaff,
+      'fees' => _l10n.multiBranchAreaFees,
+      'admissions' => _l10n.multiBranchAreaAdmissions,
+      'academics' => _l10n.multiBranchAreaAcademics,
+      'attendance' => _l10n.multiBranchAreaAttendance,
+      'communication' => _l10n.multiBranchAreaCommunication,
+      'transport' => _l10n.multiBranchAreaTransport,
+      'hostel' => _l10n.multiBranchAreaHostel,
+      'policies' => _l10n.multiBranchAreaPolicies,
+      _ => _ltr(area),
+    };
+  }
+
+  Future<void> _setDelegation(DelegationRow row, String mode) async {
+    if (_busy || !widget.canWrite || row.locked) return;
+    final key = 'mb-delegation-${row.area}';
+    final op = _opId(key);
+    await _perform(
+      () => widget.repository.setDelegation(
+        operationId: op,
+        area: row.area,
+        mode: mode,
+      ),
+      _l10n.multiBranchDelegationSaved,
+    );
+    if (_actionError == null) _ops.remove(key);
+  }
+
+  Widget _delegationSection() {
+    final rows = _overview.delegationMatrix;
+    return _section(_l10n.multiBranchDelegationTitle, <Widget>[
+      Text(_l10n.multiBranchDelegationHelp),
+      if (rows.isEmpty) Text(_l10n.multiBranchDelegationEmpty),
+      for (final row in rows)
+        Card(
+          key: Key('mb-delegation-${row.area}'),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  _areaLabel(row.area),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  _l10n.multiBranchDelegationMode(
+                    row.isDelegable
+                        ? _l10n.multiBranchDelegationDelegable
+                        : _l10n.multiBranchDelegationAdminOnly,
+                  ),
+                  key: Key('mb-delegation-mode-${row.area}'),
+                ),
+                if (row.locked) ...<Widget>[
+                  Text(
+                    _l10n.multiBranchDelegationLocked,
+                    key: Key('mb-delegation-locked-${row.area}'),
+                  ),
+                  if (row.lockedBy.isNotEmpty)
+                    Text(
+                      _l10n.multiBranchDelegationLockedBy(_ltr(row.lockedBy)),
+                    ),
+                ],
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    FilledButton(
+                      key: Key('mb-delegation-admin-${row.area}'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
+                      onPressed:
+                          widget.canWrite &&
+                              !_busy &&
+                              !row.locked &&
+                              row.isDelegable
+                          ? () => _setDelegation(row, 'admin_only')
+                          : null,
+                      child: Text(_l10n.multiBranchDelegationAdminOnly),
+                    ),
+                    OutlinedButton(
+                      key: Key('mb-delegation-delegable-${row.area}'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
+                      onPressed:
+                          widget.canWrite &&
+                              !_busy &&
+                              !row.locked &&
+                              !row.isDelegable
+                          ? () => _setDelegation(row, 'delegable')
+                          : null,
+                      child: Text(_l10n.multiBranchDelegationDelegable),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
     ]);
   }
 

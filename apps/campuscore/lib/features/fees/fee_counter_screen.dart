@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
@@ -32,6 +33,7 @@ class FeeCounterScreen extends StatefulWidget {
     this.voidApprover = const VoidApproverIdentity(userId: ''),
     this.now,
     this.initialQuery = '',
+    this.initialReceiptKey = '',
   });
 
   final FeeCounterRepository repository;
@@ -56,6 +58,10 @@ class FeeCounterScreen extends StatefulWidget {
   final DateTime? now;
   final String initialQuery;
 
+  /// Receipt idempotency key from a deep link. When set, the screen tries to
+  /// load that saved local receipt and shows it above the search results.
+  final String initialReceiptKey;
+
   @override
   State<FeeCounterScreen> createState() => _FeeCounterScreenState();
 }
@@ -71,6 +77,8 @@ class _FeeCounterScreenState extends State<FeeCounterScreen> {
   bool _busy = false;
   String? _error;
   Receipt? _receipt;
+  Receipt? _linkedReceipt;
+  String? _linkedReceiptError;
   ReceiptReversal? _reversal;
   String? _reverseError;
   bool _reverseBusy = false;
@@ -78,10 +86,48 @@ class _FeeCounterScreenState extends State<FeeCounterScreen> {
 
   Future<List<StudentFees>> _load(String query) async => widget.repository.search(query);
 
+  @override
+  void initState() {
+    super.initState();
+    final key = widget.initialReceiptKey.trim();
+    if (key.isNotEmpty) unawaited(_loadLinkedReceipt(key));
+  }
+
+  @override
+  void didUpdateWidget(covariant FeeCounterScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final key = widget.initialReceiptKey.trim();
+    if (key == oldWidget.initialReceiptKey.trim()) return;
+    _linkedReceipt = null;
+    _linkedReceiptError = null;
+    if (key.isNotEmpty) unawaited(_loadLinkedReceipt(key));
+  }
+
+  Future<void> _loadLinkedReceipt(String key) async {
+    try {
+      final receipt = await widget.repository.findReceipt(key);
+      if (!mounted || widget.initialReceiptKey.trim() != key) return;
+      setState(() {
+        _linkedReceipt = receipt;
+        _linkedReceiptError = receipt == null
+            ? 'This receipt is not saved on this device.'
+            : null;
+      });
+    } catch (_) {
+      if (!mounted || widget.initialReceiptKey.trim() != key) return;
+      setState(() {
+        _linkedReceipt = null;
+        _linkedReceiptError = 'This receipt could not be read from this device.';
+      });
+    }
+  }
+
   void _searchNow() {
     setState(() {
       _selected = null;
       _receipt = null;
+      _linkedReceipt = null;
+      _linkedReceiptError = null;
       _error = null;
       _future = _load(_search.text)..ignore();
     });
@@ -91,6 +137,8 @@ class _FeeCounterScreenState extends State<FeeCounterScreen> {
     setState(() {
       _selected = student;
       _receipt = null;
+      _linkedReceipt = null;
+      _linkedReceiptError = null;
       _reversal = null;
       _reverseError = null;
       _error = null;
@@ -326,6 +374,25 @@ class _FeeCounterScreenState extends State<FeeCounterScreen> {
                 ),
               ],
             ),
+            if (_linkedReceiptError != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: CampusCoreSpacing.x3),
+                child: Text(
+                  _linkedReceiptError!,
+                  key: const Key('fee-linked-receipt-error'),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: CampusCoreSemantic.of(context).dangerFg,
+                      ),
+                ),
+              ),
+            if (_linkedReceipt != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: CampusCoreSpacing.x3),
+                child: _ReceiptCard(
+                  key: const Key('fee-linked-receipt'),
+                  receipt: _linkedReceipt!,
+                ),
+              ),
             LayoutBuilder(
               builder: (context, constraints) {
                 final field = TextField(
@@ -604,6 +671,7 @@ class _CollectPanel extends StatelessWidget {
 
 class _ReceiptCard extends StatelessWidget {
   const _ReceiptCard({
+    super.key,
     required this.receipt,
     this.onPrint,
     this.reversal,

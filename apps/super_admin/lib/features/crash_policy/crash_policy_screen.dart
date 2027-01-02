@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,7 +70,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
       if (!mounted) return;
       setState(() {
         _status = _ScreenStatus.offline;
-        _errorMessage = 'The console API is unreachable.';
+        _errorMessage = AppLocalizations.of(context).crashPolicyApiUnreachable;
       });
     } on CrashPolicyRequestException catch (e) {
       if (!mounted) return;
@@ -81,7 +82,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
       if (!mounted) return;
       setState(() {
         _status = _ScreenStatus.error;
-        _errorMessage = 'Failed to load the crash-reporting policy.';
+        _errorMessage = AppLocalizations.of(context).crashPolicyLoadError;
       });
     }
   }
@@ -98,6 +99,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
         allowed: _allowed,
       );
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
         _saved = policy.allowed;
         _allowed = policy.allowed;
@@ -107,8 +109,8 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
         SnackBar(
           content: Text(
             policy.allowed
-                ? 'Crash reporting allowed for this school.'
-                : 'Crash reporting turned off for this school.',
+                ? l10n.crashPolicySavedAllowed
+                : l10n.crashPolicySavedOff,
           ),
         ),
       );
@@ -124,7 +126,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
       setState(() {
         _busy = false;
         _status = _ScreenStatus.offline;
-        _errorMessage = 'The console API is unreachable.';
+        _errorMessage = AppLocalizations.of(context).crashPolicyApiUnreachable;
       });
     } on CrashPolicyRequestException catch (e) {
       if (!mounted) return;
@@ -136,46 +138,45 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _saveError = 'Could not save the crash-reporting policy.';
+        _saveError = AppLocalizations.of(context).crashPolicySaveError;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final body = switch (_status) {
       _ScreenStatus.loading => const Center(child: CircularProgressIndicator()),
       _ScreenStatus.denied => _StateView(
         icon: Icons.lock_outline,
-        title: 'Access denied',
-        message: _errorMessage ?? 'Crash-policy permission is required.',
+        title: l10n.crashPolicyDeniedTitle,
+        message: _errorMessage ?? l10n.crashPolicyPermissionRequired,
         action: OutlinedButton.icon(
           onPressed: () => unawaited(_load()),
           icon: const Icon(Icons.refresh),
-          label: const Text('Recheck access'),
+          label: Text(l10n.crashPolicyRecheck),
         ),
       ),
       _ScreenStatus.offline => _StateView(
         icon: Icons.cloud_off_outlined,
-        title: 'Console API offline',
-        message:
-            _errorMessage ??
-            'Check the connection and try again. No policy change was saved.',
+        title: l10n.crashPolicyOfflineTitle,
+        message: _errorMessage ?? l10n.crashPolicyOfflineBody,
         action: FilledButton.icon(
           onPressed: () => unawaited(_load()),
           icon: const Icon(Icons.refresh),
-          label: const Text('Retry'),
+          label: Text(l10n.crashPolicyRetry),
         ),
       ),
       _ScreenStatus.error => _StateView(
         icon: Icons.error_outline,
-        title: 'Unable to load the crash-reporting policy',
-        message: _errorMessage ?? 'Something went wrong.',
+        title: l10n.crashPolicyLoadErrorTitle,
+        message: _errorMessage ?? l10n.crashPolicySomethingWrong,
         action: FilledButton.icon(
           onPressed: () => unawaited(_load()),
           icon: const Icon(Icons.refresh),
-          label: const Text('Retry'),
+          label: Text(l10n.crashPolicyRetry),
         ),
       ),
       _ScreenStatus.ready => ListView(
@@ -191,27 +192,19 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
                   Semantics(
                     header: true,
                     child: Text(
-                      'Crash reporting policy',
+                      l10n.crashPolicyCardTitle,
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
                   const SizedBox(height: CampusCoreSpacing.x2),
-                  Text(
-                    'Allow CampusCore to accept redacted crash reports from '
-                    'this school. Reports contain only the build, error type '
-                    'and redacted stack text. No personal, school or financial '
-                    'data is sent.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  Text(l10n.crashPolicyBody, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: CampusCoreSpacing.x3),
                   SwitchListTile(
                     key: const Key('crash-policy-switch'),
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Allow crash uploads'),
+                    title: Text(l10n.crashPolicyAllowTitle),
                     subtitle: Text(
-                      _allowed
-                          ? 'Crash reporting is allowed for this school.'
-                          : 'Crash reporting is off for this school.',
+                      _allowed ? l10n.crashPolicyAllowed : l10n.crashPolicyOff,
                     ),
                     value: _allowed,
                     onChanged: widget.canManage && !_busy
@@ -227,8 +220,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: CampusCoreSpacing.x2),
                       child: Text(
-                        'Read-only access. A platform operator with '
-                        'crash-policy manage permission can change this.',
+                        l10n.crashPolicyReadOnly,
                         key: const Key('crash-policy-read-only'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -251,8 +243,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
                     ),
                   const SizedBox(height: CampusCoreSpacing.x3),
                   Text(
-                    'The upload route applies a change immediately. Clients '
-                    'read the policy at their next start.',
+                    l10n.crashPolicyImmediateNote,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -274,7 +265,7 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined),
-                      label: const Text('Save policy'),
+                      label: Text(l10n.crashPolicySave),
                     ),
                   ],
                 ],
@@ -287,13 +278,13 @@ class _CrashPolicyScreenState extends State<CrashPolicyScreen> {
     if (widget.embedded) return body;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Crash policy'),
+        title: Text(l10n.crashPolicyTitle),
         actions: [
           IconButton(
             key: const Key('crash-policy-refresh'),
             onPressed: _busy ? null : () => unawaited(_load()),
             icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
+            tooltip: l10n.crashRefresh,
           ),
         ],
       ),

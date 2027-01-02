@@ -67,6 +67,7 @@ jobs:
         run: |
           python tools/build_catalogue_docs.py
           python tools/build_prompts.py
+          python tools/build_offline_tier_registry.py
       - name: derived documents must be committed
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -225,6 +226,7 @@ jobs:
       - name: refuse unsigned artefacts and test clean-uninstall checks
         run: |
           python -m unittest discover -s infra/release/tests -v
+          python infra/release/store_listing/validate_store_listing.py infra/release/store_listing
           if python infra/release/release_gate.py --check-env --platform windows-msix; then
             echo "::error::release gate accepted a missing Windows signing secret"
             exit 1

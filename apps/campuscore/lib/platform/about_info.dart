@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ffi' hide Size;
 import 'dart:io';
 
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'about/about_models.dart';
 import 'about/about_repository.dart';
 import 'os_support.dart';
+import 'os_support_text.dart';
 import 'unsupported_feature_notice.dart';
 
 /// App metadata shown in About. Keep the defaults in step with
@@ -265,7 +267,7 @@ class _CampusCoreAboutDialogState extends State<CampusCoreAboutDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final urdu = _urdu(context);
+    final l10n = AppLocalizations.of(context);
     final limit = const OsSupportPolicy().check(
       widget.deviceOs,
       PlatformFeature.about,
@@ -273,20 +275,12 @@ class _CampusCoreAboutDialogState extends State<CampusCoreAboutDialog> {
     if (limit != null) {
       return AlertDialog(
         key: const Key('cc-about-notice-dialog'),
-        title: Text(_t(context, 'About CampusCore', 'CampusCore کے بارے میں')),
+        title: Text(l10n.osAboutDialogTitle),
         content: SingleChildScrollView(
           child: UnsupportedFeatureNotice(
-            title: _t(
-              context,
-              'About is not available on this device',
-              'اس ڈیوائس پر تعارف دستیاب نہیں',
-            ),
-            message: _limitMessage(limit, urdu),
-            alternativeLabel: _t(
-              context,
-              'Contact your school administrator for help with this device.',
-              'اس ڈیوائس کے لیے اپنے اسکول کے ایڈمنسٹریٹر سے رابطہ کریں۔',
-            ),
+            title: l10n.osAboutNoticeHeading,
+            message: localizedAboutNoticeMessage(l10n, limit),
+            alternativeLabel: l10n.osAboutNoticeAlternative,
           ),
         ),
         actions: [
@@ -294,7 +288,7 @@ class _CampusCoreAboutDialogState extends State<CampusCoreAboutDialog> {
             key: const Key('cc-about-close'),
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(_t(context, 'Close', 'بند کریں')),
+            child: Text(l10n.actionClose),
           ),
         ],
       );
@@ -457,26 +451,6 @@ class _CampusCoreAboutDialogState extends State<CampusCoreAboutDialog> {
     );
   }
 
-  String _limitMessage(FeatureLimit limit, bool urdu) {
-    return switch (limit) {
-      FeatureLimit.unsupportedOperatingSystem =>
-        urdu
-            ? 'یہ پلیٹ فارم CampusCore کے لیے سپورٹڈ نہیں ہے۔ Windows، Android، iOS یا macOS کی سپورٹڈ ڈیوائس استعمال کریں۔'
-            : 'This platform is not a supported CampusCore client. Use a supported Windows, Android, iOS or macOS device.',
-      FeatureLimit.unsupportedArchitecture =>
-        urdu
-            ? 'CampusCore کے لیے 64-bit ڈیوائس درکار ہے۔ یہ ڈیوائس 32-bit پلیٹ فارم بتاتی ہے۔'
-            : 'CampusCore needs a 64-bit device. This device reports a 32-bit platform.',
-      FeatureLimit.operatingSystemTooOld =>
-        urdu
-            ? 'یہ آپریٹنگ سسٹم سپورٹڈ ورژن سے پرانا ہے۔ تعارف اور سسٹم معلومات کے لیے آپریٹنگ سسٹم اپ ڈیٹ کریں۔'
-            : 'This operating system is older than the supported version. Update the operating system to use About and system information.',
-      FeatureLimit.hardwareMissing =>
-        urdu
-            ? 'اس ڈیوائس میں اس فیچر کے لیے درکار ہارڈویئر نہیں ہے۔'
-            : 'This device does not have the hardware this feature needs.',
-    };
-  }
 }
 
 class _InfoRow extends StatelessWidget {

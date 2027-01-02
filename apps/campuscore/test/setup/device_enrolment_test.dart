@@ -3,14 +3,35 @@ import 'dart:typed_data';
 
 import 'package:campuscore_app/features/fees/print/receipt_block_client.dart';
 import 'package:campuscore_app/setup/device_enrolment.dart';
+import 'package:campuscore_app/setup/device_revocation_transport.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_device_workspace.dart';
 
+class _FakeRevocationTransport implements DeviceRevocationTransport {
+  _FakeRevocationTransport({this.error});
+
+  Object? error;
+  int calls = 0;
+
+  @override
+  Future<void> checkActive({
+    required Uri baseUri,
+    required String tenantId,
+    required String deviceId,
+    String? bearerToken,
+  }) async {
+    calls++;
+    if (error != null) throw error!;
+  }
+}
+
 DeviceEnrolmentService _service(
   FakeDeviceWorkspace sql,
-  FakeBlockTransport transport,
-) =>
+  FakeBlockTransport transport, {
+  DeviceRevocationTransport? revocationTransport,
+  Future<void> Function()? onRemoteRevoke,
+}) =>
     DeviceEnrolmentService(
       store: DeviceEnrolmentStore(
         execute: sql.execute,
@@ -20,6 +41,8 @@ DeviceEnrolmentService _service(
       execute: sql.execute,
       select: sql.select,
       transport: transport,
+      revocationTransport: revocationTransport,
+      onRemoteRevoke: onRemoteRevoke,
     );
 
 void main() {
@@ -136,5 +159,69 @@ void main() {
     expect(receiptBlockErrorDetail('<html><body>bad gateway</body></html>'), '');
     expect(receiptBlockErrorDetail('the server is busy'), 'the server is busy');
     expect(receiptBlockErrorDetail('   '), '');
+  });
+
+  test('a revoked device block answer calls the remote revoke wipe once', () async {
+    final sql = FakeDeviceWorkspace();
+    final transport = FakeBlockTransport(
+      error: const ReceiptBlockException(
+        ReceiptBlockException.deviceRevokedCode,
+        'this device is not active in the tenant.',
+      ),
+    );
+    var revokes = 0;
+    final result = await _service(
+      sql,
+      transport,
+      onRemoteRevoke: () async => revokes++,
+    ).enrol(enrolmentRecord());
+    expect(result.revoked, isTrue);
+    expect(result.blockError, 'this device is not active in the tenant.');
+    expect(revokes, 1);
+  });
+
+  test('startup device status check wipes on revoke and ignores offline errors', () async {
+    final sql = FakeDeviceWorkspace();
+    await _service(sql, FakeBlockTransport()).enrol(enrolmentRecord());
+    var revokes = 0;
+    final revoked = _FakeRevocationTransport(
+      error: const ReceiptBlockException(
+        ReceiptBlockException.deviceRevokedCode,
+        'this device is not active in the tenant.',
+      ),
+    );
+    final service = _service(
+      sql,
+      FakeBlockTransport(),
+      revocationTransport: revoked,
+      onRemoteRevoke: () async => revokes++,
+    );
+    expect(await service.checkRemoteRevoke(), isTrue);
+    expect(await service.checkRemoteRevoke(), isTrue);
+    expect(revokes, 1, reason: 'the wipe is not repeated');
+    expect(revoked.calls, 2);
+
+    var offlineRevokes = 0;
+    final offline = _service(
+      sql,
+      FakeBlockTransport(),
+      revocationTransport: _FakeRevocationTransport(
+        error: const ReceiptBlockException('network', 'offline'),
+      ),
+      onRemoteRevoke: () async => offlineRevokes++,
+    );
+    expect(await offline.checkRemoteRevoke(), isFalse);
+    expect(offlineRevokes, 0);
+  });
+
+  test('reads the machine code from receipt block problem bodies', () {
+    expect(
+      receiptBlockProblemCode(
+        '{"title":"device_not_active","code":"device_not_active","status":403}',
+      ),
+      'device_not_active',
+    );
+    expect(receiptBlockProblemCode('{"title":"device_not_active"}'), 'device_not_active');
+    expect(receiptBlockProblemCode('<html>oops</html>'), '');
   });
 }

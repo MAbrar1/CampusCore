@@ -60,8 +60,13 @@ class SignedReceiptBlock {
 class ReceiptBlockException implements Exception {
   const ReceiptBlockException(this.code, this.message);
 
+  static const String deviceRevokedCode = 'device_not_active';
+
   final String code;
   final String message;
+
+  /// True when the server says this device is revoked or no longer active.
+  bool get isDeviceRevoked => code == deviceRevokedCode;
 
   @override
   String toString() => 'ReceiptBlockException($code): $message';
@@ -101,8 +106,9 @@ class HttpReceiptBlockTransport implements ReceiptBlockTransport {
       final text = await utf8.decoder.bind(response).join().timeout(timeout);
       if (response.statusCode != 201) {
         final detail = receiptBlockErrorDetail(text);
+        final code = receiptBlockProblemCode(text);
         throw ReceiptBlockException(
-          'http_${response.statusCode}',
+          code.isEmpty ? 'http_${response.statusCode}' : code,
           detail.isEmpty ? 'the server refused the request' : detail,
         );
       }
@@ -119,6 +125,26 @@ class HttpReceiptBlockTransport implements ReceiptBlockTransport {
       throw ReceiptBlockException('network', '$error');
     }
   }
+}
+
+/// Reads the machine-readable problem code from a server error body.
+///
+/// The receipt-block route sends `device_not_active` as `code` or `title`.
+String receiptBlockProblemCode(String body) {
+  final trimmed = body.trim();
+  if (trimmed.isEmpty) return '';
+  try {
+    final decoded = jsonDecode(trimmed);
+    if (decoded is Map) {
+      for (final key in const <String>['code', 'title']) {
+        final value = decoded[key];
+        if (value is String && value.trim().isNotEmpty) return value.trim();
+      }
+    }
+  } on FormatException {
+    // Not JSON; no problem code is available.
+  }
+  return '';
 }
 
 /// Turns a server error body into a short sentence for the setup screen.

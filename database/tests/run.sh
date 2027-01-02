@@ -40,6 +40,7 @@ sql_tests=(
   setup_readiness_tests.sql
   copilot_tests.sql
   owner_draw_tests.sql
+  offline_platform_tests.sql
 )
 out=""
 failed=0

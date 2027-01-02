@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "app": "CampusCore",
+  "defaultLocale": "en",
+  "requiredLocales": ["en", "ur"],
+  "limits": {
+    "title": 30,
+    "shortDescription": 80,
+    "fullDescription": 4000
+  },
+  "listings": {
+    "en": {
+      "title": "CampusCore School Workspace",
+      "shortDescription": "School records, fees, attendance and reports in one place.",
+      "fullDescription": "CampusCore helps schools run daily office work in one place. Staff can manage student records, admissions, fees, attendance, exams and reports for their own school.\n\nAccess depends on the role your school gives you. Role-based permissions and school separation control what each person can see and do.\n\nCampusCore works offline for urgent counters and syncs when the connection returns. It asks for camera, location and notification access only when a feature needs them.\n\nThe app is for authorised school staff. It does not show student records to the public.\n\nNeed help? Contact your school administrator."
+    },
+    "ur": {
+      "title": "کیمپس کور اسکول ورک اسپیس",
+      "shortDescription": "اسکول کے ریکارڈ، فیس، حاضری اور رپورٹس ایک ہی جگہ۔",
+      "fullDescription": "کیمپس کور اسکولوں کے روزمرہ دفتری کاموں کو ایک جگہ سنبھالنے میں مدد دیتا ہے۔ اسٹاف اپنے اسکول کے طلبہ کے ریکارڈ، داخلے، فیس، حاضری، امتحانات اور رپورٹس سنبھال سکتے ہیں۔\n\nرسائی اس کردار پر منحصر ہے جو اسکول آپ کو دیتا ہے۔ کردار کے مطابق اجازت اور اسکول کی علیحدگی طے کرتی ہے کہ ہر شخص کیا دیکھ اور کر سکتا ہے۔\n\nکیمپس کور بغیر انٹرنیٹ بھی ضروری کاؤنٹر کا کام کرتا ہے اور رابطہ آنے پر ہم آہنگ ہو جاتا ہے۔ یہ کیمرہ، مقام اور اطلاعات کی اجازت صرف تب مانگتا ہے جب کوئی فیچر ان کی ضرورت رکھتا ہو۔\n\nیہ ایپ مجاز اسکول اسٹاف کے لیے ہے۔ یہ عوام کو طلبہ کے ریکارڈ نہیں دکھاتی۔\n\nمدد چاہیے؟ اپنے اسکول کے ایڈمنسٹریٹر سے رابطہ کریں۔"
+    }
+  },
+  "whiteLabel": {
+    "supported": true,
+    "note": "Each school's listing uses this base copy with the approved school name and brand assets from the tenant brand record. Per-tenant listings need owner approval and their own store review notes."
+  }
+}

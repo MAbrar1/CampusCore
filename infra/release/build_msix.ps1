@@ -24,11 +24,12 @@ $msixPath = Join-Path $distDir 'CampusCore.msix'
 $evidencePath = Join-Path $distDir 'release-evidence-windows.json'
 
 if (-not $env:WINDOWS_CERTIFICATE_PFX_BASE64 -or -not $env:WINDOWS_CERTIFICATE_PASSWORD) {
-  Write-Error 'REFUSED: unsigned artefact. Set WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD as CI secrets.'
+  [Console]::Error.WriteLine('REFUSED: unsigned artefact. Set WINDOWS_CERTIFICATE_PFX_BASE64 and WINDOWS_CERTIFICATE_PASSWORD as CI secrets.')
   exit 2
 }
 
 $tempPfx = Join-Path $env:RUNNER_TEMP 'campuscore-signing.pfx'
+$tempPem = Join-Path $env:RUNNER_TEMP 'campuscore-signing.pem'
 $cert = $null
 try {
   [IO.File]::WriteAllBytes($tempPfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_PFX_BASE64))
@@ -36,6 +37,11 @@ try {
   $imported = Import-PfxCertificate -FilePath $tempPfx -CertStoreLocation 'Cert:\CurrentUser\My' -Password $securePassword
   if (-not $imported -or -not $imported.Thumbprint) { throw 'The signing certificate could not be imported.' }
   $cert = $imported
+  $pemBody = [Convert]::ToBase64String($cert.RawData, [Base64FormattingOptions]::InsertLineBreaks)
+  $certificatePem = "-----BEGIN CERTIFICATE-----`n$pemBody`n-----END CERTIFICATE-----`n"
+  Set-Content -Path $tempPem -Value $certificatePem -Encoding ASCII -NoNewline
+  & python (Join-Path $repoRoot 'infra\release\release_gate.py') --check-cert $tempPem
+  if ($LASTEXITCODE -ne 0) { throw 'REFUSED: signing certificate expired or expires too soon.' }
   $subject = $cert.Subject.Replace('"', '')
 
   Push-Location $appDir
@@ -103,5 +109,6 @@ try {
 }
 finally {
   if (Test-Path $tempPfx) { Remove-Item -Force $tempPfx }
+  if (Test-Path $tempPem) { Remove-Item -Force $tempPem }
   if ($cert) { Remove-Item -Path "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue }
 }

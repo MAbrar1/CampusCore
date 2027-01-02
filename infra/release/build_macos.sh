@@ -24,9 +24,10 @@ version="${RELEASE_VERSION:-9.0.0}"
 keychain="$RUNNER_TEMP/campuscore-signing.keychain-db"
 keychain_password="$MACOS_KEYCHAIN_PASSWORD"
 cert_path="$RUNNER_TEMP/campuscore-signing.p12"
+cert_pem="$RUNNER_TEMP/campuscore-signing.pem"
 
 cleanup() {
-  rm -f "$cert_path" || true
+  rm -f "$cert_path" "$cert_pem" || true
   if [[ -f "$keychain" ]]; then
     security delete-keychain "$keychain" >/dev/null 2>&1 || true
   fi
@@ -47,6 +48,11 @@ if [[ -z "$identity" ]]; then
   echo "REFUSED: unsigned artefact. No Developer ID Application identity in the CI certificate." >&2
   exit 2
 fi
+if ! security find-certificate -c 'Developer ID Application' -p "$keychain" > "$cert_pem"; then
+  echo "REFUSED: unsigned artefact. No Developer ID Application certificate in the CI certificate." >&2
+  exit 2
+fi
+python3 "$repo_root/infra/release/release_gate.py" --check-cert "$cert_pem"
 
 (
   cd "$app_dir"

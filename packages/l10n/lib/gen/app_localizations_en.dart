@@ -3552,6 +3552,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not read the settings profile file.';
 
   @override
+  String get settingsProfileStoredReadError =>
+      'Could not read the saved settings. Defaults are used.';
+
+  @override
   String get settingsProfileSaveError =>
       'Could not save the imported settings profile.';
 
@@ -3632,4 +3636,913 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsProfileErrorUnsupportedVersion =>
       'The settings profile version is not supported.';
+
+  @override
+  String get osLimitUnsupportedOs => 'This operating system is not supported.';
+
+  @override
+  String get osLimitUnsupportedArch => 'This app needs a 64-bit device.';
+
+  @override
+  String get osLimitTooOld => 'This operating system version is too old.';
+
+  @override
+  String get osLimitHardwareMissing =>
+      'This device has no supported biometric hardware.';
+
+  @override
+  String get osAboutTitle => 'About is limited on this device';
+
+  @override
+  String get osSettingsProfileTitle => 'Settings profile is not available';
+
+  @override
+  String get osCrashReportingTitle =>
+      'Crash reporting is limited on this device';
+
+  @override
+  String get osDeepLinksTitle => 'Deep links are not available';
+
+  @override
+  String get osNotificationPreferencesTitle =>
+      'Notification preferences are not available';
+
+  @override
+  String get osBiometricAppLockTitle => 'Biometric unlock is not available';
+
+  @override
+  String get osAboutBody => 'Use the help or status page, or contact support.';
+
+  @override
+  String get osSettingsProfileBody =>
+      'Export and import are off. Theme and language still work in this session.';
+
+  @override
+  String get osCrashReportingBody =>
+      'Crash reports are not sent. Only the local diagnostic log is kept.';
+
+  @override
+  String get osDeepLinksBody =>
+      'CampusCore links cannot open on this device. Open the screen manually.';
+
+  @override
+  String get osNotificationPreferencesBody =>
+      'Alerts still show in the in-app list.';
+
+  @override
+  String get osBiometricAppLockBody =>
+      'PIN and recovery-code unlock still work.';
+
+  @override
+  String get osAboutAlternative =>
+      'Use the help or status page, or contact support.';
+
+  @override
+  String get osSettingsProfileAlternative =>
+      'Set preferences manually. Theme and language still work in this session.';
+
+  @override
+  String get osCrashReportingAlternative =>
+      'Open the local diagnostic log below.';
+
+  @override
+  String get osDeepLinksAlternative => 'Open the screen manually.';
+
+  @override
+  String get osNotificationPreferencesAlternative =>
+      'Read notices in the in-app list.';
+
+  @override
+  String get osBiometricAppLockAlternative => 'Use PIN or recovery code.';
+
+  @override
+  String get osAboutDialogTitle => 'About CampusCore';
+
+  @override
+  String get osAboutNoticeHeading => 'About is not available on this device';
+
+  @override
+  String get osAboutNoticeUnsupportedOs =>
+      'This platform is not a supported CampusCore client. Use a supported Windows, Android, iOS or macOS device.';
+
+  @override
+  String get osAboutNoticeUnsupportedArch =>
+      'CampusCore needs a 64-bit device. This device reports a 32-bit platform.';
+
+  @override
+  String get osAboutNoticeTooOld =>
+      'This operating system is older than the supported version. Update the operating system to use About and system information.';
+
+  @override
+  String get osAboutNoticeHardwareMissing =>
+      'This device does not have the hardware this feature needs.';
+
+  @override
+  String get osAboutNoticeAlternative =>
+      'Contact your school administrator for help with this device.';
+
+  @override
+  String get osNotificationDialogTitle => 'Notification preferences';
+
+  @override
+  String get osNotificationNoticeHeading =>
+      'Notification preferences are not available on this device';
+
+  @override
+  String get osNotificationNoticeMessage =>
+      'This operating system does not support this feature. Alerts still show inside CampusCore.';
+
+  @override
+  String get osNotificationNoticeAlternative =>
+      'Keep reading alerts inside the app';
+
+  @override
+  String get osDeepLinkDialogTitle => 'CampusCore link';
+
+  @override
+  String get osDeepLinksInvalidMessage =>
+      'This link is not valid or has expired. Open the screen manually.';
+
+  @override
+  String get crashExportLog => 'Export log';
+
+  @override
+  String crashExportSaved(String path) {
+    return 'Exported redacted log to $path.';
+  }
+
+  @override
+  String get crashExportError => 'Could not export the crash log.';
+
+  @override
+  String crashDurationLabel(int ms) {
+    return 'Took $ms ms';
+  }
+
+  @override
+  String get crashPolicyTitle => 'Crash policy';
+
+  @override
+  String get crashPolicyCardTitle => 'Crash reporting policy';
+
+  @override
+  String get crashPolicyBody =>
+      'Allow CampusCore to accept redacted crash reports from this school. Reports contain only the build, error type and redacted stack text. No personal, school or financial data is sent.';
+
+  @override
+  String get crashPolicyAllowTitle => 'Allow crash uploads';
+
+  @override
+  String get crashPolicyAllowed =>
+      'Crash reporting is allowed for this school.';
+
+  @override
+  String get crashPolicyOff => 'Crash reporting is off for this school.';
+
+  @override
+  String get crashPolicyReadOnly =>
+      'Read-only access. A platform operator with crash-policy manage permission can change this.';
+
+  @override
+  String get crashPolicyImmediateNote =>
+      'The upload route applies a change immediately. Clients read the policy at their next start.';
+
+  @override
+  String get crashPolicySave => 'Save policy';
+
+  @override
+  String get crashPolicySavedAllowed =>
+      'Crash reporting allowed for this school.';
+
+  @override
+  String get crashPolicySavedOff =>
+      'Crash reporting turned off for this school.';
+
+  @override
+  String get crashPolicyDeniedTitle => 'Access denied';
+
+  @override
+  String get crashPolicyPermissionRequired =>
+      'Crash-policy permission is required.';
+
+  @override
+  String get crashPolicyRecheck => 'Recheck access';
+
+  @override
+  String get crashPolicyOfflineTitle => 'Console API offline';
+
+  @override
+  String get crashPolicyOfflineBody =>
+      'Check the connection and try again. No policy change was saved.';
+
+  @override
+  String get crashPolicyApiUnreachable => 'The console API is unreachable.';
+
+  @override
+  String get crashPolicyLoadErrorTitle =>
+      'Unable to load the crash-reporting policy';
+
+  @override
+  String get crashPolicySomethingWrong => 'Something went wrong.';
+
+  @override
+  String get crashPolicyLoadError =>
+      'Failed to load the crash-reporting policy.';
+
+  @override
+  String get crashPolicySaveError =>
+      'Could not save the crash-reporting policy.';
+
+  @override
+  String get crashPolicyRetry => 'Retry';
+
+  @override
+  String get navDefaulters => 'Fee follow-up';
+
+  @override
+  String get defaulterTitle => 'Fee follow-up';
+
+  @override
+  String get defaulterSubtitle =>
+      'Ageing, polite reminders, call tasks and promises to pay';
+
+  @override
+  String get defaulterReadOnly =>
+      'Read-only access. A user with fee follow-up permission can send reminders and record promises.';
+
+  @override
+  String get defaulterOfflineBanner =>
+      'Showing the last loaded list. This device is offline.';
+
+  @override
+  String defaulterQueuedBanner(int count) {
+    return 'Changes waiting to sync: $count.';
+  }
+
+  @override
+  String get defaulterFlush => 'Sync waiting changes';
+
+  @override
+  String get defaulterFlushDone => 'Waiting changes synced.';
+
+  @override
+  String get defaulterRefresh => 'Refresh';
+
+  @override
+  String get defaulterQueuedNotice =>
+      'Saved on this device. It will sync when the connection returns.';
+
+  @override
+  String defaulterSavedStage(String stage) {
+    return '$stage recorded.';
+  }
+
+  @override
+  String get defaulterSavedPromise => 'Promise to pay saved.';
+
+  @override
+  String defaulterSavedDecision(String decision) {
+    return 'Promise marked $decision.';
+  }
+
+  @override
+  String get defaulterErrorTitle => 'Unable to load fee follow-up';
+
+  @override
+  String get defaulterErrorOffline => 'This device cannot reach the server.';
+
+  @override
+  String get defaulterErrorPermission =>
+      'You do not have permission to open fee follow-up.';
+
+  @override
+  String get defaulterErrorNotFound =>
+      'The record was not found in this branch.';
+
+  @override
+  String get defaulterErrorConflict =>
+      'This change conflicts with the current record. Refresh and try again.';
+
+  @override
+  String get defaulterErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get defaulterEmptyTitle => 'No outstanding fee balances';
+
+  @override
+  String get defaulterEmptyBody =>
+      'There are no overdue balances in this branch.';
+
+  @override
+  String get defaulterFamilyFallback => 'Family';
+
+  @override
+  String get defaulterTotalLabel => 'Total outstanding';
+
+  @override
+  String defaulterOldestDue(String date) {
+    return 'Oldest open charge: $date';
+  }
+
+  @override
+  String defaulterDaysOverdue(int days) {
+    return '$days days overdue';
+  }
+
+  @override
+  String get defaulterBucketCurrent => 'Due today or later';
+
+  @override
+  String get defaulterBucket1to7 => '1-7 days';
+
+  @override
+  String get defaulterBucket8to30 => '8-30 days';
+
+  @override
+  String get defaulterBucket31to60 => '31-60 days';
+
+  @override
+  String get defaulterBucket61plus => '61+ days';
+
+  @override
+  String get defaulterStageReminder => 'Reminder';
+
+  @override
+  String get defaulterStageCall => 'Call';
+
+  @override
+  String get defaulterStageMeeting => 'Meeting';
+
+  @override
+  String get defaulterStageNone => 'No action due';
+
+  @override
+  String defaulterCurrentStage(String stage) {
+    return 'Last stage: $stage';
+  }
+
+  @override
+  String defaulterNextStage(String stage) {
+    return 'Next step: $stage';
+  }
+
+  @override
+  String get defaulterActionReminder => 'Send reminder';
+
+  @override
+  String get defaulterActionCall => 'Create call task';
+
+  @override
+  String get defaulterActionMeeting => 'Schedule meeting';
+
+  @override
+  String defaulterRecordStageTitle(String stage) {
+    return 'Record $stage';
+  }
+
+  @override
+  String get defaulterStageMessageLabel => 'Message (dignity-safe wording)';
+
+  @override
+  String get defaulterStageToneHint =>
+      'Do not use shaming or threatening words. The server refuses them.';
+
+  @override
+  String get defaulterStageMessageRequired => 'Enter a message.';
+
+  @override
+  String get defaulterDefaultMessageReminder =>
+      'Assalam-o-Alaikum. This is a polite reminder that a school fee balance is outstanding. If it is already paid, please ignore this message. Thank you.';
+
+  @override
+  String get defaulterDefaultMessageCall =>
+      'Assalam-o-Alaikum. We would like a short phone call to agree on a comfortable payment plan for the school fee balance. Please tell us a suitable time. Thank you.';
+
+  @override
+  String get defaulterDefaultMessageMeeting =>
+      'Assalam-o-Alaikum. We would appreciate a brief meeting at your convenience to review the school fee balance and agree on a payment plan for your family. Thank you.';
+
+  @override
+  String get defaulterPromiseOpen => 'Promise open';
+
+  @override
+  String get defaulterPromiseKept => 'Promise kept';
+
+  @override
+  String get defaulterPromiseBroken => 'Promise broken';
+
+  @override
+  String get defaulterPromiseCancelled => 'Promise cancelled';
+
+  @override
+  String defaulterPromiseLabel(String amount, String date) {
+    return 'Promise $amount due $date';
+  }
+
+  @override
+  String get defaulterCreatePromise => 'Promise to pay';
+
+  @override
+  String get defaulterPromiseAmountLabel => 'Promise amount';
+
+  @override
+  String get defaulterPromiseDateLabel => 'Promised date (YYYY-MM-DD)';
+
+  @override
+  String get defaulterPromiseNoteLabel => 'Note (optional)';
+
+  @override
+  String get defaulterPromiseInvalidAmount =>
+      'Enter a positive amount with up to two decimals.';
+
+  @override
+  String get defaulterPromiseInvalidDate => 'Enter the date as YYYY-MM-DD.';
+
+  @override
+  String get defaulterPromiseNoteRequired => 'Enter a short reason.';
+
+  @override
+  String get defaulterMarkKept => 'Mark kept';
+
+  @override
+  String get defaulterMarkBroken => 'Mark broken';
+
+  @override
+  String get defaulterCancelPromise => 'Cancel promise';
+
+  @override
+  String get defaulterDecisionNoteLabel => 'Reason or note';
+
+  @override
+  String defaulterDecisionTitle(String decision) {
+    return 'Mark promise $decision';
+  }
+
+  @override
+  String get defaulterCallTasksTitle => 'Call and meeting tasks';
+
+  @override
+  String defaulterCallTaskItem(String stage, String student) {
+    return '$stage task for $student';
+  }
+
+  @override
+  String defaulterSummary(int families, int tasks) {
+    return 'Families: $families · Open tasks: $tasks';
+  }
+
+  @override
+  String get defaulterOpenPromiseLabel => 'Open promise';
+
+  @override
+  String get defaulterNoNextStage => 'No next step due';
+
+  @override
+  String get navWorkspace => 'Desktop workspace';
+
+  @override
+  String get workspaceTitle => 'Desktop workspace';
+
+  @override
+  String get workspaceSubtitle =>
+      'Move the workspace safely, check the storage budget and see first-sync progress.';
+
+  @override
+  String get workspaceReadOnlyNote =>
+      'You can view this screen. Changing the workspace or removing files needs the Tenant Admin role.';
+
+  @override
+  String get workspaceLoadErrorTitle => 'The workspace details did not load';
+
+  @override
+  String get workspaceLoadErrorBody =>
+      'The local workspace could not be read. Your saved work is still safe on this device.';
+
+  @override
+  String get workspaceRelocationTitle => 'Workspace relocation';
+
+  @override
+  String get workspaceRelocationBody =>
+      'The folder is copied, checked and switched with a pointer. The old copy stays until you remove it after a restart.';
+
+  @override
+  String get workspaceCurrentPath => 'Current path';
+
+  @override
+  String get workspaceTargetLabel => 'New folder';
+
+  @override
+  String get workspaceTargetHint => 'Full path of a new or empty folder';
+
+  @override
+  String get workspaceRelocateAction => 'Move workspace';
+
+  @override
+  String get workspaceTargetRequired => 'Enter a target folder.';
+
+  @override
+  String get workspaceRelocationSuccess =>
+      'The workspace moved. Restart the app to open the new folder.';
+
+  @override
+  String workspacePendingCopy(String path) {
+    return 'Old copy: $path';
+  }
+
+  @override
+  String get workspaceFinalizeOldCopy => 'Remove old copy';
+
+  @override
+  String get workspaceRestartTitle => 'Restart the app';
+
+  @override
+  String get workspaceRestartBody =>
+      'The workspace path changed. Restart the app to use the new folder.';
+
+  @override
+  String get workspaceRestartAction => 'Restart now';
+
+  @override
+  String workspaceActionFailed(String code) {
+    return 'Action failed: $code';
+  }
+
+  @override
+  String get workspaceStorageTitle => 'Storage budget';
+
+  @override
+  String get workspaceStorageBody =>
+      'Old media is removed first. Unsynced or queued attachments and non-media folders are never removed.';
+
+  @override
+  String workspaceStorageSummary(String used, String budget) {
+    return '$used used of $budget';
+  }
+
+  @override
+  String workspaceStorageProtected(String protected, String reclaimable) {
+    return 'Protected: $protected · Reclaimable: $reclaimable';
+  }
+
+  @override
+  String workspaceStorageShortfall(String amount) {
+    return 'Short by $amount. Protected or recent files were not removed.';
+  }
+
+  @override
+  String get workspacePrefetchOrder => 'Prefetch order';
+
+  @override
+  String get workspaceEnforceStorageAction => 'Remove cold media now';
+
+  @override
+  String get workspacePriorityToday => 'Today';
+
+  @override
+  String get workspacePriorityFees => 'Fees';
+
+  @override
+  String get workspacePriorityPeople => 'People';
+
+  @override
+  String get workspacePriorityHistory => 'History';
+
+  @override
+  String get workspaceFirstSyncTitle => 'First sync';
+
+  @override
+  String get workspaceFirstSyncBody =>
+      'Today\'s classes, fees and people come first. History comes later.';
+
+  @override
+  String get workspaceFirstSyncEmpty =>
+      'No first sync is saved on this device yet.';
+
+  @override
+  String get workspaceFirstSyncComplete => 'First sync complete';
+
+  @override
+  String get workspaceFirstSyncInProgress => 'First sync in progress';
+
+  @override
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  ) {
+    return 'Cursor $cursor · Applied $applied · Skipped $skipped';
+  }
+
+  @override
+  String workspaceFirstSyncSize(String size) {
+    return 'Size estimate: $size';
+  }
+
+  @override
+  String get multiBranchDelegationTitle => 'Branch Manager delegation';
+
+  @override
+  String get multiBranchDelegationHelp =>
+      'Choose which setting areas Branch Managers may change. Super Admin can lock a row.';
+
+  @override
+  String get multiBranchDelegationEmpty => 'No setting areas are listed.';
+
+  @override
+  String get multiBranchDelegationAdminOnly => 'Admin-only';
+
+  @override
+  String get multiBranchDelegationDelegable => 'Delegable';
+
+  @override
+  String get multiBranchDelegationLocked => 'Locked by Super Admin';
+
+  @override
+  String multiBranchDelegationLockedBy(String actor) {
+    return 'Locked by $actor';
+  }
+
+  @override
+  String multiBranchDelegationMode(String mode) {
+    return 'Branch Managers: $mode';
+  }
+
+  @override
+  String get multiBranchDelegationSaved => 'Delegation matrix updated.';
+
+  @override
+  String get multiBranchAreaBranding => 'Branding and identity';
+
+  @override
+  String get multiBranchAreaStaff => 'Staff and roles';
+
+  @override
+  String get multiBranchAreaFees => 'Fees and finance';
+
+  @override
+  String get multiBranchAreaAdmissions => 'Admissions';
+
+  @override
+  String get multiBranchAreaAcademics => 'Academics and timetable';
+
+  @override
+  String get multiBranchAreaAttendance => 'Attendance';
+
+  @override
+  String get multiBranchAreaCommunication => 'Notices and communication';
+
+  @override
+  String get multiBranchAreaTransport => 'Transport';
+
+  @override
+  String get multiBranchAreaHostel => 'Hostel';
+
+  @override
+  String get multiBranchAreaPolicies => 'Policies and consent';
+
+  @override
+  String get multiBranchLockRow => 'Lock row';
+
+  @override
+  String get multiBranchUnlockRow => 'Unlock row';
+
+  @override
+  String get multiBranchLockReason => 'Reason for this change';
+
+  @override
+  String get multiBranchLockReasonRequired => 'Enter a reason.';
+
+  @override
+  String get multiBranchRowLocked => 'Row locked.';
+
+  @override
+  String get multiBranchRowUnlocked => 'Row unlocked.';
+
+  @override
+  String get multiBranchDelegationUnlocked => 'Open to change';
+
+  @override
+  String get multiBranchCancel => 'Cancel';
+
+  @override
+  String get navOfflinePlatform => 'Offline platform';
+
+  @override
+  String get offlinePlatformTitle => 'Offline platform';
+
+  @override
+  String get offlinePlatformSubtitle =>
+      'Offline tier registry, Urdu search, register and CNIC OCR, and the device readiness self-test.';
+
+  @override
+  String get offlinePlatformReadOnly =>
+      'Read only: your role can view this page but cannot change it.';
+
+  @override
+  String get offlineRetry => 'Try again';
+
+  @override
+  String get offlineErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get offlineErrorOffline =>
+      'This device is offline and no saved report is available. Reconnect and try again.';
+
+  @override
+  String get offlineDenied =>
+      'This page needs offline platform read permission.';
+
+  @override
+  String get offlineTierRegistryTitle => 'Offline tier registry';
+
+  @override
+  String offlineTierCounts(int t1, int t2, int t3) {
+    return 'T1 offline: $t1 · T2 queued: $t2 · T3 online only: $t3';
+  }
+
+  @override
+  String get offlineTierSearchHint => 'Search features (Urdu or English)';
+
+  @override
+  String get offlineTierEmpty => 'No feature matches that search.';
+
+  @override
+  String get offlineSearchTitle => 'On-device Urdu search';
+
+  @override
+  String get offlineSearchHint =>
+      'Small spelling mistakes are allowed; search runs offline.';
+
+  @override
+  String get offlineOcrTitle => 'Register and CNIC OCR';
+
+  @override
+  String get offlineOcrHelp =>
+      'Read the document on this device or an Edge Node, check every field and confirm it.';
+
+  @override
+  String get offlineOcrKindLabel => 'Document kind';
+
+  @override
+  String get offlineOcrKindRegister => 'Register';
+
+  @override
+  String get offlineOcrKindCnic => 'CNIC';
+
+  @override
+  String get offlineOcrScan => 'Read document';
+
+  @override
+  String get offlineOcrNoEngine =>
+      'The OCR engine is not connected on this device.';
+
+  @override
+  String get offlineOcrNoFields =>
+      'No readable fields were found. Check the image and try again.';
+
+  @override
+  String offlineOcrConfidence(int confidence) {
+    return 'confidence $confidence%';
+  }
+
+  @override
+  String get offlineOcrConfirmField => 'I checked this field';
+
+  @override
+  String get offlineOcrCorrectValue => 'Correct value';
+
+  @override
+  String get offlineOcrNeedsReview =>
+      'Low confidence: check this field before confirming.';
+
+  @override
+  String get offlineOcrConfirm => 'Confirm fields';
+
+  @override
+  String get offlineOcrConfirmAll => 'Confirm every field before saving.';
+
+  @override
+  String get offlineOcrSaved => 'OCR fields confirmed and saved.';
+
+  @override
+  String get offlineOcrQueued => 'Saved locally and queued to sync.';
+
+  @override
+  String get offlineFieldName => 'Name';
+
+  @override
+  String get offlineFieldGuardian => 'Parent or guardian';
+
+  @override
+  String get offlineFieldAdmissionNo => 'Admission number';
+
+  @override
+  String get offlineFieldClass => 'Class';
+
+  @override
+  String get offlineFieldCnic => 'CNIC number';
+
+  @override
+  String get offlineFieldDob => 'Date of birth';
+
+  @override
+  String get offlineFieldAddress => 'Address';
+
+  @override
+  String get offlineSelfTestTitle => 'Offline capability self-test';
+
+  @override
+  String get offlineSelfTestHelp =>
+      'Runs eight probes; a service is never healthy without an observed probe result.';
+
+  @override
+  String get offlineSelfTestRun => 'Run self-test';
+
+  @override
+  String get offlineSelfTestSubmit => 'Save report';
+
+  @override
+  String get offlineSelfTestNoProbes =>
+      'The self-test probes are not connected on this device.';
+
+  @override
+  String get offlineSelfTestEmpty => 'No self-test has run yet.';
+
+  @override
+  String get offlineSelfTestHealthy => 'All probes passed.';
+
+  @override
+  String get offlineSelfTestAttention => 'Some probes need attention.';
+
+  @override
+  String get offlineSelfTestBlocked => 'A probe is blocked or did not run.';
+
+  @override
+  String get offlineSelfTestSaved => 'Self-test report saved.';
+
+  @override
+  String get offlineSelfTestQueued =>
+      'Report saved locally and queued to sync.';
+
+  @override
+  String get offlineSelfTestCannotSubmit =>
+      'All eight probes must run before the report can be saved.';
+
+  @override
+  String get offlineSelfTestLatest => 'Last saved report';
+
+  @override
+  String get offlineSelfTestRemediation => 'Remediation';
+
+  @override
+  String offlineSelfTestTiers(int t1, int t2, int t3) {
+    return 'Tiers kept: T1 $t1 · T2 $t2 · T3 $t3';
+  }
+
+  @override
+  String get offlineProbeLocalDatabase => 'Local database';
+
+  @override
+  String get offlineProbeKeys => 'Keys';
+
+  @override
+  String get offlineProbeCacheAge => 'Cache age';
+
+  @override
+  String get offlineProbePrinterBridge => 'Printer bridge';
+
+  @override
+  String get offlineProbeQueueCapacity => 'Queue capacity';
+
+  @override
+  String get offlineProbeModelPackSignature => 'Model pack signature';
+
+  @override
+  String get offlineProbeEdgeNode => 'Edge node';
+
+  @override
+  String get offlineProbeLeaseFreshness => 'Lease freshness';
+
+  @override
+  String get offlineProbePass => 'Pass';
+
+  @override
+  String get offlineProbeWarn => 'Warning';
+
+  @override
+  String get offlineProbeBlock => 'Blocked';
+
+  @override
+  String offlineQueued(int count) {
+    return '$count changes are queued.';
+  }
+
+  @override
+  String get offlineFlush => 'Send queue';
+
+  @override
+  String get offlineSaved => 'Saved.';
+
+  @override
+  String get offlineActionFailed => 'The action could not be completed.';
 }

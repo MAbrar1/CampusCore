@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:campuscore_app/features/public/public_models.dart';
 import 'package:campuscore_app/features/public/public_repository.dart';
 import 'package:campuscore_app/features/public/public_screen.dart';
@@ -66,7 +69,9 @@ class FakePublicSource implements PublicDataSource {
 
   final List<String> calls = <String>[];
   final List<Map<String, Object?>> payloads = <Map<String, Object?>>[];
+  final List<String> verifyCalls = <String>[];
   int loadCalls = 0;
+  bool verifyValid = true;
 
   Future<T> _guard<T>(T Function() result) async {
     if (offline) throw const PublicRepositoryException('offline', 'This device cannot reach the server.');
@@ -79,6 +84,16 @@ class FakePublicSource implements PublicDataSource {
     loadCalls++;
     return _guard(() => overview);
   }
+
+  @override
+  Future<bool> verifyCredential(
+    String tenantId,
+    String branchId,
+    String token,
+  ) => _guard(() {
+    verifyCalls.add('$tenantId/$branchId/$token');
+    return verifyValid;
+  });
 
   @override
   Future<Map<String, Object?>> execute(String kind, Map<String, Object?> payload) => _guard(() {
@@ -126,17 +141,31 @@ class FakePublicSource implements PublicDataSource {
       });
 }
 
-Future<void> _pump(WidgetTester tester, PublicRepository repository, {bool write = true, bool urdu = false}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  PublicRepository repository, {
+  bool write = true,
+  bool urdu = false,
+  String verifyTenant = '',
+  String verifyBranch = '',
+  String verifySerial = '',
+  String verifyToken = '',
+  Key? screenKey,
+}) async {
   tester.view.physicalSize = const Size(1400, 1100);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     home: Scaffold(
       body: PublicScreen(
-        key: UniqueKey(),
+        key: screenKey ?? UniqueKey(),
         repository: repository,
         canWrite: write,
         forceUrdu: urdu,
+        verifyTenant: verifyTenant,
+        verifyBranch: verifyBranch,
+        verifySerial: verifySerial,
+        verifyToken: verifyToken,
       ),
     ),
   ));
@@ -189,6 +218,72 @@ void main() {
       expect(repo.servedFromCache, false);
     });
 
+    test('certificate verification skips blank input and uses the public route', () async {
+      final source = FakePublicSource();
+      final repo = PublicRepository(source: source);
+      expect(
+        await repo.verifyCredential(tenantId: ' ', branchId: 'b', token: 't'),
+        isFalse,
+      );
+      expect(source.verifyCalls, isEmpty);
+      expect(
+        await repo.verifyCredential(tenantId: 't', branchId: 'b', token: 'tok'),
+        isTrue,
+      );
+      expect(source.verifyCalls.single, 't/b/tok');
+      source.verifyValid = false;
+      expect(
+        await repo.verifyCredential(tenantId: 't', branchId: 'b', token: 'bad'),
+        isFalse,
+      );
+    });
+
+    test('HTTP certificate verification calls the anonymous scoped route', () async {
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
+      final paths = <String>[];
+      final authHeaders = <String?>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        paths.add(request.uri.path);
+        authHeaders.add(
+          request.headers.value(HttpHeaders.authorizationHeader),
+        );
+        final valid =
+            request.uri.path == '/v1/website/tenant-a/branch-a/verify/tok-1';
+        request.response.statusCode = 200;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode(<String, Object?>{
+            'valid': valid,
+            'status': valid ? 'valid' : 'invalid',
+          }),
+        );
+        await request.response.close();
+      });
+      final source = HttpPublicDataSource(
+        baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+        branchId: 'branch-a',
+        token: () => 'device-secret-token',
+      );
+
+      expect(
+        await source.verifyCredential('tenant-a', 'branch-a', 'tok-1'),
+        isTrue,
+      );
+      expect(
+        await source.verifyCredential('tenant-b', 'branch-b', 'tok-1'),
+        isFalse,
+      );
+      expect(paths, <String>[
+        '/v1/website/tenant-a/branch-a/verify/tok-1',
+        '/v1/website/tenant-b/branch-b/verify/tok-1',
+      ]);
+      expect(authHeaders, everyElement(isNull));
+    });
+
     test('rule conflicts are classified for review', () async {
       final source = FakePublicSource()
         ..failWith = const PublicRepositoryException('approval_required', 'Approved fee reference required.');
@@ -201,6 +296,79 @@ void main() {
   });
 
   group('public screen', () {
+    testWidgets('certificate link shows only a minimal valid or invalid status', (tester) async {
+      final source = FakePublicSource();
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-1',
+        verifyToken: 'tok-valid',
+      );
+      expect(find.byKey(const Key('public-verification-result')), findsOneWidget);
+      expect(find.byKey(const Key('public-verification-valid')), findsOneWidget);
+      expect(find.textContaining('CERT-1'), findsOneWidget);
+      expect(source.verifyCalls.single, 't/b/tok-valid');
+
+      source.verifyValid = false;
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-2',
+        verifyToken: 'tok-invalid',
+      );
+      expect(find.byKey(const Key('public-verification-invalid')), findsOneWidget);
+      expect(find.byKey(const Key('public-verification-valid')), findsNothing);
+    });
+
+    testWidgets('changed certificate link re-verifies on the same screen', (tester) async {
+      final source = FakePublicSource();
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        screenKey: const ValueKey('public-link'),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-1',
+        verifyToken: 'tok-valid',
+      );
+      expect(find.byKey(const Key('public-verification-valid')), findsOneWidget);
+      expect(source.verifyCalls, <String>['t/b/tok-valid']);
+
+      source.verifyValid = false;
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        screenKey: const ValueKey('public-link'),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-2',
+        verifyToken: 'tok-invalid',
+      );
+      expect(source.verifyCalls, <String>['t/b/tok-valid', 't/b/tok-invalid']);
+      expect(find.byKey(const Key('public-verification-invalid')), findsOneWidget);
+      expect(find.byKey(const Key('public-verification-valid')), findsNothing);
+    });
+
+    testWidgets('certificate verification offline shows retry and recovers', (tester) async {
+      final source = FakePublicSource()..offline = true;
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-3',
+        verifyToken: 'tok-retry',
+      );
+      expect(find.byKey(const Key('public-verification-error')), findsOneWidget);
+      source.offline = false;
+      await _tap(tester, 'public-verification-retry');
+      expect(find.byKey(const Key('public-verification-valid')), findsOneWidget);
+    });
+
     testWidgets('English full view shows the site, pages, leads, fees, results and credentials', (tester) async {
       final source = FakePublicSource();
       await _pump(tester, PublicRepository(source: source));

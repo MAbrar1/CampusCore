@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -6387,6 +6390,12 @@ abstract class AppLocalizations {
   /// **'Could not read the settings profile file.'**
   String get settingsProfileReadError;
 
+  /// No description provided for @settingsProfileStoredReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved settings. Defaults are used.'**
+  String get settingsProfileStoredReadError;
+
   /// No description provided for @settingsProfileSaveError.
   ///
   /// In en, this message translates to:
@@ -6530,6 +6539,1576 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The settings profile version is not supported.'**
   String get settingsProfileErrorUnsupportedVersion;
+
+  /// No description provided for @osLimitUnsupportedOs.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system is not supported.'**
+  String get osLimitUnsupportedOs;
+
+  /// No description provided for @osLimitUnsupportedArch.
+  ///
+  /// In en, this message translates to:
+  /// **'This app needs a 64-bit device.'**
+  String get osLimitUnsupportedArch;
+
+  /// No description provided for @osLimitTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system version is too old.'**
+  String get osLimitTooOld;
+
+  /// No description provided for @osLimitHardwareMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no supported biometric hardware.'**
+  String get osLimitHardwareMissing;
+
+  /// No description provided for @osAboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About is limited on this device'**
+  String get osAboutTitle;
+
+  /// No description provided for @osSettingsProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings profile is not available'**
+  String get osSettingsProfileTitle;
+
+  /// No description provided for @osCrashReportingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting is limited on this device'**
+  String get osCrashReportingTitle;
+
+  /// No description provided for @osDeepLinksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep links are not available'**
+  String get osDeepLinksTitle;
+
+  /// No description provided for @osNotificationPreferencesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences are not available'**
+  String get osNotificationPreferencesTitle;
+
+  /// No description provided for @osBiometricAppLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric unlock is not available'**
+  String get osBiometricAppLockTitle;
+
+  /// No description provided for @osAboutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the help or status page, or contact support.'**
+  String get osAboutBody;
+
+  /// No description provided for @osSettingsProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Export and import are off. Theme and language still work in this session.'**
+  String get osSettingsProfileBody;
+
+  /// No description provided for @osCrashReportingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports are not sent. Only the local diagnostic log is kept.'**
+  String get osCrashReportingBody;
+
+  /// No description provided for @osDeepLinksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore links cannot open on this device. Open the screen manually.'**
+  String get osDeepLinksBody;
+
+  /// No description provided for @osNotificationPreferencesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts still show in the in-app list.'**
+  String get osNotificationPreferencesBody;
+
+  /// No description provided for @osBiometricAppLockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN and recovery-code unlock still work.'**
+  String get osBiometricAppLockBody;
+
+  /// No description provided for @osAboutAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the help or status page, or contact support.'**
+  String get osAboutAlternative;
+
+  /// No description provided for @osSettingsProfileAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Set preferences manually. Theme and language still work in this session.'**
+  String get osSettingsProfileAlternative;
+
+  /// No description provided for @osCrashReportingAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the local diagnostic log below.'**
+  String get osCrashReportingAlternative;
+
+  /// No description provided for @osDeepLinksAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the screen manually.'**
+  String get osDeepLinksAlternative;
+
+  /// No description provided for @osNotificationPreferencesAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Read notices in the in-app list.'**
+  String get osNotificationPreferencesAlternative;
+
+  /// No description provided for @osBiometricAppLockAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Use PIN or recovery code.'**
+  String get osBiometricAppLockAlternative;
+
+  /// No description provided for @osAboutDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About CampusCore'**
+  String get osAboutDialogTitle;
+
+  /// No description provided for @osAboutNoticeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'About is not available on this device'**
+  String get osAboutNoticeHeading;
+
+  /// No description provided for @osAboutNoticeUnsupportedOs.
+  ///
+  /// In en, this message translates to:
+  /// **'This platform is not a supported CampusCore client. Use a supported Windows, Android, iOS or macOS device.'**
+  String get osAboutNoticeUnsupportedOs;
+
+  /// No description provided for @osAboutNoticeUnsupportedArch.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore needs a 64-bit device. This device reports a 32-bit platform.'**
+  String get osAboutNoticeUnsupportedArch;
+
+  /// No description provided for @osAboutNoticeTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system is older than the supported version. Update the operating system to use About and system information.'**
+  String get osAboutNoticeTooOld;
+
+  /// No description provided for @osAboutNoticeHardwareMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not have the hardware this feature needs.'**
+  String get osAboutNoticeHardwareMissing;
+
+  /// No description provided for @osAboutNoticeAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your school administrator for help with this device.'**
+  String get osAboutNoticeAlternative;
+
+  /// No description provided for @osNotificationDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences'**
+  String get osNotificationDialogTitle;
+
+  /// No description provided for @osNotificationNoticeHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences are not available on this device'**
+  String get osNotificationNoticeHeading;
+
+  /// No description provided for @osNotificationNoticeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This operating system does not support this feature. Alerts still show inside CampusCore.'**
+  String get osNotificationNoticeMessage;
+
+  /// No description provided for @osNotificationNoticeAlternative.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep reading alerts inside the app'**
+  String get osNotificationNoticeAlternative;
+
+  /// No description provided for @osDeepLinkDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CampusCore link'**
+  String get osDeepLinkDialogTitle;
+
+  /// No description provided for @osDeepLinksInvalidMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is not valid or has expired. Open the screen manually.'**
+  String get osDeepLinksInvalidMessage;
+
+  /// No description provided for @crashExportLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export log'**
+  String get crashExportLog;
+
+  /// No description provided for @crashExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported redacted log to {path}.'**
+  String crashExportSaved(String path);
+
+  /// No description provided for @crashExportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the crash log.'**
+  String get crashExportError;
+
+  /// No description provided for @crashDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Took {ms} ms'**
+  String crashDurationLabel(int ms);
+
+  /// No description provided for @crashPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash policy'**
+  String get crashPolicyTitle;
+
+  /// No description provided for @crashPolicyCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting policy'**
+  String get crashPolicyCardTitle;
+
+  /// No description provided for @crashPolicyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow CampusCore to accept redacted crash reports from this school. Reports contain only the build, error type and redacted stack text. No personal, school or financial data is sent.'**
+  String get crashPolicyBody;
+
+  /// No description provided for @crashPolicyAllowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow crash uploads'**
+  String get crashPolicyAllowTitle;
+
+  /// No description provided for @crashPolicyAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting is allowed for this school.'**
+  String get crashPolicyAllowed;
+
+  /// No description provided for @crashPolicyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting is off for this school.'**
+  String get crashPolicyOff;
+
+  /// No description provided for @crashPolicyReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access. A platform operator with crash-policy manage permission can change this.'**
+  String get crashPolicyReadOnly;
+
+  /// No description provided for @crashPolicyImmediateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload route applies a change immediately. Clients read the policy at their next start.'**
+  String get crashPolicyImmediateNote;
+
+  /// No description provided for @crashPolicySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save policy'**
+  String get crashPolicySave;
+
+  /// No description provided for @crashPolicySavedAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting allowed for this school.'**
+  String get crashPolicySavedAllowed;
+
+  /// No description provided for @crashPolicySavedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reporting turned off for this school.'**
+  String get crashPolicySavedOff;
+
+  /// No description provided for @crashPolicyDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied'**
+  String get crashPolicyDeniedTitle;
+
+  /// No description provided for @crashPolicyPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash-policy permission is required.'**
+  String get crashPolicyPermissionRequired;
+
+  /// No description provided for @crashPolicyRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck access'**
+  String get crashPolicyRecheck;
+
+  /// No description provided for @crashPolicyOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Console API offline'**
+  String get crashPolicyOfflineTitle;
+
+  /// No description provided for @crashPolicyOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the connection and try again. No policy change was saved.'**
+  String get crashPolicyOfflineBody;
+
+  /// No description provided for @crashPolicyApiUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The console API is unreachable.'**
+  String get crashPolicyApiUnreachable;
+
+  /// No description provided for @crashPolicyLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load the crash-reporting policy'**
+  String get crashPolicyLoadErrorTitle;
+
+  /// No description provided for @crashPolicySomethingWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get crashPolicySomethingWrong;
+
+  /// No description provided for @crashPolicyLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load the crash-reporting policy.'**
+  String get crashPolicyLoadError;
+
+  /// No description provided for @crashPolicySaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the crash-reporting policy.'**
+  String get crashPolicySaveError;
+
+  /// No description provided for @crashPolicyRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get crashPolicyRetry;
+
+  /// No description provided for @navDefaulters.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee follow-up'**
+  String get navDefaulters;
+
+  /// No description provided for @defaulterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee follow-up'**
+  String get defaulterTitle;
+
+  /// No description provided for @defaulterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ageing, polite reminders, call tasks and promises to pay'**
+  String get defaulterSubtitle;
+
+  /// No description provided for @defaulterReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access. A user with fee follow-up permission can send reminders and record promises.'**
+  String get defaulterReadOnly;
+
+  /// No description provided for @defaulterOfflineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last loaded list. This device is offline.'**
+  String get defaulterOfflineBanner;
+
+  /// No description provided for @defaulterQueuedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes waiting to sync: {count}.'**
+  String defaulterQueuedBanner(int count);
+
+  /// No description provided for @defaulterFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync waiting changes'**
+  String get defaulterFlush;
+
+  /// No description provided for @defaulterFlushDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting changes synced.'**
+  String get defaulterFlushDone;
+
+  /// No description provided for @defaulterRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get defaulterRefresh;
+
+  /// No description provided for @defaulterQueuedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It will sync when the connection returns.'**
+  String get defaulterQueuedNotice;
+
+  /// No description provided for @defaulterSavedStage.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} recorded.'**
+  String defaulterSavedStage(String stage);
+
+  /// No description provided for @defaulterSavedPromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise to pay saved.'**
+  String get defaulterSavedPromise;
+
+  /// No description provided for @defaulterSavedDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise marked {decision}.'**
+  String defaulterSavedDecision(String decision);
+
+  /// No description provided for @defaulterErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load fee follow-up'**
+  String get defaulterErrorTitle;
+
+  /// No description provided for @defaulterErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot reach the server.'**
+  String get defaulterErrorOffline;
+
+  /// No description provided for @defaulterErrorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to open fee follow-up.'**
+  String get defaulterErrorPermission;
+
+  /// No description provided for @defaulterErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The record was not found in this branch.'**
+  String get defaulterErrorNotFound;
+
+  /// No description provided for @defaulterErrorConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This change conflicts with the current record. Refresh and try again.'**
+  String get defaulterErrorConflict;
+
+  /// No description provided for @defaulterErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get defaulterErrorGeneric;
+
+  /// No description provided for @defaulterEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No outstanding fee balances'**
+  String get defaulterEmptyTitle;
+
+  /// No description provided for @defaulterEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no overdue balances in this branch.'**
+  String get defaulterEmptyBody;
+
+  /// No description provided for @defaulterFamilyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get defaulterFamilyFallback;
+
+  /// No description provided for @defaulterTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total outstanding'**
+  String get defaulterTotalLabel;
+
+  /// No description provided for @defaulterOldestDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest open charge: {date}'**
+  String defaulterOldestDue(String date);
+
+  /// No description provided for @defaulterDaysOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days overdue'**
+  String defaulterDaysOverdue(int days);
+
+  /// No description provided for @defaulterBucketCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today or later'**
+  String get defaulterBucketCurrent;
+
+  /// No description provided for @defaulterBucket1to7.
+  ///
+  /// In en, this message translates to:
+  /// **'1-7 days'**
+  String get defaulterBucket1to7;
+
+  /// No description provided for @defaulterBucket8to30.
+  ///
+  /// In en, this message translates to:
+  /// **'8-30 days'**
+  String get defaulterBucket8to30;
+
+  /// No description provided for @defaulterBucket31to60.
+  ///
+  /// In en, this message translates to:
+  /// **'31-60 days'**
+  String get defaulterBucket31to60;
+
+  /// No description provided for @defaulterBucket61plus.
+  ///
+  /// In en, this message translates to:
+  /// **'61+ days'**
+  String get defaulterBucket61plus;
+
+  /// No description provided for @defaulterStageReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get defaulterStageReminder;
+
+  /// No description provided for @defaulterStageCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get defaulterStageCall;
+
+  /// No description provided for @defaulterStageMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get defaulterStageMeeting;
+
+  /// No description provided for @defaulterStageNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No action due'**
+  String get defaulterStageNone;
+
+  /// No description provided for @defaulterCurrentStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Last stage: {stage}'**
+  String defaulterCurrentStage(String stage);
+
+  /// No description provided for @defaulterNextStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step: {stage}'**
+  String defaulterNextStage(String stage);
+
+  /// No description provided for @defaulterActionReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reminder'**
+  String get defaulterActionReminder;
+
+  /// No description provided for @defaulterActionCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Create call task'**
+  String get defaulterActionCall;
+
+  /// No description provided for @defaulterActionMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule meeting'**
+  String get defaulterActionMeeting;
+
+  /// No description provided for @defaulterRecordStageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record {stage}'**
+  String defaulterRecordStageTitle(String stage);
+
+  /// No description provided for @defaulterStageMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message (dignity-safe wording)'**
+  String get defaulterStageMessageLabel;
+
+  /// No description provided for @defaulterStageToneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not use shaming or threatening words. The server refuses them.'**
+  String get defaulterStageToneHint;
+
+  /// No description provided for @defaulterStageMessageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a message.'**
+  String get defaulterStageMessageRequired;
+
+  /// No description provided for @defaulterDefaultMessageReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam-o-Alaikum. This is a polite reminder that a school fee balance is outstanding. If it is already paid, please ignore this message. Thank you.'**
+  String get defaulterDefaultMessageReminder;
+
+  /// No description provided for @defaulterDefaultMessageCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam-o-Alaikum. We would like a short phone call to agree on a comfortable payment plan for the school fee balance. Please tell us a suitable time. Thank you.'**
+  String get defaulterDefaultMessageCall;
+
+  /// No description provided for @defaulterDefaultMessageMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam-o-Alaikum. We would appreciate a brief meeting at your convenience to review the school fee balance and agree on a payment plan for your family. Thank you.'**
+  String get defaulterDefaultMessageMeeting;
+
+  /// No description provided for @defaulterPromiseOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise open'**
+  String get defaulterPromiseOpen;
+
+  /// No description provided for @defaulterPromiseKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise kept'**
+  String get defaulterPromiseKept;
+
+  /// No description provided for @defaulterPromiseBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise broken'**
+  String get defaulterPromiseBroken;
+
+  /// No description provided for @defaulterPromiseCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise cancelled'**
+  String get defaulterPromiseCancelled;
+
+  /// No description provided for @defaulterPromiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise {amount} due {date}'**
+  String defaulterPromiseLabel(String amount, String date);
+
+  /// No description provided for @defaulterCreatePromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise to pay'**
+  String get defaulterCreatePromise;
+
+  /// No description provided for @defaulterPromiseAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promise amount'**
+  String get defaulterPromiseAmountLabel;
+
+  /// No description provided for @defaulterPromiseDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promised date (YYYY-MM-DD)'**
+  String get defaulterPromiseDateLabel;
+
+  /// No description provided for @defaulterPromiseNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get defaulterPromiseNoteLabel;
+
+  /// No description provided for @defaulterPromiseInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive amount with up to two decimals.'**
+  String get defaulterPromiseInvalidAmount;
+
+  /// No description provided for @defaulterPromiseInvalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the date as YYYY-MM-DD.'**
+  String get defaulterPromiseInvalidDate;
+
+  /// No description provided for @defaulterPromiseNoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a short reason.'**
+  String get defaulterPromiseNoteRequired;
+
+  /// No description provided for @defaulterMarkKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark kept'**
+  String get defaulterMarkKept;
+
+  /// No description provided for @defaulterMarkBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark broken'**
+  String get defaulterMarkBroken;
+
+  /// No description provided for @defaulterCancelPromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel promise'**
+  String get defaulterCancelPromise;
+
+  /// No description provided for @defaulterDecisionNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason or note'**
+  String get defaulterDecisionNoteLabel;
+
+  /// No description provided for @defaulterDecisionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark promise {decision}'**
+  String defaulterDecisionTitle(String decision);
+
+  /// No description provided for @defaulterCallTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call and meeting tasks'**
+  String get defaulterCallTasksTitle;
+
+  /// No description provided for @defaulterCallTaskItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{stage} task for {student}'**
+  String defaulterCallTaskItem(String stage, String student);
+
+  /// No description provided for @defaulterSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Families: {families} · Open tasks: {tasks}'**
+  String defaulterSummary(int families, int tasks);
+
+  /// No description provided for @defaulterOpenPromiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open promise'**
+  String get defaulterOpenPromiseLabel;
+
+  /// No description provided for @defaulterNoNextStage.
+  ///
+  /// In en, this message translates to:
+  /// **'No next step due'**
+  String get defaulterNoNextStage;
+
+  /// No description provided for @navWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop workspace'**
+  String get navWorkspace;
+
+  /// No description provided for @workspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop workspace'**
+  String get workspaceTitle;
+
+  /// No description provided for @workspaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the workspace safely, check the storage budget and see first-sync progress.'**
+  String get workspaceSubtitle;
+
+  /// No description provided for @workspaceReadOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view this screen. Changing the workspace or removing files needs the Tenant Admin role.'**
+  String get workspaceReadOnlyNote;
+
+  /// No description provided for @workspaceLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The workspace details did not load'**
+  String get workspaceLoadErrorTitle;
+
+  /// No description provided for @workspaceLoadErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The local workspace could not be read. Your saved work is still safe on this device.'**
+  String get workspaceLoadErrorBody;
+
+  /// No description provided for @workspaceRelocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace relocation'**
+  String get workspaceRelocationTitle;
+
+  /// No description provided for @workspaceRelocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder is copied, checked and switched with a pointer. The old copy stays until you remove it after a restart.'**
+  String get workspaceRelocationBody;
+
+  /// No description provided for @workspaceCurrentPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Current path'**
+  String get workspaceCurrentPath;
+
+  /// No description provided for @workspaceTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get workspaceTargetLabel;
+
+  /// No description provided for @workspaceTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Full path of a new or empty folder'**
+  String get workspaceTargetHint;
+
+  /// No description provided for @workspaceRelocateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move workspace'**
+  String get workspaceRelocateAction;
+
+  /// No description provided for @workspaceTargetRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a target folder.'**
+  String get workspaceTargetRequired;
+
+  /// No description provided for @workspaceRelocationSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The workspace moved. Restart the app to open the new folder.'**
+  String get workspaceRelocationSuccess;
+
+  /// No description provided for @workspacePendingCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Old copy: {path}'**
+  String workspacePendingCopy(String path);
+
+  /// No description provided for @workspaceFinalizeOldCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove old copy'**
+  String get workspaceFinalizeOldCopy;
+
+  /// No description provided for @workspaceRestartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app'**
+  String get workspaceRestartTitle;
+
+  /// No description provided for @workspaceRestartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The workspace path changed. Restart the app to use the new folder.'**
+  String get workspaceRestartBody;
+
+  /// No description provided for @workspaceRestartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart now'**
+  String get workspaceRestartAction;
+
+  /// No description provided for @workspaceActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Action failed: {code}'**
+  String workspaceActionFailed(String code);
+
+  /// No description provided for @workspaceStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage budget'**
+  String get workspaceStorageTitle;
+
+  /// No description provided for @workspaceStorageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Old media is removed first. Unsynced or queued attachments and non-media folders are never removed.'**
+  String get workspaceStorageBody;
+
+  /// No description provided for @workspaceStorageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used of {budget}'**
+  String workspaceStorageSummary(String used, String budget);
+
+  /// No description provided for @workspaceStorageProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected: {protected} · Reclaimable: {reclaimable}'**
+  String workspaceStorageProtected(String protected, String reclaimable);
+
+  /// No description provided for @workspaceStorageShortfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Short by {amount}. Protected or recent files were not removed.'**
+  String workspaceStorageShortfall(String amount);
+
+  /// No description provided for @workspacePrefetchOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefetch order'**
+  String get workspacePrefetchOrder;
+
+  /// No description provided for @workspaceEnforceStorageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cold media now'**
+  String get workspaceEnforceStorageAction;
+
+  /// No description provided for @workspacePriorityToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get workspacePriorityToday;
+
+  /// No description provided for @workspacePriorityFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get workspacePriorityFees;
+
+  /// No description provided for @workspacePriorityPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get workspacePriorityPeople;
+
+  /// No description provided for @workspacePriorityHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get workspacePriorityHistory;
+
+  /// No description provided for @workspaceFirstSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync'**
+  String get workspaceFirstSyncTitle;
+
+  /// No description provided for @workspaceFirstSyncBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s classes, fees and people come first. History comes later.'**
+  String get workspaceFirstSyncBody;
+
+  /// No description provided for @workspaceFirstSyncEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No first sync is saved on this device yet.'**
+  String get workspaceFirstSyncEmpty;
+
+  /// No description provided for @workspaceFirstSyncComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync complete'**
+  String get workspaceFirstSyncComplete;
+
+  /// No description provided for @workspaceFirstSyncInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync in progress'**
+  String get workspaceFirstSyncInProgress;
+
+  /// No description provided for @workspaceFirstSyncCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor {cursor} · Applied {applied} · Skipped {skipped}'**
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  );
+
+  /// No description provided for @workspaceFirstSyncSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size estimate: {size}'**
+  String workspaceFirstSyncSize(String size);
+
+  /// No description provided for @multiBranchDelegationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Manager delegation'**
+  String get multiBranchDelegationTitle;
+
+  /// No description provided for @multiBranchDelegationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which setting areas Branch Managers may change. Super Admin can lock a row.'**
+  String get multiBranchDelegationHelp;
+
+  /// No description provided for @multiBranchDelegationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No setting areas are listed.'**
+  String get multiBranchDelegationEmpty;
+
+  /// No description provided for @multiBranchDelegationAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin-only'**
+  String get multiBranchDelegationAdminOnly;
+
+  /// No description provided for @multiBranchDelegationDelegable.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegable'**
+  String get multiBranchDelegationDelegable;
+
+  /// No description provided for @multiBranchDelegationLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by Super Admin'**
+  String get multiBranchDelegationLocked;
+
+  /// No description provided for @multiBranchDelegationLockedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by {actor}'**
+  String multiBranchDelegationLockedBy(String actor);
+
+  /// No description provided for @multiBranchDelegationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Managers: {mode}'**
+  String multiBranchDelegationMode(String mode);
+
+  /// No description provided for @multiBranchDelegationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegation matrix updated.'**
+  String get multiBranchDelegationSaved;
+
+  /// No description provided for @multiBranchAreaBranding.
+  ///
+  /// In en, this message translates to:
+  /// **'Branding and identity'**
+  String get multiBranchAreaBranding;
+
+  /// No description provided for @multiBranchAreaStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff and roles'**
+  String get multiBranchAreaStaff;
+
+  /// No description provided for @multiBranchAreaFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees and finance'**
+  String get multiBranchAreaFees;
+
+  /// No description provided for @multiBranchAreaAdmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Admissions'**
+  String get multiBranchAreaAdmissions;
+
+  /// No description provided for @multiBranchAreaAcademics.
+  ///
+  /// In en, this message translates to:
+  /// **'Academics and timetable'**
+  String get multiBranchAreaAcademics;
+
+  /// No description provided for @multiBranchAreaAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get multiBranchAreaAttendance;
+
+  /// No description provided for @multiBranchAreaCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices and communication'**
+  String get multiBranchAreaCommunication;
+
+  /// No description provided for @multiBranchAreaTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get multiBranchAreaTransport;
+
+  /// No description provided for @multiBranchAreaHostel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get multiBranchAreaHostel;
+
+  /// No description provided for @multiBranchAreaPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'Policies and consent'**
+  String get multiBranchAreaPolicies;
+
+  /// No description provided for @multiBranchLockRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock row'**
+  String get multiBranchLockRow;
+
+  /// No description provided for @multiBranchUnlockRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock row'**
+  String get multiBranchUnlockRow;
+
+  /// No description provided for @multiBranchLockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for this change'**
+  String get multiBranchLockReason;
+
+  /// No description provided for @multiBranchLockReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason.'**
+  String get multiBranchLockReasonRequired;
+
+  /// No description provided for @multiBranchRowLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Row locked.'**
+  String get multiBranchRowLocked;
+
+  /// No description provided for @multiBranchRowUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Row unlocked.'**
+  String get multiBranchRowUnlocked;
+
+  /// No description provided for @multiBranchDelegationUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to change'**
+  String get multiBranchDelegationUnlocked;
+
+  /// No description provided for @multiBranchCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get multiBranchCancel;
+
+  /// No description provided for @navOfflinePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline platform'**
+  String get navOfflinePlatform;
+
+  /// No description provided for @offlinePlatformTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline platform'**
+  String get offlinePlatformTitle;
+
+  /// No description provided for @offlinePlatformSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline tier registry, Urdu search, register and CNIC OCR, and the device readiness self-test.'**
+  String get offlinePlatformSubtitle;
+
+  /// No description provided for @offlinePlatformReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only: your role can view this page but cannot change it.'**
+  String get offlinePlatformReadOnly;
+
+  /// No description provided for @offlineRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get offlineRetry;
+
+  /// No description provided for @offlineErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get offlineErrorGeneric;
+
+  /// No description provided for @offlineErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved report is available. Reconnect and try again.'**
+  String get offlineErrorOffline;
+
+  /// No description provided for @offlineDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'This page needs offline platform read permission.'**
+  String get offlineDenied;
+
+  /// No description provided for @offlineTierRegistryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline tier registry'**
+  String get offlineTierRegistryTitle;
+
+  /// No description provided for @offlineTierCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'T1 offline: {t1} · T2 queued: {t2} · T3 online only: {t3}'**
+  String offlineTierCounts(int t1, int t2, int t3);
+
+  /// No description provided for @offlineTierSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search features (Urdu or English)'**
+  String get offlineTierSearchHint;
+
+  /// No description provided for @offlineTierEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No feature matches that search.'**
+  String get offlineTierEmpty;
+
+  /// No description provided for @offlineSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device Urdu search'**
+  String get offlineSearchTitle;
+
+  /// No description provided for @offlineSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Small spelling mistakes are allowed; search runs offline.'**
+  String get offlineSearchHint;
+
+  /// No description provided for @offlineOcrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register and CNIC OCR'**
+  String get offlineOcrTitle;
+
+  /// No description provided for @offlineOcrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the document on this device or an Edge Node, check every field and confirm it.'**
+  String get offlineOcrHelp;
+
+  /// No description provided for @offlineOcrKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document kind'**
+  String get offlineOcrKindLabel;
+
+  /// No description provided for @offlineOcrKindRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get offlineOcrKindRegister;
+
+  /// No description provided for @offlineOcrKindCnic.
+  ///
+  /// In en, this message translates to:
+  /// **'CNIC'**
+  String get offlineOcrKindCnic;
+
+  /// No description provided for @offlineOcrScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Read document'**
+  String get offlineOcrScan;
+
+  /// No description provided for @offlineOcrNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'The OCR engine is not connected on this device.'**
+  String get offlineOcrNoEngine;
+
+  /// No description provided for @offlineOcrNoFields.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable fields were found. Check the image and try again.'**
+  String get offlineOcrNoFields;
+
+  /// No description provided for @offlineOcrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'confidence {confidence}%'**
+  String offlineOcrConfidence(int confidence);
+
+  /// No description provided for @offlineOcrConfirmField.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked this field'**
+  String get offlineOcrConfirmField;
+
+  /// No description provided for @offlineOcrCorrectValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct value'**
+  String get offlineOcrCorrectValue;
+
+  /// No description provided for @offlineOcrNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence: check this field before confirming.'**
+  String get offlineOcrNeedsReview;
+
+  /// No description provided for @offlineOcrConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm fields'**
+  String get offlineOcrConfirm;
+
+  /// No description provided for @offlineOcrConfirmAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm every field before saving.'**
+  String get offlineOcrConfirmAll;
+
+  /// No description provided for @offlineOcrSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR fields confirmed and saved.'**
+  String get offlineOcrSaved;
+
+  /// No description provided for @offlineOcrQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved locally and queued to sync.'**
+  String get offlineOcrQueued;
+
+  /// No description provided for @offlineFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get offlineFieldName;
+
+  /// No description provided for @offlineFieldGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent or guardian'**
+  String get offlineFieldGuardian;
+
+  /// No description provided for @offlineFieldAdmissionNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission number'**
+  String get offlineFieldAdmissionNo;
+
+  /// No description provided for @offlineFieldClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get offlineFieldClass;
+
+  /// No description provided for @offlineFieldCnic.
+  ///
+  /// In en, this message translates to:
+  /// **'CNIC number'**
+  String get offlineFieldCnic;
+
+  /// No description provided for @offlineFieldDob.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get offlineFieldDob;
+
+  /// No description provided for @offlineFieldAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get offlineFieldAddress;
+
+  /// No description provided for @offlineSelfTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline capability self-test'**
+  String get offlineSelfTestTitle;
+
+  /// No description provided for @offlineSelfTestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs eight probes; a service is never healthy without an observed probe result.'**
+  String get offlineSelfTestHelp;
+
+  /// No description provided for @offlineSelfTestRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run self-test'**
+  String get offlineSelfTestRun;
+
+  /// No description provided for @offlineSelfTestSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save report'**
+  String get offlineSelfTestSubmit;
+
+  /// No description provided for @offlineSelfTestNoProbes.
+  ///
+  /// In en, this message translates to:
+  /// **'The self-test probes are not connected on this device.'**
+  String get offlineSelfTestNoProbes;
+
+  /// No description provided for @offlineSelfTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No self-test has run yet.'**
+  String get offlineSelfTestEmpty;
+
+  /// No description provided for @offlineSelfTestHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'All probes passed.'**
+  String get offlineSelfTestHealthy;
+
+  /// No description provided for @offlineSelfTestAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Some probes need attention.'**
+  String get offlineSelfTestAttention;
+
+  /// No description provided for @offlineSelfTestBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'A probe is blocked or did not run.'**
+  String get offlineSelfTestBlocked;
+
+  /// No description provided for @offlineSelfTestSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-test report saved.'**
+  String get offlineSelfTestSaved;
+
+  /// No description provided for @offlineSelfTestQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Report saved locally and queued to sync.'**
+  String get offlineSelfTestQueued;
+
+  /// No description provided for @offlineSelfTestCannotSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'All eight probes must run before the report can be saved.'**
+  String get offlineSelfTestCannotSubmit;
+
+  /// No description provided for @offlineSelfTestLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last saved report'**
+  String get offlineSelfTestLatest;
+
+  /// No description provided for @offlineSelfTestRemediation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remediation'**
+  String get offlineSelfTestRemediation;
+
+  /// No description provided for @offlineSelfTestTiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiers kept: T1 {t1} · T2 {t2} · T3 {t3}'**
+  String offlineSelfTestTiers(int t1, int t2, int t3);
+
+  /// No description provided for @offlineProbeLocalDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Local database'**
+  String get offlineProbeLocalDatabase;
+
+  /// No description provided for @offlineProbeKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get offlineProbeKeys;
+
+  /// No description provided for @offlineProbeCacheAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache age'**
+  String get offlineProbeCacheAge;
+
+  /// No description provided for @offlineProbePrinterBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer bridge'**
+  String get offlineProbePrinterBridge;
+
+  /// No description provided for @offlineProbeQueueCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue capacity'**
+  String get offlineProbeQueueCapacity;
+
+  /// No description provided for @offlineProbeModelPackSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Model pack signature'**
+  String get offlineProbeModelPackSignature;
+
+  /// No description provided for @offlineProbeEdgeNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge node'**
+  String get offlineProbeEdgeNode;
+
+  /// No description provided for @offlineProbeLeaseFreshness.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease freshness'**
+  String get offlineProbeLeaseFreshness;
+
+  /// No description provided for @offlineProbePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get offlineProbePass;
+
+  /// No description provided for @offlineProbeWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get offlineProbeWarn;
+
+  /// No description provided for @offlineProbeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get offlineProbeBlock;
+
+  /// No description provided for @offlineQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes are queued.'**
+  String offlineQueued(int count);
+
+  /// No description provided for @offlineFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queue'**
+  String get offlineFlush;
+
+  /// No description provided for @offlineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get offlineSaved;
+
+  /// No description provided for @offlineActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The action could not be completed.'**
+  String get offlineActionFailed;
 }
 
 class _AppLocalizationsDelegate

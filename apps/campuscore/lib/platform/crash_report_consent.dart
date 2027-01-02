@@ -57,7 +57,7 @@ String _safeBuildId(String raw) {
 }
 
 final RegExp _homeWindows = RegExp(
-  r'[A-Za-z]:\\Users\\[^\\/:*?"<>|\r\n]+',
+  r'[A-Za-z]:[\\/]+Users[\\/]+[^\\/:*?"<>|\r\n]+',
   caseSensitive: false,
 );
 final RegExp _homeUnix = RegExp(r'/(?:home|Users)/[^/\s]+');
@@ -185,11 +185,23 @@ class CrashReportConsentStore {
       'deviceScope': _deviceScope,
       'state': state.name,
     });
+    final now = _clock().toUtc();
+    final timestamp = now.toIso8601String();
     _execute(
       'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?) '
       'ON CONFLICT(key) DO UPDATE SET value = excluded.value, '
       'updated_at = excluded.updated_at',
-      <Object?>[key, payload, _clock().toUtc().toIso8601String()],
+      <Object?>[key, payload, timestamp],
+    );
+    // Append an immutable trail entry so earlier consent decisions are kept.
+    _execute(
+      'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?) '
+      'ON CONFLICT(key) DO NOTHING',
+      <Object?>[
+        'crash_report.consent_history.${now.microsecondsSinceEpoch}.${state.name}',
+        payload,
+        timestamp,
+      ],
     );
   }
 }
@@ -233,7 +245,7 @@ class HttpCrashReportTransport {
     if (utf8.encode(body).length > maxCrashReportBytes) {
       throw const FormatException('crash report is too large');
     }
-    final request = await _client.postUrl(_endpoint);
+    final request = await _client.postUrl(_endpoint).timeout(timeout);
     request.headers.contentType = ContentType.json;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     final token = (_token?.call() ?? '').trim();
@@ -242,7 +254,7 @@ class HttpCrashReportTransport {
     }
     request.add(utf8.encode(body));
     final response = await request.close().timeout(timeout);
-    await response.drain<void>();
+    await response.drain<void>().timeout(timeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw HttpException('crash report upload failed', uri: _endpoint);
     }
@@ -357,18 +369,22 @@ class CrashReportService {
 
   /// Updates the school policy at runtime. A fetched false value turns sending
   /// off without a restart; true never overrides a build flag set to false.
-  set schoolPolicyAllows(bool value) => _schoolPolicyAllows = value;
+  set schoolPolicyAllows(bool value) {
+    _schoolPolicyAllows = _schoolPolicyAllows && value;
+  }
 
   CrashLogEntry _entry(
     CrashLogKind kind,
     RedactedCrashReport report, {
     String? reason,
+    int? durationMs,
   }) => CrashLogEntry(
     kind: kind,
     buildId: report.buildId,
     errorType: report.errorType,
     stackTrace: report.stackTrace,
     reason: reason,
+    durationMs: durationMs,
   );
 
   Future<void> recordCrash(CrashEvent event) async {
@@ -388,12 +404,26 @@ class CrashReportService {
       return;
     }
     if (consent != CrashConsentState.granted) return;
+    final stopwatch = Stopwatch()..start();
     try {
       await transport(report);
-      await _log.append(_entry(CrashLogKind.sent, report));
-    } catch (_) {
+      stopwatch.stop();
       await _log.append(
-        _entry(CrashLogKind.sendFailed, report, reason: 'transport_failed'),
+        _entry(
+          CrashLogKind.sent,
+          report,
+          durationMs: stopwatch.elapsedMilliseconds,
+        ),
+      );
+    } catch (_) {
+      stopwatch.stop();
+      await _log.append(
+        _entry(
+          CrashLogKind.sendFailed,
+          report,
+          reason: 'transport_failed',
+          durationMs: stopwatch.elapsedMilliseconds,
+        ),
       );
     }
   }

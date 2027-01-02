@@ -312,6 +312,44 @@ void main() {
     );
     expect(() => api.tenants.list(), throwsA(isA<ConsoleTransportException>()));
   });
+
+  test('delegation matrix lists rows and locks one with a reason', () async {
+    final transport = _FakeTransport([
+      _json({
+        'rows': [
+          {'area': 'fees', 'mode': 'delegable', 'locked': false},
+        ],
+      }),
+      _json({
+        'area': 'fees',
+        'mode': 'delegable',
+        'locked': true,
+        'lockedBy': 'super-1',
+      }),
+    ]);
+    final api = _api(transport);
+    final rows = await api.delegationMatrix.list(_tenant);
+    expect(rows.single.area, 'fees');
+    expect(rows.single.isDelegable, isTrue);
+    expect(rows.single.locked, isFalse);
+
+    final locked = await api.delegationMatrix.setLock(
+      tenantId: _tenant,
+      area: 'fees',
+      locked: true,
+      reason: 'Group policy',
+    );
+    expect(locked.locked, isTrue);
+    expect(transport.calls.last.method, 'PUT');
+    expect(
+      transport.calls.last.url.toString(),
+      'https://console.example/api/v1/platform/tenants/$_tenant/delegation-matrix/fees/lock',
+    );
+    expect(transport.calls.last.body, {
+      'locked': true,
+      'reason': 'Group policy',
+    });
+  });
 }
 
 class _ThrowingTransport implements ConsoleTransport {

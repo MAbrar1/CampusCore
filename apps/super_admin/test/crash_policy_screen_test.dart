@@ -1,3 +1,4 @@
+import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:campuscore_super_admin/features/crash_policy/crash_policy_repository.dart';
 import 'package:campuscore_super_admin/features/crash_policy/crash_policy_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,8 +40,12 @@ Widget _app(
   CrashPolicyRepository repository, {
   bool canManage = true,
   bool embedded = false,
+  Locale? locale,
 }) {
   return MaterialApp(
+    locale: locale,
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: CrashPolicyScreen(
       repository: repository,
       tenantId: _tenant,
@@ -157,6 +162,40 @@ void main() {
       );
     },
   );
+
+  testWidgets('Urdu view uses right-to-left layout and Urdu labels', (
+    tester,
+  ) async {
+    final repo = _FakeCrashPolicies(allowed: true);
+    await tester.pumpWidget(_app(repo, locale: const Locale('ur')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('کریش رپورٹنگ پالیسی'), findsOneWidget);
+    expect(find.text('Crash reporting policy'), findsNothing);
+    expect(
+      find.text('اس اسکول کے لیے کریش رپورٹنگ کی اجازت ہے۔'),
+      findsOneWidget,
+    );
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('crash-policy-card'))),
+      ),
+      TextDirection.rtl,
+    );
+    expect(
+      tester.getSize(find.byKey(const Key('crash-policy-save'))).height,
+      greaterThanOrEqualTo(44),
+    );
+
+    await tester.tap(find.byKey(const Key('crash-policy-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('crash-policy-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('اس اسکول کے لیے کریش رپورٹنگ بند کر دی گئی۔'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('a save failure keeps the chosen value and shows the error', (
     tester,

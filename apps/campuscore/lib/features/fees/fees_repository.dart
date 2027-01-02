@@ -24,6 +24,10 @@ class FeeCollectException implements Exception {
 
 abstract interface class FeeCounterRepository {
   Future<List<StudentFees>> search(String query);
+
+  /// Returns a receipt saved on this device for the current tenant by its
+  /// idempotency key, or null when no such receipt is stored here.
+  Future<Receipt?> findReceipt(String idempotencyKey);
   Future<Receipt> collect(CollectRequest request);
 
   /// Appends a compensating entry for a saved receipt. It never edits the
@@ -38,6 +42,10 @@ class UnavailableFeeCounterRepository implements FeeCounterRepository {
 
   @override
   Future<List<StudentFees>> search(String query) async =>
+      throw StateError('the local fee workspace is not open');
+
+  @override
+  Future<Receipt?> findReceipt(String idempotencyKey) async =>
       throw StateError('the local fee workspace is not open');
 
   @override
@@ -78,6 +86,27 @@ class OutboxFeeCounterRepository implements FeeCounterRepository {
 
   @override
   Future<List<StudentFees>> search(String query) => _lookup.search(query.trim());
+
+  @override
+  Future<Receipt?> findReceipt(String idempotencyKey) async {
+    final key = idempotencyKey.trim();
+    if (key.isEmpty) return null;
+    final existing = _select(
+      'SELECT payload_json FROM local_entities '
+      'WHERE tenant_id = ? AND entity_type = ? AND entity_id = ?',
+      <Object?>[_context.tenantId, entityType, 'fee_receipt_$key'],
+    );
+    if (existing.isEmpty) return null;
+    try {
+      final payload = jsonDecode('${existing.first['payload_json']}');
+      if (payload is Map) {
+        return Receipt.fromJson(Map<String, Object?>.from(payload));
+      }
+    } catch (_) {
+      // Fall through to the stored receipt error below.
+    }
+    throw const FeeCollectException('stored_receipt', 'the stored receipt is invalid');
+  }
 
   @override
   Future<Receipt> collect(CollectRequest request) async {

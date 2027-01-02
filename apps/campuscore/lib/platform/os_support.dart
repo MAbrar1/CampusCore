@@ -71,13 +71,16 @@ class DeviceOs {
     this.os,
     this.version = const OsVersion(0),
     this.is64Bit = true,
-    this.hasBiometricHardware = false,
+    this.hasBiometricHardware,
   });
 
   final SupportedOs? os;
   final OsVersion version;
   final bool is64Bit;
-  final bool hasBiometricHardware;
+
+  /// Null when the detector did not probe biometric hardware; the runtime
+  /// biometric check then decides. False explicitly refuses biometric unlock.
+  final bool? hasBiometricHardware;
 }
 
 /// FAM-25 features that the runtime gate can check.
@@ -140,9 +143,70 @@ class OsSupportPolicy {
       return FeatureLimit.operatingSystemTooOld;
     }
     if (feature == PlatformFeature.biometricAppLock &&
-        !device.hasBiometricHardware) {
+        device.hasBiometricHardware == false) {
       return FeatureLimit.hardwareMissing;
     }
     return null;
   }
 }
+
+/// Returns null when the feature is available, or the first limit for [device].
+/// A null [device] means the caller did not supply OS facts and does not gate.
+FeatureLimit? platformFeatureLimit(DeviceOs? device, PlatformFeature feature) =>
+    device == null ? null : const OsSupportPolicy().check(device, feature);
+
+/// Plain-English title for the AP-11 notice. A later l10n slice can replace
+/// these strings without changing the gate or its tests.
+String platformFeatureTitle(PlatformFeature feature) => switch (feature) {
+  PlatformFeature.about => 'About is limited on this device',
+  PlatformFeature.settingsProfile => 'Settings profile is not available',
+  PlatformFeature.crashReporting => 'Crash reporting is limited on this device',
+  PlatformFeature.deepLinks => 'Deep links are not available',
+  PlatformFeature.notificationPreferences =>
+    'Notification preferences are not available',
+  PlatformFeature.biometricAppLock => 'Biometric unlock is not available',
+};
+
+/// Plain-English reason for a [FeatureLimit].
+String featureLimitMessage(FeatureLimit limit) => switch (limit) {
+  FeatureLimit.unsupportedOperatingSystem =>
+    'This operating system is not supported.',
+  FeatureLimit.unsupportedArchitecture => 'This app needs a 64-bit device.',
+  FeatureLimit.operatingSystemTooOld =>
+    'This operating system version is too old.',
+  FeatureLimit.hardwareMissing =>
+    'This device has no supported biometric hardware.',
+};
+
+/// Plain-English message for a refused feature, including the safe alternative.
+String platformFeatureUnavailableMessage(
+  PlatformFeature feature,
+  FeatureLimit limit,
+) {
+  final reason = featureLimitMessage(limit);
+  return switch (feature) {
+    PlatformFeature.about =>
+      '$reason Use the help or status page, or contact support.',
+    PlatformFeature.settingsProfile =>
+      '$reason Export and import are off. Theme and language still work in this session.',
+    PlatformFeature.crashReporting =>
+      '$reason Crash reports are not sent. Only the local diagnostic log is kept.',
+    PlatformFeature.deepLinks =>
+      '$reason CampusCore links cannot open on this device. Open the screen manually.',
+    PlatformFeature.notificationPreferences =>
+      '$reason Alerts still show in the in-app list.',
+    PlatformFeature.biometricAppLock =>
+      '$reason PIN and recovery-code unlock still work.',
+  };
+}
+
+/// One plain-English alternative label for each refused feature.
+String platformFeatureAlternative(PlatformFeature feature) => switch (feature) {
+  PlatformFeature.about => 'Use the help or status page, or contact support.',
+  PlatformFeature.settingsProfile =>
+    'Set preferences manually. Theme and language still work in this session.',
+  PlatformFeature.crashReporting => 'Open the local diagnostic log below.',
+  PlatformFeature.deepLinks => 'Open the screen manually.',
+  PlatformFeature.notificationPreferences => 'Read notices in the in-app list.',
+  PlatformFeature.biometricAppLock => 'Use PIN or recovery code.',
+};

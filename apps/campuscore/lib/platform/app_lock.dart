@@ -6,6 +6,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../shell/session_identity.dart';
+import 'os_support.dart';
 import 'secure_token_storage.dart';
 
 /// Result of one PIN unlock attempt.
@@ -178,17 +180,30 @@ class AppLockController extends ChangeNotifier {
     PinDigestService? pinDigest,
     DateTime Function()? clock,
     Timer Function(Duration duration, void Function() callback)? timerFactory,
+    WorkspaceSession? workspaceSession,
+    DeviceOs? deviceOs,
   })  : _storage = storage ?? SecureTokenStorage(),
         _biometrics = biometrics ?? LocalAuthBiometricAuthenticator(),
         _pinDigest = pinDigest ?? PinDigestService(),
         _clock = clock ?? DateTime.now,
-        _timerFactory = timerFactory ?? _defaultPeriodicTimer;
+        _timerFactory = timerFactory ?? _defaultPeriodicTimer,
+        _workspaceSession = workspaceSession,
+        _deviceOs = deviceOs;
 
   final SecureTokenStorage _storage;
   final BiometricAuthenticator _biometrics;
   final PinDigestService _pinDigest;
   final DateTime Function() _clock;
   final Timer Function(Duration duration, void Function() callback) _timerFactory;
+  final WorkspaceSession? _workspaceSession;
+  final DeviceOs? _deviceOs;
+
+  /// AP-11: an old or unsupported OS never enables biometric unlock, even when
+  /// the OS reports a sensor. PIN and recovery-code unlock stay available.
+  Future<bool> _probeBiometrics() async =>
+      platformFeatureLimit(_deviceOs, PlatformFeature.biometricAppLock) ==
+          null &&
+      await _biometrics.isAvailable();
 
   static Timer _defaultPeriodicTimer(
     Duration duration,
@@ -207,9 +222,11 @@ class AppLockController extends ChangeNotifier {
   String? _error;
   String? _token;
   String? _refreshToken;
+  bool _revoked = false;
 
   bool get initialized => _initialized;
   bool get locked => _locked;
+  bool get revoked => _revoked;
   bool get enabled => _settings.enabled;
   bool get biometricEnabled => _settings.biometricEnabled;
   bool get biometricAvailable => _biometricAvailable;
@@ -249,7 +266,7 @@ class AppLockController extends ChangeNotifier {
       maxPinAttempts: _settings.maxPinAttempts,
       lockoutDuration: _settings.lockoutDuration,
     );
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     _token = await _storage.readAccessToken();
     _refreshToken = await _storage.readRefreshToken();
     _locked = _settings.enabled;
@@ -271,6 +288,8 @@ class AppLockController extends ChangeNotifier {
     }
     await _storage.writeAccessToken(access);
     _token = access;
+    _revoked = false;
+    _workspaceSession?.updateAccessToken(access);
     if (refreshToken != null) {
       final refresh = refreshToken.trim();
       if (refresh.isEmpty) {
@@ -285,14 +304,16 @@ class AppLockController extends ChangeNotifier {
   }
 
   Future<void> clearTokens() async {
-    await _storage.deleteAccessToken();
-    await _storage.deleteRefreshToken();
     _token = null;
     _refreshToken = null;
+    _workspaceSession?.revoke();
+    await _storage.deleteAccessToken();
+    await _storage.deleteRefreshToken();
     notifyListeners();
   }
 
   Future<String?> readAccessToken() async {
+    if (_revoked) return null;
     _token ??= await _storage.readAccessToken();
     return _token;
   }
@@ -303,14 +324,13 @@ class AppLockController extends ChangeNotifier {
     Duration? idleTimeout,
     bool biometricEnabled = true,
   }) async {
-    final cleaned = pin.trim();
-    if (cleaned.length < 4 || cleaned.length > 64) {
-      throw ArgumentError('PIN must have 4 to 64 digits or characters.');
-    }
+    final cleaned = _validatedPin(pin);
+    final timeout = idleTimeout ?? _settings.idleTimeout;
+    _validateIdleTimeout(timeout);
     _settings = AppLockSettings(
       enabled: true,
       biometricEnabled: biometricEnabled,
-      idleTimeout: idleTimeout ?? _settings.idleTimeout,
+      idleTimeout: timeout,
       maxPinAttempts: _settings.maxPinAttempts,
       lockoutDuration: _settings.lockoutDuration,
     );
@@ -321,7 +341,7 @@ class AppLockController extends ChangeNotifier {
     _lockoutUntil = null;
     _error = null;
     _lastActivity = _clock().toUtc();
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     _scheduleAutoLock();
     notifyListeners();
   }
@@ -348,9 +368,7 @@ class AppLockController extends ChangeNotifier {
 
   /// Stores the school-set idle time. It is persisted for the next start.
   Future<void> setIdleTimeout(Duration duration) async {
-    if (duration.inSeconds < 15) {
-      throw ArgumentError('The lock idle time must be at least 15 seconds.');
-    }
+    _validateIdleTimeout(duration);
     _settings = AppLockSettings(
       enabled: _settings.enabled,
       biometricEnabled: _settings.biometricEnabled,
@@ -375,8 +393,68 @@ class AppLockController extends ChangeNotifier {
       lockoutDuration: _settings.lockoutDuration,
     );
     await _storage.writeLockSettings(jsonEncode(_settings.toJson()));
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     notifyListeners();
+  }
+
+  /// Changes the PIN after checking the current PIN. A wrong current PIN uses
+  /// the same back-off as an unlock attempt; the biometric choice and idle time
+  /// stay in place.
+  Future<PinUnlockResult> changePin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    if (!_settings.enabled) return PinUnlockResult.notConfigured;
+    final cleaned = _validatedPin(newPin);
+    if (_lockoutUntil != null && !isLockedOut) {
+      _lockoutUntil = null;
+      _failedAttempts = 0;
+    }
+    if (isLockedOut) {
+      _error = 'Too many wrong PIN attempts. Try again later.';
+      notifyListeners();
+      return PinUnlockResult.lockedOut;
+    }
+    final encoded = await _storage.readPinDigest();
+    if (encoded == null || encoded.isEmpty) {
+      return PinUnlockResult.notConfigured;
+    }
+    final ok = await _pinDigest.verify(currentPin, encoded);
+    if (!ok) {
+      _failedAttempts++;
+      if (_failedAttempts >= _settings.maxPinAttempts) {
+        _lockoutUntil = _clock().toUtc().add(_settings.lockoutDuration);
+        _error = 'Too many wrong PIN attempts. Try again later.';
+        notifyListeners();
+        return PinUnlockResult.lockedOut;
+      }
+      _error = 'Current PIN is wrong. ${remainingAttempts} attempt(s) left.';
+      notifyListeners();
+      return PinUnlockResult.wrongPin;
+    }
+    await _storage.writePinDigest(await _pinDigest.create(cleaned));
+    _failedAttempts = 0;
+    _lockoutUntil = null;
+    _error = null;
+    notifyListeners();
+    return PinUnlockResult.unlocked;
+  }
+
+  String _validatedPin(String pin) {
+    final cleaned = pin.trim();
+    if (cleaned.length < 4 || cleaned.length > 64) {
+      throw ArgumentError('PIN must have 4 to 64 digits or characters.');
+    }
+    return cleaned;
+  }
+
+  void _validateIdleTimeout(Duration duration) {
+    if (duration.inSeconds < 15) {
+      throw ArgumentError('The lock idle time must be at least 15 seconds.');
+    }
+    if (duration.inSeconds > 86400) {
+      throw ArgumentError('The lock idle time must be at most 24 hours.');
+    }
   }
 
   /// Locks the app now. Does nothing when no PIN is configured.
@@ -447,7 +525,7 @@ class AppLockController extends ChangeNotifier {
       return false;
     }
     if (!_settings.biometricEnabled) return false;
-    _biometricAvailable = await _biometrics.isAvailable();
+    _biometricAvailable = await _probeBiometrics();
     if (!_biometricAvailable) return false;
     final ok = await _biometrics.authenticate('Unlock CampusCore');
     if (!ok) {
@@ -469,18 +547,24 @@ class AppLockController extends ChangeNotifier {
   }
 
   /// Applies a remote device revoke: local tokens and PIN material are erased.
+  ///
+  /// The live token and workspace session are cleared before the OS store wipe,
+  /// so request closures stop using the revoked session even if the store fails.
   Future<void> wipeForRemoteRevoke() async {
     _timer?.cancel();
     _timer = null;
-    await _storage.wipe();
     _token = null;
     _refreshToken = null;
+    _workspaceSession?.revoke();
     _settings = const AppLockSettings();
     _locked = false;
+    _revoked = true;
     _failedAttempts = 0;
     _lockoutUntil = null;
     _error = null;
+    _lastActivity = null;
     notifyListeners();
+    await _storage.wipe();
   }
 
   void _scheduleAutoLock() {

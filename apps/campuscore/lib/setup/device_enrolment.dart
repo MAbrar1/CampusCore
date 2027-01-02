@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 
 import '../features/fees/print/receipt_block_client.dart';
+import 'device_revocation_transport.dart';
 
 /// The workspace is not enrolled, or the enrolment record is not usable.
 class EnrolmentException implements Exception {
@@ -250,6 +251,7 @@ class DeviceEnrolmentResult {
     required this.identity,
     this.block,
     this.blockError,
+    this.revoked = false,
   });
 
   final DeviceIdentity identity;
@@ -257,6 +259,9 @@ class DeviceEnrolmentResult {
 
   /// A plain sentence for the operator when no block arrived. Null on success.
   final String? blockError;
+
+  /// True when the server refused the device because it was revoked.
+  final bool revoked;
 
   bool get hasBlock => block != null;
 }
@@ -272,23 +277,44 @@ class DeviceEnrolmentService {
     required OutboxExecute execute,
     required OutboxSelect select,
     ReceiptBlockTransport? transport,
+    DeviceRevocationTransport? revocationTransport,
+    Future<void> Function()? onRemoteRevoke,
     String? bearerToken,
+    String Function()? tokenProvider,
     String? apiBase,
     this.count = 1000,
   })  : _store = store,
         _execute = execute,
         _select = select,
         _transport = transport ?? HttpReceiptBlockTransport(),
+        _revocationTransport =
+            revocationTransport ?? HttpDeviceRevocationTransport(),
+        _onRemoteRevoke = onRemoteRevoke,
         _bearerToken = bearerToken,
+        _tokenProvider = tokenProvider,
         _apiBase = apiBase;
 
   final DeviceEnrolmentStore _store;
   final OutboxExecute _execute;
   final OutboxSelect _select;
   final ReceiptBlockTransport _transport;
+  final DeviceRevocationTransport _revocationTransport;
+  final Future<void> Function()? _onRemoteRevoke;
   final String? _bearerToken;
+  final String Function()? _tokenProvider;
   final String? _apiBase;
   final int count;
+  bool _revokeNotified = false;
+
+  /// Reads the live bearer token. A remote revoke empties the provider at once.
+  String? get _activeBearerToken {
+    final provider = _tokenProvider;
+    if (provider != null) {
+      final live = provider().trim();
+      return live.isEmpty ? null : live;
+    }
+    return _bearerToken;
+  }
 
   DeviceIdentity? get identity => _store.read();
 
@@ -301,6 +327,50 @@ class DeviceEnrolmentService {
       throw const EnrolmentException('write_failed', 'The device identity was not saved.');
     }
     return _issue(stored);
+  }
+
+  String _baseFor(DeviceIdentity stored) {
+    final configured = (_apiBase ?? '').trim();
+    return configured.isEmpty ? stored.apiBase.trim() : configured;
+  }
+
+  /// Checks the server for a device revoke and calls the wipe callback when the
+  /// device is no longer active. An offline or inconclusive check keeps the
+  /// workspace usable and returns false.
+  Future<bool> checkRemoteRevoke() async {
+    final stored = _store.read();
+    if (stored == null) return false;
+    final base = _baseFor(stored);
+    if (base.isEmpty) return false;
+    try {
+      await _revocationTransport.checkActive(
+        baseUri: Uri.parse(base),
+        tenantId: stored.tenantId,
+        deviceId: stored.deviceId,
+        bearerToken: _activeBearerToken,
+      );
+      return false;
+    } on ReceiptBlockException catch (error) {
+      if (!error.isDeviceRevoked) return false;
+      await _notifyRemoteRevoke();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _notifyRemoteRevoke() async {
+    if (_revokeNotified) return;
+    _revokeNotified = true;
+    final callback = _onRemoteRevoke;
+    if (callback == null) return;
+    try {
+      await callback();
+    } catch (_) {
+      // A failed wipe must not crash a background revoke check. Allow a later
+      // check to retry the wipe instead of leaving the session active.
+      _revokeNotified = false;
+    }
   }
 
   /// Asks the server for a block for the enrolled identity, if any is missing.
@@ -329,7 +399,7 @@ class DeviceEnrolmentService {
   }
 
   Future<DeviceEnrolmentResult> _issue(DeviceIdentity stored) async {
-    final base = (_apiBase ?? '').trim().isEmpty ? stored.apiBase : _apiBase!.trim();
+    final base = _baseFor(stored);
     if (base.isEmpty) {
       return DeviceEnrolmentResult(
         identity: stored,
@@ -346,11 +416,19 @@ class DeviceEnrolmentService {
         tenantId: stored.tenantId,
         deviceId: stored.deviceId,
         branchId: stored.branchId,
-        bearerToken: _bearerToken,
+        bearerToken: _activeBearerToken,
         count: count,
       );
       return DeviceEnrolmentResult(identity: stored, block: block);
     } on ReceiptBlockException catch (error) {
+      if (error.isDeviceRevoked) {
+        await _notifyRemoteRevoke();
+        return DeviceEnrolmentResult(
+          identity: stored,
+          revoked: true,
+          blockError: error.message,
+        );
+      }
       return DeviceEnrolmentResult(identity: stored, blockError: error.message);
     } catch (_) {
       return DeviceEnrolmentResult(

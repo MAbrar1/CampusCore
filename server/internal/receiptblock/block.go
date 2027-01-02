@@ -252,6 +252,35 @@ type IssueInput struct {
 	Size int64
 }
 
+func (s *Service) checkActiveDevice(ctx context.Context, tenantID, deviceID string) error {
+	if s == nil || s.Store == nil {
+		return ErrStore
+	}
+	found, err := s.Store.FindDevice(ctx, tenantID, deviceID)
+	if err != nil {
+		return err
+	}
+	if found.ID != deviceID || found.TenantID != tenantID || found.Status != "active" {
+		return ErrDevice
+	}
+	return nil
+}
+
+// DeviceStatus returns the active status of one enrolled device. A revoked,
+// retired or foreign device is refused with ErrDevice, so a device can notice
+// a platform revoke before it asks for more receipt numbers.
+func (s *Service) DeviceStatus(ctx context.Context, tenantID, deviceID string) (string, error) {
+	tenant := strings.TrimSpace(tenantID)
+	device := strings.TrimSpace(deviceID)
+	if tenant == "" || device == "" {
+		return "", fmt.Errorf("%w: tenant and device are required", ErrInput)
+	}
+	if err := s.checkActiveDevice(ctx, tenant, device); err != nil {
+		return "", err
+	}
+	return "active", nil
+}
+
 // Issue checks the device, finds the next free number and returns a signed block.
 //
 // A lost race against another issue is retried a few times; the database exclusion
@@ -277,12 +306,8 @@ func (s *Service) Issue(ctx context.Context, in IssueInput) (Block, error) {
 		return Block{}, fmt.Errorf("%w: size %d is outside 1..%d", ErrInput, size, MaxSize)
 	}
 
-	device, err := s.Store.FindDevice(ctx, tenant, deviceID)
-	if err != nil {
+	if err := s.checkActiveDevice(ctx, tenant, deviceID); err != nil {
 		return Block{}, err
-	}
-	if device.ID != deviceID || device.TenantID != tenant || device.Status != "active" {
-		return Block{}, ErrDevice
 	}
 
 	pattern := customisationstudio.DefaultNumberingPattern(customisationstudio.NumberingReceipt)

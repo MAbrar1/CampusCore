@@ -2,6 +2,7 @@ import 'package:campuscore_ui_kit/campuscore_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../platform/crash_report_panel.dart';
+import '../../platform/os_support.dart';
 import '../../platform/settings_profile.dart';
 import '../../platform/settings_profile_panel.dart';
 import 'branding_contrast.dart';
@@ -22,10 +23,15 @@ class BrandingScreen extends StatefulWidget {
     super.key,
     required this.repository,
     this.actorId = '',
+    this.deviceOs,
   });
 
   final BrandingRepository repository;
   final String actorId;
+
+  /// Device facts for the AP-11 gates on the settings-profile and crash-report
+  /// panels. Null keeps direct widget use ungated.
+  final DeviceOs? deviceOs;
 
   @override
   State<BrandingScreen> createState() => _BrandingScreenState();
@@ -535,6 +541,7 @@ class _BrandingScreenState extends State<BrandingScreen> {
         const SizedBox(height: CampusCoreSpacing.x4),
         SettingsProfilePanel(
           key: const Key('settings-profile-panel'),
+          deviceOs: widget.deviceOs,
           initialProfile: SettingsProfile(
             preferences: <String, String>{
               'locale':
@@ -548,7 +555,10 @@ class _BrandingScreenState extends State<BrandingScreen> {
           ),
         ),
         const SizedBox(height: CampusCoreSpacing.x4),
-        const CrashReportPanel(key: Key('crash-report-panel')),
+        CrashReportPanel(
+          key: const Key('crash-report-panel'),
+          deviceOs: widget.deviceOs,
+        ),
       ],
     );
   }

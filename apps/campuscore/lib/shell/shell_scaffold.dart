@@ -4,12 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../platform/about/about_repository.dart';
 import '../platform/about_info.dart';
+import '../platform/app_lock.dart';
+import '../platform/app_lock_settings_panel.dart';
+import '../platform/notification_delivery.dart';
 import '../platform/notification_preference_screen.dart';
 import '../platform/notification_preferences.dart';
 import '../platform/os_support.dart';
 import '../platform/permission_rationale.dart';
 import '../platform/settings_profile_panel.dart';
 import '../platform/settings_profile_shortcuts.dart';
+import '../platform/unsupported_feature_notice.dart';
 import 'sync_status.dart';
 
 /// Shortcut actions with a real destination in the shell. Actions that have no
@@ -61,6 +65,8 @@ class CampusCoreShell extends StatelessWidget {
     this.aboutLinkLauncher,
     this.notificationPreferences,
     this.permissionRationale,
+    this.appLock,
+    this.canManageIdleTimeout = false,
   });
 
   final List<ShellDestination> destinations;
@@ -71,6 +77,8 @@ class CampusCoreShell extends StatelessWidget {
   final ExternalLinkLauncher? aboutLinkLauncher;
   final NotificationPreferenceController? notificationPreferences;
   final PermissionRationaleController? permissionRationale;
+  final AppLockController? appLock;
+  final bool canManageIdleTimeout;
 
   /// Device facts used by the About entry; null uses [detectDeviceOs].
   final DeviceOs? deviceOs;
@@ -93,7 +101,12 @@ class CampusCoreShell extends StatelessWidget {
       bindings.putIfAbsent(activator, () {
         return () {
           if (destination == 'about') {
-            _showAboutDialog(context, deviceOs, aboutRepository, aboutLinkLauncher);
+            _showAboutDialog(
+              context,
+              deviceOs,
+              aboutRepository,
+              aboutLinkLauncher,
+            );
           } else {
             onSelect(destination);
           }
@@ -118,6 +131,8 @@ class CampusCoreShell extends StatelessWidget {
             aboutLinkLauncher: aboutLinkLauncher,
             notificationPreferences: notificationPreferences,
             permissionRationale: permissionRationale,
+            appLock: appLock,
+            canManageIdleTimeout: canManageIdleTimeout,
             child: child,
           );
         }
@@ -136,6 +151,8 @@ class CampusCoreShell extends StatelessWidget {
             aboutLinkLauncher: aboutLinkLauncher,
             notificationPreferences: notificationPreferences,
             permissionRationale: permissionRationale,
+            appLock: appLock,
+            canManageIdleTimeout: canManageIdleTimeout,
             child: child,
           );
         }
@@ -160,16 +177,22 @@ class CampusCoreShell extends StatelessWidget {
           aboutLinkLauncher: aboutLinkLauncher,
           notificationPreferences: notificationPreferences,
           permissionRationale: permissionRationale,
+          appLock: appLock,
+          canManageIdleTimeout: canManageIdleTimeout,
           child: child,
         );
       },
     );
-    if (bindings.isEmpty) return frame;
+    final delivery = NotificationDeliveryScope.maybeOf(context);
+    final hosted = delivery == null
+        ? frame
+        : NotificationDeliveryHost(service: delivery, child: frame);
+    if (bindings.isEmpty) return hosted;
     // The autofocus node receives key events until a field takes focus. Keys
     // still bubble through this subtree while a field is focused.
     return CallbackShortcuts(
       bindings: bindings,
-      child: Focus(autofocus: true, child: frame),
+      child: Focus(autofocus: true, child: hosted),
     );
   }
 }
@@ -184,6 +207,8 @@ class _Frame extends StatelessWidget {
     this.aboutLinkLauncher,
     this.notificationPreferences,
     this.permissionRationale,
+    this.appLock,
+    this.canManageIdleTimeout = false,
   });
 
   final Widget child;
@@ -194,6 +219,8 @@ class _Frame extends StatelessWidget {
   final ExternalLinkLauncher? aboutLinkLauncher;
   final NotificationPreferenceController? notificationPreferences;
   final PermissionRationaleController? permissionRationale;
+  final AppLockController? appLock;
+  final bool canManageIdleTimeout;
 
   @override
   Widget build(BuildContext context) {
@@ -224,18 +251,65 @@ class _Frame extends StatelessWidget {
           ],
         ),
         actions: [
+          if (appLock != null)
+            IconButton(
+              key: const Key('cc-app-lock'),
+              tooltip: 'App lock',
+              icon: const Icon(Icons.lock),
+              onPressed: () => showAppLockSettingsDialog(
+                context,
+                controller: appLock!,
+                canSetIdleTimeout: canManageIdleTimeout,
+                deviceOs: deviceOs ?? detectDeviceOs(),
+              ),
+            ),
           if (notificationPreferences != null)
             IconButton(
               key: const Key('cc-notification-preferences'),
               tooltip: 'Notification preferences',
               icon: const Icon(Icons.notifications_outlined),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => NotificationPreferenceCentreDialog(
-                  controller: notificationPreferences!,
-                  permissionController: permissionRationale,
-                ),
-              ),
+              onPressed: () {
+                final limited = const OsSupportPolicy().check(
+                  deviceOs ?? detectDeviceOs(),
+                  PlatformFeature.notificationPreferences,
+                );
+                if (limited != null) {
+                  final l10n = AppLocalizations.of(context);
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      key: const Key('cc-notification-notice-dialog'),
+                      title: Text(l10n.osNotificationDialogTitle),
+                      content: SingleChildScrollView(
+                        child: UnsupportedFeatureNotice(
+                          title: l10n.osNotificationNoticeHeading,
+                          message: l10n.osNotificationNoticeMessage,
+                          alternativeLabel:
+                              l10n.osNotificationNoticeAlternative,
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          key: const Key('cc-notification-notice-close'),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(l10n.actionClose),
+                        ),
+                      ],
+                    ),
+                  );
+                  return;
+                }
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => NotificationPreferenceCentreDialog(
+                    controller: notificationPreferences!,
+                    permissionController: permissionRationale,
+                  ),
+                );
+              },
             ),
           const _SyncChip(),
           _AboutButton(
@@ -407,7 +481,11 @@ void _showAboutDialog(
 }
 
 class _AboutButton extends StatelessWidget {
-  const _AboutButton({this.deviceOs, this.aboutRepository, this.aboutLinkLauncher});
+  const _AboutButton({
+    this.deviceOs,
+    this.aboutRepository,
+    this.aboutLinkLauncher,
+  });
 
   final DeviceOs? deviceOs;
   final AboutInfoRepository? aboutRepository;
@@ -422,8 +500,12 @@ class _AboutButton extends StatelessWidget {
       key: const Key('cc-info-button'),
       tooltip: label,
       icon: const Icon(Icons.info_outline),
-      onPressed: () =>
-          _showAboutDialog(context, deviceOs, aboutRepository, aboutLinkLauncher),
+      onPressed: () => _showAboutDialog(
+        context,
+        deviceOs,
+        aboutRepository,
+        aboutLinkLauncher,
+      ),
     );
   }
 }

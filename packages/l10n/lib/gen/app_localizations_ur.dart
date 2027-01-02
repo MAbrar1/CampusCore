@@ -3530,6 +3530,10 @@ class AppLocalizationsUr extends AppLocalizations {
       'ترتیبات پروفائل فائل پڑھی نہیں جا سکی۔';
 
   @override
+  String get settingsProfileStoredReadError =>
+      'محفوظ شدہ سیٹنگز پڑھی نہیں جا سکیں۔ طے شدہ اقدار استعمال ہو رہی ہیں۔';
+
+  @override
   String get settingsProfileSaveError =>
       'درآمد شدہ ترتیبات پروفائل محفوظ نہیں ہو سکا۔';
 
@@ -3609,4 +3613,906 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get settingsProfileErrorUnsupportedVersion =>
       'ترتیبات پروفائل کا ورژن معاون نہیں ہے۔';
+
+  @override
+  String get osLimitUnsupportedOs => 'یہ آپریٹنگ سسٹم معاون نہیں ہے۔';
+
+  @override
+  String get osLimitUnsupportedArch => 'اس ایپ کے لیے 64 بٹ ڈیوائس درکار ہے۔';
+
+  @override
+  String get osLimitTooOld => 'یہ آپریٹنگ سسٹم ورژن بہت پرانا ہے۔';
+
+  @override
+  String get osLimitHardwareMissing =>
+      'اس ڈیوائس میں معاون بائیومیٹرک ہارڈویئر نہیں ہے۔';
+
+  @override
+  String get osAboutTitle => 'اس ڈیوائس پر تعارف محدود ہے';
+
+  @override
+  String get osSettingsProfileTitle => 'ترتیبات پروفائل دستیاب نہیں';
+
+  @override
+  String get osCrashReportingTitle => 'اس ڈیوائس پر کریش رپورٹنگ محدود ہے';
+
+  @override
+  String get osDeepLinksTitle => 'لنکس دستیاب نہیں';
+
+  @override
+  String get osNotificationPreferencesTitle => 'اطلاعات کی ترجیحات دستیاب نہیں';
+
+  @override
+  String get osBiometricAppLockTitle => 'بائیومیٹرک ان لاک دستیاب نہیں';
+
+  @override
+  String get osAboutBody =>
+      'مدد یا حیثیت کے صفحے کا استعمال کریں، یا سپورٹ سے رابطہ کریں۔';
+
+  @override
+  String get osSettingsProfileBody =>
+      'برآمد اور درآمد بند ہیں۔ اس سیشن میں تھیم اور زبان اب بھی کام کرتے ہیں۔';
+
+  @override
+  String get osCrashReportingBody =>
+      'کریش رپورٹس نہیں بھیجی جاتیں۔ صرف مقامی تشخیصی لاگ رکھا جاتا ہے۔';
+
+  @override
+  String get osDeepLinksBody =>
+      'اس ڈیوائس پر کیمپس کور لنکس نہیں کھل سکتے۔ اسکرین کو دستی طور پر کھولیں۔';
+
+  @override
+  String get osNotificationPreferencesBody =>
+      'الرٹس اب بھی ایپ کی فہرست میں دکھائی دیتے ہیں۔';
+
+  @override
+  String get osBiometricAppLockBody =>
+      'PIN اور ریکوری کوڈ سے ان لاک اب بھی کام کرتا ہے۔';
+
+  @override
+  String get osAboutAlternative =>
+      'مدد یا حیثیت کے صفحے کا استعمال کریں، یا سپورٹ سے رابطہ کریں۔';
+
+  @override
+  String get osSettingsProfileAlternative =>
+      'ترجیحات دستی طور پر مقرر کریں۔ تھیم اور زبان اس سیشن میں اب بھی کام کرتے ہیں۔';
+
+  @override
+  String get osCrashReportingAlternative => 'نیچے مقامی تشخیصی لاگ کھولیں۔';
+
+  @override
+  String get osDeepLinksAlternative => 'اسکرین کو دستی طور پر کھولیں۔';
+
+  @override
+  String get osNotificationPreferencesAlternative =>
+      'ایپ کے اندر اطلاعات پڑھتے رہیں۔';
+
+  @override
+  String get osBiometricAppLockAlternative => 'PIN یا ریکوری کوڈ استعمال کریں۔';
+
+  @override
+  String get osAboutDialogTitle => 'CampusCore کے بارے میں';
+
+  @override
+  String get osAboutNoticeHeading => 'اس ڈیوائس پر تعارف دستیاب نہیں';
+
+  @override
+  String get osAboutNoticeUnsupportedOs =>
+      'یہ پلیٹ فارم CampusCore کے لیے سپورٹڈ نہیں ہے۔ Windows، Android، iOS یا macOS کی سپورٹڈ ڈیوائس استعمال کریں۔';
+
+  @override
+  String get osAboutNoticeUnsupportedArch =>
+      'CampusCore کے لیے 64-bit ڈیوائس درکار ہے۔ یہ ڈیوائس 32-bit پلیٹ فارم بتاتی ہے۔';
+
+  @override
+  String get osAboutNoticeTooOld =>
+      'یہ آپریٹنگ سسٹم سپورٹڈ ورژن سے پرانا ہے۔ تعارف اور سسٹم معلومات کے لیے آپریٹنگ سسٹم اپ ڈیٹ کریں۔';
+
+  @override
+  String get osAboutNoticeHardwareMissing =>
+      'اس ڈیوائس میں اس فیچر کے لیے درکار ہارڈویئر نہیں ہے۔';
+
+  @override
+  String get osAboutNoticeAlternative =>
+      'اس ڈیوائس کے لیے اپنے اسکول کے ایڈمنسٹریٹر سے رابطہ کریں۔';
+
+  @override
+  String get osNotificationDialogTitle => 'اطلاعات کی ترجیحات';
+
+  @override
+  String get osNotificationNoticeHeading =>
+      'اس ڈیوائس پر اطلاعات کی ترجیحات دستیاب نہیں';
+
+  @override
+  String get osNotificationNoticeMessage =>
+      'یہ آپریٹنگ سسٹم اس فیچر کو سپورٹ نہیں کرتا۔ الرٹس ایپ کے اندر دکھائی دیتے رہیں گے۔';
+
+  @override
+  String get osNotificationNoticeAlternative => 'ایپ کے اندر الرٹس دیکھتے رہیں';
+
+  @override
+  String get osDeepLinkDialogTitle => 'کیمپس کور لنک';
+
+  @override
+  String get osDeepLinksInvalidMessage =>
+      'یہ لنک درست نہیں ہے یا اس کی مدت ختم ہو چکی ہے۔ اسکرین کو دستی طور پر کھولیں۔';
+
+  @override
+  String get crashExportLog => 'لاگ ایکسپورٹ کریں';
+
+  @override
+  String crashExportSaved(String path) {
+    return 'صاف شدہ لاگ $path پر محفوظ کر دیا گیا۔';
+  }
+
+  @override
+  String get crashExportError => 'کریش لاگ ایکسپورٹ نہیں ہو سکا۔';
+
+  @override
+  String crashDurationLabel(int ms) {
+    return 'وقت: $ms ملی سیکنڈ';
+  }
+
+  @override
+  String get crashPolicyTitle => 'کریش پالیسی';
+
+  @override
+  String get crashPolicyCardTitle => 'کریش رپورٹنگ پالیسی';
+
+  @override
+  String get crashPolicyBody =>
+      'کیمپس کور کو اس اسکول سے ذاتی معلومات ہٹا کر کریش رپورٹس وصول کرنے کی اجازت دیں۔ رپورٹس میں صرف بلڈ، خرابی کی قسم اور صاف شدہ اسٹیک متن ہوتا ہے۔ کوئی ذاتی، اسکولی یا مالی معلومات نہیں بھیجی جاتیں۔';
+
+  @override
+  String get crashPolicyAllowTitle => 'کریش اپ لوڈز کی اجازت دیں';
+
+  @override
+  String get crashPolicyAllowed => 'اس اسکول کے لیے کریش رپورٹنگ کی اجازت ہے۔';
+
+  @override
+  String get crashPolicyOff => 'اس اسکول کے لیے کریش رپورٹنگ بند ہے۔';
+
+  @override
+  String get crashPolicyReadOnly =>
+      'صرف پڑھنے کی اجازت۔ کریش پالیسی کے انتظام کی اجازت والا پلیٹ فارم آپریٹر اسے بدل سکتا ہے۔';
+
+  @override
+  String get crashPolicyImmediateNote =>
+      'اپ لوڈ راستہ تبدیلی فوراً لاگو کرتا ہے۔ کلائنٹ اگلی بار شروع ہونے پر پالیسی پڑھتے ہیں۔';
+
+  @override
+  String get crashPolicySave => 'پالیسی محفوظ کریں';
+
+  @override
+  String get crashPolicySavedAllowed =>
+      'اس اسکول کے لیے کریش رپورٹنگ کی اجازت دی گئی۔';
+
+  @override
+  String get crashPolicySavedOff =>
+      'اس اسکول کے لیے کریش رپورٹنگ بند کر دی گئی۔';
+
+  @override
+  String get crashPolicyDeniedTitle => 'رسائی سے انکار';
+
+  @override
+  String get crashPolicyPermissionRequired => 'کریش پالیسی کی اجازت درکار ہے۔';
+
+  @override
+  String get crashPolicyRecheck => 'رسائی دوبارہ چیک کریں';
+
+  @override
+  String get crashPolicyOfflineTitle => 'کنسول API آف لائن ہے';
+
+  @override
+  String get crashPolicyOfflineBody =>
+      'کنکشن چیک کر کے دوبارہ کوشش کریں۔ پالیسی کی کوئی تبدیلی محفوظ نہیں ہوئی۔';
+
+  @override
+  String get crashPolicyApiUnreachable => 'کنسول API تک رسائی نہیں ہو رہی۔';
+
+  @override
+  String get crashPolicyLoadErrorTitle => 'کریش رپورٹنگ پالیسی لوڈ نہیں ہو سکی';
+
+  @override
+  String get crashPolicySomethingWrong => 'کچھ غلط ہو گیا۔';
+
+  @override
+  String get crashPolicyLoadError => 'کریش رپورٹنگ پالیسی لوڈ کرنے میں ناکامی۔';
+
+  @override
+  String get crashPolicySaveError => 'کریش رپورٹنگ پالیسی محفوظ نہیں ہو سکی۔';
+
+  @override
+  String get crashPolicyRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get navDefaulters => 'فیس فالو اپ';
+
+  @override
+  String get defaulterTitle => 'فیس فالو اپ';
+
+  @override
+  String get defaulterSubtitle =>
+      'عمر رسیدگی، شائستہ یاد دہانی، کال ٹاسک اور ادائیگی کے وعدے';
+
+  @override
+  String get defaulterReadOnly =>
+      'صرف پڑھنے کی اجازت۔ فیس فالو اپ کی اجازت والا صارف یاد دہانی بھیج سکتا ہے اور وعدے درج کر سکتا ہے۔';
+
+  @override
+  String get defaulterOfflineBanner =>
+      'آخری لوڈ کردہ فہرست دکھائی جا رہی ہے۔ یہ ڈیوائس آف لائن ہے۔';
+
+  @override
+  String defaulterQueuedBanner(int count) {
+    return 'سنک ہونے والی تبدیلیاں: $count۔';
+  }
+
+  @override
+  String get defaulterFlush => 'انتظار میں تبدیلیاں سنک کریں';
+
+  @override
+  String get defaulterFlushDone => 'انتظار میں تبدیلیاں سنک ہو گئیں۔';
+
+  @override
+  String get defaulterRefresh => 'تازہ کریں';
+
+  @override
+  String get defaulterQueuedNotice =>
+      'اس ڈیوائس پر محفوظ ہو گیا۔ کنکشن واپس آنے پر سنک ہو گا۔';
+
+  @override
+  String defaulterSavedStage(String stage) {
+    return '$stage درج ہو گیا۔';
+  }
+
+  @override
+  String get defaulterSavedPromise => 'ادائیگی کا وعدہ محفوظ ہو گیا۔';
+
+  @override
+  String defaulterSavedDecision(String decision) {
+    return 'وعدہ $decision کے طور پر درج ہو گیا۔';
+  }
+
+  @override
+  String get defaulterErrorTitle => 'فیس فالو اپ لوڈ نہیں ہو سکا';
+
+  @override
+  String get defaulterErrorOffline => 'یہ ڈیوائس سرور تک نہیں پہنچ سکتی۔';
+
+  @override
+  String get defaulterErrorPermission =>
+      'آپ کو فیس فالو اپ کھولنے کی اجازت نہیں ہے۔';
+
+  @override
+  String get defaulterErrorNotFound => 'یہ ریکارڈ اس برانچ میں نہیں ملا۔';
+
+  @override
+  String get defaulterErrorConflict =>
+      'یہ تبدیلی موجودہ ریکارڈ سے متصادم ہے۔ تازہ کریں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get defaulterErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get defaulterEmptyTitle => 'فیس کا کوئی بقایا نہیں';
+
+  @override
+  String get defaulterEmptyBody =>
+      'اس برانچ میں کوئی واجب الادا بقایا نہیں ہے۔';
+
+  @override
+  String get defaulterFamilyFallback => 'خاندان';
+
+  @override
+  String get defaulterTotalLabel => 'کل بقایا';
+
+  @override
+  String defaulterOldestDue(String date) {
+    return 'سب سے پرانا کھلا چارج: $date';
+  }
+
+  @override
+  String defaulterDaysOverdue(int days) {
+    return '$days دن تاخیر';
+  }
+
+  @override
+  String get defaulterBucketCurrent => 'آج یا بعد میں واجب';
+
+  @override
+  String get defaulterBucket1to7 => '1-7 دن';
+
+  @override
+  String get defaulterBucket8to30 => '8-30 دن';
+
+  @override
+  String get defaulterBucket31to60 => '31-60 دن';
+
+  @override
+  String get defaulterBucket61plus => '61+ دن';
+
+  @override
+  String get defaulterStageReminder => 'یاد دہانی';
+
+  @override
+  String get defaulterStageCall => 'کال';
+
+  @override
+  String get defaulterStageMeeting => 'ملاقات';
+
+  @override
+  String get defaulterStageNone => 'کوئی کارروائی واجب نہیں';
+
+  @override
+  String defaulterCurrentStage(String stage) {
+    return 'آخری مرحلہ: $stage';
+  }
+
+  @override
+  String defaulterNextStage(String stage) {
+    return 'اگلا قدم: $stage';
+  }
+
+  @override
+  String get defaulterActionReminder => 'یاد دہانی بھیجیں';
+
+  @override
+  String get defaulterActionCall => 'کال ٹاسک بنائیں';
+
+  @override
+  String get defaulterActionMeeting => 'ملاقات طے کریں';
+
+  @override
+  String defaulterRecordStageTitle(String stage) {
+    return '$stage درج کریں';
+  }
+
+  @override
+  String get defaulterStageMessageLabel => 'پیغام (باوقار الفاظ)';
+
+  @override
+  String get defaulterStageToneHint =>
+      'شرمندہ کرنے یا دھمکی کے الفاظ استعمال نہ کریں۔ سرور انہیں مسترد کرتا ہے۔';
+
+  @override
+  String get defaulterStageMessageRequired => 'پیغام درج کریں۔';
+
+  @override
+  String get defaulterDefaultMessageReminder =>
+      'السلام علیکم۔ یہ اسکول فیس کے بقایا کی شائستہ یاد دہانی ہے۔ اگر ادائیگی ہو چکی ہے تو اس پیغام کو نظر انداز کریں۔ شکریہ۔';
+
+  @override
+  String get defaulterDefaultMessageCall =>
+      'السلام علیکم۔ اسکول فیس کے بقایا کے لیے آسانی سے ادائیگی کے منصوبے پر بات کرنے کے لیے ہم مختصر فون کال کرنا چاہیں گے۔ براہ کرم مناسب وقت بتائیں۔ شکریہ۔';
+
+  @override
+  String get defaulterDefaultMessageMeeting =>
+      'السلام علیکم۔ اسکول فیس کے بقایا کا جائزہ لینے اور آپ کے خاندان کے لیے ادائیگی کا منصوبہ طے کرنے کے لیے ہم آپ کی سہولت کے مطابق مختصر ملاقات چاہیں گے۔ شکریہ۔';
+
+  @override
+  String get defaulterPromiseOpen => 'وعدہ کھلا';
+
+  @override
+  String get defaulterPromiseKept => 'وعدہ پورا ہوا';
+
+  @override
+  String get defaulterPromiseBroken => 'وعدہ ٹوٹا';
+
+  @override
+  String get defaulterPromiseCancelled => 'وعدہ منسوخ';
+
+  @override
+  String defaulterPromiseLabel(String amount, String date) {
+    return 'وعدہ $amount بمطابق $date';
+  }
+
+  @override
+  String get defaulterCreatePromise => 'ادائیگی کا وعدہ';
+
+  @override
+  String get defaulterPromiseAmountLabel => 'وعدے کی رقم';
+
+  @override
+  String get defaulterPromiseDateLabel => 'وعدے کی تاریخ (YYYY-MM-DD)';
+
+  @override
+  String get defaulterPromiseNoteLabel => 'نوٹ (اختیاری)';
+
+  @override
+  String get defaulterPromiseInvalidAmount =>
+      'دو اعشاریوں تک مثبت رقم درج کریں۔';
+
+  @override
+  String get defaulterPromiseInvalidDate =>
+      'تاریخ YYYY-MM-DD کی صورت میں درج کریں۔';
+
+  @override
+  String get defaulterPromiseNoteRequired => 'مختصر وجہ درج کریں۔';
+
+  @override
+  String get defaulterMarkKept => 'پورا ہوا درج کریں';
+
+  @override
+  String get defaulterMarkBroken => 'ٹوٹا درج کریں';
+
+  @override
+  String get defaulterCancelPromise => 'وعدہ منسوخ کریں';
+
+  @override
+  String get defaulterDecisionNoteLabel => 'وجہ یا نوٹ';
+
+  @override
+  String defaulterDecisionTitle(String decision) {
+    return 'وعدہ $decision درج کریں';
+  }
+
+  @override
+  String get defaulterCallTasksTitle => 'کال اور ملاقات کے ٹاسک';
+
+  @override
+  String defaulterCallTaskItem(String stage, String student) {
+    return '$student کے لیے $stage ٹاسک';
+  }
+
+  @override
+  String defaulterSummary(int families, int tasks) {
+    return 'خاندان: $families · کھلے ٹاسک: $tasks';
+  }
+
+  @override
+  String get defaulterOpenPromiseLabel => 'کھلا وعدہ';
+
+  @override
+  String get defaulterNoNextStage => 'اگلا کوئی قدم واجب نہیں';
+
+  @override
+  String get navWorkspace => 'ڈیسک ٹاپ ورک اسپیس';
+
+  @override
+  String get workspaceTitle => 'ڈیسک ٹاپ ورک اسپیس';
+
+  @override
+  String get workspaceSubtitle =>
+      'ورک اسپیس کو محفوظ طریقے سے منتقل کریں، اسٹوریج بجٹ دیکھیں اور پہلی ہم آہنگی کی پیش رفت دیکھیں۔';
+
+  @override
+  String get workspaceReadOnlyNote =>
+      'آپ یہ اسکرین دیکھ سکتے ہیں۔ ورک اسپیس بدلنے یا فائلیں ہٹانے کے لیے ٹیننٹ ایڈمن کردار درکار ہے۔';
+
+  @override
+  String get workspaceLoadErrorTitle => 'ورک اسپیس کی تفصیل لوڈ نہیں ہوئی';
+
+  @override
+  String get workspaceLoadErrorBody =>
+      'مقامی ورک اسپیس پڑھا نہیں جا سکا۔ آپ کا محفوظ کام اس ڈیوائس پر محفوظ ہے۔';
+
+  @override
+  String get workspaceRelocationTitle => 'ورک اسپیس کی منتقلی';
+
+  @override
+  String get workspaceRelocationBody =>
+      'فولڈر کاپی ہوتا ہے، جانچا جاتا ہے اور پوائنٹر سے بدلا جاتا ہے۔ پرانی کاپی ری اسٹارٹ کے بعد آپ کے ہٹانے تک رہتی ہے۔';
+
+  @override
+  String get workspaceCurrentPath => 'موجودہ راستہ';
+
+  @override
+  String get workspaceTargetLabel => 'نیا فولڈر';
+
+  @override
+  String get workspaceTargetHint => 'نئے یا خالی فولڈر کا مکمل راستہ';
+
+  @override
+  String get workspaceRelocateAction => 'ورک اسپیس منتقل کریں';
+
+  @override
+  String get workspaceTargetRequired => 'نیا فولڈر درج کریں۔';
+
+  @override
+  String get workspaceRelocationSuccess =>
+      'ورک اسپیس منتقل ہو گئی۔ نیا فولڈر کھولنے کے لیے ایپ دوبارہ شروع کریں۔';
+
+  @override
+  String workspacePendingCopy(String path) {
+    return 'پرانی کاپی: $path';
+  }
+
+  @override
+  String get workspaceFinalizeOldCopy => 'پرانی کاپی ہٹائیں';
+
+  @override
+  String get workspaceRestartTitle => 'ایپ دوبارہ شروع کریں';
+
+  @override
+  String get workspaceRestartBody =>
+      'ورک اسپیس کا راستہ بدل گیا ہے۔ نیا فولڈر استعمال کرنے کے لیے ایپ دوبارہ شروع کریں۔';
+
+  @override
+  String get workspaceRestartAction => 'ابھی دوبارہ شروع کریں';
+
+  @override
+  String workspaceActionFailed(String code) {
+    return 'کارروائی ناکام: $code';
+  }
+
+  @override
+  String get workspaceStorageTitle => 'اسٹوریج بجٹ';
+
+  @override
+  String get workspaceStorageBody =>
+      'پرانے میڈیا پہلے ہٹائے جاتے ہیں۔ غیر ہم آہنگ یا قطار میں موجود منسلکات اور دیگر فولڈر کبھی نہیں ہٹائے جاتے۔';
+
+  @override
+  String workspaceStorageSummary(String used, String budget) {
+    return '$used استعمال، $budget میں سے';
+  }
+
+  @override
+  String workspaceStorageProtected(String protected, String reclaimable) {
+    return 'محفوظ: $protected · ہٹانے کے قابل: $reclaimable';
+  }
+
+  @override
+  String workspaceStorageShortfall(String amount) {
+    return '$amount کم ہے۔ محفوظ یا حالیہ فائلیں نہیں ہٹائی گئیں۔';
+  }
+
+  @override
+  String get workspacePrefetchOrder => 'پیشگی لوڈ کی ترتیب';
+
+  @override
+  String get workspaceEnforceStorageAction => 'سرد میڈیا ابھی ہٹائیں';
+
+  @override
+  String get workspacePriorityToday => 'آج';
+
+  @override
+  String get workspacePriorityFees => 'فیس';
+
+  @override
+  String get workspacePriorityPeople => 'افراد';
+
+  @override
+  String get workspacePriorityHistory => 'تاریخ';
+
+  @override
+  String get workspaceFirstSyncTitle => 'پہلی ہم آہنگی';
+
+  @override
+  String get workspaceFirstSyncBody =>
+      'آج کی کلاسیں، فیس اور افراد پہلے آتے ہیں۔ تاریخ بعد میں آتی ہے۔';
+
+  @override
+  String get workspaceFirstSyncEmpty =>
+      'اس ڈیوائس پر ابھی کوئی پہلی ہم آہنگی محفوظ نہیں ہے۔';
+
+  @override
+  String get workspaceFirstSyncComplete => 'پہلی ہم آہنگی مکمل';
+
+  @override
+  String get workspaceFirstSyncInProgress => 'پہلی ہم آہنگی جاری';
+
+  @override
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  ) {
+    return 'کرسر $cursor · لاگو $applied · چھوڑے $skipped';
+  }
+
+  @override
+  String workspaceFirstSyncSize(String size) {
+    return 'حجم کا اندازہ: $size';
+  }
+
+  @override
+  String get multiBranchDelegationTitle => 'برانچ مینیجر اختیارات';
+
+  @override
+  String get multiBranchDelegationHelp =>
+      'منتخب کریں کہ برانچ مینیجر کون سے سیٹنگ شعبے بدل سکتے ہیں۔ سپر ایڈمن کسی قطار کو مقفل کر سکتا ہے۔';
+
+  @override
+  String get multiBranchDelegationEmpty => 'کوئی سیٹنگ شعبہ درج نہیں ہے۔';
+
+  @override
+  String get multiBranchDelegationAdminOnly => 'صرف ایڈمن';
+
+  @override
+  String get multiBranchDelegationDelegable => 'قابل تفویض';
+
+  @override
+  String get multiBranchDelegationLocked => 'سپر ایڈمن نے مقفل کیا';
+
+  @override
+  String multiBranchDelegationLockedBy(String actor) {
+    return 'مقفل کنندہ: $actor';
+  }
+
+  @override
+  String multiBranchDelegationMode(String mode) {
+    return 'برانچ مینیجرز: $mode';
+  }
+
+  @override
+  String get multiBranchDelegationSaved => 'تفویض میٹرکس اپ ڈیٹ ہو گئی۔';
+
+  @override
+  String get multiBranchAreaBranding => 'برانڈنگ اور شناخت';
+
+  @override
+  String get multiBranchAreaStaff => 'عملہ اور کردار';
+
+  @override
+  String get multiBranchAreaFees => 'فیس اور مالیات';
+
+  @override
+  String get multiBranchAreaAdmissions => 'داخلے';
+
+  @override
+  String get multiBranchAreaAcademics => 'تعلیم اور ٹائم ٹیبل';
+
+  @override
+  String get multiBranchAreaAttendance => 'حاضری';
+
+  @override
+  String get multiBranchAreaCommunication => 'اطلاعات اور رابطہ';
+
+  @override
+  String get multiBranchAreaTransport => 'ٹرانسپورٹ';
+
+  @override
+  String get multiBranchAreaHostel => 'ہاسٹل';
+
+  @override
+  String get multiBranchAreaPolicies => 'پالیسیاں اور رضامندی';
+
+  @override
+  String get multiBranchLockRow => 'قطار مقفل کریں';
+
+  @override
+  String get multiBranchUnlockRow => 'قطار کھولیں';
+
+  @override
+  String get multiBranchLockReason => 'اس تبدیلی کی وجہ';
+
+  @override
+  String get multiBranchLockReasonRequired => 'وجہ درج کریں۔';
+
+  @override
+  String get multiBranchRowLocked => 'قطار مقفل ہو گئی۔';
+
+  @override
+  String get multiBranchRowUnlocked => 'قطار کھل گئی۔';
+
+  @override
+  String get multiBranchDelegationUnlocked => 'تبدیلی کے لیے کھلا';
+
+  @override
+  String get multiBranchCancel => 'منسوخ کریں';
+
+  @override
+  String get navOfflinePlatform => 'آف لائن پلیٹ فارم';
+
+  @override
+  String get offlinePlatformTitle => 'آف لائن پلیٹ فارم';
+
+  @override
+  String get offlinePlatformSubtitle =>
+      'آف لائن درجہ بندی رجسٹری، اردو تلاش، رجسٹر اور شناختی کارڈ او سی آر، اور ڈیوائس تیاری کا خود ٹیسٹ۔';
+
+  @override
+  String get offlinePlatformReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار یہ صفحہ دیکھ سکتا ہے مگر تبدیل نہیں کر سکتا۔';
+
+  @override
+  String get offlineRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get offlineErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get offlineErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ رپورٹ موجود نہیں۔ دوبارہ کنکشن جوڑ کر کوشش کریں۔';
+
+  @override
+  String get offlineDenied =>
+      'اس صفحے کے لیے آف لائن پلیٹ فارم پڑھنے کی اجازت درکار ہے۔';
+
+  @override
+  String get offlineTierRegistryTitle => 'آف لائن درجہ بندی رجسٹری';
+
+  @override
+  String offlineTierCounts(int t1, int t2, int t3) {
+    return 'T1 آف لائن: $t1 · T2 قطار میں: $t2 · T3 صرف آن لائن: $t3';
+  }
+
+  @override
+  String get offlineTierSearchHint => 'فیچر تلاش کریں (اردو یا انگریزی)';
+
+  @override
+  String get offlineTierEmpty => 'اس تلاش سے کوئی فیچر نہیں ملا۔';
+
+  @override
+  String get offlineSearchTitle => 'آن ڈیوائس اردو تلاش';
+
+  @override
+  String get offlineSearchHint =>
+      'چھوٹی املا کی غلطی چلے گی؛ تلاش آف لائن چلتی ہے۔';
+
+  @override
+  String get offlineOcrTitle => 'رجسٹر اور شناختی کارڈ او سی آر';
+
+  @override
+  String get offlineOcrHelp =>
+      'دستاویز کو اسی ڈیوائس یا ایج نوڈ پر پڑھیں، ہر خانہ دیکھیں اور تصدیق کریں۔';
+
+  @override
+  String get offlineOcrKindLabel => 'دستاویز کی قسم';
+
+  @override
+  String get offlineOcrKindRegister => 'رجسٹر';
+
+  @override
+  String get offlineOcrKindCnic => 'شناختی کارڈ';
+
+  @override
+  String get offlineOcrScan => 'دستاویز پڑھیں';
+
+  @override
+  String get offlineOcrNoEngine => 'اس ڈیوائس پر او سی آر انجن منسلک نہیں ہے۔';
+
+  @override
+  String get offlineOcrNoFields =>
+      'پڑھنے کے قابل کوئی خانہ نہیں ملا۔ تصویر دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String offlineOcrConfidence(int confidence) {
+    return 'اعتماد $confidence%';
+  }
+
+  @override
+  String get offlineOcrConfirmField => 'میں نے یہ خانہ دیکھ لیا';
+
+  @override
+  String get offlineOcrCorrectValue => 'درست قیمت';
+
+  @override
+  String get offlineOcrNeedsReview =>
+      'کم اعتماد: تصدیق سے پہلے یہ خانہ دیکھیں۔';
+
+  @override
+  String get offlineOcrConfirm => 'خانے تصدیق کریں';
+
+  @override
+  String get offlineOcrConfirmAll =>
+      'محفوظ کرنے سے پہلے ہر خانے کی تصدیق کریں۔';
+
+  @override
+  String get offlineOcrSaved => 'او سی آر خانے تصدیق اور محفوظ ہو گئے۔';
+
+  @override
+  String get offlineOcrQueued =>
+      'مقامی طور پر محفوظ اور ہم وقت سازی کے لیے قطار میں۔';
+
+  @override
+  String get offlineFieldName => 'نام';
+
+  @override
+  String get offlineFieldGuardian => 'والد یا سرپرست';
+
+  @override
+  String get offlineFieldAdmissionNo => 'داخلہ نمبر';
+
+  @override
+  String get offlineFieldClass => 'کلاس';
+
+  @override
+  String get offlineFieldCnic => 'شناختی کارڈ نمبر';
+
+  @override
+  String get offlineFieldDob => 'تاریخ پیدائش';
+
+  @override
+  String get offlineFieldAddress => 'پتہ';
+
+  @override
+  String get offlineSelfTestTitle => 'آف لائن صلاحیت کا خود ٹیسٹ';
+
+  @override
+  String get offlineSelfTestHelp =>
+      'آٹھ جانچیں چلاتا ہے؛ بغیر دیکھی گئی جانچ کے کوئی سروس صحت مند نہیں کہلاتی۔';
+
+  @override
+  String get offlineSelfTestRun => 'خود ٹیسٹ چلائیں';
+
+  @override
+  String get offlineSelfTestSubmit => 'رپورٹ محفوظ کریں';
+
+  @override
+  String get offlineSelfTestNoProbes =>
+      'اس ڈیوائس پر خود ٹیسٹ کی جانچیں منسلک نہیں ہیں۔';
+
+  @override
+  String get offlineSelfTestEmpty => 'ابھی کوئی خود ٹیسٹ نہیں چلا۔';
+
+  @override
+  String get offlineSelfTestHealthy => 'تمام جانچیں کامیاب ہیں۔';
+
+  @override
+  String get offlineSelfTestAttention => 'کچھ جانچوں کو توجہ درکار ہے۔';
+
+  @override
+  String get offlineSelfTestBlocked => 'کوئی جانچ رکی ہوئی ہے یا نہیں چلی۔';
+
+  @override
+  String get offlineSelfTestSaved => 'خود ٹیسٹ رپورٹ محفوظ ہو گئی۔';
+
+  @override
+  String get offlineSelfTestQueued =>
+      'رپورٹ مقامی طور پر محفوظ اور قطار میں ہے۔';
+
+  @override
+  String get offlineSelfTestCannotSubmit =>
+      'رپورٹ محفوظ کرنے سے پہلے آٹھوں جانچیں چلنی چاہئیں۔';
+
+  @override
+  String get offlineSelfTestLatest => 'آخری محفوظ رپورٹ';
+
+  @override
+  String get offlineSelfTestRemediation => 'تلافی';
+
+  @override
+  String offlineSelfTestTiers(int t1, int t2, int t3) {
+    return 'درجہ بندی برقرار: T1 $t1 · T2 $t2 · T3 $t3';
+  }
+
+  @override
+  String get offlineProbeLocalDatabase => 'مقامی ڈیٹا بیس';
+
+  @override
+  String get offlineProbeKeys => 'کلیدیں';
+
+  @override
+  String get offlineProbeCacheAge => 'کیش کی عمر';
+
+  @override
+  String get offlineProbePrinterBridge => 'پرنٹر برج';
+
+  @override
+  String get offlineProbeQueueCapacity => 'قطار کی گنجائش';
+
+  @override
+  String get offlineProbeModelPackSignature => 'ماڈل پیک دستخط';
+
+  @override
+  String get offlineProbeEdgeNode => 'ایج نوڈ';
+
+  @override
+  String get offlineProbeLeaseFreshness => 'لیز کی تازگی';
+
+  @override
+  String get offlineProbePass => 'کامیاب';
+
+  @override
+  String get offlineProbeWarn => 'انتباہ';
+
+  @override
+  String get offlineProbeBlock => 'رکاوٹ';
+
+  @override
+  String offlineQueued(int count) {
+    return '$count تبدیلیاں قطار میں ہیں۔';
+  }
+
+  @override
+  String get offlineFlush => 'قطار بھیجیں';
+
+  @override
+  String get offlineSaved => 'محفوظ ہو گیا۔';
+
+  @override
+  String get offlineActionFailed => 'کارروائی مکمل نہیں ہوئی۔';
 }

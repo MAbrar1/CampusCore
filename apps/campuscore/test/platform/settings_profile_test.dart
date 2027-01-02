@@ -226,6 +226,8 @@ void main() {
         'Ctrl++P',
         'Ctrl P',
         'student=Ali',
+        'S',
+        'Enter',
         'Ctrl+Shift+${'X' * 40}',
       ]) {
         expect(
@@ -445,6 +447,23 @@ void main() {
       expect(imported, _sample);
       expect(store.read(), _sample);
       expect(meta.executed, hasLength(1));
+    });
+
+    test('repeated save and confirmed import are idempotent', () {
+      final meta = _FakeMeta();
+      final store = SettingsProfileStore(
+        execute: meta.execute,
+        select: meta.select,
+      );
+      store.save(_sample);
+      final first = meta.rows[SettingsProfileStore.key];
+      store.save(_sample);
+      expect(meta.rows[SettingsProfileStore.key], first);
+
+      final preview = store.previewImport(encodeSettingsProfile(_sample));
+      expect(preview.hasChanges, isFalse);
+      store.confirmImport(preview);
+      expect(meta.rows[SettingsProfileStore.key], first);
     });
 
     test('rejects invalid import text and corrupted stored data', () {

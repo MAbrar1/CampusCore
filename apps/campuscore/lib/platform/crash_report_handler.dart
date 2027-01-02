@@ -10,8 +10,8 @@ import 'crash_report_consent.dart';
 /// [install] replaces the service when the workspace reopens after enrolment,
 /// so hooks are never stacked. The previous [FlutterError.onError] and
 /// [PlatformDispatcher.onError] handlers still run after a crash is recorded.
-/// No transport is installed here: crashes stay in the local log until a later
-/// slice wires HTTP upload.
+/// The workspace supplies the optional transport. Without one, or without
+/// consent and school policy, crashes stay in the local log only.
 class CrashReportHandler {
   CrashReportHandler._();
 

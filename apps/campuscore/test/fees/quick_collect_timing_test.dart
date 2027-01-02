@@ -40,6 +40,9 @@ class _TimingFeeRepository implements FeeCounterRepository {
   }
 
   @override
+  Future<Receipt?> findReceipt(String idempotencyKey) async => null;
+
+  @override
   Future<Receipt> collect(CollectRequest request) async {
     collects.add(request);
     final allocation = allocateFees(

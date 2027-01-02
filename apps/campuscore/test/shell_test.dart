@@ -19,6 +19,8 @@ import 'package:campuscore_app/features/public/public_models.dart';
 import 'package:campuscore_app/features/public/public_repository.dart';
 import 'package:campuscore_app/features/safety/safety_repository.dart';
 import 'package:campuscore_app/platform/about_info.dart';
+import 'package:campuscore_app/platform/app_lock.dart';
+import 'package:campuscore_app/platform/secure_token_storage.dart';
 import 'package:campuscore_app/platform/os_support.dart';
 import 'package:campuscore_app/shell/routing.dart';
 import 'package:campuscore_app/shell/shell_scaffold.dart';
@@ -118,6 +120,13 @@ class _EmptyPublicSource implements PublicDataSource {
     String kind,
     Map<String, Object?> payload,
   ) async => const <String, Object?>{};
+
+  @override
+  Future<bool> verifyCredential(
+    String tenantId,
+    String branchId,
+    String token,
+  ) async => false;
 }
 
 class _EmptyLifecycleSource implements LifecycleDataSource {
@@ -234,6 +243,8 @@ Future<void> _pumpShellInfo(
   required DeviceOs deviceOs,
   Locale locale = const Locale('en'),
   SyncSnapshot sync = const SyncSnapshot(),
+  AppLockController? appLock,
+  bool canManageIdleTimeout = false,
 }) async {
   tester.view.physicalSize = const Size(1200, 800);
   tester.view.devicePixelRatio = 1.0;
@@ -252,12 +263,23 @@ Future<void> _pumpShellInfo(
           selectedPath: CampusCorePaths.home,
           onSelect: (_) {},
           deviceOs: deviceOs,
+          appLock: appLock,
+          canManageIdleTimeout: canManageIdleTimeout,
           child: const SizedBox.expand(),
         ),
       ),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<AppLockController> _testAppLock() async {
+  final controller = AppLockController(
+    storage: SecureTokenStorage(store: MemorySecureKeyValueStore()),
+    biometrics: MemoryBiometricAuthenticator(),
+  );
+  await controller.initialize();
+  return controller;
 }
 
 void main() {
@@ -1377,6 +1399,8 @@ void main() {
         );
         await tester.pumpWidget(
           MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: CampusCoreAboutDialog(
                 deviceOs: const DeviceOs(
@@ -1485,5 +1509,39 @@ void main() {
         expect(unparseable.version, const OsVersion(0));
       },
     );
+  });
+
+  group('app lock header', () {
+    testWidgets('opens app lock settings from the shell header', (
+      tester,
+    ) async {
+      final lock = await _testAppLock();
+      addTearDown(lock.dispose);
+      await _pumpShellInfo(tester, deviceOs: const DeviceOs(), appLock: lock);
+      expect(find.byKey(const Key('cc-app-lock')), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+
+      await tester.tap(find.byKey(const Key('cc-app-lock')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-settings-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('app-lock-enable')), findsOneWidget);
+      expect(find.byKey(const Key('app-lock-idle-readonly')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('app-lock-settings-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-settings-dialog')), findsNothing);
+
+      await _pumpShellInfo(
+        tester,
+        deviceOs: const DeviceOs(),
+        appLock: lock,
+        canManageIdleTimeout: true,
+      );
+      await tester.tap(find.byKey(const Key('cc-app-lock')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('app-lock-idle-timeout')), findsOneWidget);
+      expect(find.byKey(const Key('app-lock-save-idle')), findsOneWidget);
+      expect(find.byKey(const Key('app-lock-idle-readonly')), findsNothing);
+    });
   });
 }
