@@ -21,12 +21,15 @@ import '../hostel/hostel_repository.dart';
 import '../hostel/workspace_hostel_outbox_store.dart';
 import '../fees_accounts_and_cash/defaulter_repository.dart';
 import '../fees_accounts_and_cash/workspace_defaulter_outbox_store.dart';
-import '../desktop_workspace/workspace_prefetch.dart';
-import '../desktop_workspace/workspace_repository.dart';
 import '../go-live/go_live_repository.dart';
 import '../go-live/workspace_go_live_outbox_store.dart';
 import '../customisation_studio/setup_readiness_repository.dart';
 import '../customisation_studio/workspace_setup_readiness_outbox_store.dart';
+import '../desktop_workspace/desktop_workspace_repository.dart';
+import '../desktop_workspace/prioritized_pull.dart';
+import '../desktop_workspace/prioritized_sync.dart';
+import '../desktop_workspace/storage_budget.dart';
+import '../desktop_workspace/workspace_relocation.dart';
 import '../academics/workspace_academics_outbox_store.dart';
 import '../admissions/admissions_repository.dart';
 import '../admissions/workspace_admissions_queue_store.dart';
@@ -144,8 +147,6 @@ class WorkspaceServices {
     this.multiBranchRepository,
     this.hostelRepository,
     this.defaulterRepository,
-    this.desktopWorkspaceRepository,
-    this.prefetchBudgetStore,
     this.goLiveRepository,
     this.setupReadinessRepository,
     this.importRepository,
@@ -157,6 +158,7 @@ class WorkspaceServices {
     this.tenantBrand,
     this.blockError,
     this.aboutRepository,
+    this.desktopWorkspace,
     required FeeCounterPrinting? Function() buildPrinting,
   }) : _buildPrinting = buildPrinting,
        _printing = buildPrinting();
@@ -306,10 +308,6 @@ class WorkspaceServices {
   /// `workspace_meta`.
   final DefaulterRepository? defaulterRepository;
 
-  /// The SLC-002 desktop workspace sign-in repository and local prefetch store.
-  final DesktopWorkspaceRepository? desktopWorkspaceRepository;
-  final PrefetchBudgetStore? prefetchBudgetStore;
-
   /// The go-live readiness and parallel-run routes with the pending outbox in
   /// `workspace_meta` (FAM-22).
   final GoLiveRepository? goLiveRepository;
@@ -351,6 +349,9 @@ class WorkspaceServices {
 
   /// AP-04 real trial state, update status and workspace health.
   final AboutInfoRepository? aboutRepository;
+
+  /// DW-04/DW-05/DW-14 desktop workspace settings over the open database.
+  final DesktopWorkspaceRepository? desktopWorkspace;
 
   final FeeCounterPrinting? Function() _buildPrinting;
   FeeCounterPrinting? _printing;
@@ -455,10 +456,10 @@ AboutInfoRepository _buildAboutRepository({
 SettingsProfile _readSettingsProfile(SettingsProfileStore store) {
   try {
     return store.readOr(const SettingsProfile());
-  } on SettingsProfileException {
+  } catch (_) {
+    // A corrupted or unreadable store falls back to defaults at startup.
     return const SettingsProfile();
   }
-
 }
 
 ParentRepository _buildParentRepository(
@@ -481,6 +482,31 @@ ParentRepository _buildParentRepository(
     diarySource: HttpParentDiaryDataSource(baseUrl: Uri.parse(base)),
     cache: cache,
   );
+}
+
+/// Pulls prioritized first-sync pages from `GET /v1/desktop-workspace/first-sync`.
+///
+/// Best effort by design: a network or server failure leaves saved progress and
+/// the cursor in place, so the next start resumes instead of skipping records.
+Future<void> _pullFirstSync({
+  required FirstSyncPullTransport transport,
+  required WorkspaceDatabase database,
+  required String tenantId,
+  required String branchId,
+  required String streamKey,
+}) async {
+  try {
+    await PrioritizedFirstSyncPull(
+      execute: database.execute,
+      select: database.select,
+      tenantId: tenantId,
+      branchId: branchId,
+      streamKey: streamKey,
+      transport: transport,
+    ).run();
+  } catch (_) {
+    // Offline or denied: keep the saved progress and retry on the next start.
+  }
 }
 
 /// Pulls up to five student pages into the local projection.
@@ -551,8 +577,9 @@ Future<WorkspaceServices> openWorkspaceServices({
   String? accessToken,
   WorkspaceSession? session,
   Future<void> Function()? onRemoteRevoke,
+  Future<void> Function()? onWorkspaceRelocated,
 }) async {
-  const root = String.fromEnvironment('CAMPUSCORE_WORKSPACE_ROOT');
+  const configuredRoot = String.fromEnvironment('CAMPUSCORE_WORKSPACE_ROOT');
   const actorSetting = String.fromEnvironment('CAMPUSCORE_ACTOR_ID');
   const branchSetting = String.fromEnvironment('CAMPUSCORE_BRANCH_ID');
   const apiBaseSetting = String.fromEnvironment('CAMPUSCORE_API_BASE');
@@ -567,6 +594,11 @@ Future<WorkspaceServices> openWorkspaceServices({
   final actorId = actorSetting.trim().isEmpty
       ? identity.subject
       : actorSetting.trim();
+  final pointerFile = defaultWorkspacePointerFile();
+  final root = await resolveWorkspaceRoot(
+    configuredRoot,
+    pointerFile: pointerFile,
+  );
   if (root.trim().isEmpty || actorId.isEmpty) {
     throw const WorkspaceNotOpenException();
   }
@@ -696,6 +728,12 @@ Future<WorkspaceServices> openWorkspaceServices({
     select: database.select,
     context: context,
   );
+  final firstSyncStreamKey = '${device.tenantId}:$branchId';
+  final firstSyncProgress = PrioritizedFirstSync(
+    execute: database.execute,
+    select: database.select,
+    streamKey: firstSyncStreamKey,
+  );
 
   // Ask the server for a signed block when this branch has none. This is best
   // effort: a workspace that is offline keeps printing off with its honest
@@ -746,6 +784,23 @@ Future<WorkspaceServices> openWorkspaceServices({
         deviceId: device.deviceId,
       ),
     );
+    // First sync runs after the window opens. A completed first sync stays
+    // complete; an incomplete one resumes from its saved priority and cursor.
+    if (branchId.trim().isNotEmpty &&
+        firstSyncProgress.readProgress()?.completed != true) {
+      unawaited(
+        _pullFirstSync(
+          transport: HttpFirstSyncPullTransport(
+            baseUrl: apiBase,
+            token: () => liveSession.accessToken,
+          ),
+          database: database,
+          tenantId: device.tenantId,
+          branchId: branchId,
+          streamKey: firstSyncStreamKey,
+        ),
+      );
+    }
   }
 
   // The cash and void routes need a bearer token and a server address. Without
@@ -786,8 +841,6 @@ Future<WorkspaceServices> openWorkspaceServices({
   MultiBranchRepository? multiBranchRepository;
   HostelRepository? hostelRepository;
   DefaulterRepository? defaulterRepository;
-  DesktopWorkspaceRepository? desktopWorkspaceRepository;
-  PrefetchBudgetStore? prefetchBudgetStore;
   GoLiveRepository? goLiveRepository;
   SetupReadinessRepository? setupReadinessRepository;
   StudentImportRepository? importRepository;
@@ -1053,17 +1106,6 @@ Future<WorkspaceServices> openWorkspaceServices({
         select: database.select,
       ),
     );
-    desktopWorkspaceRepository = DesktopWorkspaceRepository(
-      source: HttpDesktopWorkspaceDataSource(
-        baseUrl: Uri.parse(cashBase),
-        branchId: context.branchId,
-        token: () => liveSession.accessToken,
-      ),
-    );
-    prefetchBudgetStore = PrefetchBudgetStore(
-      execute: database.execute,
-      select: database.select,
-    );
     goLiveRepository = GoLiveRepository(
       source: HttpGoLiveDataSource(
         baseUrl: Uri.parse(cashBase),
@@ -1130,6 +1172,20 @@ Future<WorkspaceServices> openWorkspaceServices({
     }
   }
 
+  final desktopWorkspace = WorkspaceDesktopWorkspaceRepository(
+    database: database,
+    paths: paths,
+    relocation: WorkspaceRelocationService(key: key, pointerFile: pointerFile),
+    storageBudget: StorageBudgetService(
+      paths: paths,
+      execute: database.execute,
+      select: database.select,
+    ),
+    firstSync: firstSyncProgress,
+    roles: roles,
+    onRestart: onWorkspaceRelocated,
+  );
+
   return WorkspaceServices(
     session: liveSession,
     enrolment: enrolment,
@@ -1141,6 +1197,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     actorId: actorId,
     roles: roles,
     branchId: context.branchId,
+    desktopWorkspace: desktopWorkspace,
     syncCentre: LocalSyncCentreRepository(store: store),
     lateEntries: WorkspaceLateEntriesRepository(select: database.select),
     reversalHistory: WorkspaceReversalHistory(
@@ -1176,8 +1233,6 @@ Future<WorkspaceServices> openWorkspaceServices({
     multiBranchRepository: multiBranchRepository,
     hostelRepository: hostelRepository,
     defaulterRepository: defaulterRepository,
-    desktopWorkspaceRepository: desktopWorkspaceRepository,
-    prefetchBudgetStore: prefetchBudgetStore,
     goLiveRepository: goLiveRepository,
     setupReadinessRepository: setupReadinessRepository,
     importRepository: importRepository,

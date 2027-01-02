@@ -88,8 +88,15 @@ void main() {
     await tester.tap(find.byKey(const Key('crash-consent-allow')));
     await tester.pumpAndSettle();
 
-    expect(meta.executed, hasLength(1));
-    expect(meta.executed.single, contains('workspace_meta'));
+    expect(meta.executed, hasLength(2));
+    expect(meta.executed.first, contains('ON CONFLICT(key) DO UPDATE'));
+    expect(meta.executed.last, contains('ON CONFLICT(key) DO NOTHING'));
+    expect(
+      meta.rows.keys.where(
+        (key) => key.startsWith('crash_report.consent_history.'),
+      ),
+      hasLength(1),
+    );
     expect(store.read(), CrashConsentState.granted);
     expect(find.byKey(const Key('crash-consent-prompt')), findsNothing);
     expect(find.byKey(const Key('crash-consent-status')), findsOneWidget);
@@ -114,7 +121,13 @@ void main() {
     await tester.tap(find.byKey(const Key('crash-consent-allow')));
     await tester.pumpAndSettle();
     expect(store.read(), CrashConsentState.granted);
-    expect(meta.executed, hasLength(2));
+    expect(meta.executed, hasLength(4));
+    expect(
+      meta.rows.keys.where(
+        (key) => key.startsWith('crash_report.consent_history.'),
+      ),
+      hasLength(2),
+    );
   });
 
   testWidgets('shows the local and sent crash logs', (tester) async {

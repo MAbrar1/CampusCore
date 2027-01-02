@@ -81,8 +81,26 @@ jobs:
           $package = Get-AppxPackage -Name 'CampusCore.Desktop' | Select-Object -First 1
           if (-not $package) { throw 'CampusCore package did not install' }
           $installPath = $package.InstallLocation
-          ./infra/release/uninstall_windows.ps1 -RemoveData
           $dataPath = Join-Path $env:LOCALAPPDATA 'CampusCore'
+          New-Item -ItemType Directory -Path $dataPath -Force | Out-Null
+          Set-Content -Path (Join-Path $dataPath 'ci-uninstall-marker.txt') -Value 'uninstall backup check'
+          $backupPath = Join-Path $env:RUNNER_TEMP 'CampusCore-uninstall-backup.zip'
+          if (Test-Path -LiteralPath $backupPath) { Remove-Item -LiteralPath $backupPath -Force }
+          ./infra/release/uninstall_windows.ps1 -RemoveData -ConfirmRemoveData 'REMOVE CAMPUSCORE DATA' -BackupPath $backupPath
+          if (-not (Test-Path -LiteralPath $backupPath)) { throw 'uninstall backup archive was not created' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($backupPath)
+          try {
+            if (-not ($archive.Entries | Where-Object { $_.FullName -like '*ci-uninstall-marker.txt' })) {
+              throw 'uninstall backup archive is missing the data marker'
+            }
+          } finally {
+            $archive.Dispose()
+          }
+          $logged = Get-ItemProperty -Path 'HKCU:\Software\CampusCore\Uninstall'
+          if ($logged.DataChoice -ne 'removed' -or [int]$logged.BackupVerified -ne 1) {
+            throw 'uninstall registry log is missing the removed choice or verified backup flag'
+          }
           python infra/release/uninstall_check.py --install-dir $installPath --data-dir $dataPath --data-choice removed --extra-path (Join-Path $env:LOCALAPPDATA "Packages\$($package.PackageFamilyName)")
       - name: upload signed MSIX
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -138,11 +156,22 @@ jobs:
           codesign --verify --deep --strict --verbose=2 /Applications/CampusCore.app
           xcrun stapler validate /Applications/CampusCore.app
           spctl --assess --type execute --verbose=2 /Applications/CampusCore.app
-          bash infra/release/uninstall_macos.sh --remove-data
+          DATA_DIR="$HOME/Library/Application Support/CampusCore"
+          mkdir -p "$DATA_DIR"
+          printf 'uninstall backup check\n' > "$DATA_DIR/ci-uninstall-marker.txt"
+          BACKUP_PATH="$RUNNER_TEMP/campuscore-uninstall-backup.tar.gz"
+          rm -f "$BACKUP_PATH"
+          bash infra/release/uninstall_macos.sh --remove-data --confirm-remove-data "REMOVE CAMPUSCORE DATA" --backup-path "$BACKUP_PATH"
+          test -f "$BACKUP_PATH"
+          tar -tzf "$BACKUP_PATH" | grep -F 'ci-uninstall-marker.txt' > /dev/null
+          LOGGED_CHOICE="$(tail -n 1 "$HOME/Library/Preferences/app.campuscore.uninstall.jsonl")"
+          echo "$LOGGED_CHOICE" | grep -F '"choice":"removed"' > /dev/null
+          echo "$LOGGED_CHOICE" | grep -F '"backupVerified":true' > /dev/null
           python3 infra/release/uninstall_check.py \
             --install-dir /Applications/CampusCore.app \
-            --data-dir "$HOME/Library/Application Support/CampusCore" \
+            --data-dir "$DATA_DIR" \
             --extra-path "$HOME/Library/Caches/CampusCore" \
+            --extra-path "$HOME/Library/Preferences/app.campuscore.desktop.plist" \
             --data-choice removed
       - name: upload signed macOS artefacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

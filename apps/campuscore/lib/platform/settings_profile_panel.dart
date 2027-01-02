@@ -149,6 +149,9 @@ class _SettingsProfilePanelState extends State<SettingsProfilePanel> {
       _profile = store.readOr(widget.initialProfile);
     } on SettingsProfileException catch (error) {
       _error = _localizedError(AppLocalizations.of(context), error);
+    } catch (_) {
+      _profile = widget.initialProfile;
+      _error = AppLocalizations.of(context).settingsProfileStoredReadError;
     }
   }
 

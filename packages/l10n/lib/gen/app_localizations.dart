@@ -6390,6 +6390,12 @@ abstract class AppLocalizations {
   /// **'Could not read the settings profile file.'**
   String get settingsProfileReadError;
 
+  /// No description provided for @settingsProfileStoredReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved settings. Defaults are used.'**
+  String get settingsProfileStoredReadError;
+
   /// No description provided for @settingsProfileSaveError.
   ///
   /// In en, this message translates to:
@@ -7311,170 +7317,152 @@ abstract class AppLocalizations {
   /// No description provided for @navWorkspace.
   ///
   /// In en, this message translates to:
-  /// **'Workspace'**
+  /// **'Desktop workspace'**
   String get navWorkspace;
 
-  /// No description provided for @workspaceBudgetInvalid.
+  /// No description provided for @workspaceTitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter a whole number of megabytes.'**
-  String get workspaceBudgetInvalid;
+  /// **'Desktop workspace'**
+  String get workspaceTitle;
 
-  /// No description provided for @workspaceBudgetSaved.
+  /// No description provided for @workspaceSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Storage budget saved'**
-  String get workspaceBudgetSaved;
+  /// **'Move the workspace safely, check the storage budget and see first-sync progress.'**
+  String get workspaceSubtitle;
 
-  /// No description provided for @workspaceErrorBody.
+  /// No description provided for @workspaceReadOnlyNote.
   ///
   /// In en, this message translates to:
-  /// **'The workspace request failed. Try again.'**
-  String get workspaceErrorBody;
+  /// **'You can view this screen. Changing the workspace or removing files needs the Tenant Admin role.'**
+  String get workspaceReadOnlyNote;
 
-  /// No description provided for @workspaceOfflineBody.
+  /// No description provided for @workspaceLoadErrorTitle.
   ///
   /// In en, this message translates to:
-  /// **'This PC cannot reach the workspace service right now. The local storage budget still works offline.'**
-  String get workspaceOfflineBody;
+  /// **'The workspace details did not load'**
+  String get workspaceLoadErrorTitle;
 
-  /// No description provided for @workspaceRelocationDone.
+  /// No description provided for @workspaceLoadErrorBody.
   ///
   /// In en, this message translates to:
-  /// **'Workspace moved and verified. The old folder was kept.'**
-  String get workspaceRelocationDone;
+  /// **'The local workspace could not be read. Your saved work is still safe on this device.'**
+  String get workspaceLoadErrorBody;
 
-  /// No description provided for @workspaceRelocationFailed.
+  /// No description provided for @workspaceRelocationTitle.
   ///
   /// In en, this message translates to:
-  /// **'The workspace move failed. The original workspace was kept.'**
-  String get workspaceRelocationFailed;
+  /// **'Workspace relocation'**
+  String get workspaceRelocationTitle;
 
-  /// No description provided for @workspaceRelocationReportOffline.
+  /// No description provided for @workspaceRelocationBody.
   ///
   /// In en, this message translates to:
-  /// **'Workspace moved and verified; the relocation report will be sent when the server is reachable.'**
-  String get workspaceRelocationReportOffline;
+  /// **'The folder is copied, checked and switched with a pointer. The old copy stays until you remove it after a restart.'**
+  String get workspaceRelocationBody;
 
-  /// No description provided for @workspaceReportRolledBack.
+  /// No description provided for @workspaceCurrentPath.
   ///
   /// In en, this message translates to:
-  /// **'Rolled back'**
-  String get workspaceReportRolledBack;
+  /// **'Current path'**
+  String get workspaceCurrentPath;
 
-  /// No description provided for @workspaceReportSwitched.
+  /// No description provided for @workspaceTargetLabel.
   ///
   /// In en, this message translates to:
-  /// **'Switched'**
-  String get workspaceReportSwitched;
+  /// **'New folder'**
+  String get workspaceTargetLabel;
 
-  /// No description provided for @workspaceResumed.
+  /// No description provided for @workspaceTargetHint.
   ///
   /// In en, this message translates to:
-  /// **'Download plan ready to resume'**
-  String get workspaceResumed;
+  /// **'Full path of a new or empty folder'**
+  String get workspaceTargetHint;
 
-  /// No description provided for @workspaceTargetMissing.
+  /// No description provided for @workspaceRelocateAction.
   ///
   /// In en, this message translates to:
-  /// **'Choose an empty new folder and make sure the current workspace folder is known.'**
-  String get workspaceTargetMissing;
+  /// **'Move workspace'**
+  String get workspaceRelocateAction;
 
-  /// No description provided for @workspaceActive.
+  /// No description provided for @workspaceTargetRequired.
   ///
   /// In en, this message translates to:
-  /// **'Active'**
-  String get workspaceActive;
+  /// **'Enter a target folder.'**
+  String get workspaceTargetRequired;
 
-  /// No description provided for @workspaceBudgetBody.
+  /// No description provided for @workspaceRelocationSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Choose how much space cached media may use. Cold, synced media is evicted first; unsynced work is never removed.'**
-  String get workspaceBudgetBody;
+  /// **'The workspace moved. Restart the app to open the new folder.'**
+  String get workspaceRelocationSuccess;
 
-  /// No description provided for @workspaceBudgetField.
+  /// No description provided for @workspacePendingCopy.
   ///
   /// In en, this message translates to:
-  /// **'Budget (MB)'**
-  String get workspaceBudgetField;
+  /// **'Old copy: {path}'**
+  String workspacePendingCopy(String path);
 
-  /// No description provided for @workspaceBudgetOver.
+  /// No description provided for @workspaceFinalizeOldCopy.
   ///
   /// In en, this message translates to:
-  /// **'Over budget; protected unsynced work was not removed.'**
-  String get workspaceBudgetOver;
+  /// **'Remove old copy'**
+  String get workspaceFinalizeOldCopy;
 
-  /// No description provided for @workspaceBudgetProtected.
+  /// No description provided for @workspaceRestartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Protected bytes'**
-  String get workspaceBudgetProtected;
+  /// **'Restart the app'**
+  String get workspaceRestartTitle;
 
-  /// No description provided for @workspaceBudgetSave.
+  /// No description provided for @workspaceRestartBody.
   ///
   /// In en, this message translates to:
-  /// **'Save budget'**
-  String get workspaceBudgetSave;
+  /// **'The workspace path changed. Restart the app to use the new folder.'**
+  String get workspaceRestartBody;
 
-  /// No description provided for @workspaceBudgetTitle.
+  /// No description provided for @workspaceRestartAction.
   ///
   /// In en, this message translates to:
-  /// **'Storage budget and prefetch'**
-  String get workspaceBudgetTitle;
+  /// **'Restart now'**
+  String get workspaceRestartAction;
 
-  /// No description provided for @workspaceBudgetUsed.
+  /// No description provided for @workspaceActionFailed.
   ///
   /// In en, this message translates to:
-  /// **'Used'**
-  String get workspaceBudgetUsed;
+  /// **'Action failed: {code}'**
+  String workspaceActionFailed(String code);
 
-  /// No description provided for @workspaceCompleted.
+  /// No description provided for @workspaceStorageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Completed'**
-  String get workspaceCompleted;
+  /// **'Storage budget'**
+  String get workspaceStorageTitle;
 
-  /// No description provided for @workspaceDenied.
+  /// No description provided for @workspaceStorageBody.
   ///
   /// In en, this message translates to:
-  /// **'Desktop workspace is not available for this role'**
-  String get workspaceDenied;
+  /// **'Old media is removed first. Unsynced or queued attachments and non-media folders are never removed.'**
+  String get workspaceStorageBody;
 
-  /// No description provided for @workspaceErrorTitle.
+  /// No description provided for @workspaceStorageSummary.
   ///
   /// In en, this message translates to:
-  /// **'Workspace plan unavailable'**
-  String get workspaceErrorTitle;
+  /// **'{used} used of {budget}'**
+  String workspaceStorageSummary(String used, String budget);
 
-  /// No description provided for @workspaceEstimated.
+  /// No description provided for @workspaceStorageProtected.
   ///
   /// In en, this message translates to:
-  /// **'Estimated'**
-  String get workspaceEstimated;
+  /// **'Protected: {protected} · Reclaimable: {reclaimable}'**
+  String workspaceStorageProtected(String protected, String reclaimable);
 
-  /// No description provided for @workspaceEvictCandidates.
+  /// No description provided for @workspaceStorageShortfall.
   ///
   /// In en, this message translates to:
-  /// **'Eviction candidates'**
-  String get workspaceEvictCandidates;
-
-  /// No description provided for @workspaceNoItems.
-  ///
-  /// In en, this message translates to:
-  /// **'No cached media on this PC yet.'**
-  String get workspaceNoItems;
-
-  /// No description provided for @workspaceNoSession.
-  ///
-  /// In en, this message translates to:
-  /// **'No download plan yet. Start sign-in on this PC to build one.'**
-  String get workspaceNoSession;
-
-  /// No description provided for @workspaceOfflineTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Workspace service is offline'**
-  String get workspaceOfflineTitle;
+  /// **'Short by {amount}. Protected or recent files were not removed.'**
+  String workspaceStorageShortfall(String amount);
 
   /// No description provided for @workspacePrefetchOrder.
   ///
@@ -7482,137 +7470,81 @@ abstract class AppLocalizations {
   /// **'Prefetch order'**
   String get workspacePrefetchOrder;
 
-  /// No description provided for @workspaceProgress.
+  /// No description provided for @workspaceEnforceStorageAction.
   ///
   /// In en, this message translates to:
-  /// **'Progress'**
-  String get workspaceProgress;
+  /// **'Remove cold media now'**
+  String get workspaceEnforceStorageAction;
 
-  /// No description provided for @workspaceReadOnly.
+  /// No description provided for @workspacePriorityToday.
   ///
   /// In en, this message translates to:
-  /// **'You can view the plan; only a manage role can change it.'**
-  String get workspaceReadOnly;
+  /// **'Today'**
+  String get workspacePriorityToday;
 
-  /// No description provided for @workspaceRefresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh'**
-  String get workspaceRefresh;
-
-  /// No description provided for @workspaceRelocationBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Copies the encrypted workspace, checks every file, switches the pointer atomically and keeps the old folder until the new copy opens with the device key.'**
-  String get workspaceRelocationBody;
-
-  /// No description provided for @workspaceRelocationRun.
-  ///
-  /// In en, this message translates to:
-  /// **'Move workspace'**
-  String get workspaceRelocationRun;
-
-  /// No description provided for @workspaceRelocationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Move workspace'**
-  String get workspaceRelocationTitle;
-
-  /// No description provided for @workspaceRelocationUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Workspace move is available on the desktop workspace only.'**
-  String get workspaceRelocationUnavailable;
-
-  /// No description provided for @workspaceReportsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No relocation reports yet.'**
-  String get workspaceReportsEmpty;
-
-  /// No description provided for @workspaceReportsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Relocation reports'**
-  String get workspaceReportsTitle;
-
-  /// No description provided for @workspaceResume.
-  ///
-  /// In en, this message translates to:
-  /// **'Resume sign-in'**
-  String get workspaceResume;
-
-  /// No description provided for @workspaceRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get workspaceRetry;
-
-  /// No description provided for @workspaceRole.
-  ///
-  /// In en, this message translates to:
-  /// **'Role'**
-  String get workspaceRole;
-
-  /// No description provided for @workspaceSignInTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in and download plan'**
-  String get workspaceSignInTitle;
-
-  /// No description provided for @workspaceStageFees.
+  /// No description provided for @workspacePriorityFees.
   ///
   /// In en, this message translates to:
   /// **'Fees'**
-  String get workspaceStageFees;
+  String get workspacePriorityFees;
 
-  /// No description provided for @workspaceStageHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get workspaceStageHistory;
-
-  /// No description provided for @workspaceStagePeople.
+  /// No description provided for @workspacePriorityPeople.
   ///
   /// In en, this message translates to:
   /// **'People'**
-  String get workspaceStagePeople;
+  String get workspacePriorityPeople;
 
-  /// No description provided for @workspaceStageProgress.
+  /// No description provided for @workspacePriorityHistory.
   ///
   /// In en, this message translates to:
-  /// **'Stage'**
-  String get workspaceStageProgress;
+  /// **'History'**
+  String get workspacePriorityHistory;
 
-  /// No description provided for @workspaceStageTodayClasses.
+  /// No description provided for @workspaceFirstSyncTitle.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s classes'**
-  String get workspaceStageTodayClasses;
+  /// **'First sync'**
+  String get workspaceFirstSyncTitle;
 
-  /// No description provided for @workspaceStart.
+  /// No description provided for @workspaceFirstSyncBody.
   ///
   /// In en, this message translates to:
-  /// **'Start sign-in'**
-  String get workspaceStart;
+  /// **'Today\'s classes, fees and people come first. History comes later.'**
+  String get workspaceFirstSyncBody;
 
-  /// No description provided for @workspaceSubtitle.
+  /// No description provided for @workspaceFirstSyncEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Resumable sign-in, download priorities, storage budget and a verified workspace move.'**
-  String get workspaceSubtitle;
+  /// **'No first sync is saved on this device yet.'**
+  String get workspaceFirstSyncEmpty;
 
-  /// No description provided for @workspaceTargetFolder.
+  /// No description provided for @workspaceFirstSyncComplete.
   ///
   /// In en, this message translates to:
-  /// **'New folder'**
-  String get workspaceTargetFolder;
+  /// **'First sync complete'**
+  String get workspaceFirstSyncComplete;
 
-  /// No description provided for @workspaceTitle.
+  /// No description provided for @workspaceFirstSyncInProgress.
   ///
   /// In en, this message translates to:
-  /// **'Desktop workspace'**
-  String get workspaceTitle;
+  /// **'First sync in progress'**
+  String get workspaceFirstSyncInProgress;
+
+  /// No description provided for @workspaceFirstSyncCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor {cursor} · Applied {applied} · Skipped {skipped}'**
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  );
+
+  /// No description provided for @workspaceFirstSyncSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size estimate: {size}'**
+  String workspaceFirstSyncSize(String size);
 }
 
 class _AppLocalizationsDelegate

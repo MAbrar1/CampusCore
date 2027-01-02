@@ -307,6 +307,41 @@ void main() {
       expect(find.byKey(const Key('fee-linked-receipt-error')), findsOneWidget);
     });
 
+    testWidgets('a changed receipt deep link loads the new linked receipt', (tester) async {
+      final saved = Receipt(
+        reference: 'RC-LINKED',
+        studentId: 'student-1',
+        amountMinor: 50000,
+        currency: 'PKR',
+        method: PaymentMethod.cash,
+        lines: const <AllocationLine>[],
+        advanceMinor: 0,
+        collectedAt: _now,
+        idempotencyKey: 'receipt-link-1',
+      );
+      final repository = _FakeRepository(
+        const <StudentFees>[],
+        savedReceipt: saved,
+      );
+      await pump(tester, repository, initialReceiptKey: 'receipt-link-1');
+      expect(find.textContaining('RC-LINKED'), findsOneWidget);
+
+      await tester.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: CampusCoreTheme.light(),
+        home: Scaffold(
+          body: FeeCounterScreen(
+            repository: repository,
+            now: _now,
+            initialReceiptKey: 'receipt-missing',
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fee-linked-receipt')), findsNothing);
+      expect(find.byKey(const Key('fee-linked-receipt-error')), findsOneWidget);
+    });
+
     testWidgets('shows a student, collects a partial payment and prints the receipt',
         (tester) async {
       final session = FakeSyncSession();

@@ -57,7 +57,7 @@ String _safeBuildId(String raw) {
 }
 
 final RegExp _homeWindows = RegExp(
-  r'[A-Za-z]:\\Users\\[^\\/:*?"<>|\r\n]+',
+  r'[A-Za-z]:[\\/]+Users[\\/]+[^\\/:*?"<>|\r\n]+',
   caseSensitive: false,
 );
 final RegExp _homeUnix = RegExp(r'/(?:home|Users)/[^/\s]+');
@@ -185,11 +185,23 @@ class CrashReportConsentStore {
       'deviceScope': _deviceScope,
       'state': state.name,
     });
+    final now = _clock().toUtc();
+    final timestamp = now.toIso8601String();
     _execute(
       'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?) '
       'ON CONFLICT(key) DO UPDATE SET value = excluded.value, '
       'updated_at = excluded.updated_at',
-      <Object?>[key, payload, _clock().toUtc().toIso8601String()],
+      <Object?>[key, payload, timestamp],
+    );
+    // Append an immutable trail entry so earlier consent decisions are kept.
+    _execute(
+      'INSERT INTO workspace_meta (key, value, updated_at) VALUES (?, ?, ?) '
+      'ON CONFLICT(key) DO NOTHING',
+      <Object?>[
+        'crash_report.consent_history.${now.microsecondsSinceEpoch}.${state.name}',
+        payload,
+        timestamp,
+      ],
     );
   }
 }
@@ -357,7 +369,9 @@ class CrashReportService {
 
   /// Updates the school policy at runtime. A fetched false value turns sending
   /// off without a restart; true never overrides a build flag set to false.
-  set schoolPolicyAllows(bool value) => _schoolPolicyAllows = value;
+  set schoolPolicyAllows(bool value) {
+    _schoolPolicyAllows = _schoolPolicyAllows && value;
+  }
 
   CrashLogEntry _entry(
     CrashLogKind kind,

@@ -150,6 +150,7 @@ Future<void> _pump(
   String verifyBranch = '',
   String verifySerial = '',
   String verifyToken = '',
+  Key? screenKey,
 }) async {
   tester.view.physicalSize = const Size(1400, 1100);
   tester.view.devicePixelRatio = 1.0;
@@ -157,7 +158,7 @@ Future<void> _pump(
   await tester.pumpWidget(MaterialApp(
     home: Scaffold(
       body: PublicScreen(
-        key: UniqueKey(),
+        key: screenKey ?? UniqueKey(),
         repository: repository,
         canWrite: write,
         forceUrdu: urdu,
@@ -319,6 +320,35 @@ void main() {
         verifySerial: 'CERT-2',
         verifyToken: 'tok-invalid',
       );
+      expect(find.byKey(const Key('public-verification-invalid')), findsOneWidget);
+      expect(find.byKey(const Key('public-verification-valid')), findsNothing);
+    });
+
+    testWidgets('changed certificate link re-verifies on the same screen', (tester) async {
+      final source = FakePublicSource();
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        screenKey: const ValueKey('public-link'),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-1',
+        verifyToken: 'tok-valid',
+      );
+      expect(find.byKey(const Key('public-verification-valid')), findsOneWidget);
+      expect(source.verifyCalls, <String>['t/b/tok-valid']);
+
+      source.verifyValid = false;
+      await _pump(
+        tester,
+        PublicRepository(source: source),
+        screenKey: const ValueKey('public-link'),
+        verifyTenant: 't',
+        verifyBranch: 'b',
+        verifySerial: 'CERT-2',
+        verifyToken: 'tok-invalid',
+      );
+      expect(source.verifyCalls, <String>['t/b/tok-valid', 't/b/tok-invalid']);
       expect(find.byKey(const Key('public-verification-invalid')), findsOneWidget);
       expect(find.byKey(const Key('public-verification-valid')), findsNothing);
     });

@@ -295,13 +295,13 @@ func TestPromiseLifecycleAndReplay(t *testing.T) {
 		OperationID: "op-promise-1", StudentID: "student-1", AmountMinor: 60000,
 		Currency: "PKR", PromisedOn: "2027-05-21", Note: "Two easy instalments",
 	}); !errors.Is(err, ErrOperationConflict) {
-		t.Fatalf("promise replay with another date error = %v", err)
+		t.Fatalf("changed promised date error = %v", err)
 	}
 	if _, _, err := svc.CreatePromise(ctx, testTenant, testBranch, "cashier-1", PromiseInput{
 		OperationID: "op-promise-1", StudentID: "student-1", AmountMinor: 60000,
-		Currency: "PKR", PromisedOn: "2027-05-20", Note: "Another note",
+		Currency: "PKR", PromisedOn: "2027-05-20", Note: "Different note",
 	}); !errors.Is(err, ErrOperationConflict) {
-		t.Fatalf("promise replay with another note error = %v", err)
+		t.Fatalf("changed promise note error = %v", err)
 	}
 	if _, _, err := svc.CreatePromise(ctx, testTenant, testBranch, "cashier-1", PromiseInput{
 		OperationID: "op-promise-2", StudentID: "student-1", AmountMinor: 10000,
@@ -345,9 +345,9 @@ func TestPromiseLifecycleAndReplay(t *testing.T) {
 		t.Fatalf("decision replay = %+v replayed=%v err=%v", again, replayed, err)
 	}
 	if _, _, err := svc.DecidePromise(ctx, testTenant, testBranch, "cashier-2", created.PromiseID, PromiseDecision{
-		OperationID: "op-kept", Decision: PromiseKept, Note: "Another note",
+		OperationID: "op-kept", Decision: PromiseKept, Note: "Different note",
 	}); !errors.Is(err, ErrOperationConflict) {
-		t.Fatalf("decision replay with another note error = %v", err)
+		t.Fatalf("changed decision note error = %v", err)
 	}
 	if _, _, err := svc.DecidePromise(ctx, testTenant, testBranch, "cashier-2", created.PromiseID, PromiseDecision{
 		OperationID: "op-broken", Decision: PromiseBroken, Note: "Missed date",
@@ -387,6 +387,66 @@ func TestPromiseViewIsOrderIndependent(t *testing.T) {
 	}
 	if view := promiseViewFor([]PromiseEvent{created, kept}, "missing"); view.PromiseID != "" {
 		t.Fatalf("unknown promise view = %+v", view)
+	}
+}
+
+func TestStoreRejectsSecondOpenPromiseEvent(t *testing.T) {
+	_, store := newTestService(t)
+	ctx := context.Background()
+	first := PromiseEvent{
+		PromiseID: "promise-a", StudentID: "student-2", FamilyID: "guardian-2",
+		Kind: PromiseKindCreated, AmountMinor: 1000, Currency: "PKR",
+		PromisedOn: time.Date(2027, 5, 20, 0, 0, 0, 0, time.UTC), OperationID: "op-a",
+	}
+	if _, _, err := store.AppendPromiseEvent(ctx, testTenant, testBranch, first); err != nil {
+		t.Fatalf("first promise event error = %v", err)
+	}
+	second := first
+	second.PromiseID = "promise-b"
+	second.OperationID = "op-b"
+	if _, _, err := store.AppendPromiseEvent(ctx, testTenant, testBranch, second); !errors.Is(err, ErrPromiseOpen) {
+		t.Fatalf("second open promise store error = %v", err)
+	}
+}
+
+func TestConcurrentPromiseCreationLeavesOneOpenPromise(t *testing.T) {
+	svc, store := newTestService(t)
+	ctx := context.Background()
+	start := make(chan struct{})
+	errs := make(chan error, 2)
+	for _, opID := range []string{"op-race-a", "op-race-b"} {
+		go func(opID string) {
+			<-start
+			_, _, err := svc.CreatePromise(ctx, testTenant, testBranch, "cashier-1", PromiseInput{
+				OperationID: opID, StudentID: "student-2", AmountMinor: 1000,
+				Currency: "PKR", PromisedOn: "2027-05-20",
+			})
+			errs <- err
+		}(opID)
+	}
+	close(start)
+	var succeeded, openErrors int
+	for i := 0; i < 2; i++ {
+		err := <-errs
+		switch {
+		case err == nil:
+			succeeded++
+		case errors.Is(err, ErrPromiseOpen):
+			openErrors++
+		default:
+			t.Fatalf("unexpected race error: %v", err)
+		}
+	}
+	if succeeded != 1 || openErrors != 1 {
+		t.Fatalf("race results succeeded=%d openErrors=%d", succeeded, openErrors)
+	}
+	events, err := store.ListPromiseEvents(ctx, testTenant, testBranch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := promiseStateByStudent(events)
+	if len(open) != 1 || open["student-2"] == nil {
+		t.Fatalf("open promises after race = %+v", open)
 	}
 }
 

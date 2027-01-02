@@ -65,6 +65,7 @@ metrics fail the check so a typo or skipped metric cannot pass.
   "profile": "android_2gb",
   "device": "synthetic test device",
   "measuredAt": "2026-12-30T10:00:00Z",
+  "method": "synthetic test method",
   "metrics": {
     "cold_start_ms": 3200,
     "startup_peak_memory_mb": 480,
@@ -78,6 +79,8 @@ metrics fail the check so a typo or skipped metric cannot pass.
 Rules:
 
 - `schemaVersion` must be `1`.
+- `device` and `method` must be non-empty strings with no placeholder markers. `device` is at most 200 characters and `method` is at most 300.
+- `measuredAt` must be an ISO-8601 date-time with a timezone, such as `2026-12-30T10:00:00Z`.
 - `profile` must be `android_2gb` or `school_pc`.
 - `metrics` must contain every required metric for the chosen profile and no other metric.
 - Every metric value must be a non-negative finite number. Booleans, strings and missing values fail.

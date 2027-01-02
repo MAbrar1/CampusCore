@@ -88,8 +88,7 @@ BEGIN
           'gate_pickups', 'gate_scans', 'import_undo_bundle_students',
           'journal_lines', 'journals',
           'mark_revisions', 'notice_dispatches', 'owner_draw_operations', 'owner_draws',
-          'parent_sessions', 'receipts', 'sync_inbox', 'tenant_audit_events',
-          'workspace_relocations'
+          'parent_sessions', 'receipts', 'sync_inbox', 'tenant_audit_events'
         ) THEN 'INSERT,SELECT'
         ELSE 'INSERT,SELECT,UPDATE'
       END AS expected_privs

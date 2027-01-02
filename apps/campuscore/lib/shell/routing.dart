@@ -28,10 +28,6 @@ import '../features/fees/quick/void_repository.dart';
 import '../features/fees/reversal/reversal_history.dart';
 import '../features/fees_accounts_and_cash/defaulter_repository.dart';
 import '../features/fees_accounts_and_cash/defaulter_screen.dart';
-import '../features/desktop_workspace/workspace_prefetch.dart';
-import '../features/desktop_workspace/workspace_relocation.dart';
-import '../features/desktop_workspace/workspace_repository.dart';
-import '../features/desktop_workspace/workspace_screen.dart';
 import '../features/gate/gate_repository.dart';
 import '../features/gate/gate_scan_screen.dart';
 import '../features/import/import_repository.dart';
@@ -75,6 +71,8 @@ import '../features/safety/safety_repository.dart';
 import '../features/safety/safety_screen.dart';
 import '../features/workload/workload_repository.dart';
 import '../features/workload/workload_screen.dart';
+import '../features/desktop_workspace/desktop_workspace_repository.dart';
+import '../features/desktop_workspace/desktop_workspace_screen.dart';
 import '../features/sync/late_entries_screen.dart';
 import '../features/students/student_360_screen.dart';
 import '../features/students/student_directory_screen.dart';
@@ -132,13 +130,13 @@ abstract final class CampusCorePaths {
   static const fees = '/fees';
   static const cash = '/cash';
   static const defaulters = '/defaulters';
-  static const desktopWorkspace = '/workspace';
   static const attendance = '/attendance';
   static const gate = '/gate';
   static const teacher = '/teacher';
   static const parent = '/parent';
   static const sync = '/sync';
   static const lateEntries = '/late-entries';
+  static const workspace = '/workspace';
   static const settings = '/settings';
 }
 
@@ -173,13 +171,13 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.fees: ShellPermission.feesRead,
   CampusCorePaths.cash: ShellPermission.feesRead,
   CampusCorePaths.defaulters: ShellPermission.defaulterRead,
-  CampusCorePaths.desktopWorkspace: ShellPermission.desktopWorkspaceRead,
   CampusCorePaths.attendance: ShellPermission.attendanceRead,
   CampusCorePaths.gate: ShellPermission.gateScan,
   CampusCorePaths.teacher: ShellPermission.marksRead,
   CampusCorePaths.parent: ShellPermission.parentRead,
   CampusCorePaths.sync: ShellPermission.syncRead,
   CampusCorePaths.lateEntries: ShellPermission.syncRead,
+  CampusCorePaths.workspace: ShellPermission.syncRead,
   CampusCorePaths.settings: ShellPermission.settingsWrite,
 };
 
@@ -377,12 +375,6 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.campaign,
   ),
   ShellDestination(
-    path: CampusCorePaths.desktopWorkspace,
-    label: (l10n) => l10n.navWorkspace,
-    icon: Icons.computer_outlined,
-    selectedIcon: Icons.computer,
-  ),
-  ShellDestination(
     path: CampusCorePaths.attendance,
     label: (l10n) => l10n.navAttendance,
     icon: Icons.fact_check_outlined,
@@ -419,6 +411,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.history,
   ),
   ShellDestination(
+    path: CampusCorePaths.workspace,
+    label: (l10n) => l10n.navWorkspace,
+    icon: Icons.folder_outlined,
+    selectedIcon: Icons.folder,
+  ),
+  ShellDestination(
     path: CampusCorePaths.settings,
     label: (l10n) => l10n.navSettings,
     icon: Icons.settings_outlined,
@@ -449,6 +447,7 @@ GoRouter campusCoreRouter({
   String initialLocation = CampusCorePaths.setup,
   SyncCentreRepository? syncRepository,
   LateEntriesRepository? lateEntriesRepository,
+  DesktopWorkspaceRepository? desktopWorkspaceRepository,
   FeeCounterRepository? feeRepository,
   FeeVoidRepository? feeVoidRepository,
   String? actorId,
@@ -480,10 +479,6 @@ GoRouter campusCoreRouter({
   MultiBranchRepository? multiBranchRepository,
   HostelRepository? hostelRepository,
   DefaulterRepository? defaulterRepository,
-  DesktopWorkspaceRepository? workspaceRepository,
-  PrefetchBudgetStore? prefetchBudgetStore,
-  WorkspaceRelocationService? workspaceRelocationService,
-  String workspaceRoot = '',
   GoLiveRepository? goLiveRepository,
   SetupReadinessRepository? setupReadinessRepository,
   StudentImportRepository? importRepository,
@@ -586,21 +581,6 @@ GoRouter campusCoreRouter({
   final defaulterRepo =
       defaulterRepository ??
       DefaulterRepository(source: const UnavailableDefaulterDataSource());
-  final workspaceRepo =
-      workspaceRepository ??
-      DesktopWorkspaceRepository(
-        source: const UnavailableDesktopWorkspaceDataSource(),
-      );
-  final workspacePrefetchStore = prefetchBudgetStore ?? PrefetchBudgetStore();
-  final workspaceRoleKey =
-      roles.any(
-        (role) =>
-            role == TenantRole.accountant || role == TenantRole.feeCashier,
-      )
-      ? 'finance'
-      : roles.contains(TenantRole.teacher)
-      ? 'teacher'
-      : 'general';
   final goLiveRepo =
       goLiveRepository ??
       GoLiveRepository(source: const UnavailableGoLiveDataSource());
@@ -685,6 +665,14 @@ GoRouter campusCoreRouter({
                         lateEntriesRepository ??
                         const UnavailableLateEntriesRepository(),
                   ),
+                  CampusCorePaths.workspace => DesktopWorkspaceScreen(
+                    repository:
+                        desktopWorkspaceRepository ??
+                        const UnavailableDesktopWorkspaceRepository(),
+                    canWrite: permissions.allows(
+                      ShellPermission.settingsWrite,
+                    ),
+                  ),
                   CampusCorePaths.cash => CashCloseScreen(
                     repository: cashRepo,
                     queue: cashQueue,
@@ -699,17 +687,6 @@ GoRouter campusCoreRouter({
                     repository: defaulterRepo,
                     canManage: permissions.allows(
                       ShellPermission.defaulterManage,
-                    ),
-                  ),
-                  CampusCorePaths.desktopWorkspace => DesktopWorkspaceScreen(
-                    repository: workspaceRepo,
-                    prefetchStore: workspacePrefetchStore,
-                    relocationService: workspaceRelocationService,
-                    deviceId: actorId ?? '',
-                    workspaceRoot: workspaceRoot,
-                    roleKey: workspaceRoleKey,
-                    canManage: permissions.allows(
-                      ShellPermission.desktopWorkspaceManage,
                     ),
                   ),
                   CampusCorePaths.students => StudentDirectoryScreen(

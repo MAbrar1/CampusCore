@@ -22,6 +22,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 DEFAULT_ROOT = Path(__file__).resolve().parent
 DEFAULT_BASE = DEFAULT_ROOT / "store_listing.json"
@@ -32,10 +33,27 @@ URDU_SCRIPT = re.compile(r"[\u0600-\u06ff]")
 SAFE_TENANT_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 HTTPS_URL = re.compile(r"^https://\S+$")
+APPROVED_BY_MAX = 120
+REVIEW_NOTES_MAX = 2000
 
 
 def _text(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def _valid_https_url(value: str) -> bool:
+    if not value or not HTTPS_URL.fullmatch(value):
+        return False
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and bool(parsed.hostname)
+        and parsed.username is None
+        and parsed.password is None
+    )
 
 
 def _has_placeholder(value: str) -> bool:
@@ -147,7 +165,7 @@ def validate_tenant_inputs(
         errors.append("brand: nameUrdu must not copy nameLatin")
 
     logo_url = _text(brand.get("logoUrl"))
-    if not logo_url or not HTTPS_URL.fullmatch(logo_url):
+    if not _valid_https_url(logo_url):
         errors.append("brand: logoUrl must be a non-empty https URL")
     if _has_placeholder(logo_url):
         errors.append("brand: logoUrl contains a placeholder marker")
@@ -161,13 +179,19 @@ def validate_tenant_inputs(
         errors.append("approval: tenantId must match the brand tenantId")
     if approval.get("ownerApproved") is not True:
         errors.append("approval: ownerApproved must be true")
-    if not _text(approval.get("approvedBy")):
+    approved_by = _text(approval.get("approvedBy"))
+    if not approved_by:
         errors.append("approval: approvedBy is empty")
+    elif len(approved_by) > APPROVED_BY_MAX:
+        errors.append(f"approval: approvedBy must be at most {APPROVED_BY_MAX} characters")
     if not _valid_approval_time(approval.get("approvedAt")):
         errors.append("approval: approvedAt must be an ISO-8601 time with timezone")
-    if not _text(approval.get("reviewNotes")):
+    review_notes = _text(approval.get("reviewNotes"))
+    if not review_notes:
         errors.append("approval: reviewNotes is empty")
-    elif _has_placeholder(_text(approval.get("reviewNotes"))):
+    elif len(review_notes) > REVIEW_NOTES_MAX:
+        errors.append(f"approval: reviewNotes must be at most {REVIEW_NOTES_MAX} characters")
+    elif _has_placeholder(review_notes):
         errors.append("approval: reviewNotes contains a placeholder marker")
     return errors
 

@@ -1,4 +1,4 @@
-package desktop_workspace
+package desktopworkspace
 
 import (
 	"context"
@@ -7,147 +7,103 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	_ "github.com/jackc/pgx/stdlib"
 )
 
-// MemoryStore is the in-process store for unit and HTTP tests.
+// MemoryStore is the unit-test store. It has the same priority and branch
+// filtering rules as PostgresStore.
 type MemoryStore struct {
-	mu          sync.Mutex
-	Counts      Counts
-	sessions    map[string]map[string]SignInSession
-	relocations map[string][]RelocationReport
+	Entitlements map[string]Entitlement
+	Changes      []Change
 }
 
-func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{
-		sessions:    map[string]map[string]SignInSession{},
-		relocations: map[string][]RelocationReport{},
+func (m *MemoryStore) Entitlement(_ context.Context, tenantID, _ string) (Entitlement, error) {
+	if m == nil {
+		return Entitlement{}, nil
 	}
+	return m.Entitlements[strings.TrimSpace(tenantID)], nil
 }
 
-func scopeKey(tenant, branch string) string {
-	return strings.TrimSpace(tenant) + "|" + strings.TrimSpace(branch)
-}
-
-func (s *MemoryStore) DatasetCounts(_ context.Context, _, _ string) (Counts, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.Counts, nil
-}
-
-func (s *MemoryStore) GetSignIn(_ context.Context, tenant, branch, deviceID string) (SignInSession, bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	byDevice := s.sessions[scopeKey(tenant, branch)]
-	session, ok := byDevice[deviceID]
-	if !ok {
-		return SignInSession{}, false, nil
+func (m *MemoryStore) FirstSyncPlan(_ context.Context, tenantID, branchID string) (map[string]Bucket, error) {
+	plan := make(map[string]Bucket, len(PriorityOrder))
+	if m == nil {
+		return plan, nil
 	}
-	session.Stages = append([]Stage(nil), session.Stages...)
-	return session, true, nil
-}
-
-func (s *MemoryStore) CreateSignIn(_ context.Context, tenant, branch string, session SignInSession) (SignInSession, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	key := scopeKey(tenant, branch)
-	if s.sessions[key] == nil {
-		s.sessions[key] = map[string]SignInSession{}
-	}
-	if _, exists := s.sessions[key][session.DeviceID]; exists {
-		return SignInSession{}, ErrConflict
-	}
-	if session.ID == "" {
-		session.ID = newUUID()
-	}
-	s.sessions[key][session.DeviceID] = session
-	return session, nil
-}
-
-func (s *MemoryStore) UpdateSignIn(_ context.Context, tenant, branch string, session SignInSession, expectedRevision int64) (SignInSession, bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	key := scopeKey(tenant, branch)
-	existing, ok := s.sessions[key][session.DeviceID]
-	if !ok {
-		return SignInSession{}, false, ErrNotFound
-	}
-	if existing.Revision != expectedRevision || existing.Status != SignInActive {
-		return SignInSession{}, false, ErrConflict
-	}
-	existing.StageIndex = session.StageIndex
-	existing.BytesDone = session.BytesDone
-	existing.Cursor = session.Cursor
-	existing.Status = session.Status
-	existing.UpdatedAt = session.UpdatedAt
-	existing.Revision = expectedRevision + 1
-	s.sessions[key][session.DeviceID] = existing
-	return existing, false, nil
-}
-
-func sameRelocation(a, b RelocationReport) bool {
-	return a.WorkspaceID == b.WorkspaceID && a.DeviceID == b.DeviceID &&
-		a.ManifestSHA256 == b.ManifestSHA256 && a.State == b.State && a.Note == b.Note
-}
-
-func (s *MemoryStore) RecordRelocation(_ context.Context, tenant, branch string, report RelocationReport) (RelocationReport, bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	// Operation ids are unique per tenant across branches.
-	tcKey := strings.TrimSpace(tenant)
-	for key, list := range s.relocations {
-		if !strings.HasPrefix(key, tcKey+"|") {
+	tenant := strings.TrimSpace(tenantID)
+	branch := strings.TrimSpace(branchID)
+	for _, change := range m.Changes {
+		if strings.TrimSpace(change.TenantID) != tenant || strings.TrimSpace(change.BranchID) != branch {
 			continue
 		}
-		for _, existing := range list {
-			if existing.OperationID != report.OperationID {
-				continue
-			}
-			if key != scopeKey(tenant, branch) || !sameRelocation(existing, report) {
-				return RelocationReport{}, false, ErrConflict
-			}
-			return existing, true, nil
-		}
+		priority := PriorityForEntityType(change.EntityType)
+		bucket := plan[priority]
+		bucket.Priority = priority
+		bucket.Count++
+		bucket.EstimatedBytes += change.PayloadBytes
+		plan[priority] = bucket
 	}
-	key := scopeKey(tenant, branch)
-	s.relocations[key] = append(s.relocations[key], report)
-	return report, false, nil
+	return plan, nil
 }
 
-func (s *MemoryStore) ListRelocations(_ context.Context, tenant, branch string) ([]RelocationReport, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	list := s.relocations[scopeKey(tenant, branch)]
-	out := make([]RelocationReport, len(list))
-	for i := range list {
-		out[len(list)-1-i] = list[i]
+func (m *MemoryStore) FirstSyncChanges(_ context.Context, tenantID, branchID, priority string, after int64, limit int) ([]Change, error) {
+	if m == nil {
+		return []Change{}, nil
+	}
+	tenant := strings.TrimSpace(tenantID)
+	branch := strings.TrimSpace(branchID)
+	out := make([]Change, 0)
+	for _, change := range m.Changes {
+		if strings.TrimSpace(change.TenantID) != tenant || strings.TrimSpace(change.BranchID) != branch {
+			continue
+		}
+		if PriorityForEntityType(change.EntityType) != priority || change.CommitIndex <= after {
+			continue
+		}
+		out = append(out, change)
+	}
+	sortChanges(out)
+	if len(out) > limit {
+		out = out[:limit]
 	}
 	return out, nil
 }
 
-// PostgresStore persists sessions and relocation reports under runtime RLS.
+func sortChanges(rows []Change) {
+	for i := 1; i < len(rows); i++ {
+		for j := i; j > 0 && changeBefore(rows[j], rows[j-1]); j-- {
+			rows[j], rows[j-1] = rows[j-1], rows[j]
+		}
+	}
+}
+
+func changeBefore(a, b Change) bool {
+	if a.CommitIndex != b.CommitIndex {
+		return a.CommitIndex < b.CommitIndex
+	}
+	return a.OperationID < b.OperationID
+}
+
+// PostgresStore reads accepted changes from school.sync_inbox and the tenant
+// entitlement snapshot through the tenant-scoped function added in migration 056.
 type PostgresStore struct {
 	db *sql.DB
 }
 
 func NewPostgres(databaseURL string) (*PostgresStore, error) {
 	if strings.TrimSpace(databaseURL) == "" {
-		return nil, errors.New("desktop_workspace: database URL is empty")
+		return nil, fmt.Errorf("%w: database URL is empty", ErrStore)
 	}
 	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("desktop_workspace: open postgres: %w", err)
+		return nil, fmt.Errorf("desktop workspace: open postgres: %w", err)
 	}
-	db.SetMaxOpenConns(4)
-	db.SetMaxIdleConns(2)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("desktop_workspace: ping postgres: %w", err)
+		return nil, fmt.Errorf("desktop workspace: ping postgres: %w", err)
 	}
 	return &PostgresStore{db: db}, nil
 }
@@ -161,291 +117,179 @@ func (s *PostgresStore) Close() error {
 
 func (s *PostgresStore) ready() error {
 	if s == nil || s.db == nil {
-		return errors.New("desktop_workspace: store is closed")
+		return ErrStore
 	}
 	return nil
 }
 
-func setTenantContext(ctx context.Context, tx *sql.Tx, tenant, branch string) error {
+func setTenantContext(ctx context.Context, tx *sql.Tx, tenantID, branchID string) error {
 	_, err := tx.ExecContext(ctx, `
 		SELECT set_config('app.tenant_id', $1, true),
 		       set_config('app.branch_ids', $2, true),
-		       set_config('app.tenant_admin', 'false', true)`, tenant, branch)
+		       set_config('app.tenant_admin', 'false', true)`, tenantID, branchID)
 	return err
 }
 
-func mapSQLError(err error) error {
-	if err == nil {
-		return nil
+func (s *PostgresStore) Entitlement(ctx context.Context, tenantID, branchID string) (Entitlement, error) {
+	if err := s.ready(); err != nil {
+		return Entitlement{}, err
 	}
-	msg := strings.ToLower(err.Error())
-	switch {
-	case strings.Contains(msg, "duplicate key"), strings.Contains(msg, "23505"):
-		return ErrConflict
-	case strings.Contains(msg, "check_violation"), strings.Contains(msg, "23514"), strings.Contains(msg, "23503"):
-		return fmt.Errorf("%w: %v", ErrInvalid, err)
-	default:
+	tenant := strings.TrimSpace(tenantID)
+	branch := strings.TrimSpace(branchID)
+	if tenant == "" || branch == "" {
+		return Entitlement{}, ErrInvalid
+	}
+	ent := Entitlement{}
+	err := s.withReadTx(ctx, tenant, branch, func(tx *sql.Tx) error {
+		var raw []byte
+		if err := tx.QueryRowContext(ctx, `SELECT school.tenant_desktop_entitlement()`).Scan(&raw); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
+		if len(raw) == 0 || strings.TrimSpace(string(raw)) == "null" {
+			return nil
+		}
+		var payload struct {
+			PlanCode    string          `json:"planCode"`
+			Features    map[string]bool `json:"features"`
+			Permissions []string        `json:"permissions"`
+		}
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			return fmt.Errorf("desktop workspace: entitlement payload: %w", err)
+		}
+		ent = Entitlement{
+			Present:         true,
+			PlanCode:        strings.TrimSpace(payload.PlanCode),
+			PlanPermissions: payload.Permissions,
+			Features:        payload.Features,
+		}
+		return nil
+	})
+	if err != nil {
+		return Entitlement{}, err
+	}
+	return ent, nil
+}
+
+func (s *PostgresStore) FirstSyncPlan(ctx context.Context, tenantID, branchID string) (map[string]Bucket, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
+	tenant := strings.TrimSpace(tenantID)
+	branch := strings.TrimSpace(branchID)
+	if tenant == "" || branch == "" {
+		return nil, ErrInvalid
+	}
+	plan := make(map[string]Bucket, len(PriorityOrder))
+	err := s.withReadTx(ctx, tenant, branch, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+			SELECT `+priorityExpression+` AS priority, count(*), COALESCE(SUM(octet_length(payload_json::text)), 0)::bigint
+			FROM school.sync_inbox
+			WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND disposition = 'ACCEPTED'
+			GROUP BY 1`, tenant, branch)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var bucket Bucket
+			if err := rows.Scan(&bucket.Priority, &bucket.Count, &bucket.EstimatedBytes); err != nil {
+				return err
+			}
+			plan[bucket.Priority] = bucket
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return plan, nil
+}
+
+func (s *PostgresStore) FirstSyncChanges(ctx context.Context, tenantID, branchID, priority string, after int64, limit int) ([]Change, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
+	tenant := strings.TrimSpace(tenantID)
+	branch := strings.TrimSpace(branchID)
+	if tenant == "" || branch == "" || !validPriority(priority) || after < 0 || limit < 1 {
+		return nil, ErrInvalid
+	}
+	changes := make([]Change, 0, limit)
+	err := s.withReadTx(ctx, tenant, branch, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+			SELECT operation_id::text, branch_id::text, entity_type, entity_id,
+			       operation_type, payload_json, revision, commit_index
+			FROM school.sync_inbox
+			WHERE tenant_id = $1::uuid AND branch_id = $2::uuid
+			  AND disposition = 'ACCEPTED' AND `+priorityExpression+` = $3
+			  AND commit_index > $4
+			ORDER BY commit_index, operation_id
+			LIMIT $5`, tenant, branch, priority, after, limit)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var change Change
+			var payload []byte
+			if err := rows.Scan(&change.OperationID, &change.BranchID, &change.EntityType,
+				&change.EntityID, &change.OperationType, &payload, &change.Revision,
+				&change.CommitIndex); err != nil {
+				return err
+			}
+			if len(payload) > 0 {
+				if err := json.Unmarshal(payload, &change.Payload); err != nil {
+					return fmt.Errorf("desktop workspace: payload for %s: %w", change.OperationID, err)
+				}
+			}
+			if change.Payload == nil {
+				change.Payload = map[string]any{}
+			}
+			change.PayloadBytes = int64(len(payload))
+			changes = append(changes, change)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return changes, nil
+}
+
+func (s *PostgresStore) withReadTx(ctx context.Context, tenantID, branchID string, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
 		return err
 	}
-}
-
-func scanSession(row interface{ Scan(dest ...any) error }) (SignInSession, error) {
-	var session SignInSession
-	var stagesRaw []byte
-	err := row.Scan(&session.ID, &session.DeviceID, &session.ActorID, &session.RoleKey, &stagesRaw,
-		&session.StageIndex, &session.BytesTotal, &session.BytesDone, &session.Cursor,
-		&session.Status, &session.Revision, &session.CreatedAt, &session.UpdatedAt)
-	if err != nil {
-		return SignInSession{}, err
-	}
-	if err := json.Unmarshal(stagesRaw, &session.Stages); err != nil {
-		return SignInSession{}, fmt.Errorf("desktop_workspace: decode stages: %w", err)
-	}
-	session.CreatedAt = session.CreatedAt.UTC()
-	session.UpdatedAt = session.UpdatedAt.UTC()
-	return session, nil
-}
-
-const sessionColumns = `id::text, device_id, actor_id::text, role_key, stages, stage_index,
-	bytes_total, bytes_done, cursor, status, revision, created_at, updated_at`
-
-func (s *PostgresStore) DatasetCounts(ctx context.Context, tenantID, branchID string) (Counts, error) {
-	if err := s.ready(); err != nil {
-		return Counts{}, err
-	}
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return Counts{}, err
-	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return Counts{}, err
+		return err
 	}
-	var counts Counts
-	err = tx.QueryRowContext(ctx, `
-		SELECT (SELECT count(*) FROM school.students),
-		       (SELECT count(*) FROM school.guardians),
-		       (SELECT count(*) FROM school.fee_ledger_entries),
-		       (SELECT count(*) FROM school.sync_inbox)`).Scan(
-		&counts.Students, &counts.Guardians, &counts.LedgerEntries, &counts.SyncOperations)
-	if err != nil {
-		return Counts{}, err
-	}
-	return counts, nil
+	return fn(tx)
 }
 
-func (s *PostgresStore) GetSignIn(ctx context.Context, tenantID, branchID, deviceID string) (SignInSession, bool, error) {
-	if err := s.ready(); err != nil {
-		return SignInSession{}, false, err
-	}
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return SignInSession{}, false, err
-	}
-	defer tx.Rollback()
-	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return SignInSession{}, false, err
-	}
-	row := tx.QueryRowContext(ctx, `SELECT `+sessionColumns+`
-		FROM school.workspace_sign_in_sessions
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND device_id = $3`, tenantID, branchID, deviceID)
-	session, err := scanSession(row)
-	if errors.Is(err, sql.ErrNoRows) {
-		return SignInSession{}, false, nil
-	}
-	if err != nil {
-		return SignInSession{}, false, err
-	}
-	return session, true, nil
-}
-
-func (s *PostgresStore) CreateSignIn(ctx context.Context, tenantID, branchID string, session SignInSession) (SignInSession, error) {
-	if err := s.ready(); err != nil {
-		return SignInSession{}, err
-	}
-	stagesRaw, err := json.Marshal(session.Stages)
-	if err != nil {
-		return SignInSession{}, err
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return SignInSession{}, err
-	}
-	defer tx.Rollback()
-	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return SignInSession{}, err
-	}
-	row := tx.QueryRowContext(ctx, `
-		INSERT INTO school.workspace_sign_in_sessions
-		  (id, tenant_id, branch_id, device_id, actor_id, role_key, stages,
-		   stage_index, bytes_total, bytes_done, cursor, status, revision, created_at, updated_at)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6, $7::jsonb,
-		        $8, $9, $10, $11, $12, $13, $14, $15)
-		RETURNING `+sessionColumns,
-		session.ID, tenantID, branchID, session.DeviceID, session.ActorID, session.RoleKey, string(stagesRaw),
-		session.StageIndex, session.BytesTotal, session.BytesDone, session.Cursor,
-		session.Status, session.Revision, session.CreatedAt, session.UpdatedAt)
-	saved, err := scanSession(row)
-	if err != nil {
-		return SignInSession{}, mapSQLError(err)
-	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO school.tenant_audit_events
-		  (tenant_id, branch_id, actor_user_id, action, target_type, target_id, reason, request_id)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, 'desktop.workspace.signin.start', 'workspace_device', $4, $5, $6)`,
-		tenantID, branchID, session.ActorID, session.DeviceID, "role="+session.RoleKey, "signin-start"); err != nil {
-		return SignInSession{}, mapSQLError(err)
-	}
-	if err := tx.Commit(); err != nil {
-		return SignInSession{}, mapSQLError(err)
-	}
-	return saved, nil
-}
-
-func (s *PostgresStore) UpdateSignIn(ctx context.Context, tenantID, branchID string, session SignInSession, expectedRevision int64) (SignInSession, bool, error) {
-	if err := s.ready(); err != nil {
-		return SignInSession{}, false, err
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return SignInSession{}, false, err
-	}
-	defer tx.Rollback()
-	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return SignInSession{}, false, err
-	}
-	row := tx.QueryRowContext(ctx, `
-		UPDATE school.workspace_sign_in_sessions
-		SET stage_index = $4, bytes_done = $5, cursor = $6, status = $7,
-		    revision = revision + 1, updated_at = $8
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND device_id = $3
-		  AND revision = $9 AND status = 'active'
-		RETURNING `+sessionColumns,
-		tenantID, branchID, session.DeviceID, session.StageIndex, session.BytesDone,
-		session.Cursor, session.Status, session.UpdatedAt, expectedRevision)
-	saved, err := scanSession(row)
-	if errors.Is(err, sql.ErrNoRows) {
-		return SignInSession{}, false, ErrConflict
-	}
-	if err != nil {
-		return SignInSession{}, false, mapSQLError(err)
-	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO school.tenant_audit_events
-		  (tenant_id, branch_id, actor_user_id, action, target_type, target_id, reason, request_id)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, 'desktop.workspace.signin.progress', 'workspace_device', $4, $5, $6)`,
-		tenantID, branchID, session.ActorID, session.DeviceID,
-		fmt.Sprintf("stage=%d;bytes=%d;cursor=%d;status=%s", saved.StageIndex, saved.BytesDone, saved.Cursor, saved.Status),
-		fmt.Sprintf("signin-rev-%d", saved.Revision)); err != nil {
-		return SignInSession{}, false, mapSQLError(err)
-	}
-	if err := tx.Commit(); err != nil {
-		return SignInSession{}, false, mapSQLError(err)
-	}
-	return saved, false, nil
-}
-
-func scanRelocation(row interface{ Scan(dest ...any) error }) (RelocationReport, error) {
-	var report RelocationReport
-	err := row.Scan(&report.ID, &report.WorkspaceID, &report.DeviceID, &report.OperationID,
-		&report.ManifestSHA256, &report.State, &report.Note, &report.ActorID, &report.CreatedAt)
-	if err != nil {
-		return RelocationReport{}, err
-	}
-	report.ManifestSHA256 = strings.TrimSpace(report.ManifestSHA256)
-	report.CreatedAt = report.CreatedAt.UTC()
-	return report, nil
-}
-
-const relocationColumns = `id::text, workspace_id, device_id, operation_id,
-	manifest_sha256, state, note, actor_user_id::text, created_at`
-
-func (s *PostgresStore) RecordRelocation(ctx context.Context, tenantID, branchID string, report RelocationReport) (RelocationReport, bool, error) {
-	if err := s.ready(); err != nil {
-		return RelocationReport{}, false, err
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return RelocationReport{}, false, err
-	}
-	defer tx.Rollback()
-	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return RelocationReport{}, false, err
-	}
-	row := tx.QueryRowContext(ctx, `
-		INSERT INTO school.workspace_relocations
-		  (id, tenant_id, branch_id, workspace_id, device_id, operation_id,
-		   manifest_sha256, state, note, actor_user_id, created_at)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10::uuid, $11)
-		ON CONFLICT (tenant_id, operation_id) DO NOTHING
-		RETURNING `+relocationColumns,
-		report.ID, tenantID, branchID, report.WorkspaceID, report.DeviceID, report.OperationID,
-		report.ManifestSHA256, report.State, report.Note, report.ActorID, report.CreatedAt)
-	saved, err := scanRelocation(row)
-	if errors.Is(err, sql.ErrNoRows) {
-		// Existing operation id. It is visible only if it belongs to this branch.
-		existing, gerr := scanRelocation(tx.QueryRowContext(ctx, `SELECT `+relocationColumns+`
-			FROM school.workspace_relocations
-			WHERE tenant_id = $1::uuid AND branch_id = $2::uuid AND operation_id = $3`,
-			tenantID, branchID, report.OperationID))
-		if gerr != nil {
-			if errors.Is(gerr, sql.ErrNoRows) {
-				return RelocationReport{}, false, ErrConflict
-			}
-			return RelocationReport{}, false, gerr
-		}
-		if !sameRelocation(existing, report) {
-			return RelocationReport{}, false, ErrConflict
-		}
-		if err := tx.Commit(); err != nil {
-			return RelocationReport{}, false, err
-		}
-		return existing, true, nil
-	}
-	if err != nil {
-		return RelocationReport{}, false, mapSQLError(err)
-	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO school.tenant_audit_events
-		  (tenant_id, branch_id, actor_user_id, action, target_type, target_id, reason, request_id)
-		VALUES ($1::uuid, $2::uuid, $3::uuid, 'desktop.workspace.relocation', 'workspace', $4, $5, $6)`,
-		tenantID, branchID, report.ActorID, report.WorkspaceID,
-		"state="+report.State+";manifest="+report.ManifestSHA256, report.OperationID); err != nil {
-		return RelocationReport{}, false, mapSQLError(err)
-	}
-	if err := tx.Commit(); err != nil {
-		return RelocationReport{}, false, mapSQLError(err)
-	}
-	return saved, false, nil
-}
-
-func (s *PostgresStore) ListRelocations(ctx context.Context, tenantID, branchID string) ([]RelocationReport, error) {
-	if err := s.ready(); err != nil {
-		return nil, err
-	}
-	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	if err := setTenantContext(ctx, tx, tenantID, branchID); err != nil {
-		return nil, err
-	}
-	rows, err := tx.QueryContext(ctx, `SELECT `+relocationColumns+`
-		FROM school.workspace_relocations
-		WHERE tenant_id = $1::uuid AND branch_id = $2::uuid
-		ORDER BY created_at DESC, id DESC LIMIT 100`, tenantID, branchID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []RelocationReport{}
-	for rows.Next() {
-		report, err := scanRelocation(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, report)
-	}
-	return out, rows.Err()
-}
+// priorityExpression classifies entity_type in SQL with the same keywords as
+// PriorityForEntityType. The input is a static SQL fragment, never user text.
+const priorityExpression = `(CASE
+	WHEN strpos(lower(entity_type), 'timetable') > 0
+	  OR strpos(lower(entity_type), 'attendance') > 0
+	  OR strpos(lower(entity_type), 'class') > 0
+	  OR strpos(lower(entity_type), 'lesson') > 0
+	  OR strpos(lower(entity_type), 'schedule') > 0
+	  OR strpos(lower(entity_type), 'today') > 0 THEN 'today'
+	WHEN strpos(lower(entity_type), 'fee') > 0
+	  OR strpos(lower(entity_type), 'voucher') > 0
+	  OR strpos(lower(entity_type), 'payment') > 0
+	  OR strpos(lower(entity_type), 'receipt') > 0
+	  OR strpos(lower(entity_type), 'ledger') > 0
+	  OR strpos(lower(entity_type), 'defaulter') > 0 THEN 'fees'
+	WHEN strpos(lower(entity_type), 'student') > 0
+	  OR strpos(lower(entity_type), 'guardian') > 0
+	  OR strpos(lower(entity_type), 'family') > 0
+	  OR strpos(lower(entity_type), 'staff') > 0
+	  OR strpos(lower(entity_type), 'teacher') > 0 THEN 'people'
+	ELSE 'history'
+END)`

@@ -93,10 +93,20 @@ class _FeeCounterScreenState extends State<FeeCounterScreen> {
     if (key.isNotEmpty) unawaited(_loadLinkedReceipt(key));
   }
 
+  @override
+  void didUpdateWidget(covariant FeeCounterScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final key = widget.initialReceiptKey.trim();
+    if (key == oldWidget.initialReceiptKey.trim()) return;
+    _linkedReceipt = null;
+    _linkedReceiptError = null;
+    if (key.isNotEmpty) unawaited(_loadLinkedReceipt(key));
+  }
+
   Future<void> _loadLinkedReceipt(String key) async {
     try {
       final receipt = await widget.repository.findReceipt(key);
-      if (!mounted) return;
+      if (!mounted || widget.initialReceiptKey.trim() != key) return;
       setState(() {
         _linkedReceipt = receipt;
         _linkedReceiptError = receipt == null
@@ -104,7 +114,7 @@ class _FeeCounterScreenState extends State<FeeCounterScreen> {
             : null;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || widget.initialReceiptKey.trim() != key) return;
       setState(() {
         _linkedReceipt = null;
         _linkedReceiptError = 'This receipt could not be read from this device.';

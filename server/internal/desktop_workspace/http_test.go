@@ -1,4 +1,4 @@
-package desktop_workspace
+package desktopworkspace
 
 import (
 	"encoding/json"
@@ -12,137 +12,204 @@ import (
 	"campuscore/server/internal/httpx"
 )
 
+const (
+	testTenant = "11111111-1111-7111-8111-111111111111"
+	testBranch = "33333333-3333-7333-8333-333333333333"
+	testOther  = "55555555-5555-7555-8555-555555555555"
+)
+
 type fixedAuth struct{ p *httpx.Principal }
 
 func (a fixedAuth) Authenticate(*http.Request) (*httpx.Principal, error) { return a.p, nil }
 
-func handlerFor(t *testing.T, p *httpx.Principal) http.Handler {
+func reader() *httpx.Principal {
+	return &httpx.Principal{
+		Subject:     "44444444-4444-7444-8444-444444444444",
+		TenantID:    testTenant,
+		Branches:    []string{testBranch},
+		Permissions: []string{ActionRead},
+	}
+}
+
+func testStore() *MemoryStore {
+	ent := Entitlement{
+		Present:         true,
+		PlanCode:        "standard",
+		PlanPermissions: []string{ActionRead},
+		Features:        map[string]bool{FeatureDesktopWorkspace: true},
+	}
+	return &MemoryStore{
+		Entitlements: map[string]Entitlement{testTenant: ent},
+		Changes: []Change{
+			{TenantID: testTenant, OperationID: "op-history", BranchID: testBranch, EntityType: "audit_log", EntityID: "h1", OperationType: "create", Revision: 1, CommitIndex: 1, Payload: map[string]any{"n": 1}, PayloadBytes: 10},
+			{TenantID: testTenant, OperationID: "op-student", BranchID: testBranch, EntityType: "student", EntityID: "s1", OperationType: "create", Revision: 1, CommitIndex: 2, Payload: map[string]any{"n": 2}, PayloadBytes: 20},
+			{TenantID: testTenant, OperationID: "op-fee", BranchID: testBranch, EntityType: "fee_voucher", EntityID: "f1", OperationType: "create", Revision: 1, CommitIndex: 3, Payload: map[string]any{"n": 3}, PayloadBytes: 30},
+			{TenantID: testTenant, OperationID: "op-class-1", BranchID: testBranch, EntityType: "timetable", EntityID: "c1", OperationType: "create", Revision: 1, CommitIndex: 4, Payload: map[string]any{"n": 4}, PayloadBytes: 40},
+			{TenantID: testTenant, OperationID: "op-class-2", BranchID: testBranch, EntityType: "attendance_event", EntityID: "c2", OperationType: "append", Revision: 1, CommitIndex: 5, Payload: map[string]any{"n": 5}, PayloadBytes: 50},
+			{TenantID: testTenant, OperationID: "op-other-branch", BranchID: testOther, EntityType: "timetable", EntityID: "x", OperationType: "create", Revision: 1, CommitIndex: 6, Payload: map[string]any{}, PayloadBytes: 5},
+			{TenantID: testOther, OperationID: "op-other-tenant", BranchID: testBranch, EntityType: "timetable", EntityID: "y", OperationType: "create", Revision: 1, CommitIndex: 7, Payload: map[string]any{}, PayloadBytes: 5},
+		},
+	}
+}
+
+func handlerFor(t *testing.T, store Store, p *httpx.Principal) http.Handler {
 	t.Helper()
-	store := NewMemoryStore()
-	store.Counts = Counts{Students: 2, LedgerEntries: 1}
-	srv := NewServer(store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv, err := NewServer(store, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
 	mux := http.NewServeMux()
 	srv.Mount(mux)
 	return httpx.Chain(mux, slog.New(slog.NewTextHandler(io.Discard, nil)), fixedAuth{p}, 1<<20)
 }
 
-func manager() *httpx.Principal {
-	return &httpx.Principal{
-		Subject: unitActor, TenantID: unitTenant, Branches: []string{unitBranch},
-		Roles: []string{"accountant"}, Permissions: []string{ActionRead, ActionManage},
-	}
-}
-
-func reader() *httpx.Principal {
-	return &httpx.Principal{
-		Subject: "auditor-1", TenantID: unitTenant, Branches: []string{unitBranch},
-		Permissions: []string{ActionRead},
-	}
-}
-
-func serve(handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(method, path, strings.NewReader(body))
+func get(handler http.Handler, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
 	handler.ServeHTTP(rec, req)
 	return rec
 }
 
-func TestHTTPStartResumeAndProgress(t *testing.T) {
-	h := handlerFor(t, manager())
-	body := `{"branchId":"` + unitBranch + `","deviceId":"` + unitDevice + `"}`
-	rec := serve(h, http.MethodPost, "/v1/workspace/sign-in", body)
+func TestFirstSyncRouteOrdersPagesAndIsolatesScope(t *testing.T) {
+	handler := handlerFor(t, testStore(), reader())
+
+	rec := get(handler, "/v1/desktop-workspace/first-sync?branchId="+testBranch+"&limit=1")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("start status %d: %s", rec.Code, rec.Body.String())
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 	}
-	var started startSignInResponse
-	if err := json.Unmarshal(rec.Body.Bytes(), &started); err != nil {
+	var page Page
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	if started.Resumed || started.Session.RoleKey != "finance" || started.Session.Status != SignInActive {
-		t.Fatalf("started = %+v", started)
+	if page.Priority != PriorityToday || len(page.Changes) != 1 ||
+		page.Changes[0].EntityID != "c1" || page.NextCursor != 4 ||
+		!page.HasMore || page.NextPriority != "" || page.Completed {
+		t.Fatalf("first page = %+v", page)
 	}
-	rec = serve(h, http.MethodPost, "/v1/workspace/sign-in", body)
+	if page.EstimatedBytes != 150 || len(page.Buckets) != 4 ||
+		page.Buckets[0].Priority != PriorityToday || page.Buckets[0].Count != 2 ||
+		page.Buckets[0].EstimatedBytes != 90 {
+		t.Fatalf("plan = %+v", page.Buckets)
+	}
+
+	rec = get(handler, "/v1/desktop-workspace/first-sync?branchId="+testBranch+"&priority=today&cursor=4&limit=10")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("resume status %d", rec.Code)
+		t.Fatalf("second page status %d: %s", rec.Code, rec.Body.String())
 	}
-	var resumed startSignInResponse
-	_ = json.Unmarshal(rec.Body.Bytes(), &resumed)
-	if !resumed.Resumed || resumed.Session.ID != started.Session.ID {
-		t.Fatalf("resumed = %+v", resumed)
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
 	}
-	rec = serve(h, http.MethodGet, "/v1/workspace/sign-in?branchId="+unitBranch+"&deviceId="+unitDevice, "")
+	if len(page.Changes) != 1 || page.Changes[0].EntityID != "c2" ||
+		page.HasMore || page.NextPriority != PriorityFees || page.Completed {
+		t.Fatalf("second page = %+v", page)
+	}
+
+	rec = get(handler, "/v1/desktop-workspace/first-sync?branchId="+testBranch+"&priority=history")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("get status %d: %s", rec.Code, rec.Body.String())
+		t.Fatalf("history status %d: %s", rec.Code, rec.Body.String())
 	}
-	progress := `{"branchId":"` + unitBranch + `","deviceId":"` + unitDevice + `","stageIndex":1,"bytesDone":` +
-		`100,"cursor":16,"status":"active","revision":1}`
-	rec = serve(h, http.MethodPost, "/v1/workspace/sign-in/progress", progress)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("progress status %d: %s", rec.Code, rec.Body.String())
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
 	}
-	var advanced startSignInResponse
-	_ = json.Unmarshal(rec.Body.Bytes(), &advanced)
-	if advanced.Resumed || advanced.Session.StageIndex != 1 || advanced.Session.Revision != 2 {
-		t.Fatalf("advanced = %+v", advanced)
+	if len(page.Changes) != 1 || page.Changes[0].EntityID != "h1" || !page.Completed {
+		t.Fatalf("history page = %+v", page)
 	}
 }
 
-func TestHTTPPermissionsBranchAndDenials(t *testing.T) {
-	readBody := `{"branchId":"` + unitBranch + `","deviceId":"` + unitDevice + `"}`
-	if rec := serve(handlerFor(t, reader()), http.MethodPost, "/v1/workspace/sign-in", readBody); rec.Code != http.StatusForbidden {
-		t.Fatalf("read-only write status = %d", rec.Code)
+func TestFirstSyncRouteChecksAuthScopePermissionAndEntitlement(t *testing.T) {
+	store := testStore()
+	validPath := "/v1/desktop-workspace/first-sync?branchId=" + testBranch
+
+	rec := get(handlerFor(t, store, nil), validPath)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous status %d: %s", rec.Code, rec.Body.String())
 	}
-	read := serve(handlerFor(t, reader()), http.MethodGet, "/v1/workspace/relocations?branchId="+unitBranch, "")
-	if read.Code != http.StatusOK {
-		t.Fatalf("read-only list status = %d: %s", read.Code, read.Body.String())
+
+	platform := &httpx.Principal{Subject: "op", Platform: true, Permissions: []string{"*"}}
+	rec = get(handlerFor(t, store, platform), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "tenant_scope") {
+		t.Fatalf("platform status %d: %s", rec.Code, rec.Body.String())
 	}
-	otherBranch := &httpx.Principal{
-		Subject: "other", TenantID: unitTenant, Branches: []string{"44444444-4444-4444-8444-444444444444"},
-		Permissions: []string{ActionRead, ActionManage},
+
+	noPermission := reader()
+	noPermission.Permissions = nil
+	rec = get(handlerFor(t, store, noPermission), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "permission_missing") {
+		t.Fatalf("permission status %d: %s", rec.Code, rec.Body.String())
 	}
-	if rec := serve(handlerFor(t, otherBranch), http.MethodGet, "/v1/workspace/sign-in?branchId="+unitBranch+"&deviceId="+unitDevice, ""); rec.Code != http.StatusForbidden {
-		t.Fatalf("other branch status = %d", rec.Code)
+
+	wrongBranch := reader()
+	wrongBranch.Branches = []string{testOther}
+	rec = get(handlerFor(t, store, wrongBranch), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "branch_scope") {
+		t.Fatalf("branch status %d: %s", rec.Code, rec.Body.String())
 	}
-	platform := &httpx.Principal{Subject: "op", Platform: true, Permissions: []string{ActionRead, ActionManage}}
-	if rec := serve(handlerFor(t, platform), http.MethodGet, "/v1/workspace/relocations?branchId="+unitBranch, ""); rec.Code != http.StatusForbidden {
-		t.Fatalf("platform token status = %d", rec.Code)
+
+	noBranches := reader()
+	noBranches.Branches = nil
+	rec = get(handlerFor(t, store, noBranches), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "branch_scope") {
+		t.Fatalf("empty branch list status %d: %s", rec.Code, rec.Body.String())
 	}
-	if rec := serve(handlerFor(t, nil), http.MethodGet, "/v1/workspace/relocations?branchId="+unitBranch, ""); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("missing token status = %d", rec.Code)
+
+	rec = get(handlerFor(t, store, reader()), "/v1/desktop-workspace/first-sync?branchId=not-a-uuid")
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_branch") {
+		t.Fatalf("invalid branch status %d: %s", rec.Code, rec.Body.String())
 	}
-	if rec := serve(handlerFor(t, manager()), http.MethodPost, "/v1/workspace/sign-in", `{"branchId":"`+unitBranch+`","deviceId":"`+unitDevice+`","extra":1}`); rec.Code != http.StatusBadRequest {
-		t.Fatalf("unknown field status = %d", rec.Code)
+
+	missing := testStore()
+	missing.Entitlements = nil
+	rec = get(handlerFor(t, missing, reader()), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "entitlement_missing") {
+		t.Fatalf("missing entitlement status %d: %s", rec.Code, rec.Body.String())
+	}
+
+	disabled := testStore()
+	ent := disabled.Entitlements[testTenant]
+	ent.Features = map[string]bool{FeatureDesktopWorkspace: false}
+	disabled.Entitlements[testTenant] = ent
+	rec = get(handlerFor(t, disabled, reader()), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "feature_disabled") {
+		t.Fatalf("feature status %d: %s", rec.Code, rec.Body.String())
+	}
+
+	capped := testStore()
+	ent = capped.Entitlements[testTenant]
+	ent.PlanPermissions = []string{"settings.read"}
+	capped.Entitlements[testTenant] = ent
+	rec = get(handlerFor(t, capped, reader()), validPath)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "plan_cap") {
+		t.Fatalf("plan cap status %d: %s", rec.Code, rec.Body.String())
+	}
+
+	for name, path := range map[string]string{
+		"priority": validPath + "&priority=unknown",
+		"cursor":   validPath + "&cursor=-1",
+		"limit":    validPath + "&limit=501",
+	} {
+		rec = get(handlerFor(t, store, reader()), path)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s status %d: %s", name, rec.Code, rec.Body.String())
+		}
 	}
 }
 
-func TestHTTPRelocationCreateReplayConflictAndList(t *testing.T) {
-	h := handlerFor(t, manager())
-	manifest := strings.Repeat("b", 64)
-	body := `{"branchId":"` + unitBranch + `","operationId":"reloc-http-1","workspaceId":"ws-1","deviceId":"` +
-		unitDevice + `","manifestSha256":"` + manifest + `","state":"switched","note":"verified"}`
-	rec := serve(h, http.MethodPost, "/v1/workspace/relocations", body)
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("create status %d: %s", rec.Code, rec.Body.String())
-	}
-	var created relocationResponse
-	_ = json.Unmarshal(rec.Body.Bytes(), &created)
-	if created.Replayed || created.Relocation.WorkspaceID != "ws-1" {
-		t.Fatalf("created = %+v", created)
-	}
-	rec = serve(h, http.MethodPost, "/v1/workspace/relocations", body)
+func TestFirstSyncRouteDoesNotReturnOtherTenantOrBranchRows(t *testing.T) {
+	handler := handlerFor(t, testStore(), reader())
+	rec := get(handler, "/v1/desktop-workspace/first-sync?branchId="+testBranch+"&priority=today&limit=50")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("replay status %d: %s", rec.Code, rec.Body.String())
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 	}
-	if rec := serve(h, http.MethodPost, "/v1/workspace/relocations", strings.Replace(body, `"verified"`, `"changed"`, 1)); rec.Code != http.StatusConflict {
-		t.Fatalf("changed replay status = %d", rec.Code)
+	var page Page
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
 	}
-	list := serve(h, http.MethodGet, "/v1/workspace/relocations?branchId="+unitBranch, "")
-	if list.Code != http.StatusOK {
-		t.Fatalf("list status %d: %s", list.Code, list.Body.String())
+	if len(page.Changes) != 2 {
+		t.Fatalf("changes = %+v", page.Changes)
 	}
-	var listed relocationListResponse
-	_ = json.Unmarshal(list.Body.Bytes(), &listed)
-	if len(listed.Relocations) != 1 {
-		t.Fatalf("listed = %+v", listed.Relocations)
+	for _, change := range page.Changes {
+		if change.EntityID == "x" || change.EntityID == "y" || change.BranchID != testBranch {
+			t.Fatalf("leaked change: %+v", change)
+		}
 	}
 }

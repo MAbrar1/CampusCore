@@ -99,12 +99,7 @@ enum ShellPermission {
   // C-09 fee follow-up (defaulters). Read shows the ageing and history;
   // manage adds reminder ladder, call/meeting tasks and promises to pay.
   defaulterRead('fees.defaulter.read'),
-  defaulterManage('fees.defaulter.manage'),
-
-  // SLC-002 desktop workspace sign-in plan, local prefetch budget and
-  // verified encrypted workspace relocation.
-  desktopWorkspaceRead('desktop.workspace.read'),
-  desktopWorkspaceManage('desktop.workspace.manage');
+  defaulterManage('fees.defaulter.manage');
 
   const ShellPermission(this.code);
 
@@ -290,22 +285,6 @@ enum ShellPermission {
     ShellPermission.defaulterManage: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.accountant,
       TenantRole.feeCashier,
-    },
-    ShellPermission.desktopWorkspaceRead: {
-      TenantRole.tenantAdmin, TenantRole.branchManager, TenantRole.principal,
-      TenantRole.vicePrincipal, TenantRole.accountant, TenantRole.feeCashier,
-      TenantRole.admissionsOfficer, TenantRole.registrar, TenantRole.hrManager,
-      TenantRole.teacher, TenantRole.librarian, TenantRole.transportManager,
-      TenantRole.gateOfficer, TenantRole.wellbeingOfficer, TenantRole.storeKeeper,
-      TenantRole.frontDesk, TenantRole.auditor,
-    },
-    ShellPermission.desktopWorkspaceManage: {
-      TenantRole.tenantAdmin, TenantRole.branchManager, TenantRole.principal,
-      TenantRole.vicePrincipal, TenantRole.accountant, TenantRole.feeCashier,
-      TenantRole.admissionsOfficer, TenantRole.registrar, TenantRole.hrManager,
-      TenantRole.teacher, TenantRole.librarian, TenantRole.transportManager,
-      TenantRole.gateOfficer, TenantRole.wellbeingOfficer, TenantRole.storeKeeper,
-      TenantRole.frontDesk, TenantRole.auditor,
     },
     ShellPermission.lifecycleRead: {
       TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,

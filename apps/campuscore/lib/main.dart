@@ -78,6 +78,7 @@ Future<void> _start([List<String> args = const <String>[]]) async {
       accessToken: accessToken,
       session: workspaceSession,
       onRemoteRevoke: appLock.wipeForRemoteRevoke,
+      onWorkspaceRelocated: () => _start(),
     );
   } catch (_) {
     services = null;
@@ -132,6 +133,7 @@ Future<void> _start([List<String> args = const <String>[]]) async {
               : defaultRouteForRoles(opened?.roles ?? const <TenantRole>{}),
           syncCentreRepository: opened?.syncCentre,
           lateEntriesRepository: opened?.lateEntries,
+          desktopWorkspaceRepository: opened?.desktopWorkspace,
           feeCounterRepository: opened?.feeCounter,
           feeVoidRepository: opened?.feeVoidRepository,
           actorId: opened?.actorId,
@@ -164,8 +166,6 @@ Future<void> _start([List<String> args = const <String>[]]) async {
           multiBranchRepository: opened?.multiBranchRepository,
           hostelRepository: opened?.hostelRepository,
           defaulterRepository: opened?.defaulterRepository,
-          workspaceRepository: opened?.desktopWorkspaceRepository,
-          prefetchBudgetStore: opened?.prefetchBudgetStore,
           goLiveRepository: opened?.goLiveRepository,
           setupReadinessRepository: opened?.setupReadinessRepository,
           importRepository: opened?.importRepository,

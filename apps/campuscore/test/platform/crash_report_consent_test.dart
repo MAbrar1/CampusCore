@@ -61,6 +61,7 @@ void main() {
         errorType: 'StateError',
         stackTrace:
             'at login (file:///C:/Users/Ali/app/login.dart:42:5)\n'
+            'at mixed (C:\\Users/Ali/app/mixed.dart:1:2)\n'
             'at grades (/home/ali/app/marks.dart:18:3)\n'
             'contact alice@example.com or +92 300 1234567\n'
             'Bearer abc.def.ghi Password=hunter2 '
@@ -115,7 +116,14 @@ void main() {
       expect(meta.executed, isEmpty);
 
       store.record(CrashConsentState.granted);
-      expect(meta.executed.single, contains('workspace_meta'));
+      expect(meta.executed, hasLength(2));
+      expect(meta.executed.first, contains('workspace_meta'));
+      expect(
+        meta.rows.keys.where(
+          (key) => key.startsWith('crash_report.consent_history.'),
+        ),
+        hasLength(1),
+      );
       expect(store.read(), CrashConsentState.granted);
       expect(
         _store(meta, actor: 'actor-2').read(),
@@ -128,6 +136,12 @@ void main() {
 
       store.record(CrashConsentState.denied);
       expect(store.read(), CrashConsentState.denied);
+      expect(
+        meta.rows.keys.where(
+          (key) => key.startsWith('crash_report.consent_history.'),
+        ),
+        hasLength(2),
+      );
     });
 
     test('refuses storing undecided and fails closed on corrupted data', () {

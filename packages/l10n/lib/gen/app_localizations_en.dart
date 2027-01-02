@@ -3552,6 +3552,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not read the settings profile file.';
 
   @override
+  String get settingsProfileStoredReadError =>
+      'Could not read the saved settings. Defaults are used.';
+
+  @override
   String get settingsProfileSaveError =>
       'Could not save the imported settings profile.';
 
@@ -4094,168 +4098,143 @@ class AppLocalizationsEn extends AppLocalizations {
   String get defaulterNoNextStage => 'No next step due';
 
   @override
-  String get navWorkspace => 'Workspace';
+  String get navWorkspace => 'Desktop workspace';
 
   @override
-  String get workspaceBudgetInvalid => 'Enter a whole number of megabytes.';
+  String get workspaceTitle => 'Desktop workspace';
 
   @override
-  String get workspaceBudgetSaved => 'Storage budget saved';
+  String get workspaceSubtitle =>
+      'Move the workspace safely, check the storage budget and see first-sync progress.';
 
   @override
-  String get workspaceErrorBody => 'The workspace request failed. Try again.';
+  String get workspaceReadOnlyNote =>
+      'You can view this screen. Changing the workspace or removing files needs the Tenant Admin role.';
 
   @override
-  String get workspaceOfflineBody =>
-      'This PC cannot reach the workspace service right now. The local storage budget still works offline.';
+  String get workspaceLoadErrorTitle => 'The workspace details did not load';
 
   @override
-  String get workspaceRelocationDone =>
-      'Workspace moved and verified. The old folder was kept.';
+  String get workspaceLoadErrorBody =>
+      'The local workspace could not be read. Your saved work is still safe on this device.';
 
   @override
-  String get workspaceRelocationFailed =>
-      'The workspace move failed. The original workspace was kept.';
+  String get workspaceRelocationTitle => 'Workspace relocation';
 
   @override
-  String get workspaceRelocationReportOffline =>
-      'Workspace moved and verified; the relocation report will be sent when the server is reachable.';
+  String get workspaceRelocationBody =>
+      'The folder is copied, checked and switched with a pointer. The old copy stays until you remove it after a restart.';
 
   @override
-  String get workspaceReportRolledBack => 'Rolled back';
+  String get workspaceCurrentPath => 'Current path';
 
   @override
-  String get workspaceReportSwitched => 'Switched';
+  String get workspaceTargetLabel => 'New folder';
 
   @override
-  String get workspaceResumed => 'Download plan ready to resume';
+  String get workspaceTargetHint => 'Full path of a new or empty folder';
 
   @override
-  String get workspaceTargetMissing =>
-      'Choose an empty new folder and make sure the current workspace folder is known.';
+  String get workspaceRelocateAction => 'Move workspace';
 
   @override
-  String get workspaceActive => 'Active';
+  String get workspaceTargetRequired => 'Enter a target folder.';
 
   @override
-  String get workspaceBudgetBody =>
-      'Choose how much space cached media may use. Cold, synced media is evicted first; unsynced work is never removed.';
+  String get workspaceRelocationSuccess =>
+      'The workspace moved. Restart the app to open the new folder.';
 
   @override
-  String get workspaceBudgetField => 'Budget (MB)';
+  String workspacePendingCopy(String path) {
+    return 'Old copy: $path';
+  }
 
   @override
-  String get workspaceBudgetOver =>
-      'Over budget; protected unsynced work was not removed.';
+  String get workspaceFinalizeOldCopy => 'Remove old copy';
 
   @override
-  String get workspaceBudgetProtected => 'Protected bytes';
+  String get workspaceRestartTitle => 'Restart the app';
 
   @override
-  String get workspaceBudgetSave => 'Save budget';
+  String get workspaceRestartBody =>
+      'The workspace path changed. Restart the app to use the new folder.';
 
   @override
-  String get workspaceBudgetTitle => 'Storage budget and prefetch';
+  String get workspaceRestartAction => 'Restart now';
 
   @override
-  String get workspaceBudgetUsed => 'Used';
+  String workspaceActionFailed(String code) {
+    return 'Action failed: $code';
+  }
 
   @override
-  String get workspaceCompleted => 'Completed';
+  String get workspaceStorageTitle => 'Storage budget';
 
   @override
-  String get workspaceDenied =>
-      'Desktop workspace is not available for this role';
+  String get workspaceStorageBody =>
+      'Old media is removed first. Unsynced or queued attachments and non-media folders are never removed.';
 
   @override
-  String get workspaceErrorTitle => 'Workspace plan unavailable';
+  String workspaceStorageSummary(String used, String budget) {
+    return '$used used of $budget';
+  }
 
   @override
-  String get workspaceEstimated => 'Estimated';
+  String workspaceStorageProtected(String protected, String reclaimable) {
+    return 'Protected: $protected · Reclaimable: $reclaimable';
+  }
 
   @override
-  String get workspaceEvictCandidates => 'Eviction candidates';
-
-  @override
-  String get workspaceNoItems => 'No cached media on this PC yet.';
-
-  @override
-  String get workspaceNoSession =>
-      'No download plan yet. Start sign-in on this PC to build one.';
-
-  @override
-  String get workspaceOfflineTitle => 'Workspace service is offline';
+  String workspaceStorageShortfall(String amount) {
+    return 'Short by $amount. Protected or recent files were not removed.';
+  }
 
   @override
   String get workspacePrefetchOrder => 'Prefetch order';
 
   @override
-  String get workspaceProgress => 'Progress';
+  String get workspaceEnforceStorageAction => 'Remove cold media now';
 
   @override
-  String get workspaceReadOnly =>
-      'You can view the plan; only a manage role can change it.';
+  String get workspacePriorityToday => 'Today';
 
   @override
-  String get workspaceRefresh => 'Refresh';
+  String get workspacePriorityFees => 'Fees';
 
   @override
-  String get workspaceRelocationBody =>
-      'Copies the encrypted workspace, checks every file, switches the pointer atomically and keeps the old folder until the new copy opens with the device key.';
+  String get workspacePriorityPeople => 'People';
 
   @override
-  String get workspaceRelocationRun => 'Move workspace';
+  String get workspacePriorityHistory => 'History';
 
   @override
-  String get workspaceRelocationTitle => 'Move workspace';
+  String get workspaceFirstSyncTitle => 'First sync';
 
   @override
-  String get workspaceRelocationUnavailable =>
-      'Workspace move is available on the desktop workspace only.';
+  String get workspaceFirstSyncBody =>
+      'Today\'s classes, fees and people come first. History comes later.';
 
   @override
-  String get workspaceReportsEmpty => 'No relocation reports yet.';
+  String get workspaceFirstSyncEmpty =>
+      'No first sync is saved on this device yet.';
 
   @override
-  String get workspaceReportsTitle => 'Relocation reports';
+  String get workspaceFirstSyncComplete => 'First sync complete';
 
   @override
-  String get workspaceResume => 'Resume sign-in';
+  String get workspaceFirstSyncInProgress => 'First sync in progress';
 
   @override
-  String get workspaceRetry => 'Retry';
+  String workspaceFirstSyncCursor(
+    String cursor,
+    String applied,
+    String skipped,
+  ) {
+    return 'Cursor $cursor · Applied $applied · Skipped $skipped';
+  }
 
   @override
-  String get workspaceRole => 'Role';
-
-  @override
-  String get workspaceSignInTitle => 'Sign-in and download plan';
-
-  @override
-  String get workspaceStageFees => 'Fees';
-
-  @override
-  String get workspaceStageHistory => 'History';
-
-  @override
-  String get workspaceStagePeople => 'People';
-
-  @override
-  String get workspaceStageProgress => 'Stage';
-
-  @override
-  String get workspaceStageTodayClasses => 'Today\'s classes';
-
-  @override
-  String get workspaceStart => 'Start sign-in';
-
-  @override
-  String get workspaceSubtitle =>
-      'Resumable sign-in, download priorities, storage budget and a verified workspace move.';
-
-  @override
-  String get workspaceTargetFolder => 'New folder';
-
-  @override
-  String get workspaceTitle => 'Desktop workspace';
+  String workspaceFirstSyncSize(String size) {
+    return 'Size estimate: $size';
+  }
 }

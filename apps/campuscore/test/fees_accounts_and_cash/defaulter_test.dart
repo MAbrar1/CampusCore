@@ -5,14 +5,17 @@ import 'package:campuscore_l10n/campuscore_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-DefaulterOverview fixtureOverview({bool withPromise = false}) => DefaulterOverview(
+DefaulterOverview fixtureOverview({
+  bool withPromise = false,
+  String currency = 'PKR',
+}) => DefaulterOverview(
   asOf: '2027-05-12',
   generatedAt: '2027-05-12T10:00:00Z',
   families: <DefaulterFamily>[
     DefaulterFamily(
       familyId: 'guardian-1',
       guardianName: 'Guardian One',
-      currency: 'PKR',
+      currency: currency,
       totalOutstandingMinor: 170000,
       oldestDueOn: '2027-04-01',
       maxDaysOverdue: 41,
@@ -27,11 +30,11 @@ DefaulterOverview fixtureOverview({bool withPromise = false}) => DefaulterOvervi
           ageingBucket: '8_30',
           nextStage: withPromise ? '' : 'reminder',
           openPromise: withPromise
-              ? const DefaulterPromise(
+              ? DefaulterPromise(
                   promiseId: 'promise-1',
                   studentId: 'student-1',
                   amountMinor: 60000,
-                  currency: 'PKR',
+                  currency: currency,
                   promisedOn: '2027-05-20',
                   state: 'open',
                   note: 'Two instalments',
@@ -226,6 +229,33 @@ void main() {
     expect(payload['currency'], 'PKR');
     expect(payload['promisedOn'], '2027-05-20');
     expect(payload['note'], 'Two instalments');
+  });
+
+  testWidgets('promise create sends the family currency', (tester) async {
+    final source = FakeDefaulterDataSource(
+      overview: fixtureOverview(currency: 'USD'),
+    );
+    final repository = DefaulterRepository(source: source);
+    await tester.pumpWidget(
+      wrap(DefaulterScreen(repository: repository, canManage: true)),
+    );
+    await tester.pumpAndSettle();
+
+    await tapKey(tester, 'defaulter-promise-student-1');
+    await tester.enterText(
+      find.byKey(const Key('defaulter-promise-amount')),
+      '600.00',
+    );
+    await tester.enterText(
+      find.byKey(const Key('defaulter-promise-date')),
+      '2027-05-20',
+    );
+    await tapKey(tester, 'defaulter-promise-save');
+
+    expect(source.commands, hasLength(1));
+    final (kind, payload) = source.commands.single;
+    expect(kind, 'promise_create');
+    expect(payload['currency'], 'USD');
   });
 
   testWidgets('promise decision requires a note when broken, then sends', (

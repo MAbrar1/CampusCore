@@ -33,15 +33,62 @@ Optional environment values: `RELEASE_VERSION` (defaults to `9.0.0`).
 
 1. `release_gate.py --check-env` refuses the job before a build starts when any
    required CI secret is missing. Exit code 2 means **REFUSED: unsigned artefact**.
-2. Windows `build_msix.ps1` signs the MSIX and writes signature evidence. The
+2. Signing certificate expiry gate: both build scripts extract the signing
+   certificate and run `release_gate.py --check-cert`. The gate refuses an
+   expired certificate or one that expires within 30 days, before the app is
+   built or signed. Exit code 2 means **REFUSED**; a readable certificate
+   reports its expiry date in the message.
+3. Windows `build_msix.ps1` signs the MSIX and writes signature evidence. The
    job runs `release_gate.py --check-evidence`.
-3. macOS `build_macos.sh` checks that `apps/campuscore/macos/Runner.xcodeproj`
+4. macOS `build_macos.sh` checks that `apps/campuscore/macos/Runner.xcodeproj`
    exists, then signs with hardened runtime, notarises, staples and validates
    the app and DMG. The job runs `release_gate.py --check-evidence`, which
    rejects an unsigned, un-notarised or unstapled artefact.
-4. Clean uninstall check: the job installs the artefact, runs the uninstall
-   script with data removal, and runs `uninstall_check.py` to prove the install
-   and data paths are gone. The data-keep choice keeps the data path.
+5. Clean uninstall check: the job installs the artefact, writes a marker file
+   in the data folder, runs the uninstall script with data removal, the typed
+   confirmation phrase and a backup path in the runner temp folder, checks the
+   backup archive contains the marker and the choice log records removal with a
+   verified backup, then runs `uninstall_check.py` to prove the install, data,
+   cache and preference paths are gone. The data-keep choice keeps the data path.
+
+## Certificate expiry check (AP-01)
+
+`release_gate.py --check-cert PATH` reads the certificate end date with
+`openssl x509 -enddate -noout -in PATH`. It prints the expiry date and exits 0
+when at least 30 days remain (adjust with `--cert-min-days N`). It prints
+`REFUSED: ...` and exits 2 when the certificate is expired, expires within the
+warning window, cannot be read, or `openssl` is missing. Tests generate
+self-signed certificates with `openssl` in a temporary folder and check valid,
+soon-to-expire, expired, malformed, missing-file and missing-`openssl` cases.
+This is a release-time alert: a certificate near expiry stops the signed build
+before an artefact is produced. No real signing certificate was available in
+this VM, so the certificate gate has not run against the real CI certificate.
+
+## Safe uninstall choices (AP-02)
+
+Local data is kept by default on both platforms. Data removal needs all of
+these:
+
+- the typed confirmation phrase `REMOVE CAMPUSCORE DATA`:
+  `--confirm-remove-data "REMOVE CAMPUSCORE DATA"` on macOS and
+  `-ConfirmRemoveData 'REMOVE CAMPUSCORE DATA'` on Windows;
+- a new backup archive path outside the data folder (`--backup-path` on macOS,
+  `-BackupPath` on Windows); the script refuses an existing backup path, creates
+  a `.tar.gz` archive on macOS or a `.zip` archive on Windows, then verifies the
+  archive can be opened and its file list matches the data files. If backup or
+  verification fails, the app and data stay in place;
+- a successful uninstall logs the choice, backup path, backup verification flag,
+  whether data existed and the UTC time. Windows writes
+  `HKCU:\Software\CampusCore\Uninstall`; macOS appends JSON lines to
+  `~/Library/Preferences/app.campuscore.uninstall.jsonl` (or
+  `CAMPUSCORE_REGISTRY_LOG`) and writes `app.campuscore.uninstall` defaults when
+  `defaults` is available.
+
+If no data folder exists, removal does not need a backup and logs
+`backupVerified: false` with `dataExisted: false`. The macOS script is tested on
+Linux with temporary paths, a real archive extraction check and refusal cases.
+The Windows script has static checks only here; real Windows/macOS uninstall
+runs and real clean-VM checks stay open.
 
 ## Dry run and tests
 
@@ -54,14 +101,18 @@ python3 infra/release/release_gate.py --check-env --platform macos  # fails with
 `tests/test_release_gate.py` is the pipeline dry run. It proves unsigned
 evidence and missing secrets are refused through both the helpers and the CLI,
 signed MSIX is accepted, macOS needs signed + notarised + stapled evidence,
-the macOS build script refuses to run without signing secrets, and the macOS
-uninstall script removes app, data, cache and preferences with `--remove-data`
-while keeping data by default and refusing unknown arguments. The uninstall
-script test uses temporary paths on Linux; it is not a real macOS install.
-Clean uninstall checks cover both data choices. Real install/uninstall runs on
-clean GitHub Windows and macOS runners in `.github/workflows/release.yml` and
-requires the secrets above. The normal CI job `release-gate` runs the dry run
-and refusal checks on every push.
+certificate expiry checks pass valid certificates and refuse near-expiry,
+expired, malformed or unreadable certificates, the macOS build script refuses
+to run without signing secrets and checks certificate expiry, and the macOS
+uninstall script needs the typed phrase and verified backup before removing
+app, data, cache and preferences, keeps data by default, refuses unsafe removal
+and unknown arguments, and logs the choice. The uninstall script test uses
+temporary paths on Linux; it is not a real macOS install. The Windows
+uninstall and signing scripts have static checks here because PowerShell is not
+available in this VM. Clean uninstall checks cover both data choices. Real
+install/uninstall runs on clean GitHub Windows and macOS runners in
+`.github/workflows/release.yml` and require the secrets above. The normal CI
+job `release-gate` runs the dry run and refusal checks on every push.
 
 ## Performance report checker (AP-09)
 
@@ -112,6 +163,11 @@ in the same release-gate dry run. The output is a review input only.
 * Real certificate signing and Apple notarisation have not run yet; they need
   the CI secrets and clean Windows/macOS runners. `AP-01` and `AP-02` stay
   `in_progress` until those runs pass.
-* Certificate renewal and key-custody approval (PRODUCT_SPEC §15).
+* The certificate expiry gate has not run against the real CI signing
+  certificates; renewal and key-custody approval (PRODUCT_SPEC §15) remain
+  process items.
+* The Windows uninstall script's typed confirmation, backup verification and
+  registry log are static-checked here only; a real Windows uninstall run is
+  still needed.
 * macOS Developer ID and Apple notarisation account are release-time secrets;
   the local workstation cannot notarise.

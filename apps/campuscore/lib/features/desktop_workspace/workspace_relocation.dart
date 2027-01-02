@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:campuscore_sync_client/campuscore_sync_client.dart';
 
+/// A workspace relocation refused or failed. The previous workspace stays in
+/// place and openable unless a later rollback step says otherwise.
 class WorkspaceRelocationException implements Exception {
   const WorkspaceRelocationException(this.code, this.message);
 
@@ -10,361 +13,729 @@ class WorkspaceRelocationException implements Exception {
   final String message;
 
   @override
-  String toString() => message;
+  String toString() => 'WorkspaceRelocationException($code): $message';
 }
 
-/// Device side effects that must happen around a workspace move. Production
-/// wires these to the workspace database lock, SQLCipher checkpoint, open and
-/// the local `workspace_migration` log; tests use fakes.
-abstract interface class WorkspaceRelocationHooks {
-  Future<void> quiesceWriters();
-  Future<void> releaseWriters();
-  Future<void> checkpoint();
-  Future<void> closeWorkspace();
+/// Copies the complete workspace tree into [staging]. Tests can replace it to
+/// simulate a failed or partial copy.
+typedef WorkspaceFileCopier =
+    Future<void> Function(Directory source, Directory staging);
 
-  /// Opens the encrypted workspace at [root] with the device-held key. Returns
-  /// false when the database cannot be opened or fails its integrity check.
-  Future<bool> verifyWorkspace(String root, String databaseFile);
-  Future<void> recordMigration(
-    String state, {
-    String? fromPath,
-    String? toPath,
-    String? detail,
+class RelocationManifestEntry {
+  const RelocationManifestEntry({
+    required this.sha256,
+    required this.byteLength,
   });
+
+  final String sha256;
+  final int byteLength;
+
+  String get token => '$sha256:$byteLength';
 }
 
 class WorkspaceRelocationResult {
   const WorkspaceRelocationResult({
-    required this.workspaceId,
-    required this.previousRoot,
-    required this.newRoot,
-    required this.manifestSha256,
-    required this.filesCopied,
-    required this.bytesCopied,
-    required this.keptOldCopy,
-    required this.verified,
+    required this.migrationId,
+    required this.sourceRoot,
+    required this.targetRoot,
+    required this.pointerFile,
+    required this.manifest,
+    required this.manifestChecksum,
+    required this.fileCount,
+    required this.totalBytes,
   });
 
-  final String workspaceId;
-  final String previousRoot;
-  final String newRoot;
-  final String manifestSha256;
-  final int filesCopied;
-  final int bytesCopied;
-  final bool keptOldCopy;
-  final bool verified;
+  final String migrationId;
+  final Directory sourceRoot;
+  final Directory targetRoot;
+  final File pointerFile;
+  final Map<String, RelocationManifestEntry> manifest;
+  final String manifestChecksum;
+  final int fileCount;
+  final int totalBytes;
 }
 
-/// Stores the active workspace root in one JSON pointer. The pointer is replaced
-/// by writing a temporary file in the same directory and renaming it, so a
-/// crash leaves either the old root or the new root, never a partial pointer.
-class WorkspacePointerStore {
-  WorkspacePointerStore(this.directory);
+/// The small pointer file the app reads at start-up to find the active
+/// workspace. It holds paths, a migration id and a time only, never school data.
+class WorkspacePointer {
+  const WorkspacePointer({required this.workspaceRoot});
 
-  final Directory directory;
+  final String workspaceRoot;
 
-  File get _file => File('${directory.path}${Platform.pathSeparator}workspace_pointer.json');
-
-  Map<String, String> readAll() {
+  /// Returns null when the file is missing, is not JSON or does not match the
+  /// pointer schema. Callers then keep the configured workspace root.
+  static Future<WorkspacePointer?> read(File file) async {
+    if (!await file.exists()) return null;
     try {
-      final raw = _file.readAsStringSync();
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return <String, String>{};
-      return <String, String>{
-        for (final entry in decoded.entries) '${entry.key}': '${entry.value}',
-      };
-    } on FileSystemException {
-      return <String, String>{};
-    } on FormatException {
-      return <String, String>{};
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) return null;
+      final map = Map<String, Object?>.from(decoded);
+      final version = map['schemaVersion'];
+      final migrationId = '${map['migrationId'] ?? ''}'.trim();
+      final workspaceRoot = '${map['workspaceRoot'] ?? ''}'.trim();
+      final updatedAt = '${map['updatedAt'] ?? ''}'.trim();
+      if (version != 1 ||
+          migrationId.isEmpty ||
+          workspaceRoot.isEmpty ||
+          updatedAt.isEmpty) {
+        return null;
+      }
+      return WorkspacePointer(workspaceRoot: workspaceRoot);
+    } catch (_) {
+      return null;
     }
-  }
-
-  String? rootFor(String workspaceId) => readAll()[workspaceId];
-
-  void switchTo(String workspaceId, String root) {
-    final next = readAll()..[workspaceId] = root;
-    _writeAtomic(next);
-  }
-
-  void restore(String workspaceId, String? previousRoot) {
-    final next = readAll();
-    if (previousRoot == null) {
-      next.remove(workspaceId);
-    } else {
-      next[workspaceId] = previousRoot;
-    }
-    _writeAtomic(next);
-  }
-
-  void _writeAtomic(Map<String, String> value) {
-    directory.createSync(recursive: true);
-    final temp = File('${_file.path}.tmp-${DateTime.now().microsecondsSinceEpoch}');
-    temp.writeAsStringSync(jsonEncode(value), flush: true);
-    temp.renameSync(_file.path);
   }
 }
 
-/// DW-14: moves an encrypted workspace directory with quiesced writers, a
-/// checksummed copy on the target filesystem, an atomic pointer switch, open
-/// verification before the switch is accepted, and rollback to the untouched
-/// old copy when any step fails. The old copy is retained after success.
+/// Reads the relocation pointer at start-up. The pointer target wins only when
+/// its workspace database exists; otherwise the configured root is used, so a
+/// missing or broken pointer never opens an empty workspace silently.
+Future<String> resolveWorkspaceRoot(
+  String configuredRoot, {
+  required File pointerFile,
+}) async {
+  final configured = configuredRoot.trim();
+  final pointer = await WorkspacePointer.read(pointerFile);
+  if (pointer != null) {
+    final candidate = Directory(pointer.workspaceRoot);
+    if (await WorkspacePaths(candidate).databaseFile.exists()) {
+      return pointer.workspaceRoot;
+    }
+  }
+  return configured;
+}
+
+/// Crash-safe workspace relocation (DW-14).
+///
+/// The order is fixed: quiesce writers, checkpoint the WAL, record the
+/// migration in `workspace_migration`, copy to a sibling staging folder,
+/// compare the complete file manifest and checksums, reopen the staged
+/// database, switch the staging folder into place, reopen and verify the new
+/// database, then atomically swap the pointer file. The old workspace is kept
+/// until [finalize] removes it. Any failure removes staging and leaves the old
+/// workspace and pointer in place.
 class WorkspaceRelocationService {
   WorkspaceRelocationService({
-    required this.hooks,
-    required this.pointerStore,
-    required this.workspaceId,
-    this.databaseFile = 'workspace.db',
+    required List<int> key,
+    required this.pointerFile,
+    this.requireEncryption = true,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    String Function()? newMigrationId,
+    WorkspaceFileCopier? copier,
+  }) : _key = Uint8List.fromList(key),
+       _clock = clock ?? DateTime.now,
+       _newMigrationId = newMigrationId ?? _defaultMigrationId,
+       _copier = copier ?? _copyWorkspace {
+    requireWorkspaceKey(_key);
+    if (pointerFile.path.trim().isEmpty) {
+      throw ArgumentError.value(
+        pointerFile.path,
+        'pointerFile',
+        'workspace pointer path must not be empty',
+      );
+    }
+  }
 
-  final WorkspaceRelocationHooks hooks;
-  final WorkspacePointerStore pointerStore;
-  final String workspaceId;
-  final String databaseFile;
+  final File pointerFile;
+  final bool requireEncryption;
+  final Uint8List _key;
   final DateTime Function() _clock;
+  final String Function() _newMigrationId;
+  final WorkspaceFileCopier _copier;
 
   Future<WorkspaceRelocationResult> relocate({
-    required String sourceRoot,
-    required String targetRoot,
+    required Directory sourceRoot,
+    required Directory targetRoot,
+    required Future<void> Function() quiesce,
+    required Future<void> Function() resume,
   }) async {
-    final source = Directory(sourceRoot);
-    final target = Directory(targetRoot);
-    if (!source.existsSync()) {
+    final source = sourceRoot.absolute;
+    final target = targetRoot.absolute;
+    final sourcePath = _trimTrailingSlash(_normalize(source.path));
+    final targetPath = _trimTrailingSlash(_normalize(target.path));
+    if (sourcePath == targetPath) {
+      throw const WorkspaceRelocationException(
+        'same_path',
+        'the target workspace path must differ from the current path',
+      );
+    }
+    if (_isInside(targetPath, sourcePath) || _isInside(sourcePath, targetPath)) {
+      throw const WorkspaceRelocationException(
+        'nested_path',
+        'the source and target workspace paths must not contain each other',
+      );
+    }
+    if (!await source.exists()) {
       throw const WorkspaceRelocationException(
         'source_missing',
-        'The current workspace folder was not found.',
+        'the current workspace folder does not exist',
       );
     }
-    if (target.existsSync() && target.listSync().isNotEmpty) {
+    final sourcePaths = WorkspacePaths(source);
+    final sourceDatabase = sourcePaths.databaseFile;
+    if (!await sourceDatabase.exists()) {
       throw const WorkspaceRelocationException(
-        'target_not_empty',
-        'The new workspace folder must be empty or not exist yet.',
-      );
-    }
-    if (source.absolute.path == target.absolute.path) {
-      throw const WorkspaceRelocationException(
-        'same_folder',
-        'Choose a different folder for the moved workspace.',
-      );
-    }
-    final database = File(
-      '${source.path}${Platform.pathSeparator}$databaseFile',
-    );
-    if (!database.existsSync()) {
-      throw WorkspaceRelocationException(
         'database_missing',
-        'The workspace database ($databaseFile) was not found in the current folder.',
+        'the current workspace database does not exist',
       );
     }
-    final parent = Directory(target.parent.path);
-    parent.createSync(recursive: true);
-    final stamp = _clock().toUtc().microsecondsSinceEpoch;
-    final staging = Directory(
-      '${parent.path}${Platform.pathSeparator}.${target.uri.pathSegments.where((s) => s.isNotEmpty).last}.relocating-$stamp',
+    // A crash after the staged copy was renamed but before the pointer swap
+    // leaves a target folder with an unfinished migration row. The pointer
+    // still names the old workspace, so this folder is abandoned and can be
+    // removed before the new attempt checks for an empty target.
+    await _cleanupAbandonedTarget(
+      target: target,
+      sourcePath: sourcePath,
+      targetPath: targetPath,
+      sourceDatabase: sourceDatabase,
     );
-    final previousPointer = pointerStore.rootFor(workspaceId);
-    final previousRoot = previousPointer ?? source.absolute.path;
+    if (await target.exists()) {
+      final existing = await target.list().toList();
+      if (existing.isNotEmpty) {
+        throw const WorkspaceRelocationException(
+          'target_not_empty',
+          'the target workspace folder must be new or empty',
+        );
+      }
+      await target.delete();
+    }
+    final targetParent = target.parent;
+    await targetParent.create(recursive: true);
+    final migrationId = _newMigrationId();
+    final startedAt = _clock().toUtc().toIso8601String();
+    final staging = Directory(
+      '${targetParent.path}${Platform.pathSeparator}'
+      '.${_baseName(targetPath)}.relocate-$migrationId',
+    );
+    final temporaryPointer = File('${pointerFile.path}.tmp.$migrationId');
+    var switched = false;
+    var pointerSwapped = false;
     var quiesced = false;
     try {
-      await hooks.quiesceWriters();
+      await quiesce();
       quiesced = true;
-      try {
-        await hooks.checkpoint();
-        await hooks.closeWorkspace();
-      } catch (error) {
-        throw WorkspaceRelocationException(
-          'quiesce_failed',
-          'Writers could not be paused and checkpointed: $error',
-        );
-      }
-      await hooks.recordMigration(
-        'copying',
-        fromPath: source.absolute.path,
-        toPath: target.absolute.path,
+
+      var database = await WorkspaceDatabase.open(
+        file: sourceDatabase,
+        key: _key,
+        requireEncryption: requireEncryption,
       );
-      final manifest = <String, _ManifestEntry>{};
       try {
-        _copyTree(source, staging, source.absolute.path, manifest);
-        _verifyCopy(staging, manifest);
-      } on FileSystemException catch (error) {
-        _deleteIfExists(staging);
-        await hooks.recordMigration(
-          'rolled_back',
-          fromPath: source.absolute.path,
-          toPath: target.absolute.path,
-          detail: error.message,
+        database.select('PRAGMA wal_checkpoint(TRUNCATE)');
+        database.execute(
+          'INSERT INTO workspace_migration '
+          '(migration_id, from_path, to_path, state, started_at) '
+          'VALUES (?, ?, ?, ?, ?)',
+          <Object?>[migrationId, sourcePath, targetPath, 'quiescing', startedAt],
         );
-        await _reopenSource(previousRoot);
-        throw WorkspaceRelocationException(
-          'copy_failed',
-          'The workspace copy failed (${error.message}). The original folder was kept.',
+        database.execute(
+          'UPDATE workspace_migration SET state = ? WHERE migration_id = ?',
+          <Object?>['copying', migrationId],
         );
-      } catch (error) {
-        _deleteIfExists(staging);
-        await hooks.recordMigration(
-          'rolled_back',
-          fromPath: source.absolute.path,
-          toPath: target.absolute.path,
-          detail: '$error',
-        );
-        await _reopenSource(previousRoot);
-        throw WorkspaceRelocationException(
-          'copy_failed',
-          'The workspace copy failed. The original folder was kept.',
-        );
+      } finally {
+        await database.close();
       }
-      if (target.existsSync()) target.deleteSync(recursive: true);
-      staging.renameSync(target.path);
-      try {
-        pointerStore.switchTo(workspaceId, target.absolute.path);
-      } catch (error) {
-        _deleteIfExists(target);
-        await hooks.recordMigration(
-          'rolled_back',
-          fromPath: source.absolute.path,
-          toPath: target.absolute.path,
-          detail: 'pointer_switch_failed',
-        );
-        await _reopenSource(previousRoot);
+
+      await _copier(source, staging);
+
+      final stagedDatabase = File(
+        '${staging.path}${Platform.pathSeparator}data'
+        '${Platform.pathSeparator}workspace.db',
+      );
+      if (!await stagedDatabase.exists()) {
         throw const WorkspaceRelocationException(
-          'switch_failed',
-          'The workspace pointer could not be switched. The original folder was kept.',
+          'copy_incomplete',
+          'the staged workspace database is missing',
         );
       }
-      final verified = await hooks.verifyWorkspace(
-        target.absolute.path,
-        databaseFile,
-      );
-      if (!verified) {
-        pointerStore.restore(workspaceId, previousPointer);
-        _deleteIfExists(target);
-        await hooks.recordMigration(
-          'rolled_back',
-          fromPath: source.absolute.path,
-          toPath: target.absolute.path,
-          detail: 'verification_failed',
-        );
-        await _reopenSource(previousRoot);
+      final sourceManifest = await _manifest(source);
+      final stagedManifest = await _manifest(staging);
+      if (!_sameManifest(sourceManifest, stagedManifest)) {
         throw const WorkspaceRelocationException(
-          'verification_failed',
-          'The moved workspace did not open with its key. The original folder was restored.',
+          'checksum_mismatch',
+          'the copied workspace files do not match the source checksums',
         );
       }
-      await hooks.recordMigration(
-        'switched',
-        fromPath: source.absolute.path,
-        toPath: target.absolute.path,
+
+      database = await WorkspaceDatabase.open(
+        file: stagedDatabase,
+        key: _key,
+        requireEncryption: requireEncryption,
       );
-      final bytes = manifest.values.fold<int>(0, (sum, e) => sum + e.bytes);
-      final digest = _manifestDigest(manifest);
+      try {
+        database.execute(
+          'UPDATE workspace_migration SET state = ? WHERE migration_id = ?',
+          <Object?>['verifying', migrationId],
+        );
+        final row = database.select(
+          'SELECT state FROM workspace_migration WHERE migration_id = ?',
+          <Object?>[migrationId],
+        );
+        if (row.isEmpty) {
+          throw const WorkspaceRelocationException(
+            'migration_row_missing',
+            'the copied database did not keep the migration record',
+          );
+        }
+      } finally {
+        await database.close();
+      }
+
+      await staging.rename(target.path);
+      switched = true;
+
+      final targetDatabase = File(
+        '${target.path}${Platform.pathSeparator}data'
+        '${Platform.pathSeparator}workspace.db',
+      );
+      database = await WorkspaceDatabase.open(
+        file: targetDatabase,
+        key: _key,
+        requireEncryption: requireEncryption,
+      );
+      try {
+        database.execute(
+          'UPDATE workspace_migration SET state = ?, finished_at = ? '
+          'WHERE migration_id = ?',
+          <Object?>[
+            'switched',
+            _clock().toUtc().toIso8601String(),
+            migrationId,
+          ],
+        );
+        final check = database.select(
+          'SELECT state, from_path, to_path FROM workspace_migration '
+          'WHERE migration_id = ?',
+          <Object?>[migrationId],
+        );
+        if (check.isEmpty ||
+            check.first['state'] != 'switched' ||
+            check.first['from_path'] != sourcePath ||
+            check.first['to_path'] != targetPath) {
+          throw const WorkspaceRelocationException(
+            'target_verify_failed',
+            'the new workspace database did not confirm the move',
+          );
+        }
+      } finally {
+        await database.close();
+      }
+
+      final targetManifest = await _manifest(target, omitDatabase: true);
+      final expected = Map<String, RelocationManifestEntry>.of(sourceManifest)
+        ..remove('data/workspace.db');
+      if (!_sameManifest(expected, targetManifest)) {
+        throw const WorkspaceRelocationException(
+          'target_manifest_mismatch',
+          'the new workspace files changed after the switch',
+        );
+      }
+
+      await pointerFile.parent.create(recursive: true);
+      await temporaryPointer.writeAsString(
+        jsonEncode(<String, Object?>{
+          'schemaVersion': 1,
+          'migrationId': migrationId,
+          'workspaceRoot': targetPath,
+          'updatedAt': _clock().toUtc().toIso8601String(),
+        }),
+        flush: true,
+      );
+      await temporaryPointer.rename(pointerFile.path);
+      pointerSwapped = true;
+
+      // Mark the old copy as completed only after the pointer commits. The
+      // abandoned-target cleanup accepts only a source row still in copying or
+      // verifying, so a moved and used workspace is never deleted when the
+      // pointer file later goes missing or becomes unreadable.
+      try {
+        final sourceDatabaseHandle = await WorkspaceDatabase.open(
+          file: sourceDatabase,
+          key: _key,
+          requireEncryption: requireEncryption,
+        );
+        try {
+          sourceDatabaseHandle.execute(
+            'UPDATE workspace_migration SET state = ?, finished_at = ? '
+            'WHERE migration_id = ?',
+            <Object?>[
+              'switched',
+              _clock().toUtc().toIso8601String(),
+              migrationId,
+            ],
+          );
+        } finally {
+          await sourceDatabaseHandle.close();
+        }
+      } catch (_) {
+        // The pointer already names the target. The target must stay active;
+        // a later start will use the pointer, and cleanup will not touch the
+        // target while the pointer names it.
+      }
+
       return WorkspaceRelocationResult(
-        workspaceId: workspaceId,
-        previousRoot: previousRoot,
-        newRoot: target.absolute.path,
-        manifestSha256: digest,
-        filesCopied: manifest.length,
-        bytesCopied: bytes,
-        keptOldCopy: source.existsSync(),
-        verified: verified,
+        migrationId: migrationId,
+        sourceRoot: source,
+        targetRoot: target,
+        pointerFile: pointerFile,
+        manifest: Map<String, RelocationManifestEntry>.unmodifiable(
+          sourceManifest,
+        ),
+        manifestChecksum: _manifestChecksum(sourceManifest),
+        fileCount: sourceManifest.length,
+        totalBytes: sourceManifest.values.fold<int>(
+          0,
+          (sum, entry) => sum + entry.byteLength,
+        ),
+      );
+    } catch (error) {
+      try {
+        if (await staging.exists()) await staging.delete(recursive: true);
+      } catch (_) {}
+      try {
+        if (await temporaryPointer.exists()) await temporaryPointer.delete();
+      } catch (_) {}
+      // Once the pointer commits, the target is the active workspace. A late
+      // error must never delete it and leave the pointer naming a missing root.
+      if (!pointerSwapped && switched && await target.exists()) {
+        try {
+          await target.delete(recursive: true);
+        } catch (_) {}
+      }
+      try {
+        if (await sourceDatabase.exists()) {
+          final database = await WorkspaceDatabase.open(
+            file: sourceDatabase,
+            key: _key,
+            requireEncryption: requireEncryption,
+          );
+          try {
+            database.execute(
+              'UPDATE workspace_migration SET state = ?, finished_at = ? '
+              'WHERE migration_id = ?',
+              <Object?>[
+                'rolled_back',
+                _clock().toUtc().toIso8601String(),
+                migrationId,
+              ],
+            );
+          } finally {
+            await database.close();
+          }
+        }
+      } catch (_) {}
+      if (error is WorkspaceRelocationException) rethrow;
+      throw WorkspaceRelocationException(
+        'relocation_failed',
+        'workspace relocation failed: $error',
       );
     } finally {
       if (quiesced) {
         try {
-          await hooks.releaseWriters();
-        } catch (_) {
-          // Releasing is best effort; the caller sees the primary outcome.
-        }
+          await resume();
+        } catch (_) {}
       }
-      _deleteIfExists(staging);
     }
   }
 
-  Future<void> _reopenSource(String previousRoot) async {
+  /// Removes an abandoned target folder left by a crash between the staging
+  /// rename and the pointer swap. The target must carry a `verifying` or
+  /// `switched` migration row for this source and target, the pointer must not
+  /// name it, and the source database must still hold the same migration row in
+  /// copying or verifying. A completed relocation marks the source row
+  /// switched, so cleanup refuses a moved workspace even when the pointer file
+  /// is missing or broken.
+  Future<void> _cleanupAbandonedTarget({
+    required Directory target,
+    required String sourcePath,
+    required String targetPath,
+    required File sourceDatabase,
+  }) async {
+    if (!await target.exists()) return;
+    final pointer = await WorkspacePointer.read(pointerFile);
+    if (pointer != null &&
+        _trimTrailingSlash(_normalize(pointer.workspaceRoot)) == targetPath) {
+      return;
+    }
+    final targetDatabase = WorkspacePaths(target).databaseFile;
+    if (!await targetDatabase.exists()) return;
+
+    String migrationId;
     try {
-      await hooks.verifyWorkspace(previousRoot, databaseFile);
-    } catch (_) {
-      // The old folder was never modified; a failed reopen is reported by the
-      // caller's next screen load, not hidden here.
-    }
-  }
-
-  void _copyTree(
-    Directory source,
-    Directory destination,
-    String sourceBase,
-    Map<String, _ManifestEntry> manifest,
-  ) {
-    destination.createSync(recursive: true);
-    final baseUri = Uri.directory(sourceBase);
-    for (final entity in source.listSync(recursive: false, followLinks: false)) {
-      final name = entity.path.split(Platform.pathSeparator).last;
-      if (entity is Link) {
-        throw FileSystemException('Symbolic links are not copied', entity.path);
-      }
-      if (entity is Directory) {
-        _copyTree(
-          entity,
-          Directory('${destination.path}${Platform.pathSeparator}$name'),
-          sourceBase,
-          manifest,
-        );
-        continue;
-      }
-      if (entity is File) {
-        final bytes = entity.readAsBytesSync();
-        final copy = File('${destination.path}${Platform.pathSeparator}$name');
-        copy.writeAsBytesSync(bytes, flush: true);
-        final relative = baseUri
-            .resolve(entity.path)
-            .pathSegments
-            .skip(baseUri.pathSegments.where((s) => s.isNotEmpty).length)
-            .join('/');
-        manifest[relative] = _ManifestEntry(
-          bytes: bytes.length,
-          sha256: sha256Hex(bytes),
-        );
-      }
-    }
-  }
-
-  void _verifyCopy(Directory staging, Map<String, _ManifestEntry> manifest) {
-    for (final entry in manifest.entries) {
-      final file = File(
-        '${staging.path}${Platform.pathSeparator}${entry.key.split('/').join(Platform.pathSeparator)}',
+      final handle = await WorkspaceDatabase.open(
+        file: targetDatabase,
+        key: _key,
+        requireEncryption: requireEncryption,
       );
-      if (!file.existsSync()) {
-        throw FileSystemException('Copied file is missing', entry.key);
+      try {
+        final rows = handle.select(
+          'SELECT migration_id, from_path, to_path FROM workspace_migration '
+          "WHERE state IN ('verifying', 'switched') "
+          'AND from_path = ? AND to_path = ? '
+          'ORDER BY started_at DESC LIMIT 1',
+          <Object?>[sourcePath, targetPath],
+        );
+        if (rows.isEmpty) return;
+        migrationId = '${rows.first['migration_id'] ?? ''}'.trim();
+        if (migrationId.isEmpty) return;
+      } finally {
+        await handle.close();
       }
-      final bytes = file.readAsBytesSync();
-      if (bytes.length != entry.value.bytes || sha256Hex(bytes) != entry.value.sha256) {
-        throw FileSystemException('Copied file checksum mismatch', entry.key);
-      }
-    }
-  }
-
-  String _manifestDigest(Map<String, _ManifestEntry> manifest) {
-    final keys = manifest.keys.toList()..sort();
-    final buffer = StringBuffer();
-    for (final key in keys) {
-      final entry = manifest[key]!;
-      buffer.writeln('$key\t${entry.bytes}\t${entry.sha256}');
-    }
-    return sha256Hex(utf8.encode(buffer.toString()));
-  }
-
-  void _deleteIfExists(Directory directory) {
-    try {
-      if (directory.existsSync()) directory.deleteSync(recursive: true);
     } catch (_) {
-      // Cleanup of an incomplete copy must never hide the primary result.
+      // Not a workspace database from this relocation; leave the folder alone
+      // and let the normal non-empty target check refuse it.
+      return;
+    }
+
+    var sourceMatches = false;
+    try {
+      final handle = await WorkspaceDatabase.open(
+        file: sourceDatabase,
+        key: _key,
+        requireEncryption: requireEncryption,
+      );
+      try {
+        final rows = handle.select(
+          'SELECT state, from_path, to_path FROM workspace_migration '
+          'WHERE migration_id = ?',
+          <Object?>[migrationId],
+        );
+        final state = rows.isEmpty ? '' : '${rows.first['state'] ?? ''}';
+        sourceMatches =
+            rows.isNotEmpty &&
+            (state == 'copying' || state == 'verifying') &&
+            _trimTrailingSlash(_normalize('${rows.first['from_path'] ?? ''}')) ==
+                sourcePath &&
+            _trimTrailingSlash(_normalize('${rows.first['to_path'] ?? ''}')) ==
+                targetPath;
+      } finally {
+        await handle.close();
+      }
+    } catch (_) {
+      return;
+    }
+    if (!sourceMatches) return;
+
+    try {
+      await target.delete(recursive: true);
+    } catch (error) {
+      throw WorkspaceRelocationException(
+        'abandoned_target_cleanup_failed',
+        'could not remove the abandoned target folder: $error',
+      );
+    }
+    try {
+      final handle = await WorkspaceDatabase.open(
+        file: sourceDatabase,
+        key: _key,
+        requireEncryption: requireEncryption,
+      );
+      try {
+        handle.execute(
+          'UPDATE workspace_migration SET state = ?, finished_at = ? '
+          'WHERE migration_id = ? '
+          "AND state IN ('copying', 'verifying')",
+          <Object?>[
+            'rolled_back',
+            _clock().toUtc().toIso8601String(),
+            migrationId,
+          ],
+        );
+      } finally {
+        await handle.close();
+      }
+    } catch (_) {
+      // The abandoned folder is gone; marking the old row is best effort.
+    }
+  }
+
+  /// Removes the retained old copy after the caller confirms the new workspace
+  /// opens and works. The pointer must already name [targetRoot].
+  Future<void> finalize({
+    required String migrationId,
+    required Directory sourceRoot,
+    required Directory targetRoot,
+  }) async {
+    final source = sourceRoot.absolute;
+    final target = targetRoot.absolute;
+    final sourcePath = _trimTrailingSlash(_normalize(source.path));
+    final targetPath = _trimTrailingSlash(_normalize(target.path));
+    if (sourcePath == targetPath ||
+        _isInside(sourcePath, targetPath) ||
+        _isInside(targetPath, sourcePath)) {
+      throw const WorkspaceRelocationException(
+        'invalid_finalize_path',
+        'the old copy and the new workspace must be separate folders',
+      );
+    }
+    final pointer = await _readPointer();
+    if (pointer['workspaceRoot'] != targetPath ||
+        pointer['migrationId'] != migrationId) {
+      throw const WorkspaceRelocationException(
+        'pointer_mismatch',
+        'the workspace pointer does not name this relocation',
+      );
+    }
+    final targetDatabase = WorkspacePaths(target).databaseFile;
+    if (!await targetDatabase.exists()) {
+      throw const WorkspaceRelocationException(
+        'target_missing',
+        'the new workspace database does not exist',
+      );
+    }
+    final database = await WorkspaceDatabase.open(
+      file: targetDatabase,
+      key: _key,
+      requireEncryption: requireEncryption,
+    );
+    try {
+      final row = database.select(
+        'SELECT state FROM workspace_migration WHERE migration_id = ?',
+        <Object?>[migrationId],
+      );
+      final state = row.isEmpty ? '' : '${row.first['state'] ?? ''}';
+      if (state != 'switched' && state != 'cleaned') {
+        throw const WorkspaceRelocationException(
+          'migration_not_switched',
+          'this relocation is not ready to clean up its old copy',
+        );
+      }
+      // Remove the old copy before marking the migration cleaned. If the
+      // delete fails, the state stays switched and the user can retry.
+      if (await source.exists()) {
+        await source.delete(recursive: true);
+      }
+      database.execute(
+        'UPDATE workspace_migration SET state = ?, finished_at = ? '
+        'WHERE migration_id = ?',
+        <Object?>[
+          'cleaned',
+          _clock().toUtc().toIso8601String(),
+          migrationId,
+        ],
+      );
+    } finally {
+      await database.close();
+    }
+  }
+
+  Future<Map<String, Object?>> _readPointer() async {
+    if (!await pointerFile.exists()) {
+      throw const WorkspaceRelocationException(
+        'pointer_missing',
+        'the workspace pointer file does not exist',
+      );
+    }
+    try {
+      final decoded = jsonDecode(await pointerFile.readAsString());
+      if (decoded is! Map) {
+        throw const FormatException('pointer must be an object');
+      }
+      return Map<String, Object?>.from(decoded);
+    } catch (_) {
+      throw const WorkspaceRelocationException(
+        'pointer_invalid',
+        'the workspace pointer file is not valid',
+      );
     }
   }
 }
 
-class _ManifestEntry {
-  const _ManifestEntry({required this.bytes, required this.sha256});
+String _defaultMigrationId() =>
+    'reloc-${DateTime.now().toUtc().microsecondsSinceEpoch}';
 
-  final int bytes;
-  final String sha256;
+Future<void> _copyWorkspace(Directory source, Directory staging) async {
+  await staging.create(recursive: true);
+  await for (final entity in source.list(recursive: true, followLinks: false)) {
+    final relative = _relativePath(source.path, entity.path);
+    final destination =
+        '${staging.path}${Platform.pathSeparator}'
+        '${relative.replaceAll('/', Platform.pathSeparator)}';
+    if (entity is Link) {
+      throw const WorkspaceRelocationException(
+        'symlink_not_supported',
+        'workspace relocation does not copy symbolic links',
+      );
+    }
+    if (entity is Directory) {
+      await Directory(destination).create(recursive: true);
+    } else if (entity is File) {
+      final target = File(destination);
+      await target.parent.create(recursive: true);
+      await entity.copy(destination);
+      await target.setLastModified(await entity.lastModified());
+    }
+  }
+}
+
+Future<Map<String, RelocationManifestEntry>> _manifest(
+  Directory root, {
+  bool omitDatabase = false,
+}) async {
+  final manifest = <String, RelocationManifestEntry>{};
+  await for (final entity in root.list(recursive: true, followLinks: false)) {
+    if (entity is Link) {
+      throw const WorkspaceRelocationException(
+        'symlink_not_supported',
+        'workspace relocation does not read symbolic links',
+      );
+    }
+    if (entity is! File) continue;
+    final relative = _relativePath(root.absolute.path, entity.path);
+    if (omitDatabase && relative == 'data/workspace.db') continue;
+    final bytes = await entity.readAsBytes();
+    manifest[relative] = RelocationManifestEntry(
+      sha256: sha256Hex(bytes),
+      byteLength: bytes.length,
+    );
+  }
+  final keys = manifest.keys.toList()..sort();
+  return <String, RelocationManifestEntry>{
+    for (final key in keys) key: manifest[key]!,
+  };
+}
+
+bool _sameManifest(
+  Map<String, RelocationManifestEntry> left,
+  Map<String, RelocationManifestEntry> right,
+) {
+  if (left.length != right.length) return false;
+  for (final entry in left.entries) {
+    if (right[entry.key]?.token != entry.value.token) return false;
+  }
+  return true;
+}
+
+String _manifestChecksum(Map<String, RelocationManifestEntry> manifest) {
+  final keys = manifest.keys.toList()..sort();
+  final buffer = StringBuffer();
+  for (final key in keys) {
+    buffer.writeln('$key=${manifest[key]!.token}');
+  }
+  return sha256Hex(utf8.encode(buffer.toString()));
+}
+
+String _relativePath(String root, String path) {
+  final rootPath = _trimTrailingSlash(_normalize(root));
+  final normalized = _normalize(path);
+  if (!normalized.startsWith('$rootPath/')) {
+    throw WorkspaceRelocationException(
+      'path_outside_workspace',
+      'file is outside the workspace: $path',
+    );
+  }
+  return normalized.substring(rootPath.length + 1);
+}
+
+bool _isInside(String path, String parent) =>
+    path.startsWith('$parent/');
+
+String _normalize(String path) => path.replaceAll('\\', '/');
+
+String _trimTrailingSlash(String path) =>
+    path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+
+String _baseName(String path) {
+  final index = path.lastIndexOf('/');
+  return index < 0 ? path : path.substring(index + 1);
 }

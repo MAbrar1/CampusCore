@@ -51,6 +51,33 @@ class StoreListingValidationTest(unittest.TestCase):
         self.assertTrue(any("limit is 30" in error for error in errors))
         self.assertTrue(any("placeholder marker 'TODO'" in error for error in errors))
 
+    def test_version_history_checks_duplicates_urdu_order_and_missing_file(self) -> None:
+        def change(data):
+            entries = data["entries"]
+            entries.append(dict(entries[0]))
+            entries[1]["summaryUr"] = entries[1]["summaryEn"]
+            entries.append(
+                {
+                    "version": "8.9.0",
+                    "date": "2027-01-03",
+                    "status": "released",
+                    "summaryEn": "Older release summary.",
+                    "summaryUr": "پرانی ریلیز کا خلاصہ۔",
+                }
+            )
+
+        self._edit_json("version_history.json", change)
+        errors = validator.validate(self.pack)
+        self.assertTrue(any("repeats version" in error for error in errors))
+        self.assertTrue(any("summaryUr must not copy summaryEn" in error for error in errors))
+        self.assertTrue(any("newest first" in error for error in errors))
+
+        (self.pack / "version_history.json").unlink()
+        missing = validator.validate(self.pack)
+        self.assertTrue(
+            any("missing required file: version_history.json" in error for error in missing)
+        )
+
     def test_privacy_map_tracking_and_missing_inputs_are_refused(self) -> None:
         def change(data):
             first = data["categories"][0]

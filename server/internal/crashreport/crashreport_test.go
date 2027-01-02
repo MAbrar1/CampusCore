@@ -76,7 +76,7 @@ func TestNormalizeRedactsAndSanitizes(t *testing.T) {
 	report, err := Normalize(Input{
 		Format: Format, Version: Version, BuildID: "bad build id",
 		ErrorType: "StudentAliException",
-		StackTrace: "at login (C:\\Users\\Ali\\login.dart:1:2) alice@example.com " +
+		StackTrace: "at login (C:\\Users\\Ali\\login.dart:1:2) at mixed (C:\\Users/Ali/app/x.dart:1:2) alice@example.com " +
 			"Bearer token123 Password=hunter2 123456789 " + strings.Repeat("ab ", 2500),
 	})
 	if err != nil {
