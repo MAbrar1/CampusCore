@@ -4292,4 +4292,227 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get multiBranchCancel => 'منسوخ کریں';
+
+  @override
+  String get navOfflinePlatform => 'آف لائن پلیٹ فارم';
+
+  @override
+  String get offlinePlatformTitle => 'آف لائن پلیٹ فارم';
+
+  @override
+  String get offlinePlatformSubtitle =>
+      'آف لائن درجہ بندی رجسٹری، اردو تلاش، رجسٹر اور شناختی کارڈ او سی آر، اور ڈیوائس تیاری کا خود ٹیسٹ۔';
+
+  @override
+  String get offlinePlatformReadOnly =>
+      'صرف پڑھنے کی اجازت: آپ کا کردار یہ صفحہ دیکھ سکتا ہے مگر تبدیل نہیں کر سکتا۔';
+
+  @override
+  String get offlineRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get offlineErrorGeneric => 'درخواست مکمل نہیں ہو سکی۔';
+
+  @override
+  String get offlineErrorOffline =>
+      'یہ ڈیوائس آف لائن ہے اور کوئی محفوظ رپورٹ موجود نہیں۔ دوبارہ کنکشن جوڑ کر کوشش کریں۔';
+
+  @override
+  String get offlineDenied =>
+      'اس صفحے کے لیے آف لائن پلیٹ فارم پڑھنے کی اجازت درکار ہے۔';
+
+  @override
+  String get offlineTierRegistryTitle => 'آف لائن درجہ بندی رجسٹری';
+
+  @override
+  String offlineTierCounts(int t1, int t2, int t3) {
+    return 'T1 آف لائن: $t1 · T2 قطار میں: $t2 · T3 صرف آن لائن: $t3';
+  }
+
+  @override
+  String get offlineTierSearchHint => 'فیچر تلاش کریں (اردو یا انگریزی)';
+
+  @override
+  String get offlineTierEmpty => 'اس تلاش سے کوئی فیچر نہیں ملا۔';
+
+  @override
+  String get offlineSearchTitle => 'آن ڈیوائس اردو تلاش';
+
+  @override
+  String get offlineSearchHint =>
+      'چھوٹی املا کی غلطی چلے گی؛ تلاش آف لائن چلتی ہے۔';
+
+  @override
+  String get offlineOcrTitle => 'رجسٹر اور شناختی کارڈ او سی آر';
+
+  @override
+  String get offlineOcrHelp =>
+      'دستاویز کو اسی ڈیوائس یا ایج نوڈ پر پڑھیں، ہر خانہ دیکھیں اور تصدیق کریں۔';
+
+  @override
+  String get offlineOcrKindLabel => 'دستاویز کی قسم';
+
+  @override
+  String get offlineOcrKindRegister => 'رجسٹر';
+
+  @override
+  String get offlineOcrKindCnic => 'شناختی کارڈ';
+
+  @override
+  String get offlineOcrScan => 'دستاویز پڑھیں';
+
+  @override
+  String get offlineOcrNoEngine => 'اس ڈیوائس پر او سی آر انجن منسلک نہیں ہے۔';
+
+  @override
+  String get offlineOcrNoFields =>
+      'پڑھنے کے قابل کوئی خانہ نہیں ملا۔ تصویر دیکھ کر دوبارہ کوشش کریں۔';
+
+  @override
+  String offlineOcrConfidence(int confidence) {
+    return 'اعتماد $confidence%';
+  }
+
+  @override
+  String get offlineOcrConfirmField => 'میں نے یہ خانہ دیکھ لیا';
+
+  @override
+  String get offlineOcrCorrectValue => 'درست قیمت';
+
+  @override
+  String get offlineOcrNeedsReview =>
+      'کم اعتماد: تصدیق سے پہلے یہ خانہ دیکھیں۔';
+
+  @override
+  String get offlineOcrConfirm => 'خانے تصدیق کریں';
+
+  @override
+  String get offlineOcrConfirmAll =>
+      'محفوظ کرنے سے پہلے ہر خانے کی تصدیق کریں۔';
+
+  @override
+  String get offlineOcrSaved => 'او سی آر خانے تصدیق اور محفوظ ہو گئے۔';
+
+  @override
+  String get offlineOcrQueued =>
+      'مقامی طور پر محفوظ اور ہم وقت سازی کے لیے قطار میں۔';
+
+  @override
+  String get offlineFieldName => 'نام';
+
+  @override
+  String get offlineFieldGuardian => 'والد یا سرپرست';
+
+  @override
+  String get offlineFieldAdmissionNo => 'داخلہ نمبر';
+
+  @override
+  String get offlineFieldClass => 'کلاس';
+
+  @override
+  String get offlineFieldCnic => 'شناختی کارڈ نمبر';
+
+  @override
+  String get offlineFieldDob => 'تاریخ پیدائش';
+
+  @override
+  String get offlineFieldAddress => 'پتہ';
+
+  @override
+  String get offlineSelfTestTitle => 'آف لائن صلاحیت کا خود ٹیسٹ';
+
+  @override
+  String get offlineSelfTestHelp =>
+      'آٹھ جانچیں چلاتا ہے؛ بغیر دیکھی گئی جانچ کے کوئی سروس صحت مند نہیں کہلاتی۔';
+
+  @override
+  String get offlineSelfTestRun => 'خود ٹیسٹ چلائیں';
+
+  @override
+  String get offlineSelfTestSubmit => 'رپورٹ محفوظ کریں';
+
+  @override
+  String get offlineSelfTestNoProbes =>
+      'اس ڈیوائس پر خود ٹیسٹ کی جانچیں منسلک نہیں ہیں۔';
+
+  @override
+  String get offlineSelfTestEmpty => 'ابھی کوئی خود ٹیسٹ نہیں چلا۔';
+
+  @override
+  String get offlineSelfTestHealthy => 'تمام جانچیں کامیاب ہیں۔';
+
+  @override
+  String get offlineSelfTestAttention => 'کچھ جانچوں کو توجہ درکار ہے۔';
+
+  @override
+  String get offlineSelfTestBlocked => 'کوئی جانچ رکی ہوئی ہے یا نہیں چلی۔';
+
+  @override
+  String get offlineSelfTestSaved => 'خود ٹیسٹ رپورٹ محفوظ ہو گئی۔';
+
+  @override
+  String get offlineSelfTestQueued =>
+      'رپورٹ مقامی طور پر محفوظ اور قطار میں ہے۔';
+
+  @override
+  String get offlineSelfTestCannotSubmit =>
+      'رپورٹ محفوظ کرنے سے پہلے آٹھوں جانچیں چلنی چاہئیں۔';
+
+  @override
+  String get offlineSelfTestLatest => 'آخری محفوظ رپورٹ';
+
+  @override
+  String get offlineSelfTestRemediation => 'تلافی';
+
+  @override
+  String offlineSelfTestTiers(int t1, int t2, int t3) {
+    return 'درجہ بندی برقرار: T1 $t1 · T2 $t2 · T3 $t3';
+  }
+
+  @override
+  String get offlineProbeLocalDatabase => 'مقامی ڈیٹا بیس';
+
+  @override
+  String get offlineProbeKeys => 'کلیدیں';
+
+  @override
+  String get offlineProbeCacheAge => 'کیش کی عمر';
+
+  @override
+  String get offlineProbePrinterBridge => 'پرنٹر برج';
+
+  @override
+  String get offlineProbeQueueCapacity => 'قطار کی گنجائش';
+
+  @override
+  String get offlineProbeModelPackSignature => 'ماڈل پیک دستخط';
+
+  @override
+  String get offlineProbeEdgeNode => 'ایج نوڈ';
+
+  @override
+  String get offlineProbeLeaseFreshness => 'لیز کی تازگی';
+
+  @override
+  String get offlineProbePass => 'کامیاب';
+
+  @override
+  String get offlineProbeWarn => 'انتباہ';
+
+  @override
+  String get offlineProbeBlock => 'رکاوٹ';
+
+  @override
+  String offlineQueued(int count) {
+    return '$count تبدیلیاں قطار میں ہیں۔';
+  }
+
+  @override
+  String get offlineFlush => 'قطار بھیجیں';
+
+  @override
+  String get offlineSaved => 'محفوظ ہو گیا۔';
+
+  @override
+  String get offlineActionFailed => 'کارروائی مکمل نہیں ہوئی۔';
 }

@@ -67,6 +67,7 @@ jobs:
         run: |
           python tools/build_catalogue_docs.py
           python tools/build_prompts.py
+          python tools/build_offline_tier_registry.py
       - name: derived documents must be committed
         run: |
           if [ -n "$(git status --porcelain)" ]; then

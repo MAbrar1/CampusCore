@@ -5510,6 +5510,97 @@ paths:
         '403': { description: golive.approve permission required }
         '404': { description: not_found }
         '409': { description: 'variance_resolved, operation_conflict or state_conflict' }
+  /v1/offline/tiers:
+    get:
+      summary: Read the generated offline tier per feature with T1, T2 and T3 counts
+      responses:
+        '200':
+          description: Generated tier registry with one tier per catalogue feature
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineTierRegistry' }
+        '401': { description: unauthenticated }
+        '403': { description: offline.read permission required }
+  /v1/offline/ocr-confirmations:
+    get:
+      summary: List human-confirmed register and CNIC OCR fields for one branch
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Confirmed OCR records for the branch
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { $ref: '#/components/schemas/OfflineOCRConfirmation' } }
+        '400': { description: invalid_scope }
+        '401': { description: unauthenticated }
+        '403': { description: 'offline.read permission, branch scope and tenant entitlement required' }
+    post:
+      summary: Save human-confirmed register or CNIC OCR fields; idempotent by operationId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineOCRConfirmInput' }
+      responses:
+        '200':
+          description: Replayed confirmation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineOCRConfirmation' }
+        '201':
+          description: Confirmation saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineOCRConfirmation' }
+        '400': { description: 'invalid_request or a field is not human-confirmed' }
+        '403': { description: 'offline.write permission, branch scope, tenant entitlement and branch ownership required' }
+        '409': { description: operation_conflict }
+  /v1/offline/self-tests:
+    post:
+      summary: Record a self-test with all eight observed probes; the server computes healthy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineSelfTestInput' }
+      responses:
+        '200':
+          description: Replayed self-test report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineSelfTestReport' }
+        '201':
+          description: Self-test report saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineSelfTestReport' }
+        '400': { description: 'invalid_request, missing probe, unobserved probe or missing remediation' }
+        '403': { description: 'offline.write permission, branch scope, tenant entitlement and branch ownership required' }
+        '409': { description: operation_conflict }
+  /v1/offline/self-tests/latest:
+    get:
+      summary: Read the latest self-test report for one branch, if any
+      parameters:
+        - { name: branchId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Latest report, or null when the branch has none
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    oneOf:
+                      - { $ref: '#/components/schemas/OfflineSelfTestReport' }
+                      - { type: 'null' }
+        '400': { description: invalid_scope }
+        '401': { description: unauthenticated }
+        '403': { description: 'offline.read permission, branch scope and tenant entitlement required' }
   /v1/hostel:
     get:
       summary: Read hostel rooms, residents, roll calls, guardian alerts, leave and visitor passes and movement log
@@ -12409,6 +12500,78 @@ components:
         delegationMatrix: { type: array, items: { $ref: '#/components/schemas/MultiBranchDelegationRow' } }
         audit: { type: array, items: { type: object } }
         empty: { type: boolean }
+    OfflineTierEntry:
+      type: object
+      required: [id, module, name, tier]
+      properties:
+        id: { type: string }
+        module: { type: string }
+        name: { type: string }
+        tier: { type: string, enum: [T1, T2, T3] }
+    OfflineTierRegistry:
+      type: object
+      required: [features, counts, total]
+      properties:
+        features: { type: array, items: { $ref: '#/components/schemas/OfflineTierEntry' } }
+        counts: { type: object, additionalProperties: { type: integer } }
+        total: { type: integer }
+    OfflineOCRField:
+      type: object
+      required: [key, value, confidence, confirmed]
+      properties:
+        key: { type: string }
+        value: { type: string }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        confirmed: { type: boolean }
+    OfflineOCRConfirmInput:
+      type: object
+      required: [operationId, branchId, documentKind, fields]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        documentKind: { type: string, enum: [register, cnic] }
+        fields: { type: array, items: { $ref: '#/components/schemas/OfflineOCRField' } }
+    OfflineOCRConfirmation:
+      type: object
+      required: [id, operationId, branchId, documentKind, fields, actorId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        documentKind: { type: string, enum: [register, cnic] }
+        fields: { type: array, items: { $ref: '#/components/schemas/OfflineOCRField' } }
+        actorId: { type: string }
+        createdAt: { type: string, format: date-time }
+    OfflineProbeCheck:
+      type: object
+      required: [name, status, detail, remediation, observed]
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [pass, warn, block] }
+        detail: { type: string }
+        remediation: { type: string }
+        observed: { type: boolean }
+    OfflineSelfTestInput:
+      type: object
+      required: [operationId, branchId, checks]
+      properties:
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        deviceId: { type: string }
+        checks: { type: array, items: { $ref: '#/components/schemas/OfflineProbeCheck' } }
+    OfflineSelfTestReport:
+      type: object
+      required: [id, operationId, branchId, checks, summary, healthy, actorId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        operationId: { type: string }
+        branchId: { type: string, format: uuid }
+        deviceId: { type: string }
+        checks: { type: array, items: { $ref: '#/components/schemas/OfflineProbeCheck' } }
+        summary: { type: object, additionalProperties: { type: integer } }
+        healthy: { type: boolean }
+        actorId: { type: string }
+        createdAt: { type: string, format: date-time }
     GoLiveGate:
       type: object
       properties:

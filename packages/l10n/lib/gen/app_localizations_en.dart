@@ -4323,4 +4323,226 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multiBranchCancel => 'Cancel';
+
+  @override
+  String get navOfflinePlatform => 'Offline platform';
+
+  @override
+  String get offlinePlatformTitle => 'Offline platform';
+
+  @override
+  String get offlinePlatformSubtitle =>
+      'Offline tier registry, Urdu search, register and CNIC OCR, and the device readiness self-test.';
+
+  @override
+  String get offlinePlatformReadOnly =>
+      'Read only: your role can view this page but cannot change it.';
+
+  @override
+  String get offlineRetry => 'Try again';
+
+  @override
+  String get offlineErrorGeneric => 'The request could not be completed.';
+
+  @override
+  String get offlineErrorOffline =>
+      'This device is offline and no saved report is available. Reconnect and try again.';
+
+  @override
+  String get offlineDenied =>
+      'This page needs offline platform read permission.';
+
+  @override
+  String get offlineTierRegistryTitle => 'Offline tier registry';
+
+  @override
+  String offlineTierCounts(int t1, int t2, int t3) {
+    return 'T1 offline: $t1 · T2 queued: $t2 · T3 online only: $t3';
+  }
+
+  @override
+  String get offlineTierSearchHint => 'Search features (Urdu or English)';
+
+  @override
+  String get offlineTierEmpty => 'No feature matches that search.';
+
+  @override
+  String get offlineSearchTitle => 'On-device Urdu search';
+
+  @override
+  String get offlineSearchHint =>
+      'Small spelling mistakes are allowed; search runs offline.';
+
+  @override
+  String get offlineOcrTitle => 'Register and CNIC OCR';
+
+  @override
+  String get offlineOcrHelp =>
+      'Read the document on this device or an Edge Node, check every field and confirm it.';
+
+  @override
+  String get offlineOcrKindLabel => 'Document kind';
+
+  @override
+  String get offlineOcrKindRegister => 'Register';
+
+  @override
+  String get offlineOcrKindCnic => 'CNIC';
+
+  @override
+  String get offlineOcrScan => 'Read document';
+
+  @override
+  String get offlineOcrNoEngine =>
+      'The OCR engine is not connected on this device.';
+
+  @override
+  String get offlineOcrNoFields =>
+      'No readable fields were found. Check the image and try again.';
+
+  @override
+  String offlineOcrConfidence(int confidence) {
+    return 'confidence $confidence%';
+  }
+
+  @override
+  String get offlineOcrConfirmField => 'I checked this field';
+
+  @override
+  String get offlineOcrCorrectValue => 'Correct value';
+
+  @override
+  String get offlineOcrNeedsReview =>
+      'Low confidence: check this field before confirming.';
+
+  @override
+  String get offlineOcrConfirm => 'Confirm fields';
+
+  @override
+  String get offlineOcrConfirmAll => 'Confirm every field before saving.';
+
+  @override
+  String get offlineOcrSaved => 'OCR fields confirmed and saved.';
+
+  @override
+  String get offlineOcrQueued => 'Saved locally and queued to sync.';
+
+  @override
+  String get offlineFieldName => 'Name';
+
+  @override
+  String get offlineFieldGuardian => 'Parent or guardian';
+
+  @override
+  String get offlineFieldAdmissionNo => 'Admission number';
+
+  @override
+  String get offlineFieldClass => 'Class';
+
+  @override
+  String get offlineFieldCnic => 'CNIC number';
+
+  @override
+  String get offlineFieldDob => 'Date of birth';
+
+  @override
+  String get offlineFieldAddress => 'Address';
+
+  @override
+  String get offlineSelfTestTitle => 'Offline capability self-test';
+
+  @override
+  String get offlineSelfTestHelp =>
+      'Runs eight probes; a service is never healthy without an observed probe result.';
+
+  @override
+  String get offlineSelfTestRun => 'Run self-test';
+
+  @override
+  String get offlineSelfTestSubmit => 'Save report';
+
+  @override
+  String get offlineSelfTestNoProbes =>
+      'The self-test probes are not connected on this device.';
+
+  @override
+  String get offlineSelfTestEmpty => 'No self-test has run yet.';
+
+  @override
+  String get offlineSelfTestHealthy => 'All probes passed.';
+
+  @override
+  String get offlineSelfTestAttention => 'Some probes need attention.';
+
+  @override
+  String get offlineSelfTestBlocked => 'A probe is blocked or did not run.';
+
+  @override
+  String get offlineSelfTestSaved => 'Self-test report saved.';
+
+  @override
+  String get offlineSelfTestQueued =>
+      'Report saved locally and queued to sync.';
+
+  @override
+  String get offlineSelfTestCannotSubmit =>
+      'All eight probes must run before the report can be saved.';
+
+  @override
+  String get offlineSelfTestLatest => 'Last saved report';
+
+  @override
+  String get offlineSelfTestRemediation => 'Remediation';
+
+  @override
+  String offlineSelfTestTiers(int t1, int t2, int t3) {
+    return 'Tiers kept: T1 $t1 · T2 $t2 · T3 $t3';
+  }
+
+  @override
+  String get offlineProbeLocalDatabase => 'Local database';
+
+  @override
+  String get offlineProbeKeys => 'Keys';
+
+  @override
+  String get offlineProbeCacheAge => 'Cache age';
+
+  @override
+  String get offlineProbePrinterBridge => 'Printer bridge';
+
+  @override
+  String get offlineProbeQueueCapacity => 'Queue capacity';
+
+  @override
+  String get offlineProbeModelPackSignature => 'Model pack signature';
+
+  @override
+  String get offlineProbeEdgeNode => 'Edge node';
+
+  @override
+  String get offlineProbeLeaseFreshness => 'Lease freshness';
+
+  @override
+  String get offlineProbePass => 'Pass';
+
+  @override
+  String get offlineProbeWarn => 'Warning';
+
+  @override
+  String get offlineProbeBlock => 'Blocked';
+
+  @override
+  String offlineQueued(int count) {
+    return '$count changes are queued.';
+  }
+
+  @override
+  String get offlineFlush => 'Send queue';
+
+  @override
+  String get offlineSaved => 'Saved.';
+
+  @override
+  String get offlineActionFailed => 'The action could not be completed.';
 }

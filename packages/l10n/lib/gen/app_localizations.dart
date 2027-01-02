@@ -7707,6 +7707,408 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get multiBranchCancel;
+
+  /// No description provided for @navOfflinePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline platform'**
+  String get navOfflinePlatform;
+
+  /// No description provided for @offlinePlatformTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline platform'**
+  String get offlinePlatformTitle;
+
+  /// No description provided for @offlinePlatformSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline tier registry, Urdu search, register and CNIC OCR, and the device readiness self-test.'**
+  String get offlinePlatformSubtitle;
+
+  /// No description provided for @offlinePlatformReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only: your role can view this page but cannot change it.'**
+  String get offlinePlatformReadOnly;
+
+  /// No description provided for @offlineRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get offlineRetry;
+
+  /// No description provided for @offlineErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not be completed.'**
+  String get offlineErrorGeneric;
+
+  /// No description provided for @offlineErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is offline and no saved report is available. Reconnect and try again.'**
+  String get offlineErrorOffline;
+
+  /// No description provided for @offlineDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'This page needs offline platform read permission.'**
+  String get offlineDenied;
+
+  /// No description provided for @offlineTierRegistryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline tier registry'**
+  String get offlineTierRegistryTitle;
+
+  /// No description provided for @offlineTierCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'T1 offline: {t1} · T2 queued: {t2} · T3 online only: {t3}'**
+  String offlineTierCounts(int t1, int t2, int t3);
+
+  /// No description provided for @offlineTierSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search features (Urdu or English)'**
+  String get offlineTierSearchHint;
+
+  /// No description provided for @offlineTierEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No feature matches that search.'**
+  String get offlineTierEmpty;
+
+  /// No description provided for @offlineSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device Urdu search'**
+  String get offlineSearchTitle;
+
+  /// No description provided for @offlineSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Small spelling mistakes are allowed; search runs offline.'**
+  String get offlineSearchHint;
+
+  /// No description provided for @offlineOcrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register and CNIC OCR'**
+  String get offlineOcrTitle;
+
+  /// No description provided for @offlineOcrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the document on this device or an Edge Node, check every field and confirm it.'**
+  String get offlineOcrHelp;
+
+  /// No description provided for @offlineOcrKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document kind'**
+  String get offlineOcrKindLabel;
+
+  /// No description provided for @offlineOcrKindRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get offlineOcrKindRegister;
+
+  /// No description provided for @offlineOcrKindCnic.
+  ///
+  /// In en, this message translates to:
+  /// **'CNIC'**
+  String get offlineOcrKindCnic;
+
+  /// No description provided for @offlineOcrScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Read document'**
+  String get offlineOcrScan;
+
+  /// No description provided for @offlineOcrNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'The OCR engine is not connected on this device.'**
+  String get offlineOcrNoEngine;
+
+  /// No description provided for @offlineOcrNoFields.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable fields were found. Check the image and try again.'**
+  String get offlineOcrNoFields;
+
+  /// No description provided for @offlineOcrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'confidence {confidence}%'**
+  String offlineOcrConfidence(int confidence);
+
+  /// No description provided for @offlineOcrConfirmField.
+  ///
+  /// In en, this message translates to:
+  /// **'I checked this field'**
+  String get offlineOcrConfirmField;
+
+  /// No description provided for @offlineOcrCorrectValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct value'**
+  String get offlineOcrCorrectValue;
+
+  /// No description provided for @offlineOcrNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence: check this field before confirming.'**
+  String get offlineOcrNeedsReview;
+
+  /// No description provided for @offlineOcrConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm fields'**
+  String get offlineOcrConfirm;
+
+  /// No description provided for @offlineOcrConfirmAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm every field before saving.'**
+  String get offlineOcrConfirmAll;
+
+  /// No description provided for @offlineOcrSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR fields confirmed and saved.'**
+  String get offlineOcrSaved;
+
+  /// No description provided for @offlineOcrQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved locally and queued to sync.'**
+  String get offlineOcrQueued;
+
+  /// No description provided for @offlineFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get offlineFieldName;
+
+  /// No description provided for @offlineFieldGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent or guardian'**
+  String get offlineFieldGuardian;
+
+  /// No description provided for @offlineFieldAdmissionNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Admission number'**
+  String get offlineFieldAdmissionNo;
+
+  /// No description provided for @offlineFieldClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get offlineFieldClass;
+
+  /// No description provided for @offlineFieldCnic.
+  ///
+  /// In en, this message translates to:
+  /// **'CNIC number'**
+  String get offlineFieldCnic;
+
+  /// No description provided for @offlineFieldDob.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get offlineFieldDob;
+
+  /// No description provided for @offlineFieldAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get offlineFieldAddress;
+
+  /// No description provided for @offlineSelfTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline capability self-test'**
+  String get offlineSelfTestTitle;
+
+  /// No description provided for @offlineSelfTestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs eight probes; a service is never healthy without an observed probe result.'**
+  String get offlineSelfTestHelp;
+
+  /// No description provided for @offlineSelfTestRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run self-test'**
+  String get offlineSelfTestRun;
+
+  /// No description provided for @offlineSelfTestSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save report'**
+  String get offlineSelfTestSubmit;
+
+  /// No description provided for @offlineSelfTestNoProbes.
+  ///
+  /// In en, this message translates to:
+  /// **'The self-test probes are not connected on this device.'**
+  String get offlineSelfTestNoProbes;
+
+  /// No description provided for @offlineSelfTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No self-test has run yet.'**
+  String get offlineSelfTestEmpty;
+
+  /// No description provided for @offlineSelfTestHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'All probes passed.'**
+  String get offlineSelfTestHealthy;
+
+  /// No description provided for @offlineSelfTestAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Some probes need attention.'**
+  String get offlineSelfTestAttention;
+
+  /// No description provided for @offlineSelfTestBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'A probe is blocked or did not run.'**
+  String get offlineSelfTestBlocked;
+
+  /// No description provided for @offlineSelfTestSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-test report saved.'**
+  String get offlineSelfTestSaved;
+
+  /// No description provided for @offlineSelfTestQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Report saved locally and queued to sync.'**
+  String get offlineSelfTestQueued;
+
+  /// No description provided for @offlineSelfTestCannotSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'All eight probes must run before the report can be saved.'**
+  String get offlineSelfTestCannotSubmit;
+
+  /// No description provided for @offlineSelfTestLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last saved report'**
+  String get offlineSelfTestLatest;
+
+  /// No description provided for @offlineSelfTestRemediation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remediation'**
+  String get offlineSelfTestRemediation;
+
+  /// No description provided for @offlineSelfTestTiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiers kept: T1 {t1} · T2 {t2} · T3 {t3}'**
+  String offlineSelfTestTiers(int t1, int t2, int t3);
+
+  /// No description provided for @offlineProbeLocalDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Local database'**
+  String get offlineProbeLocalDatabase;
+
+  /// No description provided for @offlineProbeKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get offlineProbeKeys;
+
+  /// No description provided for @offlineProbeCacheAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache age'**
+  String get offlineProbeCacheAge;
+
+  /// No description provided for @offlineProbePrinterBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer bridge'**
+  String get offlineProbePrinterBridge;
+
+  /// No description provided for @offlineProbeQueueCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue capacity'**
+  String get offlineProbeQueueCapacity;
+
+  /// No description provided for @offlineProbeModelPackSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Model pack signature'**
+  String get offlineProbeModelPackSignature;
+
+  /// No description provided for @offlineProbeEdgeNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge node'**
+  String get offlineProbeEdgeNode;
+
+  /// No description provided for @offlineProbeLeaseFreshness.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease freshness'**
+  String get offlineProbeLeaseFreshness;
+
+  /// No description provided for @offlineProbePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get offlineProbePass;
+
+  /// No description provided for @offlineProbeWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get offlineProbeWarn;
+
+  /// No description provided for @offlineProbeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get offlineProbeBlock;
+
+  /// No description provided for @offlineQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes are queued.'**
+  String offlineQueued(int count);
+
+  /// No description provided for @offlineFlush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send queue'**
+  String get offlineFlush;
+
+  /// No description provided for @offlineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get offlineSaved;
+
+  /// No description provided for @offlineActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The action could not be completed.'**
+  String get offlineActionFailed;
 }
 
 class _AppLocalizationsDelegate

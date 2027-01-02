@@ -78,6 +78,8 @@ enum ShellPermission {
   goliveRead('golive.read'),
   goliveWrite('golive.write'),
   goliveApprove('golive.approve'),
+  offlineRead('offline.read'),
+  offlineWrite('offline.write'),
   parentRead('parent.read'),
   settingsRead('settings.read'),
   settingsWrite('settings.write'),
@@ -337,6 +339,13 @@ enum ShellPermission {
       TenantRole.tenantAdmin,
       TenantRole.principal,
       TenantRole.branchManager,
+    },
+    ShellPermission.offlineRead: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
+      TenantRole.auditor,
+    },
+    ShellPermission.offlineWrite: {
+      TenantRole.tenantAdmin, TenantRole.principal, TenantRole.branchManager,
     },
     ShellPermission.parentRead: {TenantRole.tenantAdmin, TenantRole.guardian},
     ShellPermission.settingsRead: {

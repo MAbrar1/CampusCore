@@ -63,6 +63,9 @@ import '../features/private_finance/private_finance_screen.dart';
 import '../features/lifecycle/lifecycle_repository.dart';
 import '../features/lifecycle/lifecycle_screen.dart';
 import '../features/multi-branch/multi_branch_repository.dart';
+import '../features/offline_platform_layer/offline_platform_repository.dart';
+import '../features/offline_platform_layer/offline_platform_screen.dart';
+import '../features/offline_platform_layer/offline_self_test.dart';
 import '../features/multi-branch/multi_branch_screen.dart';
 import '../features/ai/ai_screen.dart';
 import '../features/public/public_repository.dart';
@@ -122,6 +125,7 @@ abstract final class CampusCorePaths {
   static const privateFinance = '/private-finance';
   static const lifecycle = '/lifecycle';
   static const multiBranch = '/multi-branch';
+  static const offlinePlatform = '/offline-platform';
   static const hostel = '/hostel';
   static const goLive = '/go-live';
   static const setupReadiness = '/setup-readiness';
@@ -164,6 +168,7 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.privateFinance: ShellPermission.ownerDrawRead,
   CampusCorePaths.lifecycle: ShellPermission.lifecycleRead,
   CampusCorePaths.multiBranch: ShellPermission.multibranchRead,
+  CampusCorePaths.offlinePlatform: ShellPermission.offlineRead,
   CampusCorePaths.hostel: ShellPermission.hostelRead,
   CampusCorePaths.goLive: ShellPermission.goliveRead,
   CampusCorePaths.setupReadiness: ShellPermission.settingsRead,
@@ -339,6 +344,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.account_tree,
   ),
   ShellDestination(
+    path: CampusCorePaths.offlinePlatform,
+    label: (l10n) => l10n.navOfflinePlatform,
+    icon: Icons.devices_other_outlined,
+    selectedIcon: Icons.devices_other,
+  ),
+  ShellDestination(
     path: CampusCorePaths.hostel,
     label: (l10n) => l10n.navHostel,
     icon: Icons.hotel_outlined,
@@ -477,6 +488,8 @@ GoRouter campusCoreRouter({
   AiRepository? aiRepository,
   LifecycleRepository? lifecycleRepository,
   MultiBranchRepository? multiBranchRepository,
+  OfflinePlatformRepository? offlinePlatformRepository,
+  OfflineSelfTest? offlineSelfTest,
   HostelRepository? hostelRepository,
   DefaulterRepository? defaulterRepository,
   GoLiveRepository? goLiveRepository,
@@ -575,6 +588,11 @@ GoRouter campusCoreRouter({
   final multiBranchRepo =
       multiBranchRepository ??
       MultiBranchRepository(source: const UnavailableMultiBranchDataSource());
+  final offlinePlatformRepo =
+      offlinePlatformRepository ??
+      OfflinePlatformRepository(
+        source: const UnavailableOfflinePlatformDataSource(),
+      );
   final hostelRepo =
       hostelRepository ??
       HostelRepository(source: const UnavailableHostelDataSource());
@@ -865,6 +883,13 @@ GoRouter campusCoreRouter({
                     canApprove: permissions.allows(
                       ShellPermission.multibranchApprove,
                     ),
+                  ),
+                  CampusCorePaths.offlinePlatform => OfflinePlatformScreen(
+                    repository: offlinePlatformRepo,
+                    selfTest: offlineSelfTest,
+                    branchId: branchId,
+                    canRead: permissions.allows(ShellPermission.offlineRead),
+                    canWrite: permissions.allows(ShellPermission.offlineWrite),
                   ),
                   CampusCorePaths.hostel => HostelScreen(
                     repository: hostelRepo,

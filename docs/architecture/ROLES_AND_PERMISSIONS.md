@@ -232,6 +232,15 @@ The matrix marks each setting area (`branding`, `staff`, `fees`, `admissions`, `
 | `platform.multibranch.read` | Read one tenant's Branch Manager delegation matrix from the Super Admin console | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
 | `platform.multibranch.manage` | Lock or unlock a delegation matrix row with a reason; the change appends a `delegation_locked` or `delegation_unlocked` audit event | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
 
+## Offline platform permissions
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `offline.read` | Read the offline tier registry and the latest self-test report, and list confirmed OCR records | tenant_admin through `*`; principal, branch_manager, auditor |
+| `offline.write` | Save human-confirmed register/CNIC OCR fields and self-test reports | tenant_admin through `*`; principal, branch_manager |
+
+Offline platform routes need a published plan snapshot with `offline_platform: true` and the plan permissions must allow the action; a missing snapshot, disabled feature or plan denial returns 403. Branch routes also check the token branch scope and that the branch belongs to the tenant.
+
 ## Hostel and boarding permissions
 
 | Permission | Meaning | Default holders |

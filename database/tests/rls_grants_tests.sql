@@ -87,7 +87,8 @@ BEGIN
           'fee_voucher_lines', 'gate_collector_approvals', 'gate_events',
           'gate_pickups', 'gate_scans', 'import_undo_bundle_students',
           'journal_lines', 'journals',
-          'mark_revisions', 'notice_dispatches', 'owner_draw_operations', 'owner_draws',
+          'mark_revisions', 'notice_dispatches', 'offline_ocr_confirmations',
+          'offline_self_test_reports', 'owner_draw_operations', 'owner_draws',
           'parent_sessions', 'receipts', 'sync_inbox', 'tenant_audit_events'
         ) THEN 'INSERT,SELECT'
         ELSE 'INSERT,SELECT,UPDATE'

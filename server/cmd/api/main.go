@@ -48,6 +48,7 @@ import (
 	"campuscore/server/internal/mail"
 	"campuscore/server/internal/multi-branch"
 	"campuscore/server/internal/notify"
+	offlineplatform "campuscore/server/internal/offline_platform_layer"
 	"campuscore/server/internal/ownerdraw"
 	"campuscore/server/internal/parent"
 	"campuscore/server/internal/payroll"
@@ -849,6 +850,20 @@ func buildMultiBranchAPI(log *slog.Logger) (*multibranch.Server, error) {
 	return multibranch.NewServer(store, log)
 }
 
+// buildOfflinePlatformAPI mounts the OF-03 tier registry, OF-08 OCR
+// confirmations and OF-15 self-test report routes.
+func buildOfflinePlatformAPI(log *slog.Logger) (*offlineplatform.Server, error) {
+	dbURL := databaseURL()
+	if dbURL == "" {
+		return nil, nil
+	}
+	store, err := offlineplatform.NewPostgres(dbURL)
+	if err != nil {
+		return nil, err
+	}
+	return offlineplatform.NewServer(store, log)
+}
+
 // buildHostelAPI mounts the hostel room, roll-call and pass routes (FAM-21).
 func buildHostelAPI(log *slog.Logger) (*hostel.Server, error) {
 	dbURL := databaseURL()
@@ -1515,6 +1530,13 @@ func run(log *slog.Logger) error {
 	} else if api != nil {
 		api.Mount(mux)
 		log.Info("go-live routes mounted")
+	}
+
+	if api, err := buildOfflinePlatformAPI(log); err != nil {
+		log.Error("offline platform routes not mounted", "error", err)
+	} else if api != nil {
+		api.Mount(mux)
+		log.Info("offline platform routes mounted")
 	}
 
 	if ledgerAPI, err := buildLedgerAPI(log); err != nil {

@@ -17,6 +17,9 @@ import '../lifecycle/lifecycle_repository.dart';
 import '../lifecycle/workspace_lifecycle_outbox_store.dart';
 import '../multi-branch/multi_branch_repository.dart';
 import '../multi-branch/workspace_multi_branch_outbox_store.dart';
+import '../offline_platform_layer/offline_platform_repository.dart';
+import '../offline_platform_layer/offline_self_test.dart';
+import '../offline_platform_layer/workspace_offline_platform_outbox_store.dart';
 import '../hostel/hostel_repository.dart';
 import '../hostel/workspace_hostel_outbox_store.dart';
 import '../fees_accounts_and_cash/defaulter_repository.dart';
@@ -145,6 +148,8 @@ class WorkspaceServices {
     this.privateFinanceRepository,
     this.lifecycleRepository,
     this.multiBranchRepository,
+    this.offlinePlatformRepository,
+    this.offlineSelfTest,
     this.hostelRepository,
     this.defaulterRepository,
     this.goLiveRepository,
@@ -299,6 +304,10 @@ class WorkspaceServices {
   /// The multi-branch group routes with the pending outbox in `workspace_meta`
   /// (FAM-20).
   final MultiBranchRepository? multiBranchRepository;
+
+  /// The offline platform tier registry, OCR and self-test routes (SLC-004).
+  final OfflinePlatformRepository? offlinePlatformRepository;
+  final OfflineSelfTest? offlineSelfTest;
 
   /// The hostel and boarding routes with the pending outbox in `workspace_meta`
   /// (FAM-21).
@@ -573,6 +582,225 @@ Future<void> _pullStudents({
 ///
 /// Throws [WorkspaceNotOpenException] when the workspace root or actor is missing.
 /// The caller shows the honest error state; it never opens without a key.
+OfflineSelfTest _buildOfflineSelfTest(
+  WorkspaceDatabase database,
+  String accessToken,
+) {
+  OfflineProbeResult result(
+    String name,
+    OfflineProbeStatus status,
+    String detail, [
+    String remediation = '',
+  ]) =>
+      OfflineProbeResult(
+        name: name,
+        status: status,
+        detail: detail,
+        remediation: remediation,
+        checkedAt: DateTime.now().toUtc(),
+      );
+
+  return OfflineSelfTest(
+    probes: <OfflineProbe>[
+      CallbackOfflineProbe(
+        name: 'local_database',
+        check: () async {
+          try {
+            final rows = database.select('SELECT 1 AS ok');
+            final ok = rows.isNotEmpty && '${rows.first['ok']}' == '1';
+            return result(
+              'local_database',
+              ok ? OfflineProbeStatus.pass : OfflineProbeStatus.block,
+              ok ? 'Local workspace database answered.' : 'Local workspace database returned no answer.',
+              ok ? '' : 'Repair or restore the workspace database.',
+            );
+          } catch (_) {
+            return result(
+              'local_database',
+              OfflineProbeStatus.block,
+              'Local workspace database query failed.',
+              'Repair or restore the workspace database.',
+            );
+          }
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'keys',
+        check: () async {
+          var hasDeviceIdentity = false;
+          try {
+            final rows = database.select('SELECT COUNT(*) AS n FROM device_identity');
+            hasDeviceIdentity = rows.isNotEmpty && int.tryParse('${rows.first['n']}') != null && int.parse('${rows.first['n']}') > 0;
+          } catch (_) {
+            hasDeviceIdentity = false;
+          }
+          final hasToken = accessToken.trim().isNotEmpty;
+          final ok = hasDeviceIdentity && hasToken;
+          return result(
+            'keys',
+            ok ? OfflineProbeStatus.pass : OfflineProbeStatus.block,
+            ok ? 'Device identity and session token are loaded.' : 'Device identity or session token is missing.',
+            ok ? '' : 'Enrol this device and sign in again.',
+          );
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'cache_age',
+        check: () async {
+          try {
+            final rows = database.select('SELECT MAX(updated_at) AS updated_at FROM workspace_meta');
+            final raw = rows.isEmpty ? null : rows.first['updated_at'];
+            final updated = raw == null ? null : DateTime.tryParse('$raw');
+            if (updated == null) {
+              return result(
+                'cache_age',
+                OfflineProbeStatus.warn,
+                'No cached workspace metadata timestamp was found.',
+                'Open a workspace page online to cache data for offline use.',
+              );
+            }
+            final age = DateTime.now().toUtc().difference(updated.toUtc());
+            if (age.inDays >= 7) {
+              return result(
+                'cache_age',
+                OfflineProbeStatus.warn,
+                'Cached workspace metadata is ${age.inDays} days old.',
+                'Connect and sync this workspace before working offline.',
+              );
+            }
+            return result(
+              'cache_age',
+              OfflineProbeStatus.pass,
+              'Cached workspace metadata is ${age.inHours} hours old.',
+            );
+          } catch (_) {
+            return result(
+              'cache_age',
+              OfflineProbeStatus.warn,
+              'The cache age query did not answer.',
+              'Connect and sync this workspace before working offline.',
+            );
+          }
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'printer_bridge',
+        check: () async {
+          var queued = 0;
+          try {
+            final rows = database.select("SELECT COUNT(*) AS n FROM receipt_print_job WHERE state = 'queued'");
+            queued = rows.isEmpty ? 0 : int.tryParse('${rows.first['n']}') ?? 0;
+          } catch (_) {
+            queued = 0;
+          }
+          return result(
+            'printer_bridge',
+            OfflineProbeStatus.warn,
+            queued > 0
+                ? '$queued receipt print jobs are queued; confirm the printer bridge on this device.'
+                : 'No printer bridge is connected on this device.',
+            'Connect a receipt printer, print a test receipt and run the self-test again.',
+          );
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'queue_capacity',
+        check: () async {
+          const capacity = 5000;
+          try {
+            final rows = database.select(
+              "SELECT COUNT(*) AS n FROM outbox WHERE state IN ('pending','in_flight')",
+            );
+            final used = rows.isEmpty ? 0 : int.tryParse('${rows.first['n']}') ?? 0;
+            if (used >= capacity) {
+              return result(
+                'queue_capacity',
+                OfflineProbeStatus.block,
+                'Outbox is full at $used of $capacity slots.',
+                'Connect and sync this device before queueing more changes.',
+              );
+            }
+            if (used >= capacity * 4 ~/ 5) {
+              return result(
+                'queue_capacity',
+                OfflineProbeStatus.warn,
+                'Outbox is nearly full at $used of $capacity slots.',
+                'Connect and sync this device to free queue space.',
+              );
+            }
+            return result(
+              'queue_capacity',
+              OfflineProbeStatus.pass,
+              'Outbox has $used of $capacity slots in use.',
+            );
+          } catch (_) {
+            return result(
+              'queue_capacity',
+              OfflineProbeStatus.warn,
+              'The outbox count query did not answer.',
+              'Check the workspace database and run the self-test again.',
+            );
+          }
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'model_pack_signature',
+        check: () async {
+          try {
+            final rows = database.select(
+              'SELECT COUNT(*) AS n FROM model_pack_manifest WHERE length(signature) > 0',
+            );
+            final installed = rows.isEmpty ? 0 : int.tryParse('${rows.first['n']}') ?? 0;
+            if (installed == 0) {
+              return result(
+                'model_pack_signature',
+                OfflineProbeStatus.warn,
+                'No signed model pack is installed.',
+                'Install a signed model pack before offline OCR or AI use.',
+              );
+            }
+            return result(
+              'model_pack_signature',
+              OfflineProbeStatus.pass,
+              '$installed signed model pack entries were found.',
+            );
+          } catch (_) {
+            return result(
+              'model_pack_signature',
+              OfflineProbeStatus.warn,
+              'The model pack signature query did not answer.',
+              'Check the workspace database and install a signed model pack.',
+            );
+          }
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'edge_node',
+        check: () async {
+          const endpoint = String.fromEnvironment('CAMPUSCORE_EDGE_ENDPOINT');
+          return result(
+            'edge_node',
+            OfflineProbeStatus.warn,
+            endpoint.trim().isEmpty
+                ? 'No Edge Node endpoint is configured.'
+                : 'Edge Node endpoint is configured; reachability is not checked by this probe.',
+            'Configure and check the Edge Node from sync settings, then run the self-test again.',
+          );
+        },
+      ),
+      CallbackOfflineProbe(
+        name: 'lease_freshness',
+        check: () async => result(
+          'lease_freshness',
+          OfflineProbeStatus.warn,
+          'No signed workspace lease is available to check.',
+          'Sync to fetch a fresh signed lease, then run the self-test again.',
+        ),
+      ),
+    ],
+  );
+}
+
 Future<WorkspaceServices> openWorkspaceServices({
   String? accessToken,
   WorkspaceSession? session,
@@ -611,6 +839,7 @@ Future<WorkspaceServices> openWorkspaceServices({
     file: paths.databaseFile,
     key: key,
   );
+  final offlineSelfTest = _buildOfflineSelfTest(database, liveSession.accessToken);
 
   final tenantIdentity = TenantIdentityStore(
     execute: database.execute,
@@ -839,6 +1068,7 @@ Future<WorkspaceServices> openWorkspaceServices({
   PrivateFinanceRepository? privateFinanceRepository;
   LifecycleRepository? lifecycleRepository;
   MultiBranchRepository? multiBranchRepository;
+  OfflinePlatformRepository? offlinePlatformRepository;
   HostelRepository? hostelRepository;
   DefaulterRepository? defaulterRepository;
   GoLiveRepository? goLiveRepository;
@@ -1084,6 +1314,16 @@ Future<WorkspaceServices> openWorkspaceServices({
         select: database.select,
       ),
     );
+    offlinePlatformRepository = OfflinePlatformRepository(
+      source: HttpOfflinePlatformDataSource(
+        baseUrl: Uri.parse(cashBase),
+        token: () => liveSession.accessToken,
+      ),
+      outbox: WorkspaceOfflinePlatformOutboxStore(
+        execute: database.execute,
+        select: database.select,
+      ),
+    );
     hostelRepository = HostelRepository(
       source: HttpHostelDataSource(
         baseUrl: Uri.parse(cashBase),
@@ -1231,6 +1471,8 @@ Future<WorkspaceServices> openWorkspaceServices({
     privateFinanceRepository: privateFinanceRepository,
     lifecycleRepository: lifecycleRepository,
     multiBranchRepository: multiBranchRepository,
+    offlinePlatformRepository: offlinePlatformRepository,
+    offlineSelfTest: offlineSelfTest,
     hostelRepository: hostelRepository,
     defaulterRepository: defaulterRepository,
     goLiveRepository: goLiveRepository,

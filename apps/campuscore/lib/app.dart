@@ -22,6 +22,8 @@ import 'features/ai/ai_repository.dart';
 import 'features/private_finance/private_finance_repository.dart';
 import 'features/lifecycle/lifecycle_repository.dart';
 import 'features/multi-branch/multi_branch_repository.dart';
+import 'features/offline_platform_layer/offline_platform_repository.dart';
+import 'features/offline_platform_layer/offline_self_test.dart';
 import 'features/hostel/hostel_repository.dart';
 import 'features/fees_accounts_and_cash/defaulter_repository.dart';
 import 'features/go-live/go_live_repository.dart';
@@ -106,6 +108,8 @@ class CampusCoreApp extends StatefulWidget {
     this.branchId = '',
     this.lifecycleRepository,
     this.multiBranchRepository,
+    this.offlinePlatformRepository,
+    this.offlineSelfTest,
     this.hostelRepository,
     this.defaulterRepository,
     this.goLiveRepository,
@@ -246,6 +250,10 @@ class CampusCoreApp extends StatefulWidget {
 
   /// The multi-branch group routes (FAM-20).
   final MultiBranchRepository? multiBranchRepository;
+
+  /// The offline platform tier registry, OCR and self-test routes (SLC-004).
+  final OfflinePlatformRepository? offlinePlatformRepository;
+  final OfflineSelfTest? offlineSelfTest;
 
   /// The hostel and boarding routes (FAM-21).
   final HostelRepository? hostelRepository;
@@ -423,6 +431,8 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     branchId: widget.branchId,
     lifecycleRepository: widget.lifecycleRepository,
     multiBranchRepository: widget.multiBranchRepository,
+    offlinePlatformRepository: widget.offlinePlatformRepository,
+    offlineSelfTest: widget.offlineSelfTest,
     hostelRepository: widget.hostelRepository,
     defaulterRepository: widget.defaulterRepository,
     goLiveRepository: widget.goLiveRepository,

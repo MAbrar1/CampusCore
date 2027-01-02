@@ -164,6 +164,8 @@ Future<void> _start([List<String> args = const <String>[]]) async {
           branchId: opened?.branchId ?? '',
           lifecycleRepository: opened?.lifecycleRepository,
           multiBranchRepository: opened?.multiBranchRepository,
+          offlinePlatformRepository: opened?.offlinePlatformRepository,
+          offlineSelfTest: opened?.offlineSelfTest,
           hostelRepository: opened?.hostelRepository,
           defaulterRepository: opened?.defaulterRepository,
           goLiveRepository: opened?.goLiveRepository,
