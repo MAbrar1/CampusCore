@@ -4237,4 +4237,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String workspaceFirstSyncSize(String size) {
     return 'Size estimate: $size';
   }
+
+  @override
+  String get multiBranchDelegationTitle => 'Branch Manager delegation';
+
+  @override
+  String get multiBranchDelegationHelp =>
+      'Choose which setting areas Branch Managers may change. Super Admin can lock a row.';
+
+  @override
+  String get multiBranchDelegationEmpty => 'No setting areas are listed.';
+
+  @override
+  String get multiBranchDelegationAdminOnly => 'Admin-only';
+
+  @override
+  String get multiBranchDelegationDelegable => 'Delegable';
+
+  @override
+  String get multiBranchDelegationLocked => 'Locked by Super Admin';
+
+  @override
+  String multiBranchDelegationLockedBy(String actor) {
+    return 'Locked by $actor';
+  }
+
+  @override
+  String multiBranchDelegationMode(String mode) {
+    return 'Branch Managers: $mode';
+  }
+
+  @override
+  String get multiBranchDelegationSaved => 'Delegation matrix updated.';
+
+  @override
+  String get multiBranchAreaBranding => 'Branding and identity';
+
+  @override
+  String get multiBranchAreaStaff => 'Staff and roles';
+
+  @override
+  String get multiBranchAreaFees => 'Fees and finance';
+
+  @override
+  String get multiBranchAreaAdmissions => 'Admissions';
+
+  @override
+  String get multiBranchAreaAcademics => 'Academics and timetable';
+
+  @override
+  String get multiBranchAreaAttendance => 'Attendance';
+
+  @override
+  String get multiBranchAreaCommunication => 'Notices and communication';
+
+  @override
+  String get multiBranchAreaTransport => 'Transport';
+
+  @override
+  String get multiBranchAreaHostel => 'Hostel';
+
+  @override
+  String get multiBranchAreaPolicies => 'Policies and consent';
+
+  @override
+  String get multiBranchLockRow => 'Lock row';
+
+  @override
+  String get multiBranchUnlockRow => 'Unlock row';
+
+  @override
+  String get multiBranchLockReason => 'Reason for this change';
+
+  @override
+  String get multiBranchLockReasonRequired => 'Enter a reason.';
+
+  @override
+  String get multiBranchRowLocked => 'Row locked.';
+
+  @override
+  String get multiBranchRowUnlocked => 'Row unlocked.';
+
+  @override
+  String get multiBranchDelegationUnlocked => 'Open to change';
+
+  @override
+  String get multiBranchCancel => 'Cancel';
 }

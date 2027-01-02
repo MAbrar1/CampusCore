@@ -188,6 +188,27 @@ func TestPostgresMultiBranchPersistenceReplayAndRLS(t *testing.T) {
 		t.Fatalf("effective fee: %+v", effective.Heads)
 	}
 
+	// MB-08 delegation matrix round-trip, Super Admin lock and tenant isolation.
+	delegation, err := svc.SetDelegation(ctx, tenant, "owner-1", DelegationInput{
+		OperationID: "pg-del-1", Area: "admissions", Mode: DelegationDelegable,
+	})
+	if err != nil || delegation.Mode != DelegationDelegable {
+		t.Fatalf("delegation update: %+v %v", delegation, err)
+	}
+	if _, err := svc.SetDelegation(ctx, tenant, "owner-1", DelegationInput{
+		OperationID: "pg-del-1", Area: "admissions", Mode: DelegationDelegable,
+	}); err != nil {
+		t.Fatalf("delegation replay: %v", err)
+	}
+	if _, err := svc.SetDelegationLock(ctx, tenant, "super-1", "admissions", true, "Group policy"); err != nil {
+		t.Fatalf("delegation lock: %v", err)
+	}
+	if _, err := svc.SetDelegation(ctx, tenant, "owner-1", DelegationInput{
+		OperationID: "pg-del-locked", Area: "admissions", Mode: DelegationAdminOnly,
+	}); err == nil || asRule(t, err).Code != "delegation_locked" {
+		t.Fatalf("delegation locked update: %v", err)
+	}
+
 	// RLS: another tenant cannot read this tenant's group document.
 	other, err := svc.Overview(ctx, otherTenant)
 	if err != nil {
@@ -195,6 +216,11 @@ func TestPostgresMultiBranchPersistenceReplayAndRLS(t *testing.T) {
 	}
 	if !other.Empty || len(other.Transfers) != 0 || len(other.Branches) != 0 {
 		t.Fatalf("other tenant saw rows: %+v", other)
+	}
+	for _, row := range other.DelegationMatrix {
+		if row.Area == "admissions" && (row.Locked || row.Mode != DelegationAdminOnly) {
+			t.Fatalf("other tenant saw this tenant's delegation row: %+v", row)
+		}
 	}
 	// Optimistic version conflict is reported, not overwritten.
 	stale := State{Version: 1}

@@ -33,6 +33,7 @@ const Set<String> _ruleCodes = <String>{
   'branch_limit',
   'operation_conflict',
   'state_conflict',
+  'delegation_locked',
 };
 
 abstract interface class MultiBranchDataSource {
@@ -55,6 +56,7 @@ const Map<String, String> _commandPaths = <String, String>{
   'fee_structure_create': '/v1/multi-branch/fee-structures',
   'fee_structure_publish': '/v1/multi-branch/fee-structures/{id}/publish',
   'fee_override_set': '/v1/multi-branch/fee-structures/{id}/overrides',
+  'delegation_set': '/v1/multi-branch/delegation-matrix',
 };
 
 class UnavailableMultiBranchDataSource implements MultiBranchDataSource {
@@ -468,6 +470,18 @@ class MultiBranchRepository {
   }) => _send('fee_structure_publish', <String, Object?>{
     'operationId': operationId,
     'structureId': structureId.trim(),
+  });
+
+  Future<MultiBranchCommandResult> setDelegation({
+    required String operationId,
+    required String area,
+    required String mode,
+    String reason = '',
+  }) => _send('delegation_set', <String, Object?>{
+    'operationId': operationId,
+    'area': area.trim(),
+    'mode': mode.trim(),
+    if (reason.trim().isNotEmpty) 'reason': reason.trim(),
   });
 
   Future<MultiBranchCommandResult> setFeeOverride({

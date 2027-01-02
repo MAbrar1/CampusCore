@@ -257,6 +257,18 @@ Map<String, Object?> _overview({bool empty = false}) => <String, Object?>{
                 ],
               },
             ],
+      'delegationMatrix': empty
+          ? <Object?>[]
+          : <Object?>[
+              <String, Object?>{'area': 'branding', 'mode': 'admin_only', 'locked': false},
+              <String, Object?>{
+                'area': 'fees',
+                'mode': 'delegable',
+                'locked': true,
+                'lockedBy': 'super-1',
+                'lockedAt': '2027-04-09T08:00:00Z',
+              },
+            ],
       'empty': empty,
     };
 
@@ -313,6 +325,10 @@ void main() {
     expect(find.textContaining('Version 1'), findsOneWidget);
     expect(find.textContaining('TUITION Tuition: 120000'), findsOneWidget);
     expect(find.textContaining('(Locked)'), findsOneWidget);
+    expect(find.byKey(const Key('mb-delegation-branding')), findsOneWidget);
+    expect(find.byKey(const Key('mb-delegation-fees')), findsOneWidget);
+    expect(find.byKey(const Key('mb-delegation-locked-fees')), findsOneWidget);
+    expect(find.textContaining('Fees and finance'), findsOneWidget);
   });
 
   testWidgets('shows a progress indicator while the overview loads', (tester) async {
@@ -351,6 +367,10 @@ void main() {
     expect(find.byKey(const Key('multi-branch-read-only')), findsOneWidget);
     final button = tester.widget<FilledButton>(find.byKey(const Key('mb-branch-save')));
     expect(button.onPressed, isNull);
+    final delegable = tester.widget<OutlinedButton>(
+      find.byKey(const Key('mb-delegation-delegable-branding')),
+    );
+    expect(delegable.onPressed, isNull);
     expect(find.byKey(const Key('mb-transfer-approve-transfer-1')), findsNothing);
     expect(find.byKey(const Key('mb-transfer-reverse-transfer-2')), findsNothing);
   });
@@ -423,6 +443,31 @@ void main() {
     expect(source.accepted.single.payload['branchId'], _branchA);
   });
 
+  testWidgets('updates a delegation row and shows a locked conflict', (tester) async {
+    final source = _FakeSource(_overview());
+    final repo = MultiBranchRepository(source: source);
+    await _pump(tester, repo);
+    final lockedButton = tester.widget<OutlinedButton>(
+      find.byKey(const Key('mb-delegation-delegable-fees')),
+    );
+    expect(lockedButton.onPressed, isNull);
+    await tester.ensureVisible(find.byKey(const Key('mb-delegation-delegable-branding')));
+    await tester.tap(find.byKey(const Key('mb-delegation-delegable-branding')));
+    await tester.pumpAndSettle();
+    expect(source.accepted.last.kind, 'delegation_set');
+    expect(source.accepted.last.payload['area'], 'branding');
+    expect(source.accepted.last.payload['mode'], 'delegable');
+
+    source
+      ..failKind = 'delegation_set'
+      ..failCode = 'delegation_locked'
+      ..failMessage = 'Super Admin has locked this setting area.';
+    await tester.tap(find.byKey(const Key('mb-delegation-delegable-branding')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('multi-branch-conflict')), findsOneWidget);
+    expect(find.textContaining('locked'), findsWidgets);
+  });
+
   testWidgets('renders Urdu strings with right-to-left layout', (tester) async {
     final source = _FakeSource(_overview());
     await _pump(tester, MultiBranchRepository(source: source), urdu: true);
@@ -431,6 +476,8 @@ void main() {
     expect(find.textContaining('گروپ ڈیش بورڈ'), findsOneWidget);
     expect(find.textContaining('Demo Campus A'), findsWidgets);
     expect(find.textContaining('ورژن'), findsOneWidget);
+    expect(find.textContaining('برانچ مینیجر اختیارات'), findsOneWidget);
+    expect(find.textContaining('فیس اور مالیات'), findsOneWidget);
   });
 
   test('repository conflict drops only the failing offline entry and throws', () async {

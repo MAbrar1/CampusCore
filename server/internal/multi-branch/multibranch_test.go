@@ -591,6 +591,199 @@ func TestGroupFeeStructureOverridesLockedHeadsAndEffectiveDates(t *testing.T) {
 	}
 }
 
+func TestDelegationMatrixDefaultsUpdateReplayLockAndAudit(t *testing.T) {
+	_, svc, _ := newService()
+	ctx := context.Background()
+	overview, err := svc.Overview(ctx, testTenant)
+	if err != nil {
+		t.Fatalf("overview: %v", err)
+	}
+	if len(overview.DelegationMatrix) != len(DelegationAreas) {
+		t.Fatalf("matrix rows: %d", len(overview.DelegationMatrix))
+	}
+	for _, row := range overview.DelegationMatrix {
+		if row.Mode != DelegationAdminOnly || row.Locked {
+			t.Fatalf("default row must be admin_only and unlocked: %+v", row)
+		}
+	}
+	row, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-1", Area: "branding", Mode: DelegationDelegable,
+	})
+	if err != nil {
+		t.Fatalf("set delegation: %v", err)
+	}
+	if row.Mode != DelegationDelegable || row.UpdatedBy != testOwner || row.UpdatedAt == "" {
+		t.Fatalf("updated row: %+v", row)
+	}
+	if replay, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-1", Area: "branding", Mode: DelegationDelegable,
+	}); err != nil || replay.Mode != DelegationDelegable {
+		t.Fatalf("replay: %+v %v", replay, err)
+	}
+	if _, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-1", Area: "branding", Mode: DelegationAdminOnly,
+	}); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("operation conflict: %v", err)
+	}
+	if _, err := svc.SetDelegation(ctx, testTenant, testApprover, DelegationInput{
+		OperationID: "del-1", Area: "branding", Mode: DelegationDelegable,
+	}); !errors.Is(err, ErrOpConflict) {
+		t.Fatalf("actor conflict: %v", err)
+	}
+	if _, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-bad-area", Area: "unknown", Mode: DelegationDelegable,
+	}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("unknown area: %v", err)
+	}
+	if _, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-bad-mode", Area: "branding", Mode: "everyone",
+	}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("bad mode: %v", err)
+	}
+
+	locked, err := svc.SetDelegationLock(ctx, testTenant, "super-1", "branding", true, "Group policy")
+	if err != nil {
+		t.Fatalf("lock row: %v", err)
+	}
+	if !locked.Locked || locked.LockedBy != "super-1" || locked.LockedAt == "" || locked.Mode != DelegationDelegable {
+		t.Fatalf("locked row: %+v", locked)
+	}
+	if _, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-locked", Area: "branding", Mode: DelegationAdminOnly,
+	}); err == nil || asRule(t, err).Code != "delegation_locked" {
+		t.Fatalf("locked row update: %v", err)
+	}
+	if _, err := svc.SetDelegationLock(ctx, testTenant, "super-1", "branding", false, ""); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("lock without reason: %v", err)
+	}
+	// Repeating the same lock state is a no-op and writes no extra audit row.
+	stateBefore, _ := svc.Store.Load(ctx, testTenant)
+	auditBefore := len(stateBefore.Audit)
+	if _, err := svc.SetDelegationLock(ctx, testTenant, "super-1", "branding", true, "Repeated"); err != nil {
+		t.Fatalf("repeat lock: %v", err)
+	}
+	stateAfter, _ := svc.Store.Load(ctx, testTenant)
+	if len(stateAfter.Audit) != auditBefore {
+		t.Fatalf("repeat lock wrote audit rows: %d -> %d", auditBefore, len(stateAfter.Audit))
+	}
+	overview, err = svc.Overview(ctx, testTenant)
+	if err != nil {
+		t.Fatalf("overview 2: %v", err)
+	}
+	found := false
+	for _, row := range overview.DelegationMatrix {
+		if row.Area == "branding" {
+			found = true
+			if !row.Locked || row.LockedBy != "super-1" || row.Mode != DelegationDelegable {
+				t.Fatalf("overview locked row: %+v", row)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("branding row missing from overview")
+	}
+	unlocked, err := svc.SetDelegationLock(ctx, testTenant, "super-1", "branding", false, "Policy changed")
+	if err != nil {
+		t.Fatalf("unlock row: %v", err)
+	}
+	if unlocked.Locked || unlocked.LockedBy != "" || unlocked.LockedAt != "" {
+		t.Fatalf("unlocked row: %+v", unlocked)
+	}
+	if row, err := svc.SetDelegation(ctx, testTenant, testOwner, DelegationInput{
+		OperationID: "del-unlocked", Area: "branding", Mode: DelegationAdminOnly,
+	}); err != nil || row.Mode != DelegationAdminOnly {
+		t.Fatalf("update after unlock: %+v %v", row, err)
+	}
+
+	// Audit rows capture actor, area and reason and never carry message text.
+	state, _ := svc.Store.Load(ctx, testTenant)
+	var updated, lockedAudit, unlockedAudit bool
+	for _, event := range state.Audit {
+		switch event.Action {
+		case "delegation_updated":
+			if event.TargetID == "branding" && event.Actor == testOwner {
+				updated = true
+			}
+		case "delegation_locked":
+			if event.TargetID == "branding" && event.Reason == "Group policy" && event.Actor == "super-1" {
+				lockedAudit = true
+			}
+		case "delegation_unlocked":
+			if event.TargetID == "branding" && event.Reason == "Policy changed" && event.Actor == "super-1" {
+				unlockedAudit = true
+			}
+		}
+	}
+	if !updated || !lockedAudit || !unlockedAudit {
+		t.Fatalf("audit records: updated=%t locked=%t unlocked=%t", updated, lockedAudit, unlockedAudit)
+	}
+}
+
+func TestDelegationRoutesPermissionsAndPlatformLock(t *testing.T) {
+	store := NewMemoryStore()
+	store.setBranchLimit(testTenant, 2)
+	writer := groupHandler(t, groupPrincipal(testTenant, testOwner, true, []string{"*"}, ActionRead, ActionWrite), store)
+	branchManager := groupHandler(t, groupPrincipal(testTenant, "branch-manager-1", false, []string{"*"}, ActionRead), store)
+	platform := groupHandler(t, &httpx.Principal{Subject: "super-1", Platform: true, Permissions: []string{"*"}}, store)
+	platformReadOnly := groupHandler(t, &httpx.Principal{Subject: "platform-auditor-1", Platform: true, Permissions: []string{ActionPlatformDelegationRead}}, store)
+	anonymous := groupHandler(t, nil, store)
+
+	if code, _ := call(t, writer, http.MethodPost, "/v1/multi-branch/delegation-matrix",
+		`{"operationId":"http-del-1","area":"fees","mode":"delegable"}`); code != http.StatusOK {
+		t.Fatalf("tenant set delegation status %d", code)
+	}
+	if code, _ := call(t, branchManager, http.MethodPost, "/v1/multi-branch/delegation-matrix",
+		`{"operationId":"http-del-denied","area":"fees","mode":"admin_only"}`); code != http.StatusForbidden {
+		t.Fatalf("branch manager write status %d", code)
+	}
+	if code, body := call(t, branchManager, http.MethodGet, "/v1/multi-branch", ""); code != http.StatusOK {
+		t.Fatalf("branch manager read %d %+v", code, body)
+	} else if rows, _ := body["delegationMatrix"].([]any); len(rows) != len(DelegationAreas) {
+		t.Fatalf("branch manager matrix rows: %+v", body["delegationMatrix"])
+	}
+	if code, _ := call(t, anonymous, http.MethodPost, "/v1/multi-branch/delegation-matrix",
+		`{"operationId":"http-del-anon","area":"fees","mode":"admin_only"}`); code != http.StatusUnauthorized {
+		t.Fatalf("anonymous status %d", code)
+	}
+
+	platformPath := "/v1/platform/tenants/" + testTenant + "/delegation-matrix"
+	if code, _ := call(t, writer, http.MethodGet, platformPath, ""); code != http.StatusForbidden {
+		t.Fatalf("tenant on platform route status %d", code)
+	}
+	if code, body := call(t, platform, http.MethodGet, platformPath, ""); code != http.StatusOK {
+		t.Fatalf("platform list status %d %+v", code, body)
+	} else if rows, _ := body["rows"].([]any); len(rows) != len(DelegationAreas) {
+		t.Fatalf("platform rows: %+v", body["rows"])
+	}
+	lockPath := platformPath + "/fees/lock"
+	if code, _ := call(t, platformReadOnly, http.MethodPut, lockPath,
+		`{"locked":true,"reason":"Central policy"}`); code != http.StatusForbidden {
+		t.Fatalf("read-only platform lock status %d", code)
+	}
+	if code, _ := call(t, platform, http.MethodPut, lockPath, `{"locked":true}`); code != http.StatusBadRequest {
+		t.Fatalf("lock without reason status %d", code)
+	}
+	if code, body := call(t, platform, http.MethodPut, lockPath,
+		`{"locked":true,"reason":"Central policy"}`); code != http.StatusOK || body["locked"] != true {
+		t.Fatalf("platform lock %d %+v", code, body)
+	}
+	if code, body := call(t, writer, http.MethodPost, "/v1/multi-branch/delegation-matrix",
+		`{"operationId":"http-del-locked","area":"fees","mode":"admin_only"}`); code != http.StatusConflict {
+		t.Fatalf("tenant update on locked row status %d %+v", code, body)
+	} else if body["code"] != "delegation_locked" {
+		t.Fatalf("locked code: %+v", body["code"])
+	}
+	// Another tenant's matrix is separate and cannot lock this tenant's row.
+	otherPath := "/v1/platform/tenants/" + testOther + "/delegation-matrix"
+	if code, body := call(t, platform, http.MethodGet, otherPath, ""); code != http.StatusOK {
+		t.Fatalf("other tenant platform list %d %+v", code, body)
+	}
+	if code, _ := call(t, platform, http.MethodPut, platformPath+"/unknown/lock",
+		`{"locked":true,"reason":"x"}`); code != http.StatusBadRequest {
+		t.Fatalf("unknown area status %d", code)
+	}
+}
+
 type fixedAuth struct{ p *httpx.Principal }
 
 func (a fixedAuth) Authenticate(*http.Request) (*httpx.Principal, error) { return a.p, nil }

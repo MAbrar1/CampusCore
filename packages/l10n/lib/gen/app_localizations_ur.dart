@@ -4206,4 +4206,90 @@ class AppLocalizationsUr extends AppLocalizations {
   String workspaceFirstSyncSize(String size) {
     return 'حجم کا اندازہ: $size';
   }
+
+  @override
+  String get multiBranchDelegationTitle => 'برانچ مینیجر اختیارات';
+
+  @override
+  String get multiBranchDelegationHelp =>
+      'منتخب کریں کہ برانچ مینیجر کون سے سیٹنگ شعبے بدل سکتے ہیں۔ سپر ایڈمن کسی قطار کو مقفل کر سکتا ہے۔';
+
+  @override
+  String get multiBranchDelegationEmpty => 'کوئی سیٹنگ شعبہ درج نہیں ہے۔';
+
+  @override
+  String get multiBranchDelegationAdminOnly => 'صرف ایڈمن';
+
+  @override
+  String get multiBranchDelegationDelegable => 'قابل تفویض';
+
+  @override
+  String get multiBranchDelegationLocked => 'سپر ایڈمن نے مقفل کیا';
+
+  @override
+  String multiBranchDelegationLockedBy(String actor) {
+    return 'مقفل کنندہ: $actor';
+  }
+
+  @override
+  String multiBranchDelegationMode(String mode) {
+    return 'برانچ مینیجرز: $mode';
+  }
+
+  @override
+  String get multiBranchDelegationSaved => 'تفویض میٹرکس اپ ڈیٹ ہو گئی۔';
+
+  @override
+  String get multiBranchAreaBranding => 'برانڈنگ اور شناخت';
+
+  @override
+  String get multiBranchAreaStaff => 'عملہ اور کردار';
+
+  @override
+  String get multiBranchAreaFees => 'فیس اور مالیات';
+
+  @override
+  String get multiBranchAreaAdmissions => 'داخلے';
+
+  @override
+  String get multiBranchAreaAcademics => 'تعلیم اور ٹائم ٹیبل';
+
+  @override
+  String get multiBranchAreaAttendance => 'حاضری';
+
+  @override
+  String get multiBranchAreaCommunication => 'اطلاعات اور رابطہ';
+
+  @override
+  String get multiBranchAreaTransport => 'ٹرانسپورٹ';
+
+  @override
+  String get multiBranchAreaHostel => 'ہاسٹل';
+
+  @override
+  String get multiBranchAreaPolicies => 'پالیسیاں اور رضامندی';
+
+  @override
+  String get multiBranchLockRow => 'قطار مقفل کریں';
+
+  @override
+  String get multiBranchUnlockRow => 'قطار کھولیں';
+
+  @override
+  String get multiBranchLockReason => 'اس تبدیلی کی وجہ';
+
+  @override
+  String get multiBranchLockReasonRequired => 'وجہ درج کریں۔';
+
+  @override
+  String get multiBranchRowLocked => 'قطار مقفل ہو گئی۔';
+
+  @override
+  String get multiBranchRowUnlocked => 'قطار کھل گئی۔';
+
+  @override
+  String get multiBranchDelegationUnlocked => 'تبدیلی کے لیے کھلا';
+
+  @override
+  String get multiBranchCancel => 'منسوخ کریں';
 }

@@ -223,6 +223,15 @@ Crash policy rows live in `platform.crash_report_policies`, where the tenant run
 
 Multi-branch routes need a group-scoped token: a token limited to a branch list is refused with `branch_scope`, unless it is a tenant admin (`*` permission) or carries the wildcard branch.
 
+### Branch Manager delegation matrix (MB-08)
+
+The matrix marks each setting area (`branding`, `staff`, `fees`, `admissions`, `academics`, `attendance`, `communication`, `transport`, `hostel`, `policies`) as Admin-only or delegable to Branch Managers. Every area starts Admin-only. The group owner reads it through `GET /v1/multi-branch`; changing a row uses `POST /v1/multi-branch/delegation-matrix` and needs `multibranch.write` plus group scope. Super Admin uses platform-only routes to read the matrix and lock or unlock a row; a locked row refuses tenant changes with `delegation_locked` until Super Admin unlocks it. Every change appends an audit event with actor, area and reason.
+
+| Permission | Meaning | Default holders |
+|---|---|---|
+| `platform.multibranch.read` | Read one tenant's Branch Manager delegation matrix from the Super Admin console | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+| `platform.multibranch.manage` | Lock or unlock a delegation matrix row with a reason; the change appends a `delegation_locked` or `delegation_unlocked` audit event | super_admin through `*`; delegated platform operators only by explicit grant. Tenant roles never carry it. |
+
 ## Hostel and boarding permissions
 
 | Permission | Meaning | Default holders |

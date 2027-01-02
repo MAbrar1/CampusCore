@@ -7545,6 +7545,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Size estimate: {size}'**
   String workspaceFirstSyncSize(String size);
+
+  /// No description provided for @multiBranchDelegationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Manager delegation'**
+  String get multiBranchDelegationTitle;
+
+  /// No description provided for @multiBranchDelegationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which setting areas Branch Managers may change. Super Admin can lock a row.'**
+  String get multiBranchDelegationHelp;
+
+  /// No description provided for @multiBranchDelegationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No setting areas are listed.'**
+  String get multiBranchDelegationEmpty;
+
+  /// No description provided for @multiBranchDelegationAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin-only'**
+  String get multiBranchDelegationAdminOnly;
+
+  /// No description provided for @multiBranchDelegationDelegable.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegable'**
+  String get multiBranchDelegationDelegable;
+
+  /// No description provided for @multiBranchDelegationLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by Super Admin'**
+  String get multiBranchDelegationLocked;
+
+  /// No description provided for @multiBranchDelegationLockedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked by {actor}'**
+  String multiBranchDelegationLockedBy(String actor);
+
+  /// No description provided for @multiBranchDelegationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Managers: {mode}'**
+  String multiBranchDelegationMode(String mode);
+
+  /// No description provided for @multiBranchDelegationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegation matrix updated.'**
+  String get multiBranchDelegationSaved;
+
+  /// No description provided for @multiBranchAreaBranding.
+  ///
+  /// In en, this message translates to:
+  /// **'Branding and identity'**
+  String get multiBranchAreaBranding;
+
+  /// No description provided for @multiBranchAreaStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff and roles'**
+  String get multiBranchAreaStaff;
+
+  /// No description provided for @multiBranchAreaFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees and finance'**
+  String get multiBranchAreaFees;
+
+  /// No description provided for @multiBranchAreaAdmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Admissions'**
+  String get multiBranchAreaAdmissions;
+
+  /// No description provided for @multiBranchAreaAcademics.
+  ///
+  /// In en, this message translates to:
+  /// **'Academics and timetable'**
+  String get multiBranchAreaAcademics;
+
+  /// No description provided for @multiBranchAreaAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get multiBranchAreaAttendance;
+
+  /// No description provided for @multiBranchAreaCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices and communication'**
+  String get multiBranchAreaCommunication;
+
+  /// No description provided for @multiBranchAreaTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get multiBranchAreaTransport;
+
+  /// No description provided for @multiBranchAreaHostel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get multiBranchAreaHostel;
+
+  /// No description provided for @multiBranchAreaPolicies.
+  ///
+  /// In en, this message translates to:
+  /// **'Policies and consent'**
+  String get multiBranchAreaPolicies;
+
+  /// No description provided for @multiBranchLockRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock row'**
+  String get multiBranchLockRow;
+
+  /// No description provided for @multiBranchUnlockRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock row'**
+  String get multiBranchUnlockRow;
+
+  /// No description provided for @multiBranchLockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for this change'**
+  String get multiBranchLockReason;
+
+  /// No description provided for @multiBranchLockReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason.'**
+  String get multiBranchLockReasonRequired;
+
+  /// No description provided for @multiBranchRowLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Row locked.'**
+  String get multiBranchRowLocked;
+
+  /// No description provided for @multiBranchRowUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Row unlocked.'**
+  String get multiBranchRowUnlocked;
+
+  /// No description provided for @multiBranchDelegationUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to change'**
+  String get multiBranchDelegationUnlocked;
+
+  /// No description provided for @multiBranchCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get multiBranchCancel;
 }
 
 class _AppLocalizationsDelegate

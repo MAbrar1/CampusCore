@@ -1037,6 +1037,154 @@ func (s *Service) SetFeeOverride(ctx context.Context, tenantID, actorID, structu
 	return state.FeeStructures[index], nil
 }
 
+// SetDelegation sets one setting area in the Branch Manager delegation matrix.
+// The operation is idempotent and actor-aware. A row locked by Super Admin is
+// refused with delegation_locked.
+func (s *Service) SetDelegation(ctx context.Context, tenantID, actorID string, in DelegationInput) (DelegationRow, error) {
+	if err := s.requireStore(); err != nil {
+		return DelegationRow{}, err
+	}
+	tenant, err := scopeOf(tenantID)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	op, err := requireOp(in.OperationID)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	area := strings.TrimSpace(in.Area)
+	if !validDelegationArea(area) {
+		return DelegationRow{}, fmt.Errorf("%w: area is not a known setting area", ErrInvalid)
+	}
+	mode := strings.TrimSpace(in.Mode)
+	if mode != DelegationAdminOnly && mode != DelegationDelegable {
+		return DelegationRow{}, fmt.Errorf("%w: mode must be admin_only or delegable", ErrInvalid)
+	}
+	reason, err := textOf(in.Reason, 300, "reason", false)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	payload := struct{ Area, Mode string }{area, mode}
+	kind := "delegation_set"
+	hash := opHash(payload)
+	resultArea := area
+	_, err = s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
+		replayed, existingID, err := beginOp(state, op, kind, hash, actor)
+		if err != nil {
+			return false, err
+		}
+		if replayed {
+			resultArea = existingID
+			return false, nil
+		}
+		index := findDelegation(*state, area)
+		if index < 0 {
+			return false, ErrNotFound
+		}
+		if state.DelegationMatrix[index].Locked {
+			return false, rule("delegation_locked", "Super Admin has locked this setting area.")
+		}
+		state.DelegationMatrix[index].Mode = mode
+		state.DelegationMatrix[index].UpdatedBy = actor
+		state.DelegationMatrix[index].UpdatedAt = stamp(now)
+		rememberOp(state, op, kind, hash, actor, area)
+		auditReason := reason
+		if auditReason == "" {
+			auditReason = "mode=" + mode
+		}
+		appendAudit(state, now, actor, "delegation_updated", "", "delegation_area", area, auditReason, "mode="+mode)
+		return true, nil
+	})
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	// Read the current row back so a replay returns the latest state.
+	state, err := s.Store.Load(ctx, tenant)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	ensureState(&state)
+	index := findDelegation(state, resultArea)
+	if index < 0 {
+		return DelegationRow{}, ErrNotFound
+	}
+	return state.DelegationMatrix[index], nil
+}
+
+// SetDelegationLock locks or unlocks one matrix row for Super Admin. The tenant
+// can still read the row but cannot change a locked row. A reason is required.
+func (s *Service) SetDelegationLock(ctx context.Context, tenantID, actorID, area string, locked bool, reason string) (DelegationRow, error) {
+	if err := s.requireStore(); err != nil {
+		return DelegationRow{}, err
+	}
+	tenant, err := scopeOf(tenantID)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	actor, err := actorOf(actorID)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	area = strings.TrimSpace(area)
+	if !validDelegationArea(area) {
+		return DelegationRow{}, fmt.Errorf("%w: area is not a known setting area", ErrInvalid)
+	}
+	reason, err = textOf(reason, 300, "reason", true)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	_, err = s.update(ctx, tenant, actor, func(state *State, now time.Time) (bool, error) {
+		index := findDelegation(*state, area)
+		if index < 0 {
+			return false, ErrNotFound
+		}
+		row := &state.DelegationMatrix[index]
+		if row.Locked == locked {
+			return false, nil
+		}
+		row.Locked = locked
+		row.UpdatedBy = actor
+		row.UpdatedAt = stamp(now)
+		action := "delegation_unlocked"
+		if locked {
+			row.LockedBy = actor
+			row.LockedAt = stamp(now)
+			action = "delegation_locked"
+		} else {
+			row.LockedBy = ""
+			row.LockedAt = ""
+		}
+		appendAudit(state, now, actor, action, "", "delegation_area", area, reason, fmt.Sprintf("locked=%t", locked))
+		return true, nil
+	})
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	state, err := s.Store.Load(ctx, tenant)
+	if err != nil {
+		return DelegationRow{}, err
+	}
+	ensureState(&state)
+	index := findDelegation(state, area)
+	if index < 0 {
+		return DelegationRow{}, ErrNotFound
+	}
+	return state.DelegationMatrix[index], nil
+}
+
+func findDelegation(state State, area string) int {
+	for i := range state.DelegationMatrix {
+		if state.DelegationMatrix[i].Area == area {
+			return i
+		}
+	}
+	return -1
+}
+
 // ResolveFee returns the fee a branch pays on a date after overrides apply.
 func (s *Service) ResolveFee(ctx context.Context, tenantID, structureID, branchID, onDate string) (EffectiveFee, error) {
 	if err := s.requireStore(); err != nil {

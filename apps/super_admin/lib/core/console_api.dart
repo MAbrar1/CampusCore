@@ -9,6 +9,7 @@ import '../features/devices/device_repository.dart';
 import '../features/releases/release_repository.dart';
 import '../features/support/support_repository.dart';
 import '../features/invites/invite_repository.dart';
+import '../features/multi_branch_management/delegation_matrix_repository.dart';
 import '../features/tenants/tenant_repository.dart';
 import '../features/trial/trial_repository.dart';
 
@@ -137,6 +138,8 @@ class ConsoleApi {
   ReleaseRepository get releases => _ReleaseHttp(this);
   CostRepository get cost => _CostHttp(this);
   CrashPolicyRepository get crashPolicies => _CrashPolicyHttp(this);
+  DelegationMatrixRepository get delegationMatrix =>
+      _DelegationMatrixHttp(this);
 
   Uri uri(String path, [Map<String, String>? query]) {
     final prefix = baseUrl.path.endsWith('/')
@@ -839,6 +842,69 @@ class _CrashPolicyHttp implements CrashPolicyRepository {
     );
     _guard(response);
     return _parse(api.decodeObject(response));
+  }
+}
+
+// --------------------------- delegation matrix ---------------------------
+
+class _DelegationMatrixHttp implements DelegationMatrixRepository {
+  _DelegationMatrixHttp(this.api);
+
+  final ConsoleApi api;
+
+  Future<ConsoleResponse> _send(
+    String method,
+    String path, {
+    Object? body,
+  }) async {
+    try {
+      return await api.send(method, path, body: body);
+    } on ConsoleTransportException {
+      throw const DelegationOfflineException();
+    }
+  }
+
+  void _guard(ConsoleResponse response) {
+    if (response.status == 401 || response.status == 403) {
+      throw DelegationAccessDeniedException(api.problemDetail(response));
+    }
+    if (response.status >= 400) {
+      throw DelegationRequestException(
+        api.problemDetail(response).isEmpty
+            ? 'The request failed (${response.status}).'
+            : api.problemDetail(response),
+        code: api.problemCode(response),
+      );
+    }
+  }
+
+  @override
+  Future<List<DelegationArea>> list(String tenantId) async {
+    final response = await _send(
+      'GET',
+      '/v1/platform/tenants/$tenantId/delegation-matrix',
+    );
+    _guard(response);
+    return <DelegationArea>[
+      for (final raw in api.decodeList(response, 'rows'))
+        DelegationArea.fromJson(raw),
+    ];
+  }
+
+  @override
+  Future<DelegationArea> setLock({
+    required String tenantId,
+    required String area,
+    required bool locked,
+    required String reason,
+  }) async {
+    final response = await _send(
+      'PUT',
+      '/v1/platform/tenants/$tenantId/delegation-matrix/${Uri.encodeComponent(area)}/lock',
+      body: <String, Object?>{'locked': locked, 'reason': reason},
+    );
+    _guard(response);
+    return DelegationArea.fromJson(api.decodeObject(response));
   }
 }
 

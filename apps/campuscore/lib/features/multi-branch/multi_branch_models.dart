@@ -25,6 +25,39 @@ class MultiBranchSettings {
       );
 }
 
+/// One setting area in the Branch Manager delegation matrix.
+class DelegationRow {
+  const DelegationRow({
+    this.area = '',
+    this.mode = 'admin_only',
+    this.locked = false,
+    this.lockedBy = '',
+    this.lockedAt = '',
+    this.updatedBy = '',
+    this.updatedAt = '',
+  });
+
+  final String area;
+  final String mode;
+  final bool locked;
+  final String lockedBy;
+  final String lockedAt;
+  final String updatedBy;
+  final String updatedAt;
+
+  bool get isDelegable => mode == 'delegable';
+
+  factory DelegationRow.fromJson(Map<String, Object?> json) => DelegationRow(
+        area: '${json['area'] ?? ''}',
+        mode: '${json['mode'] ?? 'admin_only'}',
+        locked: json['locked'] == true,
+        lockedBy: '${json['lockedBy'] ?? ''}',
+        lockedAt: '${json['lockedAt'] ?? ''}',
+        updatedBy: '${json['updatedBy'] ?? ''}',
+        updatedAt: '${json['updatedAt'] ?? ''}',
+      );
+}
+
 /// One branch's figures with computed rates, health score, rank and risks.
 class BranchComparison {
   const BranchComparison({
@@ -476,6 +509,7 @@ class MultiBranchOverview {
     this.interBranch = const <InterBranchEntry>[],
     this.consolidated = const ConsolidatedBooks(),
     this.feeStructures = const <FeeStructure>[],
+    this.delegationMatrix = const <DelegationRow>[],
     this.isEmpty = false,
   });
 
@@ -489,6 +523,7 @@ class MultiBranchOverview {
   final List<InterBranchEntry> interBranch;
   final ConsolidatedBooks consolidated;
   final List<FeeStructure> feeStructures;
+  final List<DelegationRow> delegationMatrix;
   final bool isEmpty;
 
   factory MultiBranchOverview.fromJson(Map<String, Object?> json) => MultiBranchOverview(
@@ -508,6 +543,7 @@ class MultiBranchOverview {
             ? ConsolidatedBooks.fromJson(Map<String, Object?>.from(json['consolidated'] as Map))
             : const ConsolidatedBooks(),
         feeStructures: [for (final row in _mapList(json['feeStructures'])) FeeStructure.fromJson(row)],
+        delegationMatrix: [for (final row in _mapList(json['delegationMatrix'])) DelegationRow.fromJson(row)],
         isEmpty: json['empty'] == true,
       );
 }

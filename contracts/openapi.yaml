@@ -584,6 +584,57 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Tenant session required }
         '404': { description: No trial is provisioned for this tenant }
+  /v1/platform/tenants/{tenantId}/delegation-matrix:
+    get:
+      summary: Read one tenant's Branch Manager delegation matrix
+      description: Platform operators with platform.multibranch.read only; tenant roles never receive this permission.
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Delegation matrix rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows]
+                properties:
+                  rows:
+                    type: array
+                    items: { $ref: '#/components/schemas/MultiBranchDelegationRow' }
+        '400': { description: invalid_scope }
+        '401': { description: unauthenticated }
+        '403': { description: platform operator permission required }
+  /v1/platform/tenants/{tenantId}/delegation-matrix/{area}/lock:
+    put:
+      summary: Lock or unlock one delegation matrix row with a reason
+      description: Super Admin can lock a row so the tenant cannot change it until the row is unlocked.
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: area
+          required: true
+          schema: { type: string, enum: [branding, staff, fees, admissions, academics, attendance, communication, transport, hostel, policies] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchDelegationLockInput' }
+      responses:
+        '200':
+          description: Updated delegation row
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchDelegationRow' }
+        '400': { description: invalid_request or invalid_scope }
+        '403': { description: platform operator permission required }
+        '409': { description: state_conflict }
   /v1/platform/tenants/{tenantId}/trial:
     get:
       summary: Read trial and current entitlement summary
@@ -5830,6 +5881,23 @@ paths:
         '400': { description: invalid_request }
         '403': { description: multibranch.read permission required }
         '404': { description: not_found }
+  /v1/multi-branch/delegation-matrix:
+    post:
+      summary: Set one setting area in the Branch Manager delegation matrix
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MultiBranchDelegationInput' }
+      responses:
+        '200':
+          description: Updated delegation row
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiBranchDelegationRow' }
+        '400': { description: invalid_request }
+        '403': { description: 'multibranch.write permission and group scope required' }
+        '409': { description: delegation_locked, operation_conflict or state_conflict }
   /v1/lifecycle:
     get:
       summary: Read the lifecycle overview (people, graduation runs, certificates, alumni, donations, retention rules and purges)
@@ -12299,9 +12367,34 @@ components:
               label: { type: string }
               amountMinor: { type: integer, format: int64 }
               locked: { type: boolean }
+    MultiBranchDelegationRow:
+      type: object
+      required: [area, mode, locked]
+      properties:
+        area: { type: string, enum: [branding, staff, fees, admissions, academics, attendance, communication, transport, hostel, policies] }
+        mode: { type: string, enum: [admin_only, delegable] }
+        locked: { type: boolean }
+        lockedBy: { type: string }
+        lockedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+    MultiBranchDelegationInput:
+      type: object
+      required: [operationId, area, mode]
+      properties:
+        operationId: { type: string }
+        area: { type: string, enum: [branding, staff, fees, admissions, academics, attendance, communication, transport, hostel, policies] }
+        mode: { type: string, enum: [admin_only, delegable] }
+        reason: { type: string }
+    MultiBranchDelegationLockInput:
+      type: object
+      required: [locked, reason]
+      properties:
+        locked: { type: boolean }
+        reason: { type: string }
     MultiBranchOverview:
       type: object
-      required: [generatedAt, settings, branches, liveTotals, league, brief, transfers, interBranch, consolidated, feeStructures, audit, empty]
+      required: [generatedAt, settings, branches, liveTotals, league, brief, transfers, interBranch, consolidated, feeStructures, delegationMatrix, audit, empty]
       properties:
         generatedAt: { type: string, format: date-time }
         settings: { type: object }
@@ -12313,6 +12406,7 @@ components:
         interBranch: { type: array, items: { $ref: '#/components/schemas/MultiBranchInterBranchEntry' } }
         consolidated: { type: object }
         feeStructures: { type: array, items: { $ref: '#/components/schemas/MultiBranchFeeStructure' } }
+        delegationMatrix: { type: array, items: { $ref: '#/components/schemas/MultiBranchDelegationRow' } }
         audit: { type: array, items: { type: object } }
         empty: { type: boolean }
     GoLiveGate:

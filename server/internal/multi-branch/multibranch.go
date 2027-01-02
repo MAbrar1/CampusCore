@@ -41,6 +41,12 @@ const (
 	DefaultStaleAfterHours = 72
 	DefaultUndoHours       = 72
 
+	DelegationAdminOnly = "admin_only"
+	DelegationDelegable = "delegable"
+
+	ActionPlatformDelegationRead = "platform.multibranch.read"
+	ActionPlatformDelegationLock = "platform.multibranch.manage"
+
 	RiskStale         = "stale"
 	RiskLowCollection = "low_collection"
 	RiskLowAttendance = "low_attendance"
@@ -342,32 +348,63 @@ type ConsolidatedBooks struct {
 	NetGroupMinor     int64            `json:"netGroupMinor"`
 }
 
+// DelegationRow is one setting area in the Branch Manager delegation matrix.
+// A row is either admin_only or delegable to Branch Managers. Super Admin can
+// lock a row; while locked, the tenant cannot change it.
+type DelegationRow struct {
+	Area      string `json:"area"`
+	Mode      string `json:"mode"`
+	Locked    bool   `json:"locked"`
+	LockedBy  string `json:"lockedBy,omitempty"`
+	LockedAt  string `json:"lockedAt,omitempty"`
+	UpdatedBy string `json:"updatedBy,omitempty"`
+	UpdatedAt string `json:"updatedAt,omitempty"`
+}
+
+// DelegationAreas is the fixed set of setting areas in the matrix. New areas
+// start as Admin-only so Branch Managers gain nothing by default.
+var DelegationAreas = []string{
+	"branding", "staff", "fees", "admissions", "academics",
+	"attendance", "communication", "transport", "hostel", "policies",
+}
+
+func validDelegationArea(area string) bool {
+	for _, known := range DelegationAreas {
+		if known == area {
+			return true
+		}
+	}
+	return false
+}
+
 // State is the tenant group document.
 type State struct {
-	Version       int64                      `json:"version"`
-	Settings      Settings                   `json:"settings"`
-	Branches      []BranchSnapshot           `json:"branches"`
-	Transfers     []Transfer                 `json:"transfers"`
-	InterBranch   []InterBranchEntry         `json:"interBranch"`
-	FeeStructures []FeeStructure             `json:"feeStructures"`
-	Audit         []AuditEvent               `json:"audit"`
-	Operations    map[string]OperationRecord `json:"operations"`
+	Version          int64                      `json:"version"`
+	Settings         Settings                   `json:"settings"`
+	Branches         []BranchSnapshot           `json:"branches"`
+	Transfers        []Transfer                 `json:"transfers"`
+	InterBranch      []InterBranchEntry         `json:"interBranch"`
+	FeeStructures    []FeeStructure             `json:"feeStructures"`
+	DelegationMatrix []DelegationRow            `json:"delegationMatrix,omitempty"`
+	Audit            []AuditEvent               `json:"audit"`
+	Operations       map[string]OperationRecord `json:"operations"`
 }
 
 // Overview is the group dashboard payload.
 type Overview struct {
-	GeneratedAt   string             `json:"generatedAt"`
-	Settings      Settings           `json:"settings"`
-	Branches      []BranchComparison `json:"branches"`
-	LiveTotals    LiveTotals         `json:"liveTotals"`
-	League        []string           `json:"league"`
-	Brief         []BriefItem        `json:"brief"`
-	Transfers     []Transfer         `json:"transfers"`
-	InterBranch   []InterBranchEntry `json:"interBranch"`
-	Consolidated  ConsolidatedBooks  `json:"consolidated"`
-	FeeStructures []FeeStructure     `json:"feeStructures"`
-	Audit         []AuditEvent       `json:"audit"`
-	Empty         bool               `json:"empty"`
+	GeneratedAt      string             `json:"generatedAt"`
+	Settings         Settings           `json:"settings"`
+	Branches         []BranchComparison `json:"branches"`
+	LiveTotals       LiveTotals         `json:"liveTotals"`
+	League           []string           `json:"league"`
+	Brief            []BriefItem        `json:"brief"`
+	Transfers        []Transfer         `json:"transfers"`
+	InterBranch      []InterBranchEntry `json:"interBranch"`
+	Consolidated     ConsolidatedBooks  `json:"consolidated"`
+	FeeStructures    []FeeStructure     `json:"feeStructures"`
+	DelegationMatrix []DelegationRow    `json:"delegationMatrix"`
+	Audit            []AuditEvent       `json:"audit"`
+	Empty            bool               `json:"empty"`
 }
 
 func ensureState(state *State) {
@@ -380,6 +417,33 @@ func ensureState(state *State) {
 	if state.Operations == nil {
 		state.Operations = map[string]OperationRecord{}
 	}
+	ensureDelegation(state)
+}
+
+// ensureDelegation keeps every known setting area in a stable order. Missing
+// rows default to Admin-only and unlocked; unknown stored areas are dropped.
+func ensureDelegation(state *State) {
+	existing := map[string]DelegationRow{}
+	for _, row := range state.DelegationMatrix {
+		area := strings.TrimSpace(row.Area)
+		if !validDelegationArea(area) {
+			continue
+		}
+		row.Area = area
+		if row.Mode != DelegationDelegable {
+			row.Mode = DelegationAdminOnly
+		}
+		existing[area] = row
+	}
+	rows := make([]DelegationRow, 0, len(DelegationAreas))
+	for _, area := range DelegationAreas {
+		row, ok := existing[area]
+		if !ok {
+			row = DelegationRow{Area: area, Mode: DelegationAdminOnly}
+		}
+		rows = append(rows, row)
+	}
+	state.DelegationMatrix = rows
 }
 
 func rateBps(part, whole int64) int {
@@ -647,17 +711,18 @@ func buildOverview(state State, now time.Time) Overview {
 		audit = []AuditEvent{}
 	}
 	overview := Overview{
-		GeneratedAt:   stamp(now),
-		Settings:      state.Settings,
-		Branches:      branches,
-		LiveTotals:    totals,
-		League:        league,
-		Brief:         briefOf(branches, state),
-		Transfers:     transfers,
-		InterBranch:   interBranch,
-		Consolidated:  consolidatedOf(state),
-		FeeStructures: structures,
-		Audit:         audit,
+		GeneratedAt:      stamp(now),
+		Settings:         state.Settings,
+		Branches:         branches,
+		LiveTotals:       totals,
+		League:           league,
+		Brief:            briefOf(branches, state),
+		Transfers:        transfers,
+		InterBranch:      interBranch,
+		Consolidated:     consolidatedOf(state),
+		FeeStructures:    structures,
+		DelegationMatrix: state.DelegationMatrix,
+		Audit:            audit,
 	}
 	overview.Empty = len(state.Branches) == 0 && len(state.Transfers) == 0 &&
 		len(state.InterBranch) == 0 && len(state.FeeStructures) == 0
@@ -764,4 +829,16 @@ type FeeOverrideInput struct {
 	EffectiveFrom string              `json:"effectiveFrom"`
 	Reason        string              `json:"reason"`
 	Heads         []OverrideHeadInput `json:"heads"`
+}
+
+type DelegationInput struct {
+	OperationID string `json:"operationId"`
+	Area        string `json:"area"`
+	Mode        string `json:"mode"`
+	Reason      string `json:"reason"`
+}
+
+type DelegationLockInput struct {
+	Locked bool   `json:"locked"`
+	Reason string `json:"reason"`
 }

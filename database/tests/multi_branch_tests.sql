@@ -50,3 +50,6 @@ SELECT pg_temp.expect_eq('multi-branch own update persisted', (SELECT count(*) F
 SELECT pg_temp.expect_eq('multi-branch other tenant row unchanged', (SELECT count(*) FROM school.multi_branch_state WHERE tenant_id='00000000-0000-0000-0000-00000000f0a2' AND version=1 AND updated_by='group-owner-1'), 1);
 SELECT pg_temp.expect_fail('multi-branch owner zero version rejected', $$UPDATE school.multi_branch_state SET version=0 WHERE tenant_id='00000000-0000-0000-0000-00000000f0a1'$$);
 SELECT pg_temp.expect_fail('multi-branch owner negative version rejected', $$UPDATE school.multi_branch_state SET version=-1 WHERE tenant_id='00000000-0000-0000-0000-00000000f0a1'$$);
+SELECT pg_temp.expect_fail('multi-branch delegation matrix must be an array', $$UPDATE school.multi_branch_state SET state='{"delegationMatrix":{}}'::jsonb WHERE tenant_id='00000000-0000-0000-0000-00000000f0a1'$$);
+UPDATE school.multi_branch_state SET state=jsonb_set(state,'{delegationMatrix}','[{"area":"branding","mode":"admin_only","locked":false}]'::jsonb), version=version+1 WHERE tenant_id='00000000-0000-0000-0000-00000000f0a1';
+SELECT pg_temp.expect_eq('multi-branch delegation matrix array accepted', (SELECT count(*) FROM school.multi_branch_state WHERE tenant_id='00000000-0000-0000-0000-00000000f0a1' AND jsonb_array_length(state->'delegationMatrix')=1), 1);

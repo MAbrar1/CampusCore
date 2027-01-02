@@ -55,6 +55,9 @@ func (s *Server) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/multi-branch/fee-structures/{structureId}/publish", s.publishFeeStructure)
 	mux.HandleFunc("POST /v1/multi-branch/fee-structures/{structureId}/overrides", s.setFeeOverride)
 	mux.HandleFunc("GET /v1/multi-branch/fee-structures/{structureId}/effective", s.resolveFee)
+	mux.HandleFunc("POST /v1/multi-branch/delegation-matrix", s.setDelegation)
+	mux.HandleFunc("GET /v1/platform/tenants/{tenantId}/delegation-matrix", s.listDelegationPlatform)
+	mux.HandleFunc("PUT /v1/platform/tenants/{tenantId}/delegation-matrix/{area}/lock", s.lockDelegationPlatform)
 }
 
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
@@ -236,6 +239,88 @@ func (s *Server) resolveFee(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+func (s *Server) setDelegation(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorize(w, r, ActionWrite)
+	if !ok {
+		return
+	}
+	var body DelegationInput
+	if !decode(w, r, &body) {
+		return
+	}
+	row, err := s.Service.SetDelegation(r.Context(), tenant, subject(r), body)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, row)
+}
+
+func (s *Server) listDelegationPlatform(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorizePlatform(w, r, ActionPlatformDelegationRead)
+	if !ok {
+		return
+	}
+	overview, err := s.Service.Overview(r.Context(), tenant)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"rows": overview.DelegationMatrix})
+}
+
+func (s *Server) lockDelegationPlatform(w http.ResponseWriter, r *http.Request) {
+	tenant, ok := s.authorizePlatform(w, r, ActionPlatformDelegationLock)
+	if !ok {
+		return
+	}
+	var body struct {
+		Locked *bool  `json:"locked"`
+		Reason string `json:"reason"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	if body.Locked == nil {
+		writeProblem(w, http.StatusBadRequest, "invalid_request", "locked must be true or false.")
+		return
+	}
+	row, err := s.Service.SetDelegationLock(r.Context(), tenant, subject(r), r.PathValue("area"), *body.Locked, body.Reason)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, row)
+}
+
+// authorizePlatform checks a platform operator (Super Admin or a platform role
+// with the explicit permission) for a tenant's delegation matrix route.
+func (s *Server) authorizePlatform(w http.ResponseWriter, r *http.Request, action string) (string, bool) {
+	p := httpx.PrincipalFrom(r.Context())
+	if p == nil {
+		writeProblem(w, http.StatusUnauthorized, "unauthenticated", "Authentication is required.")
+		return "", false
+	}
+	if !p.Platform {
+		writeProblem(w, http.StatusForbidden, "platform_required", "A platform operator token is required.")
+		return "", false
+	}
+	tenant := strings.TrimSpace(r.PathValue("tenantId"))
+	if !isUUID(tenant) {
+		writeProblem(w, http.StatusBadRequest, "invalid_scope", "Tenant must be a UUID.")
+		return "", false
+	}
+	decision := policy.Decide(
+		&policy.Principal{Subject: p.Subject, TenantID: tenant, Permissions: p.Permissions, Platform: true},
+		action, policy.Resource{TenantID: tenant}, policy.Entitlements{}, "",
+	)
+	if !decision.Allow {
+		writeProblem(w, http.StatusForbidden, decision.Reason, "A platform operator with this permission is required.")
+		return "", false
+	}
+	return tenant, true
 }
 
 func subject(r *http.Request) string {
