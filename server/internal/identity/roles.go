@@ -22,7 +22,7 @@ var TenantRolePermissions = map[string][]string{
 		"attendance.read", "attendance.write",
 		"cash.approve_expense", "cash.receive", "cash.reopen", "cash.history", "ledger.read",
 		"marks.read", "marks.write", "notices.read", "notices.write",
-		"consent.read", "consent.write", "dsr.read", "dsr.write", "golive.approve", "golive.read", "golive.write", "hostel.approve", "hostel.read", "hostel.write", "legal.read", "legal.write", "library.read", "lifecycle.purge.approve", "lifecycle.read", "lifecycle.write", "multibranch.approve", "multibranch.read", "multibranch.write", 		"payroll.approve", "payroll.read", "policy.read", "policy.write", "principal.read", "principal.write", "public.read", "public.write", "fees.defaulter.read", "fees.defaulter.manage", "safety.incidents.read",
+		"consent.read", "consent.write", "dsr.read", "dsr.write", "golive.approve", "golive.read", "golive.write", "hostel.approve", "hostel.read", "hostel.write", "legal.read", "legal.write", "library.read", "lifecycle.purge.approve", "lifecycle.read", "lifecycle.write", "multibranch.approve", "multibranch.read", "multibranch.write", "payroll.approve", "payroll.read", "policy.read", "policy.write", "principal.read", "principal.write", "public.read", "public.write", "fees.defaulter.read", "fees.defaulter.manage", "safety.incidents.read",
 		"stores.override", "stores.read", "stores.sell", "students.read", "students.write", "transport.read", "visitors.read",
 	},
 	"accountant": {
@@ -48,6 +48,19 @@ var TenantRolePermissions = map[string][]string{
 	"front_desk":         {"notices.read", "notices.write", "admissions.read", "admissions.write", "policy.read", "public.read", "students.read"},
 	"guardian":           {"hostel.approve"},
 	"student":            {},
+}
+
+// Every staff role that can open a desktop workspace gets the SLC-002 read and
+// manage permissions. The tenant admin already holds the wildcard; guardian and
+// student roles do not use the staff desktop workspace.
+func init() {
+	for role := range TenantRolePermissions {
+		switch role {
+		case "tenant_admin", "guardian", "student":
+			continue
+		}
+		TenantRolePermissions[role] = append(TenantRolePermissions[role], "desktop.workspace.read", "desktop.workspace.manage")
+	}
 }
 
 // TenantPermissionsFor expands verified tenant roles into a sorted, de-duplicated

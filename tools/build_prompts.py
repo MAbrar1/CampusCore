@@ -157,6 +157,10 @@ Prompt files are generated from `tools/prompt_data/` by `tools/build_prompts.py`
 """, encoding="utf-8")
 # dependency order sanity
 ids = {newid(p[0]): [newid(x) for x in p[3].split(",") if x] for p in P}
+# Generated feature slices are part of the run order too. Each depends on
+# FND-04, DAT-05 and, for a T1 slice, SYN-01; append them after their deps.
+for s in slices:
+    ids[s[0]] = [newid(x.strip()) for x in s[2].split(",") if x.strip() and x.strip() != "none"]
 seen = set(); order = []
 def visit(n, st=()):
     if n in st: raise SystemExit("cycle " + n)

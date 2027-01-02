@@ -4061,4 +4061,172 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get defaulterNoNextStage => 'اگلا کوئی قدم واجب نہیں';
+
+  @override
+  String get navWorkspace => 'ورک اسپیس';
+
+  @override
+  String get workspaceBudgetInvalid => 'میگا بائٹ میں پورا عدد درج کریں۔';
+
+  @override
+  String get workspaceBudgetSaved => 'اسٹوریج بجٹ محفوظ ہو گیا';
+
+  @override
+  String get workspaceErrorBody =>
+      'ورک اسپیس کی درخواست ناکام ہوئی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get workspaceOfflineBody =>
+      'یہ پی سی اس وقت ورک اسپیس سروس تک نہیں پہنچ سکتا۔ مقامی اسٹوریج بجٹ آف لائن بھی کام کرتا ہے۔';
+
+  @override
+  String get workspaceRelocationDone =>
+      'ورک اسپیس منتقل اور تصدیق شدہ۔ پرانا فولڈر محفوظ رکھا گیا۔';
+
+  @override
+  String get workspaceRelocationFailed =>
+      'ورک اسپیس منتقلی ناکام ہوئی۔ اصل ورک اسپیس محفوظ رہا۔';
+
+  @override
+  String get workspaceRelocationReportOffline =>
+      'ورک اسپیس منتقل اور تصدیق شدہ؛ سرور تک رسائی پر منتقلی کی رپورٹ بھیج دی جائے گی۔';
+
+  @override
+  String get workspaceReportRolledBack => 'واپس کردہ';
+
+  @override
+  String get workspaceReportSwitched => 'منتقل شدہ';
+
+  @override
+  String get workspaceResumed =>
+      'ڈاؤن لوڈ منصوبہ دوبارہ شروع کرنے کے لیے تیار ہے';
+
+  @override
+  String get workspaceTargetMissing =>
+      'خالی نیا فولڈر منتخب کریں اور یقینی بنائیں کہ موجودہ ورک اسپیس فولڈر معلوم ہے۔';
+
+  @override
+  String get workspaceActive => 'فعال';
+
+  @override
+  String get workspaceBudgetBody =>
+      'منتخب کریں کہ کیش شدہ میڈیا کتنی جگہ لے سکتا ہے۔ پرانا مطابقت پذیر میڈیا پہلے ہٹایا جاتا ہے؛ غیر مطابقت پذیر کام کبھی نہیں ہٹایا جاتا۔';
+
+  @override
+  String get workspaceBudgetField => 'بجٹ (میگا بائٹ)';
+
+  @override
+  String get workspaceBudgetOver =>
+      'بجٹ سے زیادہ؛ محفوظ غیر مطابقت پذیر کام نہیں ہٹایا گیا۔';
+
+  @override
+  String get workspaceBudgetProtected => 'محفوظ بائٹس';
+
+  @override
+  String get workspaceBudgetSave => 'بجٹ محفوظ کریں';
+
+  @override
+  String get workspaceBudgetTitle => 'اسٹوریج بجٹ اور پری فیچ';
+
+  @override
+  String get workspaceBudgetUsed => 'استعمال شدہ';
+
+  @override
+  String get workspaceCompleted => 'مکمل';
+
+  @override
+  String get workspaceDenied =>
+      'اس کردار کے لیے ڈیسک ٹاپ ورک اسپیس دستیاب نہیں';
+
+  @override
+  String get workspaceErrorTitle => 'ورک اسپیس منصوبہ دستیاب نہیں';
+
+  @override
+  String get workspaceEstimated => 'تخمینہ';
+
+  @override
+  String get workspaceEvictCandidates => 'ہٹانے کے امیدوار';
+
+  @override
+  String get workspaceNoItems => 'اس پی سی پر ابھی کوئی کیش شدہ میڈیا نہیں۔';
+
+  @override
+  String get workspaceNoSession =>
+      'ابھی کوئی ڈاؤن لوڈ منصوبہ نہیں۔ اس پی سی پر سائن اِن شروع کریں۔';
+
+  @override
+  String get workspaceOfflineTitle => 'ورک اسپیس سروس آف لائن ہے';
+
+  @override
+  String get workspacePrefetchOrder => 'پری فیچ ترتیب';
+
+  @override
+  String get workspaceProgress => 'پیش رفت';
+
+  @override
+  String get workspaceReadOnly =>
+      'آپ منصوبہ دیکھ سکتے ہیں؛ تبدیلی صرف مینج کردار کر سکتا ہے۔';
+
+  @override
+  String get workspaceRefresh => 'تازہ کریں';
+
+  @override
+  String get workspaceRelocationBody =>
+      'مرموز ورک اسپیس کی نقل بناتا ہے، ہر فائل جانچتا ہے، پوائنٹر کو ایٹمی طور پر بدلتا ہے اور پرانا فولڈر اس وقت تک رکھتا ہے جب تک نئی نقل ڈیوائس کی چابی سے نہ کھلے۔';
+
+  @override
+  String get workspaceRelocationRun => 'ورک اسپیس منتقل کریں';
+
+  @override
+  String get workspaceRelocationTitle => 'ورک اسپیس منتقل کریں';
+
+  @override
+  String get workspaceRelocationUnavailable =>
+      'ورک اسپیس منتقلی صرف ڈیسک ٹاپ ورک اسپیس پر دستیاب ہے۔';
+
+  @override
+  String get workspaceReportsEmpty => 'ابھی کوئی منتقلی رپورٹ نہیں۔';
+
+  @override
+  String get workspaceReportsTitle => 'منتقلی کی رپورٹیں';
+
+  @override
+  String get workspaceResume => 'سائن اِن دوبارہ شروع کریں';
+
+  @override
+  String get workspaceRetry => 'دوبارہ کوشش کریں';
+
+  @override
+  String get workspaceRole => 'کردار';
+
+  @override
+  String get workspaceSignInTitle => 'سائن اِن اور ڈاؤن لوڈ منصوبہ';
+
+  @override
+  String get workspaceStageFees => 'فیس';
+
+  @override
+  String get workspaceStageHistory => 'تاریخ';
+
+  @override
+  String get workspaceStagePeople => 'افراد';
+
+  @override
+  String get workspaceStageProgress => 'مرحلہ';
+
+  @override
+  String get workspaceStageTodayClasses => 'آج کی کلاسیں';
+
+  @override
+  String get workspaceStart => 'سائن اِن شروع کریں';
+
+  @override
+  String get workspaceSubtitle =>
+      'دوبارہ شروع ہونے والا سائن اِن، ڈاؤن لوڈ ترجیحات، اسٹوریج بجٹ اور تصدیق شدہ ورک اسپیس منتقلی۔';
+
+  @override
+  String get workspaceTargetFolder => 'نیا فولڈر';
+
+  @override
+  String get workspaceTitle => 'ڈیسک ٹاپ ورک اسپیس';
 }

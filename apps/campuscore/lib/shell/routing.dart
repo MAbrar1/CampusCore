@@ -28,6 +28,10 @@ import '../features/fees/quick/void_repository.dart';
 import '../features/fees/reversal/reversal_history.dart';
 import '../features/fees_accounts_and_cash/defaulter_repository.dart';
 import '../features/fees_accounts_and_cash/defaulter_screen.dart';
+import '../features/desktop_workspace/workspace_prefetch.dart';
+import '../features/desktop_workspace/workspace_relocation.dart';
+import '../features/desktop_workspace/workspace_repository.dart';
+import '../features/desktop_workspace/workspace_screen.dart';
 import '../features/gate/gate_repository.dart';
 import '../features/gate/gate_scan_screen.dart';
 import '../features/import/import_repository.dart';
@@ -128,6 +132,7 @@ abstract final class CampusCorePaths {
   static const fees = '/fees';
   static const cash = '/cash';
   static const defaulters = '/defaulters';
+  static const desktopWorkspace = '/workspace';
   static const attendance = '/attendance';
   static const gate = '/gate';
   static const teacher = '/teacher';
@@ -168,6 +173,7 @@ const Map<String, ShellPermission> _routePermissions = {
   CampusCorePaths.fees: ShellPermission.feesRead,
   CampusCorePaths.cash: ShellPermission.feesRead,
   CampusCorePaths.defaulters: ShellPermission.defaulterRead,
+  CampusCorePaths.desktopWorkspace: ShellPermission.desktopWorkspaceRead,
   CampusCorePaths.attendance: ShellPermission.attendanceRead,
   CampusCorePaths.gate: ShellPermission.gateScan,
   CampusCorePaths.teacher: ShellPermission.marksRead,
@@ -371,6 +377,12 @@ List<ShellDestination> _destinations() => [
     selectedIcon: Icons.campaign,
   ),
   ShellDestination(
+    path: CampusCorePaths.desktopWorkspace,
+    label: (l10n) => l10n.navWorkspace,
+    icon: Icons.computer_outlined,
+    selectedIcon: Icons.computer,
+  ),
+  ShellDestination(
     path: CampusCorePaths.attendance,
     label: (l10n) => l10n.navAttendance,
     icon: Icons.fact_check_outlined,
@@ -468,6 +480,10 @@ GoRouter campusCoreRouter({
   MultiBranchRepository? multiBranchRepository,
   HostelRepository? hostelRepository,
   DefaulterRepository? defaulterRepository,
+  DesktopWorkspaceRepository? workspaceRepository,
+  PrefetchBudgetStore? prefetchBudgetStore,
+  WorkspaceRelocationService? workspaceRelocationService,
+  String workspaceRoot = '',
   GoLiveRepository? goLiveRepository,
   SetupReadinessRepository? setupReadinessRepository,
   StudentImportRepository? importRepository,
@@ -570,6 +586,21 @@ GoRouter campusCoreRouter({
   final defaulterRepo =
       defaulterRepository ??
       DefaulterRepository(source: const UnavailableDefaulterDataSource());
+  final workspaceRepo =
+      workspaceRepository ??
+      DesktopWorkspaceRepository(
+        source: const UnavailableDesktopWorkspaceDataSource(),
+      );
+  final workspacePrefetchStore = prefetchBudgetStore ?? PrefetchBudgetStore();
+  final workspaceRoleKey =
+      roles.any(
+        (role) =>
+            role == TenantRole.accountant || role == TenantRole.feeCashier,
+      )
+      ? 'finance'
+      : roles.contains(TenantRole.teacher)
+      ? 'teacher'
+      : 'general';
   final goLiveRepo =
       goLiveRepository ??
       GoLiveRepository(source: const UnavailableGoLiveDataSource());
@@ -668,6 +699,17 @@ GoRouter campusCoreRouter({
                     repository: defaulterRepo,
                     canManage: permissions.allows(
                       ShellPermission.defaulterManage,
+                    ),
+                  ),
+                  CampusCorePaths.desktopWorkspace => DesktopWorkspaceScreen(
+                    repository: workspaceRepo,
+                    prefetchStore: workspacePrefetchStore,
+                    relocationService: workspaceRelocationService,
+                    deviceId: actorId ?? '',
+                    workspaceRoot: workspaceRoot,
+                    roleKey: workspaceRoleKey,
+                    canManage: permissions.allows(
+                      ShellPermission.desktopWorkspaceManage,
                     ),
                   ),
                   CampusCorePaths.students => StudentDirectoryScreen(

@@ -4092,4 +4092,170 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get defaulterNoNextStage => 'No next step due';
+
+  @override
+  String get navWorkspace => 'Workspace';
+
+  @override
+  String get workspaceBudgetInvalid => 'Enter a whole number of megabytes.';
+
+  @override
+  String get workspaceBudgetSaved => 'Storage budget saved';
+
+  @override
+  String get workspaceErrorBody => 'The workspace request failed. Try again.';
+
+  @override
+  String get workspaceOfflineBody =>
+      'This PC cannot reach the workspace service right now. The local storage budget still works offline.';
+
+  @override
+  String get workspaceRelocationDone =>
+      'Workspace moved and verified. The old folder was kept.';
+
+  @override
+  String get workspaceRelocationFailed =>
+      'The workspace move failed. The original workspace was kept.';
+
+  @override
+  String get workspaceRelocationReportOffline =>
+      'Workspace moved and verified; the relocation report will be sent when the server is reachable.';
+
+  @override
+  String get workspaceReportRolledBack => 'Rolled back';
+
+  @override
+  String get workspaceReportSwitched => 'Switched';
+
+  @override
+  String get workspaceResumed => 'Download plan ready to resume';
+
+  @override
+  String get workspaceTargetMissing =>
+      'Choose an empty new folder and make sure the current workspace folder is known.';
+
+  @override
+  String get workspaceActive => 'Active';
+
+  @override
+  String get workspaceBudgetBody =>
+      'Choose how much space cached media may use. Cold, synced media is evicted first; unsynced work is never removed.';
+
+  @override
+  String get workspaceBudgetField => 'Budget (MB)';
+
+  @override
+  String get workspaceBudgetOver =>
+      'Over budget; protected unsynced work was not removed.';
+
+  @override
+  String get workspaceBudgetProtected => 'Protected bytes';
+
+  @override
+  String get workspaceBudgetSave => 'Save budget';
+
+  @override
+  String get workspaceBudgetTitle => 'Storage budget and prefetch';
+
+  @override
+  String get workspaceBudgetUsed => 'Used';
+
+  @override
+  String get workspaceCompleted => 'Completed';
+
+  @override
+  String get workspaceDenied =>
+      'Desktop workspace is not available for this role';
+
+  @override
+  String get workspaceErrorTitle => 'Workspace plan unavailable';
+
+  @override
+  String get workspaceEstimated => 'Estimated';
+
+  @override
+  String get workspaceEvictCandidates => 'Eviction candidates';
+
+  @override
+  String get workspaceNoItems => 'No cached media on this PC yet.';
+
+  @override
+  String get workspaceNoSession =>
+      'No download plan yet. Start sign-in on this PC to build one.';
+
+  @override
+  String get workspaceOfflineTitle => 'Workspace service is offline';
+
+  @override
+  String get workspacePrefetchOrder => 'Prefetch order';
+
+  @override
+  String get workspaceProgress => 'Progress';
+
+  @override
+  String get workspaceReadOnly =>
+      'You can view the plan; only a manage role can change it.';
+
+  @override
+  String get workspaceRefresh => 'Refresh';
+
+  @override
+  String get workspaceRelocationBody =>
+      'Copies the encrypted workspace, checks every file, switches the pointer atomically and keeps the old folder until the new copy opens with the device key.';
+
+  @override
+  String get workspaceRelocationRun => 'Move workspace';
+
+  @override
+  String get workspaceRelocationTitle => 'Move workspace';
+
+  @override
+  String get workspaceRelocationUnavailable =>
+      'Workspace move is available on the desktop workspace only.';
+
+  @override
+  String get workspaceReportsEmpty => 'No relocation reports yet.';
+
+  @override
+  String get workspaceReportsTitle => 'Relocation reports';
+
+  @override
+  String get workspaceResume => 'Resume sign-in';
+
+  @override
+  String get workspaceRetry => 'Retry';
+
+  @override
+  String get workspaceRole => 'Role';
+
+  @override
+  String get workspaceSignInTitle => 'Sign-in and download plan';
+
+  @override
+  String get workspaceStageFees => 'Fees';
+
+  @override
+  String get workspaceStageHistory => 'History';
+
+  @override
+  String get workspaceStagePeople => 'People';
+
+  @override
+  String get workspaceStageProgress => 'Stage';
+
+  @override
+  String get workspaceStageTodayClasses => 'Today\'s classes';
+
+  @override
+  String get workspaceStart => 'Start sign-in';
+
+  @override
+  String get workspaceSubtitle =>
+      'Resumable sign-in, download priorities, storage budget and a verified workspace move.';
+
+  @override
+  String get workspaceTargetFolder => 'New folder';
+
+  @override
+  String get workspaceTitle => 'Desktop workspace';
 }

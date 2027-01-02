@@ -725,6 +725,11 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 		return PromiseView{}, false, fmt.Errorf("%w: operationId, studentId, currency and a positive amountMinor are required", ErrInvalid)
 	}
 	note := strings.TrimSpace(in.Note)
+	promisedOn, err := time.Parse("2006-01-02", strings.TrimSpace(in.PromisedOn))
+	if err != nil {
+		return PromiseView{}, false, fmt.Errorf("%w: promisedOn must be YYYY-MM-DD", ErrInvalid)
+	}
+	promisedDay := promisedOn.UTC().Format("2006-01-02")
 
 	promises, err := s.Store.ListPromiseEvents(ctx, tenant, branch)
 	if err != nil {
@@ -734,7 +739,9 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 		if ev.OperationID != opID {
 			continue
 		}
-		if ev.StudentID == studentID && normalizeCurrency(ev.Currency) == currency && ev.AmountMinor == in.AmountMinor {
+		if ev.StudentID == studentID && normalizeCurrency(ev.Currency) == currency &&
+			ev.AmountMinor == in.AmountMinor &&
+			ev.PromisedOn.UTC().Format("2006-01-02") == promisedDay && ev.Note == note {
 			return promiseViewFor(promises, ev.PromiseID), true, nil
 		}
 		return PromiseView{}, false, ErrOperationConflict
@@ -764,10 +771,6 @@ func (s *Service) CreatePromise(ctx context.Context, tenantID, branchID, actorID
 	}
 	if in.AmountMinor > due.AmountMinor {
 		return PromiseView{}, false, ErrPromiseAmount
-	}
-	promisedOn, err := time.Parse("2006-01-02", strings.TrimSpace(in.PromisedOn))
-	if err != nil {
-		return PromiseView{}, false, fmt.Errorf("%w: promisedOn must be YYYY-MM-DD", ErrInvalid)
 	}
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	if promisedOn.UTC().Before(today) {
@@ -852,7 +855,7 @@ func (s *Service) DecidePromise(ctx context.Context, tenantID, branchID, actorID
 	for i := range promises {
 		ev := promises[i]
 		if ev.OperationID == opID {
-			if ev.PromiseID == id && ev.Kind == decision {
+			if ev.PromiseID == id && ev.Kind == decision && ev.Note == note {
 				return promiseViewFor(promises, id), true, nil
 			}
 			return PromiseView{}, false, ErrOperationConflict

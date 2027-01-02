@@ -164,6 +164,8 @@ Future<void> _start([List<String> args = const <String>[]]) async {
           multiBranchRepository: opened?.multiBranchRepository,
           hostelRepository: opened?.hostelRepository,
           defaulterRepository: opened?.defaulterRepository,
+          workspaceRepository: opened?.desktopWorkspaceRepository,
+          prefetchBudgetStore: opened?.prefetchBudgetStore,
           goLiveRepository: opened?.goLiveRepository,
           setupReadinessRepository: opened?.setupReadinessRepository,
           importRepository: opened?.importRepository,

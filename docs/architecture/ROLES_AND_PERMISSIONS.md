@@ -50,6 +50,8 @@
 | `fees.void.request` | Request a receipt void with a reason; a second person decides it | fee_cashier, accountant |
 | `fees.defaulter.read` | Read the defaulter ageing and family-level follow-up view | branch_manager, principal, accountant, fee_cashier, auditor |
 | `fees.defaulter.manage` | Record a reminder, call task or meeting and track a promise-to-pay; the ladder cannot skip a stage and wording must be dignity-safe | principal, accountant, fee_cashier |
+| `desktop.workspace.read` | Read a device's resumable sign-in plan and branch relocation reports | every staff role except tenant_admin (wildcard) and student/guardian |
+| `desktop.workspace.manage` | Start or advance a desktop sign-in plan, record the storage-budget policy locally, and report a verified or rolled-back encrypted workspace relocation | every staff role except tenant_admin (wildcard) and student/guardian |
 | `ledger.post` | Post a balanced double-entry journal | accountant |
 | `ledger.read` | Read one journal and an account balance | accountant, principal, auditor |
 

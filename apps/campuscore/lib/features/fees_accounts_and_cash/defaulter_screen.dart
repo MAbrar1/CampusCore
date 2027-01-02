@@ -286,7 +286,7 @@ class _DefaulterScreenState extends State<DefaulterScreen> {
     );
   }
 
-  Future<void> _createPromise(DefaulterStudent student) async {
+  Future<void> _createPromise(DefaulterStudent student, String currency) async {
     final l10n = _l10n;
     final amountController = TextEditingController(
       text: (student.amountMinor / 100).toStringAsFixed(2),
@@ -398,7 +398,7 @@ class _DefaulterScreenState extends State<DefaulterScreen> {
         operationId: _nextOperationId('promise'),
         studentId: student.studentId,
         amountMinor: result.amountMinor,
-        currency: 'PKR',
+        currency: currency,
         promisedOn: result.promisedOn,
         note: result.note,
       ),
@@ -837,7 +837,7 @@ class _DefaulterScreenState extends State<DefaulterScreen> {
                       ),
                       onPressed: _busy
                           ? null
-                          : () => _createPromise(student),
+                          : () => _createPromise(student, family.currency),
                       child: Text(l10n.defaulterCreatePromise),
                     ),
                 ],

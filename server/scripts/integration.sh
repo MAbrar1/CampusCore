@@ -35,6 +35,7 @@ packages=(
   ./internal/imports ./internal/attendance ./internal/parent ./internal/teacher
   ./internal/notify ./internal/gate ./internal/brand ./internal/aigateway ./internal/ownerdraw
   ./internal/fees_accounts_and_cash
+  ./internal/desktop_workspace
 )
 
 provided_url="${CAMPUSCORE_TEST_DATABASE_URL:-}"

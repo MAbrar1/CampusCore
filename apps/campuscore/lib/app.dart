@@ -24,6 +24,9 @@ import 'features/lifecycle/lifecycle_repository.dart';
 import 'features/multi-branch/multi_branch_repository.dart';
 import 'features/hostel/hostel_repository.dart';
 import 'features/fees_accounts_and_cash/defaulter_repository.dart';
+import 'features/desktop_workspace/workspace_prefetch.dart';
+import 'features/desktop_workspace/workspace_relocation.dart';
+import 'features/desktop_workspace/workspace_repository.dart';
 import 'features/go-live/go_live_repository.dart';
 import 'features/customisation_studio/setup_readiness_repository.dart';
 import 'features/admissions/admissions_repository.dart';
@@ -106,6 +109,10 @@ class CampusCoreApp extends StatefulWidget {
     this.multiBranchRepository,
     this.hostelRepository,
     this.defaulterRepository,
+    this.workspaceRepository,
+    this.prefetchBudgetStore,
+    this.workspaceRelocationService,
+    this.workspaceRoot = '',
     this.goLiveRepository,
     this.setupReadinessRepository,
     this.admissionsQuoteCache,
@@ -247,6 +254,12 @@ class CampusCoreApp extends StatefulWidget {
   /// The C-09 fee follow-up (defaulter) routes with the pending outbox in
   /// `workspace_meta`.
   final DefaulterRepository? defaulterRepository;
+
+  /// SLC-002 desktop workspace sign-in, local prefetch budget and relocation.
+  final DesktopWorkspaceRepository? workspaceRepository;
+  final PrefetchBudgetStore? prefetchBudgetStore;
+  final WorkspaceRelocationService? workspaceRelocationService;
+  final String workspaceRoot;
 
   /// The go-live readiness and parallel-run routes (FAM-22).
   final GoLiveRepository? goLiveRepository;
@@ -418,6 +431,10 @@ class _CampusCoreAppState extends State<CampusCoreApp> {
     multiBranchRepository: widget.multiBranchRepository,
     hostelRepository: widget.hostelRepository,
     defaulterRepository: widget.defaulterRepository,
+    workspaceRepository: widget.workspaceRepository,
+    prefetchBudgetStore: widget.prefetchBudgetStore,
+    workspaceRelocationService: widget.workspaceRelocationService,
+    workspaceRoot: widget.workspaceRoot,
     goLiveRepository: widget.goLiveRepository,
     setupReadinessRepository: widget.setupReadinessRepository,
     importRepository: widget.importRepository,

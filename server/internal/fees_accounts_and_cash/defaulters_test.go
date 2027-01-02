@@ -292,6 +292,18 @@ func TestPromiseLifecycleAndReplay(t *testing.T) {
 		t.Fatalf("promise replay replayed=%v err=%v", replayed, err)
 	}
 	if _, _, err := svc.CreatePromise(ctx, testTenant, testBranch, "cashier-1", PromiseInput{
+		OperationID: "op-promise-1", StudentID: "student-1", AmountMinor: 60000,
+		Currency: "PKR", PromisedOn: "2027-05-21", Note: "Two easy instalments",
+	}); !errors.Is(err, ErrOperationConflict) {
+		t.Fatalf("promise replay with another date error = %v", err)
+	}
+	if _, _, err := svc.CreatePromise(ctx, testTenant, testBranch, "cashier-1", PromiseInput{
+		OperationID: "op-promise-1", StudentID: "student-1", AmountMinor: 60000,
+		Currency: "PKR", PromisedOn: "2027-05-20", Note: "Another note",
+	}); !errors.Is(err, ErrOperationConflict) {
+		t.Fatalf("promise replay with another note error = %v", err)
+	}
+	if _, _, err := svc.CreatePromise(ctx, testTenant, testBranch, "cashier-1", PromiseInput{
 		OperationID: "op-promise-2", StudentID: "student-1", AmountMinor: 10000,
 		Currency: "PKR", PromisedOn: "2027-05-20",
 	}); !errors.Is(err, ErrPromiseOpen) {
@@ -331,6 +343,11 @@ func TestPromiseLifecycleAndReplay(t *testing.T) {
 		OperationID: "op-kept", Decision: PromiseKept, Note: "Paid on time",
 	}); err != nil || !replayed || again.State != PromiseKept {
 		t.Fatalf("decision replay = %+v replayed=%v err=%v", again, replayed, err)
+	}
+	if _, _, err := svc.DecidePromise(ctx, testTenant, testBranch, "cashier-2", created.PromiseID, PromiseDecision{
+		OperationID: "op-kept", Decision: PromiseKept, Note: "Another note",
+	}); !errors.Is(err, ErrOperationConflict) {
+		t.Fatalf("decision replay with another note error = %v", err)
 	}
 	if _, _, err := svc.DecidePromise(ctx, testTenant, testBranch, "cashier-2", created.PromiseID, PromiseDecision{
 		OperationID: "op-broken", Decision: PromiseBroken, Note: "Missed date",
