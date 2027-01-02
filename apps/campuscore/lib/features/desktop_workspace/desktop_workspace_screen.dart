@@ -295,7 +295,7 @@ class _DesktopWorkspaceScreenState extends State<DesktopWorkspaceScreen> {
   ) {
     final budget = data.storageBudget;
     final order = budget.prefetchOrder
-        .map(_priorityLabel(l10n))
+        .map((priority) => _priorityLabel(l10n, priority))
         .join(' · ');
     return Card(
       key: const Key('workspace-storage-card'),
@@ -411,7 +411,7 @@ class _DesktopWorkspaceScreenState extends State<DesktopWorkspaceScreen> {
                 children: [
                   for (final priority in kFirstSyncPriorityOrder)
                     Text(
-                      '${_priorityLabel(l10n)(priority)}: '
+                      '${_priorityLabel(l10n, priority)}: '
                       '${progress.counts[priority] ?? 0}',
                     ),
                 ],
@@ -424,8 +424,8 @@ class _DesktopWorkspaceScreenState extends State<DesktopWorkspaceScreen> {
   }
 }
 
-String Function(FirstSyncPriority) _priorityLabel(AppLocalizations l10n) =>
-    (priority) => switch (priority) {
+String _priorityLabel(AppLocalizations l10n, FirstSyncPriority priority) =>
+    switch (priority) {
       FirstSyncPriority.today => l10n.workspacePriorityToday,
       FirstSyncPriority.fees => l10n.workspacePriorityFees,
       FirstSyncPriority.people => l10n.workspacePriorityPeople,

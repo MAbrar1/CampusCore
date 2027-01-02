@@ -53,26 +53,14 @@ class WorkspaceRelocationResult {
   final String manifestChecksum;
   final int fileCount;
   final int totalBytes;
-
-  /// The old copy is retained until [WorkspaceRelocationService.finalize] is
-  /// called after the app reopens the new path successfully.
-  bool get oldCopyRetained => true;
 }
 
 /// The small pointer file the app reads at start-up to find the active
 /// workspace. It holds paths, a migration id and a time only, never school data.
 class WorkspacePointer {
-  const WorkspacePointer({
-    required this.schemaVersion,
-    required this.migrationId,
-    required this.workspaceRoot,
-    required this.updatedAt,
-  });
+  const WorkspacePointer({required this.workspaceRoot});
 
-  final int schemaVersion;
-  final String migrationId;
   final String workspaceRoot;
-  final String updatedAt;
 
   /// Returns null when the file is missing, is not JSON or does not match the
   /// pointer schema. Callers then keep the configured workspace root.
@@ -92,12 +80,7 @@ class WorkspacePointer {
           updatedAt.isEmpty) {
         return null;
       }
-      return WorkspacePointer(
-        schemaVersion: 1,
-        migrationId: migrationId,
-        workspaceRoot: workspaceRoot,
-        updatedAt: updatedAt,
-      );
+      return WorkspacePointer(workspaceRoot: workspaceRoot);
     } catch (_) {
       return null;
     }
@@ -551,7 +534,7 @@ class WorkspaceRelocationService {
         handle.execute(
           'UPDATE workspace_migration SET state = ?, finished_at = ? '
           'WHERE migration_id = ? '
-          "AND state IN ('quiescing', 'copying', 'verifying', 'switched')",
+          "AND state IN ('copying', 'verifying')",
           <Object?>[
             'rolled_back',
             _clock().toUtc().toIso8601String(),

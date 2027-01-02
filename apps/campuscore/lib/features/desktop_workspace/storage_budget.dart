@@ -37,7 +37,6 @@ class StorageBudgetReport {
   final List<FirstSyncPriority> prefetchOrder;
 
   bool get withinBudget => shortfallBytes == 0;
-  int get bytesAfterEviction => totalBytes - reclaimedBytes;
 }
 
 class StorageEvictionCandidate {
@@ -46,14 +45,12 @@ class StorageEvictionCandidate {
     required this.file,
     required this.byteLength,
     required this.modifiedAt,
-    required this.protected,
   });
 
   final String relativePath;
   final File file;
   final int byteLength;
   final DateTime modifiedAt;
-  final bool protected;
 }
 
 /// Role-aware prefetch order and storage budget (DW-05).
@@ -173,7 +170,6 @@ class StorageBudgetService {
           file: file,
           byteLength: length,
           modifiedAt: modified,
-          protected: false,
         ),
       );
     }

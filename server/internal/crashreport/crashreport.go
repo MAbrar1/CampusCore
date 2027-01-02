@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"unicode/utf8"
 )
 
 const (
@@ -35,7 +34,6 @@ const (
 
 var (
 	ErrInvalid  = errors.New("crashreport: invalid report")
-	ErrPolicy   = errors.New("crashreport: crash reporting is off for this school")
 	ErrNoStore  = errors.New("crashreport: store is not configured")
 	ErrTenant   = errors.New("crashreport: tenant is required")
 	allowedErrs = map[string]bool{
@@ -254,6 +252,3 @@ func (s *FileStore) Append(receivedAt string, report Report) error {
 	}
 	return f.Sync()
 }
-
-// ValidUTF8 reports whether the report fields are valid text.
-func ValidUTF8(s string) bool { return utf8.ValidString(s) }

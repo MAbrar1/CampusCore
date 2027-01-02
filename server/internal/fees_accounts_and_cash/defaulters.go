@@ -493,10 +493,9 @@ func BuildOverview(dues []StudentDue, stages []StageEvent, promises []PromiseEve
 		builder.total += due.AmountMinor
 		builder.students = append(builder.students, studentView)
 		builder.tasks = append(builder.tasks, tasks...)
-		if builder.oldest.IsZero() || (!due.OldestDueOn.IsZero() && due.OldestDueOn.Before(builder.oldest)) {
-			if !due.OldestDueOn.IsZero() {
-				builder.oldest = due.OldestDueOn
-			}
+		if !due.OldestDueOn.IsZero() &&
+			(builder.oldest.IsZero() || due.OldestDueOn.Before(builder.oldest)) {
+			builder.oldest = due.OldestDueOn
 		}
 		if days > builder.maxDays {
 			builder.maxDays = days

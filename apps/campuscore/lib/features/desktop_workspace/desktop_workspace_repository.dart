@@ -44,21 +44,14 @@ class DesktopWorkspaceSnapshot {
   final bool restartRequired;
 
   DesktopWorkspaceSnapshot copyWith({
-    String? currentRoot,
-    String? role,
     StorageBudgetReport? storageBudget,
-    FirstSyncProgress? firstSyncProgress,
     bool? restartRequired,
-    PendingWorkspaceMigration? pendingMigration,
-    bool clearPendingMigration = false,
   }) => DesktopWorkspaceSnapshot(
-    currentRoot: currentRoot ?? this.currentRoot,
-    role: role ?? this.role,
+    currentRoot: currentRoot,
+    role: role,
     storageBudget: storageBudget ?? this.storageBudget,
-    firstSyncProgress: firstSyncProgress ?? this.firstSyncProgress,
-    pendingMigration: clearPendingMigration
-        ? null
-        : (pendingMigration ?? this.pendingMigration),
+    firstSyncProgress: firstSyncProgress,
+    pendingMigration: pendingMigration,
     restartRequired: restartRequired ?? this.restartRequired,
   );
 }

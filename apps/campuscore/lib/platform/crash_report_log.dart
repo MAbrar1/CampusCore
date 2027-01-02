@@ -117,9 +117,14 @@ class CrashLog {
     await file.writeAsString(line, mode: FileMode.append, flush: true);
   });
 
-  Future<List<CrashLogEntry>> read() => _serialized(_readUnlocked);
+  Future<List<CrashLogEntry>> read() => _serialized(() => _readEntries(file));
 
-  Future<List<CrashLogEntry>> _readUnlocked() => _readEntries(file);
+  Future<List<CrashLogEntry>> _readAllEntries() async {
+    final entries = <CrashLogEntry>[];
+    if (await _rotated.exists()) entries.addAll(await _readEntries(_rotated));
+    entries.addAll(await _readEntries(file));
+    return entries;
+  }
 
   Future<List<CrashLogEntry>> _readEntries(File source) async {
     if (!await source.exists()) return const <CrashLogEntry>[];
@@ -139,10 +144,7 @@ class CrashLog {
   /// [redact] to re-run stack redaction on each entry.
   Future<String> exportRedacted({String Function(String)? redact}) =>
       _serialized(() async {
-        final entries = <CrashLogEntry>[];
-        if (await _rotated.exists())
-          entries.addAll(await _readEntries(_rotated));
-        entries.addAll(await _readEntries(file));
+        final entries = await _readAllEntries();
         final buffer = StringBuffer();
         for (final entry in entries) {
           final map = Map<String, Object?>.from(entry.toJson());
@@ -158,9 +160,7 @@ class CrashLog {
   /// Visible record of reports that were actually sent to the transport.
   /// Includes the rotated and current logs, oldest first.
   Future<List<CrashLogEntry>> readSent() => _serialized(() async {
-    final entries = <CrashLogEntry>[];
-    if (await _rotated.exists()) entries.addAll(await _readEntries(_rotated));
-    entries.addAll(await _readEntries(file));
+    final entries = await _readAllEntries();
     return entries
         .where((entry) => entry.kind == CrashLogKind.sent)
         .toList(growable: false);

@@ -163,13 +163,11 @@ func (s *Service) FirstSyncPage(ctx context.Context, tenantID, branchID, priorit
 		return Page{}, err
 	}
 	buckets := make([]Bucket, 0, len(PriorityOrder))
-	byPriority := make(map[string]Bucket, len(PriorityOrder))
 	var totalBytes int64
 	for _, name := range PriorityOrder {
 		bucket := plan[name]
 		bucket.Priority = name
 		buckets = append(buckets, bucket)
-		byPriority[name] = bucket
 		totalBytes += bucket.EstimatedBytes
 	}
 
@@ -203,7 +201,7 @@ func (s *Service) FirstSyncPage(ctx context.Context, tenantID, branchID, priorit
 				continue
 			}
 			for _, later := range PriorityOrder[i+1:] {
-				if byPriority[later].Count > 0 {
+				if plan[later].Count > 0 {
 					page.NextPriority = later
 					break
 				}

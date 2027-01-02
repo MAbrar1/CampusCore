@@ -314,8 +314,8 @@ class PrioritizedFirstSync {
     };
     var estimatedBytes = previous?.estimatedBytes ?? 0;
     for (final change in page.changes) {
-      final priority = priorityForEntityType(change.entityType);
-      counts[priority] = (counts[priority] ?? 0) + 1;
+      final bucket = priorityForEntityType(change.entityType);
+      counts[bucket] = (counts[bucket] ?? 0) + 1;
       final bytes = utf8
           .encode(canonicalJson(change.payload))
           .length;
